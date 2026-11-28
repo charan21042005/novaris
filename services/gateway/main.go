@@ -53,6 +53,7 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/openapi"
 	"github.com/charan21042005/novaris/services/gateway/internal/outbox"
 	"github.com/charan21042005/novaris/services/gateway/internal/ratelimit"
+	"github.com/charan21042005/novaris/services/gateway/internal/redis"
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
 
@@ -66,7 +67,27 @@ var (
 	outboxMu    sync.RWMutex
 	outboxRepo  outbox.Repository
 	outboxRelay *outbox.OutboxRelay
+
+	redisMu     sync.RWMutex
+	redisEngine redis.Engine
 )
+
+// SetRedisEngine configures the active Redis in-memory engine.
+func SetRedisEngine(e redis.Engine) {
+	redisMu.Lock()
+	defer redisMu.Unlock()
+	redisEngine = e
+}
+
+// GetRedisEngine returns the active Redis in-memory engine (defaults to MockClient if unset).
+func GetRedisEngine() redis.Engine {
+	redisMu.RLock()
+	defer redisMu.RUnlock()
+	if redisEngine == nil {
+		return redis.NewMockClient()
+	}
+	return redisEngine
+}
 
 // SetOutboxRepository sets the active outbox repository.
 func SetOutboxRepository(r outbox.Repository) {
@@ -123,11 +144,12 @@ type Config struct {
 
 // HealthResponse defines the structured JSON payload returned by the /healthz probe.
 type HealthResponse struct {
-	Status      string    `json:"status"`
-	Service     string    `json:"service"`
-	Version     string    `json:"version"`
-	Environment string    `json:"environment"`
-	Timestamp   time.Time `json:"timestamp"`
+	Status      string                 `json:"status"`
+	Service     string                 `json:"service"`
+	Version     string                 `json:"version"`
+	Environment string                 `json:"environment"`
+	Timestamp   time.Time              `json:"timestamp"`
+	Components  map[string]interface{} `json:"components,omitempty"`
 }
 
 // InfoResponse provides discoverability metadata for public and protected routes.
@@ -189,12 +211,31 @@ func healthzHandler(cfg Config) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
+		components := make(map[string]interface{})
+		if engine := GetRedisEngine(); engine != nil {
+			pingCtx, pingCancel := context.WithTimeout(r.Context(), 500*time.Millisecond)
+			rtt, pingErr := engine.Ping(pingCtx)
+			pingCancel()
+			if pingErr == nil {
+				components["redis"] = map[string]interface{}{
+					"status":     "healthy",
+					"latency_ms": float64(rtt.Microseconds()) / 1000.0,
+				}
+			} else {
+				components["redis"] = map[string]interface{}{
+					"status":  "degraded",
+					"message": pingErr.Error(),
+				}
+			}
+		}
+
 		payload := HealthResponse{
 			Status:      "ok",
 			Service:     cfg.ServiceName,
 			Version:     cfg.ServiceVersion,
 			Environment: cfg.Environment,
 			Timestamp:   time.Now().UTC(),
+			Components:  components,
 		}
 
 		_ = json.NewEncoder(w).Encode(payload)
@@ -582,6 +623,28 @@ func main() {
 		}
 	}
 
+	// --------------------------------------------------------------------------
+	// Phase 2 (Day 19): In-Memory Redis Engine Initialization
+	// --------------------------------------------------------------------------
+	redisCfg := redis.LoadConfigFromEnv()
+	liveRedis, redisErr := redis.NewClient(redisCfg)
+	if redisErr == nil {
+		pingCtx, pingCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		rtt, pingErr := liveRedis.Ping(pingCtx)
+		pingCancel()
+		if pingErr == nil {
+			SetRedisEngine(liveRedis)
+			log.Printf(" Connected to Redis cluster at %s (DB: %d, RTT: %.2f ms)",
+				redisCfg.Addr, redisCfg.DB, float64(rtt.Microseconds())/1000.0)
+		} else {
+			log.Printf("[WARN] Redis at %s unreachable (%v). Running with in-memory mock engine.", redisCfg.Addr, pingErr)
+			SetRedisEngine(redis.NewMockClient())
+		}
+	} else {
+		log.Printf("[WARN] Failed to configure Redis (%v). Running with in-memory mock engine.", redisErr)
+		SetRedisEngine(redis.NewMockClient())
+	}
+
 	// Build the HTTP router with full layered middleware pipeline
 	router := SetupServerMux(cfg, db, bucketStore, idempStore)
 
@@ -639,6 +702,11 @@ func main() {
 	if prod := GetEventProducer(); prod != nil {
 		_ = prod.Close()
 		log.Println("[SHUTDOWN] Kafka event producer closed.")
+	}
+
+	if rEngine := GetRedisEngine(); rEngine != nil {
+		_ = rEngine.Close()
+		log.Println("[SHUTDOWN] Redis engine connection pool closed.")
 	}
 
 	log.Println("[SHUTDOWN] NOVARIS Gateway stopped cleanly.")
