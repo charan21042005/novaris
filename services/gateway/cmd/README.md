@@ -74,6 +74,10 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── verifyredis/      # Phase 2 Day 19 Redis fundamentals, atomic SETNX & TTL verifier
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -89,6 +93,7 @@ services/gateway/cmd/
 * 📤 **[cmd/verifyproducer](./verifyproducer/README.md):** Phase 2 Kafka Producer diagnostic, event publisher and visibility audit tool.
 * 📥 **[cmd/verifyconsumer](./verifyconsumer/README.md):** Phase 2 Kafka Consumer diagnostic, in-order FIFO audit and manual offset verifier.
 * 📬 **[cmd/verifyoutbox](./verifyoutbox/README.md):** Phase 2 Transactional Outbox diagnostic, atomic dual-write and crash recovery verifier.
+* ⚡ **[cmd/verifyredis](./verifyredis/README.md):** Phase 2 Redis diagnostic, atomic SETNX mutual exclusion and TTL expiration verifier.
 * 📥 **[cmd/verifyconsumer](./verifyconsumer/README.md):** Phase 2 Kafka Consumer diagnostic, in-order auditor and offset commit prover.
 
 ---
@@ -411,6 +416,40 @@ go run cmd/verifyoutbox/main.go -offline -count=5
 
 # Emit machine-readable JSON report
 go run cmd/verifyoutbox/main.go -offline -json
+```
+
+---
+
+## 12. Redis Fundamentals, Atomic Mutexes & TTL Verifier (`cmd/verifyredis`)
+
+The `verifyredis` CLI is the dedicated diagnostic tool developed for **Phase 2 Day 19 (Redis Fundamentals)**. It executes an end-to-end 5-stage automated audit proving that the in-memory layer is reachable, that atomic `SETNX` mutual exclusion leases reject concurrent double-spends, and that keys expire cleanly according to Time-To-Live policies.
+
+### Key Capabilities:
+* **Infrastructure Reachability & RTT Benchmark:** Pings Redis with microsecond timing, reporting round-trip latency.
+* **Key-Value CRUD Operations:** Validates `SET`, `GET`, and `DEL` with exact string and byte equality.
+* **Atomic `SETNX` Concurrency Contest:** Simulates two worker pods competing for the same transaction lease; proves worker 1 wins (`true`) and worker 2 is rejected (`false`).
+* **Time-To-Live (TTL) Lifecycle Audit:** Validates remaining duration queries, deadline countdowns, and automatic key eviction.
+* **Atomic Numeric Counters:** Tests lock-free `INCR` and `INCRBY` arithmetic establishing the foundation for Day 20 sliding-window velocity checks.
+
+### Supported CLI Flags:
+| Flag | Type | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `-addr` | `string` | `localhost:6379` | Network address of the target Redis server. |
+| `-password` | `string` | `""` | AUTH secret for password-protected Redis instances. |
+| `-db` | `int` | `0` | Logical database index (0-15). |
+| `-offline` | `bool` | `false` | Forces in-memory hermetic simulation mode (zero external network dependencies). |
+| `-json` | `bool` | `false` | Emits full audit findings as machine-readable JSON for CI/CD gates. |
+
+### Usage Examples:
+```bash
+# Run 5-stage automated Redis diagnostic in offline simulation mode
+go run cmd/verifyredis/main.go -offline
+
+# Emit machine-readable JSON report
+go run cmd/verifyredis/main.go -offline -json
+
+# Probe live local Redis container
+go run cmd/verifyredis/main.go -addr="localhost:6379"
 ```
 
 ---

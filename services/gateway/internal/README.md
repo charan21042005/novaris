@@ -71,6 +71,13 @@ services/gateway/internal/
 │   ├── adapter.go        # Adapter bridging Kafka producer to Outbox event publisher
 │   ├── outbox_test.go    # Unit tests for outbox lifecycle, retries & crash recovery
 │   └── README.md         # Outbox architecture, dual-write elimination & operational guide
+├── redis/                # In-memory caching, atomic SETNX leases & TTL lifecycle (Phase 2, Day 19)
+│   ├── config.go         # Cloud-native Redis configuration & pool settings
+│   ├── engine.go         # Abstract Engine interface & sentinel domain errors
+│   ├── client.go         # Production wrapper around go-redis/v9 with connection pooling
+│   ├── mock.go           # Hermetic thread-safe mock with fast-forward virtual clock
+│   ├── redis_test.go     # Unit tests for CRUD, SETNX mutual exclusion & 50-worker races
+│   └── README.md         # In-memory layer architecture, event loop & memory eviction
 └── README.md             # This documentation
 ```
 
@@ -131,6 +138,7 @@ flowchart TD
 * 👉 **[internal/ratelimit/ README](./ratelimit/README.md):** In-depth documentation covering token-bucket algorithm, zero-goroutine lazy mathematical refill, thread safety, and HTTP 429 Retry-After specifications.
 * 👉 **[internal/streaming/ README](./streaming/README.md):** In-depth documentation covering Apache Kafka KRaft cluster architecture, deterministic Murmur2 partition routing, topic provisioning, and pure-Go administration.
 * 👉 **[internal/outbox/ README](./outbox/README.md):** In-depth documentation covering the Transactional Outbox pattern, single-transaction dual-write elimination, non-blocking `FOR UPDATE SKIP LOCKED` polling, and simulated crash recovery.
+* 👉 **[internal/redis/ README](./redis/README.md):** In-depth documentation covering in-memory key-value caching, atomic mutual exclusion (`SETNX`), Time-To-Live (`TTL`) lifecycle, and virtual clock testing mechanics.
 
 ---
 

@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Day_16-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 16 Verified" />
   <img src="https://img.shields.io/badge/Day_17-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 17 Verified" />
   <img src="https://img.shields.io/badge/Day_18-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 18 Verified" />
+  <img src="https://img.shields.io/badge/Day_19-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 19 Verified" />
   <img src="https://img.shields.io/badge/Status-ACTIVE_VAULT-FF6D00?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Apache_Kafka_%7C_Redis_7.2_%7C_CDC-FFA000?style=flat-square&logo=redis&logoColor=white" alt="Tech Stack" />
 </p>
@@ -71,8 +72,8 @@ flowchart LR
 | **Day 16** | **High-Performance Strongly-Typed Go Producer** | `segmentio/kafka-go`, async batching, partition routing by merchant UUID | [Day 16 Action Log](Day_16_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 17** | **Resilient Consumer Groups & Manual Offsets** | Cooperative sticky assignor, manual offset commit control, at-least-once delivery | [Day 17 Action Log](Day_17_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 18** | **Transactional Outbox Pattern & CDC Relay** | Defeating the Dual-Write dilemma, atomic relational outbox writes, relay daemon | [Day 18 Action Log](Day_18_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 19** | **Dead-Letter Queues (DLQ) & Poison-Pill Isolation** | Tiered retry topics, exponential backoff back-pressure, administrative inspection CLI | *Day_19_Action_Log.md* | ⏳ *Up Next* |
-| **Day 20** | **Kafka Cluster Chaos & Rebalance Verification** | Network latency injection, broker failure recovery, consumer group rebalance SLA | *Day_20_Action_Log.md* | 📅 *Upcoming* |
+| **Day 19** | **Redis Fundamentals: In-Memory Layer, SETNX & TTL** | In-memory key-value store, atomic SETNX leases, TTL expiration, verifyredis CLI | [Day 19 Action Log](Day_19_Action_Log.md) | ✅ *Completed (100% Certified)* |
+| **Day 20** | **Redis Velocity Counters & Sliding-Window Signals** | Sliding-window fraud signals, sorted sets, ZADD & ZREMRANGEBYSCORE | *Day_20_Action_Log.md* | ⏳ *Up Next* |
 | **Day 21** | **Week 3 Milestone Benchmark: 10,000 Events/Sec** | Distributed load benchmark, zero-loss verification, end-to-end pipeline latency | *Day_21_Action_Log.md* | 📅 *Upcoming* |
 | **Day 22** | **Distributed Redis 7.2 Cluster Setup** | Multi-node Redis topology, connection pooling, AOF persistence, latency monitoring | *Day_22_Action_Log.md* | 📅 *Upcoming* |
 | **Day 23** | **Atomic Redis Lua Token-Bucket Rate Limiter** | Server-side Lua scripts, multi-pod rate synchronization, sub-millisecond throttle checks | *Day_23_Action_Log.md* | 📅 *Upcoming* |

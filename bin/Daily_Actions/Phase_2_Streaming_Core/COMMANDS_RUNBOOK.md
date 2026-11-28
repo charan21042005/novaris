@@ -406,19 +406,63 @@ SELECT status, count(*) FROM outbox GROUP BY status;
 
 ---
 
-## 5. Day 19: Dead Letter Queues (DLQ) & Staged Retries Runbook (Preview)
+## 5. Day 19: Redis In-Memory Fundamentals, Atomic Mutexes (`SETNX`) & `TTL` Runbook
 
-*Day 19 builds the automated poison-pill triage router and staged backoff queues.*
+*Day 19 establishes the sub-millisecond in-memory caching and distributed lease layer powering high-frequency idempotency locks and velocity checks.*
 
+### 5.1 Run Redis Subsystem Unit Tests
 ```powershell
-# Upcoming Day 19 test command:
-cd services\gateway
-go test -v -run TestDay19DeadLetterQueue .
+Set-Location "services/gateway"
+go test -v ./internal/redis/...
+```
+
+### 5.2 Run Master Day 19 Integration Test Suite
+```powershell
+Set-Location "services/gateway"
+go test -v -run "TestDay19_RedisMasterSuite" .
+```
+
+### 5.3 Run Day 19 `verifyredis` 5-Stage Diagnostic CLI
+```powershell
+# Interactive 5-Stage Verification (Offline in-memory simulation mode)
+Set-Location "services/gateway"
+go run ./cmd/verifyredis -offline
+
+# Machine-Readable JSON Output for CI/CD Pipeline Gates
+go run ./cmd/verifyredis -offline -json
+
+# Live Docker Cluster Audit (Requires Docker Redis active on port 6379)
+go run ./cmd/verifyredis -addr="localhost:6379"
+```
+
+### 5.4 Inspect Running Redis via Docker CLI
+```powershell
+# Send PING to Redis container
+docker exec -it novaris-redis redis-cli ping
+
+# Inspect memory statistics and active keys
+docker exec -it novaris-redis redis-cli info memory
+docker exec -it novaris-redis redis-cli info keyspace
+
+# Monitor live command streams in real-time
+docker exec -it novaris-redis redis-cli monitor
 ```
 
 ---
 
-## 6. Master Phase 2 Git Multi-Commit & Push Workflow
+## 6. Day 20: Redis Velocity Counters & Sliding-Window Signals Runbook (Preview)
+
+*Day 20 implements sliding-window fraud signals using Redis Sorted Sets (`ZSET`).*
+
+```powershell
+# Upcoming Day 20 test command:
+cd services\gateway
+go test -v -run TestDay20VelocityCounters .
+```
+
+---
+
+## 7. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 

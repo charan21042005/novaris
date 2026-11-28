@@ -44,6 +44,7 @@ The **API Gateway** is the single ingress point for all external merchants, paym
 16. **High-Performance Resilient Go Producer (Day 16):** Strong-typed Go Kafka Producer (`internal/streaming/producer.go`) with async batching, deterministic Murmur2 partition routing by `merchant_id` UUID, and verification CLI (`cmd/verifyproducer`).
 17. **Kafka Consumer Groups & Manual Offset Commits (Day 17):** Production `ConsumerGroup` engine (`internal/streaming/consumer.go`), manual offset commit control (`CommitMessages`), cooperative sticky assignor rebalancing, and 4-stage verification CLI (`cmd/verifyconsumer`).
 18. **Transactional Outbox Pattern & Zero-Loss Crash Recovery (Day 18):** Atomic dual-write elimination (`internal/outbox/`), single database transaction outbox enlistment (`SettleTransactionWithOutbox`, `SettleWithOCCRetryAndOutbox`), background polling relay daemon using non-blocking `FOR UPDATE SKIP LOCKED`, and 5-stage simulated crash recovery diagnostic CLI (`cmd/verifyoutbox`).
+19. **Redis In-Memory Fundamentals, Atomic Mutexes & TTL Engine (Day 19):** Sub-millisecond in-memory cache and lease layer (`internal/redis/`), atomic mutual exclusion (`SETNX`) eliminating TOCTOU race conditions, Time-To-Live (`TTL`) lifecycle management, connection pooling, and 5-stage automated diagnostic CLI (`cmd/verifyredis`).
 
 ---
 
@@ -186,6 +187,15 @@ go run cmd/verifyoutbox/main.go -offline -count=5
 
 # Export machine-readable JSON report for CI/CD gates
 go run cmd/verifyoutbox/main.go -offline -json
+```
+
+### 8. Redis Fundamentals & In-Memory Layer Diagnostic CLI (`cmd/verifyredis`) (Day 19)
+```bash
+# Run 5-stage automated Redis diagnostic (Offline in-memory simulation)
+go run cmd/verifyredis/main.go -offline
+
+# Export machine-readable JSON report for CI/CD gates
+go run cmd/verifyredis/main.go -offline -json
 ```
 
 ### 7. Automated Unit & Integration Test Suites
