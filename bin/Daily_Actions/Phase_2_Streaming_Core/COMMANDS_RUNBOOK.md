@@ -490,14 +490,57 @@ curl -X GET "http://localhost:8080/v1/features/velocity?account_id=c0000000-0000
 
 ---
 
-## 7. Day 21: Week 3 Milestone Benchmark: 10,000 Events/Sec Runbook (Preview)
+## 7. Day 21: Week 3 Milestone Retrospective & Pipeline Certification Runbook
 
-*Day 21 tests distributed pipeline throughput, zero-loss verification, and end-to-end pipeline latency under high-load streaming.*
+*Day 21 solidifies the streaming core and distributed state architecture across Days 15–20: Kafka KRaft cluster topology, high-throughput Go producers, consumer group manual offsets, Transactional Outbox pattern, Redis atomic SETNX leases, and sliding-window velocity counters.*
 
+### 7.1 Run the Automated 7-Stage Retrospective Audit CLI (ANSI Interactive)
 ```powershell
-# Upcoming Day 21 test command:
-cd services\gateway
-go test -v -run TestDay21PipelineBenchmark .
+Set-Location -Path "services\gateway"
+
+# Run 7-stage master certification in hermetic simulation mode:
+go run ./cmd/week3audit/main.go --offline
+```
+
+### 7.2 Run Audit in CI/CD Mode (Machine-Readable JSON Quality Gate)
+```powershell
+Set-Location -Path "services\gateway"
+
+# Emit JSON report for automated pipeline gates:
+go run ./cmd/week3audit/main.go --offline --json
+
+# Save report to artifact file for audit compliance:
+go run ./cmd/week3audit/main.go --offline --json | Out-File -FilePath "week3_audit_report.json" -Encoding utf8
+```
+
+### 7.3 Execute the Master Week 3 Integration Test Suite
+```powershell
+Set-Location -Path "services\gateway"
+
+# Run all 7 stages in the master integration test suite:
+go test -v -run TestDay21_Week3MasterSuite .
+
+# Run specific stage subtest (e.g. Stage 7 FinTech Triad Handshake):
+go test -v -run TestDay21_Week3MasterSuite/Stage7_FullFinTechTriadHandshake .
+
+# Run week3audit tool unit tests:
+go test -v ./cmd/week3audit/...
+```
+
+### 7.4 Run Live Cluster Probe (Docker Running)
+```powershell
+Set-Location -Path "services\gateway"
+
+# Probe live distributed cluster (Kafka KRaft on 9092, Redis on 6379):
+go run ./cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="localhost:6379"
+```
+
+### 7.5 Run Full Gateway Regression Suite Across All Packages
+```powershell
+Set-Location -Path "services\gateway"
+
+# Run all tests across the entire gateway module:
+go test ./...
 ```
 
 ---

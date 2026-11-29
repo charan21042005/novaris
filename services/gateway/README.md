@@ -46,6 +46,7 @@ The **API Gateway** is the single ingress point for all external merchants, paym
 18. **Transactional Outbox Pattern & Zero-Loss Crash Recovery (Day 18):** Atomic dual-write elimination (`internal/outbox/`), single database transaction outbox enlistment (`SettleTransactionWithOutbox`, `SettleWithOCCRetryAndOutbox`), background polling relay daemon using non-blocking `FOR UPDATE SKIP LOCKED`, and 5-stage simulated crash recovery diagnostic CLI (`cmd/verifyoutbox`).
 19. **Redis In-Memory Fundamentals, Atomic Mutexes & TTL Engine (Day 19):** Sub-millisecond in-memory cache and lease layer (`internal/redis/`), atomic mutual exclusion (`SETNX`) eliminating TOCTOU race conditions, Time-To-Live (`TTL`) lifecycle management, connection pooling, and 5-stage automated diagnostic CLI (`cmd/verifyredis`).
 20. **Redis Sliding-Window Velocity Counters & Feature Cache (Day 20):** Sub-millisecond in-memory fraud feature calculation (`internal/redis/velocity.go`) using Redis Sorted Sets (`ZSET`). Prunes stale historical events via `ZREMRANGEBYSCORE` and records write-through transactions in RAM ($< 0.5\text{ms}$) without touching PostgreSQL. Computes 5-minute rolling counts, cumulative volume, and velocity spike triggers, verified by automated CLI tool (`cmd/verifyvelocity`).
+21. **Week 3 Milestone Retrospective & FinTech Triad Pipeline Certification (Day 21):** Automated 7-stage master regression certification CLI (`cmd/week3audit`) and master integration test suite (`week3_day21_test.go`) validating the complete FinTech Triad: Kafka KRaft cluster topology, Go producer validation, consumer group FIFO manual offset commits, Transactional Outbox zero-loss crash recovery, Redis atomic SETNX leases, and sliding-window velocity counters with 0.00% data drift under concurrent load.
 
 ---
 
@@ -233,19 +234,33 @@ go run cmd/verifyvelocity/main.go -offline -json
 go run cmd/verifyvelocity/main.go -addr="localhost:6379" -account="acc_merchant_01" -window=5m
 ```
 
-### 10. Automated Unit & Integration Test Suites
+### 10. Week 3 Master Retrospective & FinTech Triad Certification CLI (`cmd/week3audit`) (Day 21)
+```bash
+# Run 7-stage master retrospective certification in hermetic simulation mode
+go run cmd/week3audit/main.go --offline
+
+# Export machine-readable JSON report for automated CI/CD gates
+go run cmd/week3audit/main.go --offline --json
+
+# Probe live distributed infrastructure cluster
+go run cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="localhost:6379"
+```
+
+### 11. Automated Unit & Integration Test Suites
 ```bash
 # Run all unit tests
 go test -v ./...
 
-# Run Day 19 and Day 20 Redis & Velocity Master Test Suites
-go test -v -run TestDay19 .
-go test -v -run TestDay20 .
+# Run Day 21 Master Week 3 Integration Test Suite
+go test -v -run TestDay21 .
 ```
 
 ---
 
 ## 📂 Subdirectory Architecture & Technical Documentation
+
+* 👉 **[`week3_day21_test.go`](./week3_day21_test.go):** Master Week 3 Day 21 integration test suite verifying the 7 stages of the FinTech Triad: Murmur2 partition invariant, producer validation, consumer group FIFO manual offsets, Transactional Outbox crash recovery, Redis atomic SETNX leases, sliding-window velocity counters, and 30-worker concurrent Triad handshake with 0.00% drift.
+* 👉 **[`cmd/week3audit/`](./cmd/week3audit/README.md):** Production-grade 7-stage master retrospective certification CLI tool supporting ANSI terminal tables and CI/CD JSON exports.
 
 * 👉 **[`settlement.go`](./settlement.go):** Atomic financial settlement core implementing double-entry multi-table writes inside a single database transaction with automatic deferred rollback (`defer tx.Rollback()`).
 * 👉 **[`settlement_test.go`](./settlement_test.go):** Comprehensive unit and integration test suite using `go-sqlmock` for deterministic rollback validation under foreign key failures.

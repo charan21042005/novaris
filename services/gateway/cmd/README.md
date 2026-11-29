@@ -82,6 +82,10 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── week3audit/       # Phase 2 Day 21 Master Week 3 Retrospective Milestone & Pipeline Certifier
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -99,6 +103,7 @@ services/gateway/cmd/
 * 📬 **[cmd/verifyoutbox](./verifyoutbox/README.md):** Phase 2 Transactional Outbox diagnostic, atomic dual-write and crash recovery verifier.
 * ⚡ **[cmd/verifyredis](./verifyredis/README.md):** Phase 2 Redis diagnostic, atomic SETNX mutual exclusion and TTL expiration verifier.
 * 📈 **[cmd/verifyvelocity](./verifyvelocity/README.md):** Phase 2 Redis sliding-window velocity counters and live feature cache verifier.
+* 🎖️ **[cmd/week3audit](./week3audit/README.md):** Phase 2 Day 21 Master Week 3 Retrospective Milestone & FinTech Triad Pipeline Certifier.
 
 ---
 
@@ -492,6 +497,39 @@ go run cmd/verifyvelocity/main.go -offline -json
 
 # Audit live Redis cluster with custom 5m window and 10 payments
 go run cmd/verifyvelocity/main.go -addr="localhost:6379" -account="acc_merchant_01" -window=5m -count=10
+```
+
+---
+
+## 14. `week3audit` — Phase 2 Week 3 Master Retrospective & FinTech Triad Certifier
+
+Located at [`cmd/week3audit/main.go`](./week3audit/main.go), this master certification CLI executes an end-to-end regression audit across the entire Week 3 distributed streaming and in-memory caching pipeline (Days 15–20):
+1. **Stage 1 (Day 15):** Kafka KRaft cluster reachability, topic topology, and deterministic Murmur2 partition hashing.
+2. **Stage 2 (Day 16):** Strong-typed Go Kafka producer validation, event envelopes (`novaris.tx.initiated`), and micro-batch accumulator buffers.
+3. **Stage 3 (Day 17):** Consumer Group coordination, in-order FIFO audit, and manual offset commit verification.
+4. **Stage 4 (Day 18):** Transactional Outbox pattern, zero dual-write data drift, and simulated crash recovery.
+5. **Stage 5 (Day 19):** Redis fundamentals, atomic mutual exclusion leases (`SETNX`), and monotonic Time-To-Live (`TTL`) expiration.
+6. **Stage 6 (Day 20):** Redis Sorted Sets (`ZSET`) sliding-window velocity counters, sub-0.4ms feature caching, and boundary pruning.
+7. **Stage 7 (Day 21 Master):** Concurrent FinTech Triad end-to-end integration handshake (Redis + PostgreSQL Outbox + Kafka).
+
+### Supported CLI Flags:
+| Flag | Type | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `--offline` | `bool` | `false` | Force hermetic in-memory simulation mode (zero external network dependencies). |
+| `--json` | `bool` | `false` | Emit machine-readable JSON report for automated CI/CD quality gates. |
+| `--kafka-brokers` | `string` | `localhost:9092` | Target Kafka broker addresses (comma-separated). |
+| `--redis-addr` | `string` | `localhost:6379` | Target Redis server address (`host:port`). |
+
+### Usage Examples:
+```bash
+# Run interactive 7-stage master certification in hermetic simulation mode:
+go run cmd/week3audit/main.go --offline
+
+# Emit machine-readable JSON report for CI/CD gates:
+go run cmd/week3audit/main.go --offline --json
+
+# Audit live distributed infrastructure cluster:
+go run cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="localhost:6379"
 ```
 
 ---
