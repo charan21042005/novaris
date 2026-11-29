@@ -78,6 +78,10 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── verifyvelocity/   # Phase 2 Day 20 Redis sliding-window velocity counters & feature cache verifier
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -94,7 +98,7 @@ services/gateway/cmd/
 * 📥 **[cmd/verifyconsumer](./verifyconsumer/README.md):** Phase 2 Kafka Consumer diagnostic, in-order FIFO audit and manual offset verifier.
 * 📬 **[cmd/verifyoutbox](./verifyoutbox/README.md):** Phase 2 Transactional Outbox diagnostic, atomic dual-write and crash recovery verifier.
 * ⚡ **[cmd/verifyredis](./verifyredis/README.md):** Phase 2 Redis diagnostic, atomic SETNX mutual exclusion and TTL expiration verifier.
-* 📥 **[cmd/verifyconsumer](./verifyconsumer/README.md):** Phase 2 Kafka Consumer diagnostic, in-order auditor and offset commit prover.
+* 📈 **[cmd/verifyvelocity](./verifyvelocity/README.md):** Phase 2 Redis sliding-window velocity counters and live feature cache verifier.
 
 ---
 
@@ -450,6 +454,44 @@ go run cmd/verifyredis/main.go -offline -json
 
 # Probe live local Redis container
 go run cmd/verifyredis/main.go -addr="localhost:6379"
+```
+
+---
+
+## 13. `cmd/verifyvelocity`: Redis Velocity Counters & Feature Cache Verifier (Day 20)
+
+The `verifyvelocity` CLI tool executes a comprehensive 5-stage health and precision diagnostic on the NOVARIS In-Memory Feature Cache (`VelocityTracker`), verifying sliding-window counters over Redis Sorted Sets (`ZSET`).
+
+### Architectural Capabilities:
+* **Sorted Set (ZSET) Capability Probe:** Validates sub-millisecond PING and Sorted Set primitive operations (`ZADD`, `ZCARD`).
+* **Live Write-Through Ingestion:** Ingests $N$ sequential financial events, validating that the feature cache updates live on every event without touching PostgreSQL.
+* **Sliding-Window Feature Precision:** Verifies mathematical accuracy of event count, rolling volume sum, arithmetic average, and velocity spike triggers.
+* **Automatic Stale Event Eviction:** Simulates passage of time past the 5-minute rolling window and verifies `ZREMRANGEBYSCORE` boundary pruning removes expired events.
+* **Multi-Account Isolation & Concurrency:** Firing concurrent transactions across multiple account IDs under load, validating strict tenant boundary separation and zero lost updates.
+
+### Supported CLI Flags:
+| Flag | Type | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `-addr` | `string` | `localhost:6379` | Network address of the target Redis server. |
+| `-password` | `string` | `""` | AUTH secret for password-protected Redis instances. |
+| `-db` | `int` | `0` | Logical database index (0-15). |
+| `-account` | `string` | `c0000000-0000-0000-0000-000000000020` | Account UUID target for velocity auditing. |
+| `-window` | `duration` | `5m` | Sliding observation window duration. |
+| `-count` | `int` | `8` | Number of synthetic payment events to record. |
+| `-amount` | `int64` | `12500` | Integer cents per transaction ($125.00). |
+| `-offline` | `bool` | `false` | Forces in-memory hermetic simulation mode (zero external network dependencies). |
+| `-json` | `bool` | `false` | Emits full audit findings as machine-readable JSON for CI/CD gates. |
+
+### Usage Examples:
+```bash
+# Run 5-stage automated velocity diagnostic in offline simulation mode
+go run cmd/verifyvelocity/main.go -offline
+
+# Emit machine-readable JSON report
+go run cmd/verifyvelocity/main.go -offline -json
+
+# Audit live Redis cluster with custom 5m window and 10 payments
+go run cmd/verifyvelocity/main.go -addr="localhost:6379" -account="acc_merchant_01" -window=5m -count=10
 ```
 
 ---

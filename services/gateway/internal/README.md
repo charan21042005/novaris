@@ -71,13 +71,15 @@ services/gateway/internal/
 │   ├── adapter.go        # Adapter bridging Kafka producer to Outbox event publisher
 │   ├── outbox_test.go    # Unit tests for outbox lifecycle, retries & crash recovery
 │   └── README.md         # Outbox architecture, dual-write elimination & operational guide
-├── redis/                # In-memory caching, atomic SETNX leases & TTL lifecycle (Phase 2, Day 19)
+├── redis/                # In-memory caching, atomic SETNX leases, TTL & velocity counters (Phase 2, Day 19-20)
 │   ├── config.go         # Cloud-native Redis configuration & pool settings
-│   ├── engine.go         # Abstract Engine interface & sentinel domain errors
-│   ├── client.go         # Production wrapper around go-redis/v9 with connection pooling
+│   ├── engine.go         # Abstract Engine interface, ZMember struct & sentinel domain errors
+│   ├── client.go         # Production wrapper around go-redis/v9 with Sorted Set operations
 │   ├── mock.go           # Hermetic thread-safe mock with fast-forward virtual clock
+│   ├── velocity.go       # Real-time sliding-window VelocityTracker & VelocitySnapshot (Day 20)
+│   ├── velocity_test.go  # Unit tests for write-through, rolling window eviction & spike triggers
 │   ├── redis_test.go     # Unit tests for CRUD, SETNX mutual exclusion & 50-worker races
-│   └── README.md         # In-memory layer architecture, event loop & memory eviction
+│   └── README.md         # In-memory layer architecture, event loop, memory eviction & feature cache
 └── README.md             # This documentation
 ```
 

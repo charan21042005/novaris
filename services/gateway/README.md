@@ -45,6 +45,7 @@ The **API Gateway** is the single ingress point for all external merchants, paym
 17. **Kafka Consumer Groups & Manual Offset Commits (Day 17):** Production `ConsumerGroup` engine (`internal/streaming/consumer.go`), manual offset commit control (`CommitMessages`), cooperative sticky assignor rebalancing, and 4-stage verification CLI (`cmd/verifyconsumer`).
 18. **Transactional Outbox Pattern & Zero-Loss Crash Recovery (Day 18):** Atomic dual-write elimination (`internal/outbox/`), single database transaction outbox enlistment (`SettleTransactionWithOutbox`, `SettleWithOCCRetryAndOutbox`), background polling relay daemon using non-blocking `FOR UPDATE SKIP LOCKED`, and 5-stage simulated crash recovery diagnostic CLI (`cmd/verifyoutbox`).
 19. **Redis In-Memory Fundamentals, Atomic Mutexes & TTL Engine (Day 19):** Sub-millisecond in-memory cache and lease layer (`internal/redis/`), atomic mutual exclusion (`SETNX`) eliminating TOCTOU race conditions, Time-To-Live (`TTL`) lifecycle management, connection pooling, and 5-stage automated diagnostic CLI (`cmd/verifyredis`).
+20. **Redis Sliding-Window Velocity Counters & Feature Cache (Day 20):** Sub-millisecond in-memory fraud feature calculation (`internal/redis/velocity.go`) using Redis Sorted Sets (`ZSET`). Prunes stale historical events via `ZREMRANGEBYSCORE` and records write-through transactions in RAM ($< 0.5\text{ms}$) without touching PostgreSQL. Computes 5-minute rolling counts, cumulative volume, and velocity spike triggers, verified by automated CLI tool (`cmd/verifyvelocity`).
 
 ---
 
@@ -125,6 +126,28 @@ Requires valid credentials across both security layers:
   * Tampered request body: `{"error": "unauthorized", "auth_type": "hmac_sha256", "message": "HMAC signature verification failed: invalid signature: payload hash mismatch"}`
   * Stale/Replayed timestamp: `{"error": "unauthorized", "auth_type": "hmac_sha256", "message": "request timestamp outside allowed window..."}`
 
+### 4. `GET /v1/features/velocity` — Real-Time In-Memory Velocity Feature Cache (Day 20)
+Queries live sliding-window fraud signals for an account without touching PostgreSQL disk storage.
+
+* **Query Parameters:**
+  * `account_id` (required, string): Account UUID to evaluate.
+  * `window` (optional, string): Rolling window duration (default: `5m`).
+* **Response (`200 OK`):**
+```json
+{
+  "account_id": "c0000000-0000-0000-0000-000000000020",
+  "window": 300000000000,
+  "window_seconds": 300,
+  "count": 8,
+  "total_amount_cents": 100000,
+  "average_amount_cents": 12500,
+  "max_amount_cents": 12500,
+  "is_velocity_spike": false,
+  "threshold": 10,
+  "evaluation_time": "2026-11-29T12:00:00Z"
+}
+```
+
 ---
 
 ## 🛠️ Developer CLI Utilities
@@ -198,14 +221,26 @@ go run cmd/verifyredis/main.go -offline
 go run cmd/verifyredis/main.go -offline -json
 ```
 
-### 7. Automated Unit & Integration Test Suites
+### 9. Redis Velocity Counters & Live Feature Cache Verifier (`cmd/verifyvelocity`) (Day 20)
+```bash
+# Run 5-stage automated velocity diagnostic (Offline in-memory simulation)
+go run cmd/verifyvelocity/main.go -offline
+
+# Export machine-readable JSON report for CI/CD gates
+go run cmd/verifyvelocity/main.go -offline -json
+
+# Audit live Redis cluster with custom account and window
+go run cmd/verifyvelocity/main.go -addr="localhost:6379" -account="acc_merchant_01" -window=5m
+```
+
+### 10. Automated Unit & Integration Test Suites
 ```bash
 # Run all unit tests
 go test -v ./...
 
-# Run streaming and consumer tests
-go test -v ./internal/streaming/...
-go test -v ./cmd/verifyconsumer/...
+# Run Day 19 and Day 20 Redis & Velocity Master Test Suites
+go test -v -run TestDay19 .
+go test -v -run TestDay20 .
 ```
 
 ---

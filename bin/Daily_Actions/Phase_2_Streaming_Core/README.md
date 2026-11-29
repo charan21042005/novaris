@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/Day_17-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 17 Verified" />
   <img src="https://img.shields.io/badge/Day_18-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 18 Verified" />
   <img src="https://img.shields.io/badge/Day_19-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 19 Verified" />
+  <img src="https://img.shields.io/badge/Day_20-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 20 Verified" />
   <img src="https://img.shields.io/badge/Status-ACTIVE_VAULT-FF6D00?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Apache_Kafka_%7C_Redis_7.2_%7C_CDC-FFA000?style=flat-square&logo=redis&logoColor=white" alt="Tech Stack" />
 </p>
@@ -73,8 +74,8 @@ flowchart LR
 | **Day 17** | **Resilient Consumer Groups & Manual Offsets** | Cooperative sticky assignor, manual offset commit control, at-least-once delivery | [Day 17 Action Log](Day_17_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 18** | **Transactional Outbox Pattern & CDC Relay** | Defeating the Dual-Write dilemma, atomic relational outbox writes, relay daemon | [Day 18 Action Log](Day_18_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 19** | **Redis Fundamentals: In-Memory Layer, SETNX & TTL** | In-memory key-value store, atomic SETNX leases, TTL expiration, verifyredis CLI | [Day 19 Action Log](Day_19_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 20** | **Redis Velocity Counters & Sliding-Window Signals** | Sliding-window fraud signals, sorted sets, ZADD & ZREMRANGEBYSCORE | *Day_20_Action_Log.md* | ⏳ *Up Next* |
-| **Day 21** | **Week 3 Milestone Benchmark: 10,000 Events/Sec** | Distributed load benchmark, zero-loss verification, end-to-end pipeline latency | *Day_21_Action_Log.md* | 📅 *Upcoming* |
+| **Day 20** | **Redis Velocity Counters & Sliding-Window Signals** | Sliding-window fraud signals, sorted sets, ZADD & ZREMRANGEBYSCORE | [Day 20 Action Log](Day_20_Action_Log.md) | ✅ *Completed (100% Certified)* |
+| **Day 21** | **Week 3 Milestone Benchmark: 10,000 Events/Sec** | Distributed load benchmark, zero-loss verification, end-to-end pipeline latency | *Day_21_Action_Log.md* | ⏳ *Up Next* |
 | **Day 22** | **Distributed Redis 7.2 Cluster Setup** | Multi-node Redis topology, connection pooling, AOF persistence, latency monitoring | *Day_22_Action_Log.md* | 📅 *Upcoming* |
 | **Day 23** | **Atomic Redis Lua Token-Bucket Rate Limiter** | Server-side Lua scripts, multi-pod rate synchronization, sub-millisecond throttle checks | *Day_23_Action_Log.md* | 📅 *Upcoming* |
 | **Day 24** | **Sub-Millisecond Balance Caching & Singleflight** | Write-through balance caching, TTL invalidation, singleflight cache stampede defense | *Day_24_Action_Log.md* | 📅 *Upcoming* |

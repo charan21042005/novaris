@@ -450,19 +450,59 @@ docker exec -it novaris-redis redis-cli monitor
 
 ---
 
-## 6. Day 20: Redis Velocity Counters & Sliding-Window Signals Runbook (Preview)
+## 6. Day 20: Redis Velocity Counters & Sliding-Window Feature Cache Runbook
 
-*Day 20 implements sliding-window fraud signals using Redis Sorted Sets (`ZSET`).*
+*Day 20 introduces real-time sliding-window fraud signals using Redis Sorted Sets (`ZSET`). It computes 5-minute rolling transaction counts, cumulative volume, and spike anomalies in RAM ($< 0.5\text{ms}$) without scanning relational tables.*
 
+### 6.1 Run Redis Velocity Subsystem Unit Tests
 ```powershell
-# Upcoming Day 20 test command:
-cd services\gateway
-go test -v -run TestDay20VelocityCounters .
+Set-Location "services/gateway"
+go test -v -run "TestVelocityTracker" ./internal/redis
+```
+
+### 6.2 Run Master Day 20 Velocity Integration Test Suite
+```powershell
+Set-Location "services/gateway"
+go test -v -run TestDay20_VelocityMasterSuite .
+```
+
+### 6.3 Run Day 20 Velocity Diagnostic CLI Tool (`cmd/verifyvelocity`)
+```powershell
+# Interactive 5-Stage ANSI Terminal Audit (Offline In-Memory Simulation)
+Set-Location "services/gateway"
+go run ./cmd/verifyvelocity -offline
+
+# Machine-Readable JSON Output for CI/CD Pipeline Gates
+go run ./cmd/verifyvelocity -offline -json
+
+# Live Docker Redis Cluster Audit with Custom Account and Window
+go run ./cmd/verifyvelocity -addr="localhost:6379" -account="c0000000-0000-0000-0000-000000000020" -window=5m -count=10
+```
+
+### 6.4 Query Real-Time Feature Cache over Gateway HTTP API
+```powershell
+# Start the Gateway service
+go run main.go
+
+# In another terminal: query live 5-minute velocity for an account
+curl -X GET "http://localhost:8080/v1/features/velocity?account_id=c0000000-0000-0000-0000-000000000020&window=5m"
 ```
 
 ---
 
-## 7. Master Phase 2 Git Multi-Commit & Push Workflow
+## 7. Day 21: Week 3 Milestone Benchmark: 10,000 Events/Sec Runbook (Preview)
+
+*Day 21 tests distributed pipeline throughput, zero-loss verification, and end-to-end pipeline latency under high-load streaming.*
+
+```powershell
+# Upcoming Day 21 test command:
+cd services\gateway
+go test -v -run TestDay21PipelineBenchmark .
+```
+
+---
+
+## 8. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 
