@@ -1,8 +1,9 @@
 # 📦 NOVARIS Redis In-Memory Engine (`/services/gateway/internal/redis`)
-### Ultra-Low Latency Key-Value Storage, Distributed Atomic Leases (`SETNX`) & Time-To-Live (`TTL`) Lifecycle
+### Ultra-Low Latency Key-Value Storage, Distributed Leases (`SETNX`), TTL Lifecycle & Sliding-Window Velocity Counters (Days 19–20)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_19-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Day 19" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Days_19--20-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Days 19-20" />
+  <img src="https://img.shields.io/badge/Feature_Cache-Sliding--Window_ZSET-FF6D00?style=flat-square&logo=redis&logoColor=white" alt="Feature Cache" />
   <img src="https://img.shields.io/badge/Engine-Redis_7.2_+_In--Memory_Mock-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Engine" />
   <img src="https://img.shields.io/badge/Latency-%3C_0.5ms_P99-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/Pattern-Engine_Interface_Segregation-7C4DFF?style=flat-square&logo=go&logoColor=white" alt="Pattern" />
@@ -16,8 +17,9 @@ The `internal/redis` package provides an industrial-grade, interface-segregated 
 
 1. **Sub-Millisecond Idempotency Leases (`SETNX`):** Prevents duplicate financial transfers from executing concurrently by acquiring atomic, expiring mutexes in under $500\mu\text{s}$.
 2. **Ephemeral Time-To-Live (`TTL`) Management:** Automatically purges processed request signatures and velocity windows without requiring periodic background vacuum jobs.
-3. **Atomic Numeric Counters (`INCR` / `INCRBY`):** Provides lock-free arithmetic primitives for sliding-window fraud detection (Day 20) and distributed token-bucket rate limiting (Day 23).
-4. **Hermetic In-Memory Testing:** Features a high-performance `MockClient` with virtual clock fast-forwarding (`FastForward()`), enabling deterministic TTL unit tests without sleeping or external Docker dependencies.
+3. **Real-Time Sliding-Window Feature Cache (`VelocityTracker`):** Uses Redis Sorted Sets (`ZSET`) to compute 5-minute rolling transaction counts, cumulative volume, and spike anomalies in RAM ($< 0.4\text{ms}$), shielding PostgreSQL from expensive range aggregate scans.
+4. **Atomic Numeric Counters (`INCR` / `INCRBY`):** Provides lock-free arithmetic primitives for distributed token-bucket rate limiting (Day 23).
+5. **Hermetic In-Memory Testing:** Features a high-performance `MockClient` with virtual clock fast-forwarding (`FastForward()`), enabling deterministic TTL and sliding-window unit tests without sleeping or external Docker dependencies.
 
 ---
 
@@ -28,16 +30,17 @@ flowchart TD
     subgraph GATEWAY ["Go API Gateway Ingress"]
         Handler["HTTP paymentsHandler"]
         IdempMW["Idempotency Middleware"]
-        RateMW["RateLimit Middleware"]
+        VelocityAPI["GET /v1/features/velocity"]
     end
 
     subgraph ENGINE_INTERFACE ["Engine Interface (internal/redis)"]
-        IEngine["type Engine interface {<br/>  Ping(ctx) (time.Duration, error)<br/>  Set(ctx, key, val, ttl) error<br/>  Get(ctx, key) (string, error)<br/>  SetNX(ctx, key, val, ttl) (bool, error)<br/>  Expire(ctx, key, ttl) (bool, error)<br/>  TTL(ctx, key) (time.Duration, error)<br/>  Delete(ctx, keys...) (int64, error)<br/>  Increment(ctx, key) (int64, error)<br/>}"]
+        IEngine["type Engine interface {<br/>  Ping(ctx) (time.Duration, error)<br/>  Set/Get/Delete/Exists/TTL/Expire<br/>  ZAdd(ctx, key, score, member) error<br/>  ZRemRangeByScore(ctx, key, min, max) (int64, error)<br/>  ZCount/ZRangeByScore/ZCard<br/>}"]
+        VTracker["VelocityTracker (Feature Cache)<br/>RecordTransaction() / GetVelocity()<br/>5-Minute Rolling Window"]
     end
 
     subgraph IMPLEMENTATIONS ["Concrete Implementations"]
         RealClient["Client (go-redis/v9)<br/>Connection Pool (100 sockets)<br/>Key Prefixing ('novaris:')"]
-        MockClient["MockClient (In-Memory)<br/>sync.RWMutex<br/>Virtual Clock FastForward()"]
+        MockClient["MockClient (In-Memory)<br/>sync.RWMutex + Sorted Slice<br/>Virtual Clock FastForward()"]
     end
 
     subgraph STORAGE ["Target Storage Layer"]
@@ -45,9 +48,10 @@ flowchart TD
         RAM[("Hermetic Go Process RAM<br/>100% Deterministic CI")]
     end
 
-    Handler --> IEngine
+    Handler --> VTracker
+    VelocityAPI --> VTracker
+    VTracker --> IEngine
     IdempMW --> IEngine
-    RateMW --> IEngine
 
     IEngine <|.. RealClient
     IEngine <|.. MockClient
@@ -63,10 +67,12 @@ flowchart TD
 | File | Description |
 | :--- | :--- |
 | [`config.go`](./config.go) | Cloud-native Redis configuration, environment variable loaders, and parameter validation. |
-| [`engine.go`](./engine.go) | Abstract `Engine` interface contract and canonical sentinel domain errors (`ErrCacheMiss`, `ErrLockNotAcquired`). |
-| [`client.go`](./client.go) | Production implementation wrapping `go-redis/v9` with connection pooling, latency timing, and automatic key namespacing. |
-| [`mock.go`](./mock.go) | Thread-safe in-memory mock engine with virtual clock time advancement for deterministic TTL testing. |
-| [`redis_test.go`](./redis_test.go) | Exhaustive unit tests covering configuration, CRUD, `SETNX` mutual exclusion, TTL expiration, and 50-goroutine concurrency races. |
+| [`engine.go`](./engine.go) | Abstract `Engine` interface contract, `ZMember` struct, and sentinel domain errors. |
+| [`client.go`](./client.go) | Production implementation wrapping `go-redis/v9` with connection pooling, latency timing, key namespacing, and Sorted Set commands. |
+| [`mock.go`](./mock.go) | Thread-safe in-memory mock engine with Sorted Set support and virtual clock fast-forwarding. |
+| [`velocity.go`](./velocity.go) | Real-time sliding-window `VelocityTracker` and `VelocitySnapshot` feature cache computation. |
+| [`velocity_test.go`](./velocity_test.go) | Exhaustive unit tests for write-through recording, sliding-window boundary eviction, spike triggers, and 50-worker concurrency. |
+| [`redis_test.go`](./redis_test.go) | Unit tests covering configuration, CRUD, `SETNX` mutual exclusion, TTL expiration, and atomic increments. |
 
 ---
 
@@ -80,13 +86,15 @@ Redis solves this with `SET key val NX EX ttl`:
 CLIENT 1 ──► SETNX novaris:idemp:tx_001 "pod_1" EX 60 ──► (integer) 1  [ACQUIRED! Proceed to settle]
 CLIENT 2 ──► SETNX novaris:idemp:tx_001 "pod_2" EX 60 ──► (integer) 0  [REJECTED! Return HTTP 409 Conflict]
 ```
-The Redis single-threaded event loop evaluates `SETNX` atomically: only the first incoming packet wins.
 
-### 2. Time-To-Live Lifecycle (`TTL`)
-Keys are assigned an explicit lifespan in seconds or milliseconds:
-* `TTL > 0`: Key is active and has an associated expiration deadline.
-* `TTL = -1`: Key is persistent (does not expire).
-* `TTL = -2`: Key does not exist (or has already been evicted).
+### 2. Sliding-Window Velocity Tracking (`ZSET`)
+To evaluate whether an account is undergoing rapid-fire carding or account takeover:
+1. **Prune Stale:** `ZREMRANGEBYSCORE novaris:velocity:acc_01 -inf (cutoff_ms)`
+2. **Record Event:** `ZADD novaris:velocity:acc_01 now_ms "pay_1001:15000:nano"`
+3. **Query Active Window:** `ZRANGEBYSCORE novaris:velocity:acc_01 cutoff_ms +inf`
+4. **Auto-Eviction Lease:** `EXPIRE novaris:velocity:acc_01 360` (window + margin)
+
+Execution completes in sub-millisecond RAM time ($< 0.4\text{ms}$), replacing heavy relational table scans.
 
 ---
 

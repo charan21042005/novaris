@@ -23,6 +23,8 @@ package redis
 import (
 	"context"
 	"fmt"
+	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,10 +45,31 @@ func (e mockEntry) isExpired(now time.Time) bool {
 	return now.After(e.expiresAt)
 }
 
+// mockZMember represents a scored element in an in-memory sorted set.
+type mockZMember struct {
+	Score  float64
+	Member string
+}
+
+// mockZSetEntry represents a sorted set and its optional key expiration deadline.
+type mockZSetEntry struct {
+	members   []mockZMember
+	expiresAt time.Time // Zero value means persistent (no expiry).
+}
+
+// isExpired checks whether the sorted set has expired relative to reference time `now`.
+func (e mockZSetEntry) isExpired(now time.Time) bool {
+	if e.expiresAt.IsZero() {
+		return false
+	}
+	return now.After(e.expiresAt)
+}
+
 // MockClient is a thread-safe, in-memory implementation of the Engine interface.
 type MockClient struct {
 	mu          sync.RWMutex
 	store       map[string]mockEntry
+	zsets       map[string]*mockZSetEntry
 	config      RedisConfig
 	virtualTime time.Time
 	isClosed    bool
@@ -59,6 +82,7 @@ var _ Engine = (*MockClient)(nil)
 func NewMockClient() *MockClient {
 	return &MockClient{
 		store:       make(map[string]mockEntry),
+		zsets:       make(map[string]*mockZSetEntry),
 		config:      DefaultConfig(),
 		virtualTime: time.Now(),
 	}
@@ -70,6 +94,13 @@ func (m *MockClient) now() time.Time {
 		return time.Now()
 	}
 	return m.virtualTime
+}
+
+// Now returns the active virtual time reference (exported for external test fixtures).
+func (m *MockClient) Now() time.Time {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.now()
 }
 
 // FastForward advances the mock's internal virtual clock by duration `d`.
@@ -219,14 +250,26 @@ func (m *MockClient) Expire(ctx context.Context, key string, ttl time.Duration) 
 	}
 
 	entry, exists := m.store[qKey]
-	if !exists || entry.isExpired(m.now()) {
+	if exists && !entry.isExpired(m.now()) {
+		entry.expiresAt = m.now().Add(ttl)
+		m.store[qKey] = entry
+		return true, nil
+	}
+	if exists {
 		delete(m.store, qKey)
-		return false, nil
 	}
 
-	entry.expiresAt = m.now().Add(ttl)
-	m.store[qKey] = entry
-	return true, nil
+	zEntry, zExists := m.zsets[qKey]
+	if zExists && !zEntry.isExpired(m.now()) {
+		zEntry.expiresAt = m.now().Add(ttl)
+		m.zsets[qKey] = zEntry
+		return true, nil
+	}
+	if zExists {
+		delete(m.zsets, qKey)
+	}
+
+	return false, nil
 }
 
 // TTL queries remaining lifespan of a key.
@@ -242,26 +285,39 @@ func (m *MockClient) TTL(ctx context.Context, key string) (time.Duration, error)
 		return 0, ErrClientClosed
 	}
 
-	entry, exists := m.store[qKey]
-	if !exists {
-		return 0, ErrCacheMiss
+	if entry, exists := m.store[qKey]; exists {
+		if entry.isExpired(m.now()) {
+			delete(m.store, qKey)
+			return 0, ErrCacheMiss
+		}
+		if entry.expiresAt.IsZero() {
+			return -1 * time.Second, nil // Persistent key
+		}
+		remaining := entry.expiresAt.Sub(m.now())
+		if remaining < 0 {
+			delete(m.store, qKey)
+			return 0, ErrCacheMiss
+		}
+		return remaining, nil
 	}
 
-	if entry.isExpired(m.now()) {
-		delete(m.store, qKey)
-		return 0, ErrCacheMiss
+	if zEntry, exists := m.zsets[qKey]; exists {
+		if zEntry.isExpired(m.now()) {
+			delete(m.zsets, qKey)
+			return 0, ErrCacheMiss
+		}
+		if zEntry.expiresAt.IsZero() {
+			return -1 * time.Second, nil // Persistent key
+		}
+		remaining := zEntry.expiresAt.Sub(m.now())
+		if remaining < 0 {
+			delete(m.zsets, qKey)
+			return 0, ErrCacheMiss
+		}
+		return remaining, nil
 	}
 
-	if entry.expiresAt.IsZero() {
-		return -1 * time.Second, nil // Persistent key (no expiration)
-	}
-
-	remaining := entry.expiresAt.Sub(m.now())
-	if remaining < 0 {
-		delete(m.store, qKey)
-		return 0, ErrCacheMiss
-	}
-	return remaining, nil
+	return 0, ErrCacheMiss
 }
 
 // Delete removes one or more keys.
@@ -288,6 +344,12 @@ func (m *MockClient) Delete(ctx context.Context, keys ...string) (int64, error) 
 			}
 			delete(m.store, qk)
 		}
+		if zEntry, exists := m.zsets[qk]; exists {
+			if !zEntry.isExpired(m.now()) {
+				deletedCount++
+			}
+			delete(m.zsets, qk)
+		}
 	}
 	return deletedCount, nil
 }
@@ -313,9 +375,17 @@ func (m *MockClient) Exists(ctx context.Context, keys ...string) (int64, error) 
 		if entry, exists := m.store[qk]; exists {
 			if entry.isExpired(m.now()) {
 				delete(m.store, qk)
+			} else {
+				count++
 				continue
 			}
-			count++
+		}
+		if zEntry, exists := m.zsets[qk]; exists {
+			if zEntry.isExpired(m.now()) {
+				delete(m.zsets, qk)
+			} else {
+				count++
+			}
 		}
 	}
 	return count, nil
@@ -359,6 +429,245 @@ func (m *MockClient) IncrementBy(ctx context.Context, key string, delta int64) (
 	return newVal, nil
 }
 
+// ZAdd adds a member with the specified score to the sorted set stored at key.
+func (m *MockClient) ZAdd(ctx context.Context, key string, score float64, member string) error {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.isClosed {
+		return ErrClientClosed
+	}
+
+	entry, exists := m.zsets[qKey]
+	if !exists || entry.isExpired(m.now()) {
+		entry = &mockZSetEntry{
+			members: make([]mockZMember, 0),
+		}
+		m.zsets[qKey] = entry
+	}
+
+	// Update score if member already exists, else append
+	found := false
+	for i := range entry.members {
+		if entry.members[i].Member == member {
+			entry.members[i].Score = score
+			found = true
+			break
+		}
+	}
+	if !found {
+		entry.members = append(entry.members, mockZMember{Score: score, Member: member})
+	}
+
+	// Maintain sorted order by score ascending, tie-break by member name
+	sort.Slice(entry.members, func(i, j int) bool {
+		if entry.members[i].Score == entry.members[j].Score {
+			return entry.members[i].Member < entry.members[j].Member
+		}
+		return entry.members[i].Score < entry.members[j].Score
+	})
+
+	return nil
+}
+
+// ZRemRangeByScore removes all elements with a score between minScore and maxScore.
+func (m *MockClient) ZRemRangeByScore(ctx context.Context, key string, minScore, maxScore string) (int64, error) {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+
+	minVal, minEx, err := parseScoreBound(minScore, true)
+	if err != nil {
+		return 0, err
+	}
+	maxVal, maxEx, err := parseScoreBound(maxScore, false)
+	if err != nil {
+		return 0, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.isClosed {
+		return 0, ErrClientClosed
+	}
+
+	entry, exists := m.zsets[qKey]
+	if !exists || entry.isExpired(m.now()) {
+		delete(m.zsets, qKey)
+		return 0, nil
+	}
+
+	retained := make([]mockZMember, 0, len(entry.members))
+	var removedCount int64
+	for _, item := range entry.members {
+		if scoreMatches(item.Score, minVal, minEx, maxVal, maxEx) {
+			removedCount++
+		} else {
+			retained = append(retained, item)
+		}
+	}
+	entry.members = retained
+	return removedCount, nil
+}
+
+// ZCount returns the number of elements with a score between minScore and maxScore.
+func (m *MockClient) ZCount(ctx context.Context, key string, minScore, maxScore string) (int64, error) {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+
+	minVal, minEx, err := parseScoreBound(minScore, true)
+	if err != nil {
+		return 0, err
+	}
+	maxVal, maxEx, err := parseScoreBound(maxScore, false)
+	if err != nil {
+		return 0, err
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.isClosed {
+		return 0, ErrClientClosed
+	}
+
+	entry, exists := m.zsets[qKey]
+	if !exists || entry.isExpired(m.now()) {
+		return 0, nil
+	}
+
+	var count int64
+	for _, item := range entry.members {
+		if scoreMatches(item.Score, minVal, minEx, maxVal, maxEx) {
+			count++
+		}
+	}
+	return count, nil
+}
+
+// ZRangeByScore returns all element members with a score between min and max.
+func (m *MockClient) ZRangeByScore(ctx context.Context, key string, minScore, maxScore string) ([]string, error) {
+	membersWithScores, err := m.ZRangeByScoreWithScores(ctx, key, minScore, maxScore)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]string, len(membersWithScores))
+	for i, mws := range membersWithScores {
+		result[i] = mws.Member
+	}
+	return result, nil
+}
+
+// ZRangeByScoreWithScores returns elements along with their floating-point scores.
+func (m *MockClient) ZRangeByScoreWithScores(ctx context.Context, key string, minScore, maxScore string) ([]ZMember, error) {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return nil, err
+	}
+
+	minVal, minEx, err := parseScoreBound(minScore, true)
+	if err != nil {
+		return nil, err
+	}
+	maxVal, maxEx, err := parseScoreBound(maxScore, false)
+	if err != nil {
+		return nil, err
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.isClosed {
+		return nil, ErrClientClosed
+	}
+
+	entry, exists := m.zsets[qKey]
+	if !exists || entry.isExpired(m.now()) {
+		return []ZMember{}, nil
+	}
+
+	result := make([]ZMember, 0)
+	for _, item := range entry.members {
+		if scoreMatches(item.Score, minVal, minEx, maxVal, maxEx) {
+			result = append(result, ZMember{
+				Score:  item.Score,
+				Member: item.Member,
+			})
+		}
+	}
+	return result, nil
+}
+
+// ZCard returns the cardinality of the sorted set at key.
+func (m *MockClient) ZCard(ctx context.Context, key string) (int64, error) {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.isClosed {
+		return 0, ErrClientClosed
+	}
+
+	entry, exists := m.zsets[qKey]
+	if !exists || entry.isExpired(m.now()) {
+		return 0, nil
+	}
+
+	return int64(len(entry.members)), nil
+}
+
+// Helper functions for score bound parsing.
+func parseScoreBound(bound string, isMin bool) (float64, bool, error) {
+	bound = strings.TrimSpace(bound)
+	if isMin && (bound == "-inf" || bound == "-infinity") {
+		return math.Inf(-1), false, nil
+	}
+	if !isMin && (bound == "+inf" || bound == "+infinity" || bound == "inf" || bound == "infinity") {
+		return math.Inf(1), false, nil
+	}
+	exclusive := false
+	if strings.HasPrefix(bound, "(") {
+		exclusive = true
+		bound = bound[1:]
+	}
+	val, err := strconv.ParseFloat(bound, 64)
+	if err != nil {
+		return 0, false, fmt.Errorf("invalid score bound: %s", bound)
+	}
+	return val, exclusive, nil
+}
+
+func scoreMatches(score float64, minVal float64, minEx bool, maxVal float64, maxEx bool) bool {
+	if minEx {
+		if score <= minVal {
+			return false
+		}
+	} else {
+		if score < minVal {
+			return false
+		}
+	}
+
+	if maxEx {
+		if score >= maxVal {
+			return false
+		}
+	} else {
+		if score > maxVal {
+			return false
+		}
+	}
+	return true
+}
+
 // FlushAll empties the in-memory store.
 func (m *MockClient) FlushAll(ctx context.Context) error {
 	m.mu.Lock()
@@ -367,6 +676,7 @@ func (m *MockClient) FlushAll(ctx context.Context) error {
 		return ErrClientClosed
 	}
 	m.store = make(map[string]mockEntry)
+	m.zsets = make(map[string]*mockZSetEntry)
 	return nil
 }
 
@@ -376,5 +686,6 @@ func (m *MockClient) Close() error {
 	defer m.mu.Unlock()
 	m.isClosed = true
 	m.store = nil
+	m.zsets = nil
 	return nil
 }

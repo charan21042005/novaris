@@ -227,6 +227,81 @@ func (c *Client) IncrementBy(ctx context.Context, key string, value int64) (int6
 	return c.rdb.IncrBy(ctx, qKey, value).Result()
 }
 
+// ZAdd adds a member with the specified score to the sorted set stored at key.
+func (c *Client) ZAdd(ctx context.Context, key string, score float64, member string) error {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return err
+	}
+	return c.rdb.ZAdd(ctx, qKey, goredis.Z{
+		Score:  score,
+		Member: member,
+	}).Err()
+}
+
+// ZRemRangeByScore removes all elements in the sorted set stored at key with a score between minScore and maxScore.
+func (c *Client) ZRemRangeByScore(ctx context.Context, key string, minScore, maxScore string) (int64, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+	return c.rdb.ZRemRangeByScore(ctx, qKey, minScore, maxScore).Result()
+}
+
+// ZCount returns the number of elements in the sorted set at key with a score between min and max.
+func (c *Client) ZCount(ctx context.Context, key string, minScore, maxScore string) (int64, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+	return c.rdb.ZCount(ctx, qKey, minScore, maxScore).Result()
+}
+
+// ZRangeByScore returns all elements in the sorted set at key with a score between min and max.
+func (c *Client) ZRangeByScore(ctx context.Context, key string, minScore, maxScore string) ([]string, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return nil, err
+	}
+	return c.rdb.ZRangeByScore(ctx, qKey, &goredis.ZRangeBy{
+		Min: minScore,
+		Max: maxScore,
+	}).Result()
+}
+
+// ZRangeByScoreWithScores returns elements along with their floating-point scores.
+func (c *Client) ZRangeByScoreWithScores(ctx context.Context, key string, minScore, maxScore string) ([]ZMember, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return nil, err
+	}
+	results, err := c.rdb.ZRangeByScoreWithScores(ctx, qKey, &goredis.ZRangeBy{
+		Min: minScore,
+		Max: maxScore,
+	}).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	members := make([]ZMember, len(results))
+	for i, r := range results {
+		members[i] = ZMember{
+			Score:  r.Score,
+			Member: fmt.Sprint(r.Member),
+		}
+	}
+	return members, nil
+}
+
+// ZCard returns the sorted set cardinality of the set at key.
+func (c *Client) ZCard(ctx context.Context, key string) (int64, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return 0, err
+	}
+	return c.rdb.ZCard(ctx, qKey).Result()
+}
+
 // FlushAll removes all keys from the current database index.
 func (c *Client) FlushAll(ctx context.Context) error {
 	return c.rdb.FlushDB(ctx).Err()

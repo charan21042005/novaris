@@ -90,9 +90,48 @@ type Engine interface {
 	// IncrementBy atomically increments the numeric value stored at key by delta.
 	IncrementBy(ctx context.Context, key string, value int64) (int64, error)
 
+	// --- Redis Sorted Sets (ZSET) Operations for Sliding-Window Velocity Counters ---
+
+	// ZAdd adds a member with the specified score to the sorted set stored at key.
+	// If the member is already a member of the sorted set, its score is updated.
+	// Time complexity: O(log(N)) where N is the number of elements in the sorted set.
+	ZAdd(ctx context.Context, key string, score float64, member string) error
+
+	// ZRemRangeByScore removes all elements in the sorted set stored at key with a score
+	// between minScore and maxScore (inclusive, or exclusive with '(' prefix).
+	// Used to prune stale historical events outside the sliding window.
+	// Time complexity: O(log(N) + M) with M being the number of elements removed.
+	ZRemRangeByScore(ctx context.Context, key string, minScore, maxScore string) (int64, error)
+
+	// ZCount returns the number of elements in the sorted set at key with a score between min and max.
+	// Used to count total events occurred within a sliding time window.
+	// Time complexity: O(log(N)) with N being the number of elements in the sorted set.
+	ZCount(ctx context.Context, key string, minScore, maxScore string) (int64, error)
+
+	// ZRangeByScore returns all elements in the sorted set at key with a score between min and max.
+	// Time complexity: O(log(N) + M) with M being the number of elements returned.
+	ZRangeByScore(ctx context.Context, key string, minScore, maxScore string) ([]string, error)
+
+	// ZRangeByScoreWithScores returns elements along with their floating-point scores.
+	// Used to reconstruct the exact timestamped event log for deep fraud inspection.
+	ZRangeByScoreWithScores(ctx context.Context, key string, minScore, maxScore string) ([]ZMember, error)
+
+	// ZCard returns the sorted set cardinality (total number of elements) of the set at key.
+	// Time complexity: O(1).
+	ZCard(ctx context.Context, key string) (int64, error)
+
 	// FlushAll clears all keys from the current database (intended for testing environments).
 	FlushAll(ctx context.Context) error
 
 	// Close terminates all active pool connections and releases system resources.
 	Close() error
+}
+
+// ZMember represents an element within a Redis Sorted Set along with its floating-point score.
+type ZMember struct {
+	// Score is the numeric ranking value (in sliding windows, this represents the Unix timestamp).
+	Score float64 `json:"score"`
+
+	// Member is the unique string identifier or composite payload stored in the set.
+	Member string `json:"member"`
 }
