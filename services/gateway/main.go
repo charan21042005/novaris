@@ -70,7 +70,34 @@ var (
 
 	redisMu     sync.RWMutex
 	redisEngine redis.Engine
+
+	velocityTrackerMu sync.RWMutex
+	velocityTracker   *redis.VelocityTracker
 )
+
+// SetVelocityTracker configures the active sliding-window velocity tracker.
+func SetVelocityTracker(vt *redis.VelocityTracker) {
+	velocityTrackerMu.Lock()
+	defer velocityTrackerMu.Unlock()
+	velocityTracker = vt
+}
+
+// GetVelocityTracker returns the active velocity tracker (instantiating from active RedisEngine if unset).
+func GetVelocityTracker() *redis.VelocityTracker {
+	velocityTrackerMu.RLock()
+	if velocityTracker != nil {
+		defer velocityTrackerMu.RUnlock()
+		return velocityTracker
+	}
+	velocityTrackerMu.RUnlock()
+
+	velocityTrackerMu.Lock()
+	defer velocityTrackerMu.Unlock()
+	if velocityTracker == nil {
+		velocityTracker = redis.NewVelocityTracker(GetRedisEngine(), 5*time.Minute)
+	}
+	return velocityTracker
+}
 
 // SetRedisEngine configures the active Redis in-memory engine.
 func SetRedisEngine(e redis.Engine) {
@@ -226,6 +253,13 @@ func healthzHandler(cfg Config) http.HandlerFunc {
 					"status":  "degraded",
 					"message": pingErr.Error(),
 				}
+			}
+		}
+
+		if vt := GetVelocityTracker(); vt != nil {
+			components["velocity_feature_cache"] = map[string]interface{}{
+				"status":         "active",
+				"default_window": "5m",
 			}
 		}
 
@@ -475,6 +509,23 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// --------------------------------------------------------------------------
+	// Phase 2 (Day 20): Write-Through to Redis In-Memory Velocity Tracker
+	// --------------------------------------------------------------------------
+	// 📚 WHAT HAPPENS HERE (BEGINNER'S GUIDE TO FEATURE CACHES):
+	// For every settled payment, write through to Redis Sorted Sets to maintain a
+	// live 5-minute sliding-window count and cumulative volume for the sender.
+	// This provides sub-millisecond fraud scoring signals (< 0.5ms) without querying Postgres!
+	if vt := GetVelocityTracker(); vt != nil {
+		snap, vErr := vt.RecordTransaction(r.Context(), senderID, transactionID, amountCents, 5*time.Minute)
+		if vErr != nil {
+			log.Printf("[VELOCITY_WARN] Failed to record sliding-window velocity for %s: %v", senderID, vErr)
+		} else {
+			log.Printf("[VELOCITY] Account %s live 5m velocity: count=%d, total=$%.2f, spike=%v",
+				senderID, snap.Count, float64(snap.TotalAmountCents)/100.0, snap.IsVelocitySpike)
+		}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
@@ -508,7 +559,10 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	mux.HandleFunc("/openapi.json", openapi.SpecHandler())
 	mux.HandleFunc("/docs", openapi.SwaggerUIHandler())
 
-	// 2. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
+	// 2. In-Memory Feature Cache & Fraud Velocity API (Day 20)
+	mux.HandleFunc("/v1/features/velocity", velocityFeatureHandler())
+
+	// 3. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
 	// Execution order:
 	//   1. JWTMiddleware: Answers "WHO ARE YOU?" (authenticates Bearer token, injects claims).
 	//   2. RateLimitMiddleware: Answers "HOW MUCH / HOW FAST?" (evaluates token-bucket quota).
@@ -523,6 +577,41 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	mux.Handle("/v1/payments", fullPipeline)
 
 	return loggingMiddleware(mux)
+}
+
+// velocityFeatureHandler handles queries for real-time sliding-window velocity metrics (Day 20).
+func velocityFeatureHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		accountID := r.URL.Query().Get("account_id")
+		if accountID == "" {
+			http.Error(w, `{"error":"missing_account_id","message":"query param 'account_id' is required"}`, http.StatusBadRequest)
+			return
+		}
+
+		windowStr := r.URL.Query().Get("window")
+		window := 5 * time.Minute
+		if windowStr != "" {
+			parsedWindow, err := time.ParseDuration(windowStr)
+			if err == nil && parsedWindow > 0 {
+				window = parsedWindow
+			}
+		}
+
+		vt := GetVelocityTracker()
+		snap, err := vt.GetVelocity(r.Context(), accountID, window)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"velocity_query_failed","message":%q}`, err.Error()), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(snap)
+	}
 }
 
 func main() {
@@ -643,6 +732,14 @@ func main() {
 	} else {
 		log.Printf("[WARN] Failed to configure Redis (%v). Running with in-memory mock engine.", redisErr)
 		SetRedisEngine(redis.NewMockClient())
+	}
+
+	// --------------------------------------------------------------------------
+	// Phase 2 (Day 20): Sliding-Window Velocity Tracker Initialization
+	// --------------------------------------------------------------------------
+	if rEngine := GetRedisEngine(); rEngine != nil {
+		SetVelocityTracker(redis.NewVelocityTracker(rEngine, 5*time.Minute))
+		log.Println(" Initialized Redis sliding-window VelocityTracker (5m rolling window)")
 	}
 
 	// Build the HTTP router with full layered middleware pipeline
