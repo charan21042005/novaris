@@ -72,6 +72,7 @@ bin/Daily_Actions/
 │   ├── Day_20_Action_Log.md                    # Day 20: Redis Velocity Counters, Sliding-Window Signals & Live Feature Cache
 │   ├── Day_21_Action_Log.md                    # Day 21: Buffer & Review — Week 3 Milestone Retrospective & Pipeline Certification
 │   ├── Day_22_Action_Log.md                    # Day 22: Dead Letter Queues (DLQ), Confluent Retry Topics & Exponential Backoff
+│   ├── Day_23_Action_Log.md                    # Day 23: Redis Redlock, Multi-Node Quorum Consensus & Account Concurrency Control
 │   └── README.md                               # Phase 2 master index, Kafka/Redis architecture & roadmap
 ├── Phase_3_Fraud_Engine/                       # 🧠 Phase 3: Weeks 5-6 (Days 29–42) — [UPCOMING]
 ├── Phase_4_High_Throughput/                    # ⚡ Phase 4: Weeks 7-8 (Days 43–56) — [UPCOMING]
@@ -107,7 +108,8 @@ bin/Daily_Actions/
 | **Phase 2** | **Day 20** | **Redis Velocity Counters & Sliding-Window Signals** | [Day_20_Action_Log.md](./Phase_2_Streaming_Core/Day_20_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 21** | **Buffer & Review: Week 3 Milestone Retrospective & Pipeline Certification** | [Day_21_Action_Log.md](./Phase_2_Streaming_Core/Day_21_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 22** | **Dead Letter Queues (DLQ), Confluent Retry Topics & Exponential Backoff** | [Day_22_Action_Log.md](./Phase_2_Streaming_Core/Day_22_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 2** | **Day 23** | **Kafka Streams / Worker Group Scaling & Compaction** | [Phase_2_Streaming_Core/README.md](./Phase_2_Streaming_Core/README.md) | ⏳ *Up Next* |
+| **Phase 2** | **Day 23** | **Redis Redlock & Distributed Mutex Architecture** | [Day_23_Action_Log.md](./Phase_2_Streaming_Core/Day_23_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 2** | **Day 24** | **Sub-Millisecond Balance Caching & Singleflight** | [Phase_2_Streaming_Core/README.md](./Phase_2_Streaming_Core/README.md) | ⏳ *Up Next* |
 | ... | ... | *(Continuously updated across the 12-week roadmap)* | ... | ... |
 
 ---

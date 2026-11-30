@@ -635,7 +635,83 @@ docker exec -it novaris-kafka /bin/kafka-console-consumer `
 
 ---
 
-## 9. Master Phase 2 Git Multi-Commit & Push Workflow
+---
+
+## 9. Day 23: Redis Redlock & Distributed Mutex Runbook
+
+*Day 23 implements the Redlock distributed mutual exclusion algorithm across an ensemble of independent Redis nodes. It guarantees that two distributed settlement workers can never mutate the same account simultaneously ($|\text{Holders}(R)| \le 1$).*
+
+### 9.1 Run Day 23 `verifyredlock` 5-Stage Verification CLI
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# 1. Interactive 5-Stage Verification (Hermetic 3-Node Simulation):
+go run ./cmd/verifyredlock/main.go
+
+# 2. Machine-Readable JSON Output for CI/CD Gates:
+go run ./cmd/verifyredlock/main.go --json
+
+# 3. Verbose Mode with Detailed Stage Diagnostics:
+go run ./cmd/verifyredlock/main.go --verbose
+
+# 4. Live Multi-Node Cluster Audit (Requires 3 Redis instances):
+go run ./cmd/verifyredlock/main.go --live --redis "localhost:6379,localhost:6380,localhost:6381"
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# 1. Interactive 5-Stage Verification:
+go run ./cmd/verifyredlock/main.go
+
+# 2. Machine-Readable JSON Output for CI/CD Gates:
+go run ./cmd/verifyredlock/main.go --json
+
+# 3. Verbose Mode with Detailed Diagnostics:
+go run ./cmd/verifyredlock/main.go --verbose
+
+# 4. Live Multi-Node Cluster Audit:
+go run ./cmd/verifyredlock/main.go --live --redis "localhost:6379,localhost:6380,localhost:6381"
+```
+
+---
+
+### 9.2 Run Day 23 Master Integration Test Suite & Benchmarks
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# Run master Day 23 integration test suite (6 subtests):
+go test -v -run TestDay23_RedlockMasterSuite .
+
+# Run internal/redis Redlock unit test suite:
+go test -v -run "TestRedlock|TestAccountMutex" ./internal/redis/...
+
+# Run high-throughput acquisition/release microbenchmark:
+go test -v -bench=BenchmarkDay23_RedlockAcquireRelease -run=^$ .
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# Run master Day 23 integration test suite (6 subtests):
+go test -v -run TestDay23_RedlockMasterSuite .
+
+# Run internal/redis Redlock unit test suite:
+go test -v -run "TestRedlock|TestAccountMutex" ./internal/redis/...
+
+# Run high-throughput acquisition/release microbenchmark:
+go test -v -bench=BenchmarkDay23_RedlockAcquireRelease -run=^$ .
+```
+
+---
+
+## 10. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 
