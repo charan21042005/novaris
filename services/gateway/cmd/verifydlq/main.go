@@ -214,10 +214,24 @@ func main() {
 }
 
 // ------------------------------------------------------------------------------
-// STAGE IMPLEMENTATIONS
+// STAGE IMPLEMENTATIONS (WITH FIRST-PRINCIPLES CS EDUCATIONAL ANNOTATIONS)
 // ------------------------------------------------------------------------------
 
 // runStage1 evaluates accurate classification across transient, non-transient, and poison pill cases.
+//
+// 🎓 COMPUTER SCIENCE & TRIAGE THEORY FOR BEGINNERS:
+// In distributed computing, not every error is created equal:
+//   - TRANSIENT: The environment is temporarily unhappy (e.g. database pool timeout,
+//     OCC account version collision, network packet loss). These errors WILL heal
+//     if given time to drain and retry with exponential backoff!
+//   - NON-TRANSIENT: The request violates a business invariant (e.g. negative transfer
+//     amount, non-existent UUID). Retrying these 1,000,000 times will fail identically every time.
+//   - POISON PILL: The message is structurally broken (invalid JSON syntax, truncated bytes).
+//     Attempting to deserialize it in-line traps the consumer thread in an infinite loop!
+//
+// 📚 The Invariant:
+// ClassifyFailure(err, payload) must deterministically map every error into its correct category
+// in O(N) byte inspection time with zero memory allocations.
 func runStage1(ctx context.Context, verbose bool) (bool, string) {
 	testCases := []struct {
 		desc        string
@@ -248,6 +262,17 @@ func runStage1(ctx context.Context, verbose bool) (bool, string) {
 }
 
 // runStage2 proves the tiered retry progression (retry.1 -> retry.2 -> retry.3 -> dlq).
+//
+// 🎓 LAB L2 THEORY & CONFLUENT RETRY TOPIC TOPOLOGY:
+// Why do we use separate retry topics (novaris.tx.retry.1..3) instead of sleeping on the consumer thread?
+// 1. Thread Freedom: If the consumer sleeps on Partition 0, all healthy messages behind it are blocked.
+// 2. Immediate Commit: When a transient error occurs, we publish to `novaris.tx.retry.1` and
+//    IMMEDIATELY COMMIT the offset on `novaris.tx.initiated`! The consumer moves on to the next payment!
+// 3. Staged Horizons:
+//    - Attempt 0 -> Tier 1 (novaris.tx.retry.1): 1-second backoff delay.
+//    - Attempt 1 -> Tier 2 (novaris.tx.retry.2): 5-second backoff delay.
+//    - Attempt 2 -> Tier 3 (novaris.tx.retry.3): 30-second backoff delay.
+//    - Attempt 3 -> Exhausted -> Escalates to novaris.tx.dlq for forensic post-mortem investigation.
 func runStage2(ctx context.Context, router streaming.DLQRouter, verbose bool) (bool, string) {
 	transientErr := errors.New("downstream service: 503 Service Unavailable")
 	testMsg := kafka.Message{
@@ -307,6 +332,17 @@ func runStage2(ctx context.Context, router streaming.DLQRouter, verbose bool) (b
 }
 
 // runStage3 proves that a poison-pill payload skips retries and lands directly into DLQ.
+//
+// 🎓 LAB L3 THEORY & ZERO-RETRY ISOLATION:
+// In high-volume FinTech systems, retrying a poison pill (e.g. malformed JSON, corrupted UTF-8)
+// is an anti-pattern. If a message is syntactically invalid, Attempt 1, Attempt 2, and Attempt 3
+// will fail identically. Retrying wastes broker disk space, network bandwidth, and consumer CPU.
+//
+// 📚 The Invariant (Lab L3 Certification):
+// A permanently malformed message must enter `novaris.tx.dlq` on Attempt 0 with:
+//   - Action == ActionDLQ
+//   - NextRetryCount == 0 (0 retries wasted!)
+//   - UnblockedOriginal == true
 func runStage3(ctx context.Context, router streaming.DLQRouter, verbose bool) (bool, string) {
 	poisonMsg := kafka.Message{
 		Topic:     streaming.TopicTxInitiated,
@@ -349,6 +385,15 @@ func runStage3(ctx context.Context, router streaming.DLQRouter, verbose bool) (b
 }
 
 // runStage4 proves that failing messages do NOT cause Head-of-Line blocking.
+//
+// 🎓 COMPUTER SCIENCE THEORY: QUEUE PARTITION LIVENESS & TOTAL ORDERING:
+// A Kafka partition is a strictly ordered commit log. If a consumer thread loops on Offset 11,
+// all subsequent offsets (12, 13, 14...) are starved.
+//
+// 📚 The Invariant:
+// When an error occurs (poison pill OR transient failure), the message is routed to an
+// appropriate side topic, and the original partition offset is committed immediately.
+// Result: 100% of healthy transactions proceed with zero lag growth!
 func runStage4(ctx context.Context, router streaming.DLQRouter, verbose bool) (bool, string) {
 	// Simulate a batch of 5 sequential messages on the same partition:
 	// Msg 0: Healthy payment ($50.00)
@@ -431,6 +476,18 @@ func runStage4(ctx context.Context, router streaming.DLQRouter, verbose bool) (b
 }
 
 // runStage5 validates forensic envelope integrity and field preservation.
+//
+// 🎓 FINANCIAL AUDITING & POST-MORTEM FORENSICS:
+// In financial systems (PCI-DSS Level 1, SOX compliance), discarding a rejected payment
+// without complete trace context is an audit violation.
+//
+// 📚 The Invariant:
+// Every dead letter envelope must preserve:
+//   - Unique Envelope UUID and UTC ISO-8601 Failure Timestamp
+//   - Originating Topic, Partition Index, and Log Offset
+//   - Error Category, Raw Error Message, and Attempt Count
+//   - Trace Context Headers (W3C TraceID, Merchant UUID)
+//   - Pristine, unaltered byte sequence of the original payload for re-drive!
 func runStage5(ctx context.Context, router streaming.DLQRouter, verbose bool) (bool, string) {
 	mock, ok := router.(*streaming.MockDLQRouter)
 	if !ok {
