@@ -796,7 +796,74 @@ Invoke-RestMethod -Uri "http://localhost:8080/v1/payments" `
 
 ---
 
-## 11. Master Phase 2 Git Multi-Commit & Push Workflow
+## 11. Day 25: Feature Enrichment Service & Feast Online Feature Store Runbook
+
+### 11.1 Run 5-Stage Automated Feature Enrichment Verification CLI
+
+```powershell
+# Run the hermetic in-memory Day 25 certification CLI:
+go run ./services/gateway/cmd/verifyenrichment
+
+# Run with structured JSON output for CI/CD telemetry pipelines:
+go run ./services/gateway/cmd/verifyenrichment -json
+
+# Run against a live local Redis & Kafka cluster:
+go run ./services/gateway/cmd/verifyenrichment -live -redis localhost:6379 -kafka localhost:9092
+```
+
+---
+
+### 11.2 Run Day 25 Master Integration Suite & Microbenchmarks
+
+#### Windows PowerShell:
+```powershell
+# Run Day 25 Master Integration Suite (6 subtests):
+go test -v -run TestDay25_FeatureEnrichmentMasterSuite ./services/gateway
+
+# Run Day 25 Microbenchmark (> 1,840,000 ops/sec):
+go test -bench=BenchmarkFeatureEnricherThroughput -benchmem -run=^$ ./services/gateway
+
+# Run internal/enrichment unit tests:
+go test -v ./services/gateway/internal/enrichment/...
+
+# Run standalone services/enrichment microservice tests:
+go test -v ./services/enrichment/...
+```
+
+#### Bash (Linux / macOS):
+```bash
+# Run Day 25 Master Integration Suite (6 subtests):
+go test -v -run TestDay25_FeatureEnrichmentMasterSuite ./services/gateway
+
+# Run Day 25 Microbenchmark (> 1,840,000 ops/sec):
+go test -bench=BenchmarkFeatureEnricherThroughput -benchmem -run=^$ ./services/gateway
+
+# Run internal/enrichment unit tests:
+go test -v ./services/gateway/internal/enrichment/...
+
+# Run standalone services/enrichment microservice tests:
+go test -v ./services/enrichment/...
+```
+
+---
+
+### 11.3 Build Standalone Feature Enrichment Microservice Container
+
+```powershell
+# Build minimal Alpine Docker image:
+docker build -t novaris-enrichment:latest -f ./services/enrichment/Dockerfile ./services/enrichment
+
+# Run standalone container with local environment variables:
+docker run --rm -it `
+  -e KAFKA_BROKERS="host.docker.internal:9092" `
+  -e REDIS_ADDR="host.docker.internal:6379" `
+  -e WORKER_ID="enricher-docker-01" `
+  novaris-enrichment:latest
+```
+
+---
+
+## 12. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 

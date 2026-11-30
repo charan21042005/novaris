@@ -12,10 +12,11 @@
 <!-- Metric Badges -->
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_2_Streaming-ACTIVE_(Day_24_Certified)-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Active" />
+  <img src="https://img.shields.io/badge/Phase_2_Streaming-ACTIVE_(Day_25_Certified)-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Active" />
   <img src="https://img.shields.io/badge/Day_22_DLQ-VERIFIED_(100%25)-00C853?style=flat-square&logo=confluent&logoColor=white" alt="Day 22 DLQ Verified" />
   <img src="https://img.shields.io/badge/Day_23_Redlock-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 23 Redlock Verified" />
   <img src="https://img.shields.io/badge/Day_24_Settlement-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24 Settlement Verified" />
+  <img src="https://img.shields.io/badge/Day_25_FeatureStore-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 25 FeatureStore Verified" />
   <img src="https://img.shields.io/badge/Throughput-3%2C500%2B_TPS-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/P99_Latency-%3C_40ms-0288D1?style=flat-square&logo=clockify&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/ML_Inference-%3C_12ms-7B1FA2?style=flat-square&logo=lightning&logoColor=white" alt="ML Inference" />
@@ -241,6 +242,10 @@ novaris/
 │   │   ├── cmd/worker/         # Kafka consumer entry point
 │   │   ├── internal/ledger/    # Double-entry balance & journal engine
 │   │   └── internal/lock/      # Redis Redlock distributed mutex
+│   ├── enrichment/             # Feature Enrichment Service (Go 1.22+, Feast Online Store)
+│   │   ├── Dockerfile          # Minimal Alpine daemon container
+│   │   ├── consumer.go         # Streaming Kafka consumer & feature enricher
+│   │   └── main.go             # Microservice daemon entry point
 │   └── fraud-ml/               # Adaptive ML Risk Engine (Python 3.11+)
 │       ├── app/                # FastAPI / ONNX Runtime scoring server
 │       ├── models/             # XGBoost & PyTorch Geometric ONNX weights
