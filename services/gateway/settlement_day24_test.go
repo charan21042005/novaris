@@ -368,7 +368,7 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 		payerAcc := "c0000000-0000-0000-0000-000000000001"
 		payeeAcc := "c0000000-0000-0000-0000-000000000002"
 
-		bodyBytes := []byte(fmt.Sprintf(`{"amount_cents": 12000, "recipient": "%s"}`, payeeAcc))
+		bodyBytes := fmt.Appendf(nil, `{"amount_cents": 12000, "recipient": "%s"}`, payeeAcc)
 		httpReq := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(bodyBytes))
 		httpReq.Header.Set("Authorization", "Bearer "+token)
 		httpReq.Header.Set("Content-Type", "application/json")

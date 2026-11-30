@@ -80,6 +80,10 @@ services/gateway/internal/
 │   ├── velocity_test.go  # Unit tests for write-through, rolling window eviction & spike triggers
 │   ├── redis_test.go     # Unit tests for CRUD, SETNX mutual exclusion & 50-worker races
 │   └── README.md         # In-memory layer architecture, event loop, memory eviction & feature cache
+├── settlement/           # Kafka-driven settlement consumer, Redlock & ledger engine (Phase 2, Day 24)
+│   ├── worker.go         # SettlementWorker core: event loop, Redlock, Ledger, DLQ routing
+│   ├── worker_test.go    # Hermetic unit tests: happy path, idempotency, DLQ, Redlock contention
+│   └── README.md         # Settlement worker architecture, Redlock integration & DLQ guide
 └── README.md             # This documentation
 ```
 
