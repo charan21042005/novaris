@@ -46,6 +46,26 @@ import (
 // ==============================================================================
 // TEST 1: Normal Settlement Flow (tx.initiated -> Ledger -> tx.settled)
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & HERMETIC UNIT TESTING FOR BEGINNERS:
+//
+// A hermetic test isolates code from external infrastructure (live Kafka brokers,
+// PostgreSQL databases, Redis clusters) by using deterministic in-memory substitutes.
+//
+// In this test, we verify the "Happy Path" of the Day 24 Kafka-driven settlement refactor:
+//   1. Ingests raw `kafka.Message` containing a valid `TransactionInitiatedEvent`.
+//   2. Deserializes JSON payload into a structured domain model.
+//   3. Acquires an account-level Redlock mutex with fencing token.
+//   4. Verifies idempotency (transaction not previously settled).
+//   5. Debits payer account ($150) and credits payee account ($150).
+//   6. Appends balanced double-entry journal rows.
+//   7. Emits a `TransactionSettledEvent` to `novaris.tx.settled` with fencing token.
+//   8. Releases Redlock mutex safely via defer.
+//
+// 📚 The Invariant:
+// 1. Payer balance decreases by exactly the transaction amount ($500 - $150 = $350).
+// 2. Payee balance increases by exactly the transaction amount ($100 + $150 = $250).
+// 3. Exactly 1 downstream settled event is published.
 func TestSettlementWorker_NormalSettlement(t *testing.T) {
 	ctx := context.Background()
 
@@ -162,6 +182,27 @@ func TestSettlementWorker_NormalSettlement(t *testing.T) {
 // ==============================================================================
 // TEST 2: Idempotent Duplicate Deduplication
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & EXACTLY-ONCE SEMANTICS (EOS) THEORY:
+//
+// In distributed systems, networks drop packets. A worker may process a transaction
+// successfully and commit the database row, but before its TCP ACK reaches Kafka
+// to commit the partition offset, the network drops or the worker pod is rescheduled.
+//
+// Kafka's Consumer Group coordinator reassigns the partition, and a new worker reads
+// the old uncommitted offset, redelivering the identical payment event.
+//
+// 🛡️ THE SETTLEMENT WORKER DEDUPLICATION PROTOCOL:
+// 1. Before executing any balance mutations, the worker executes:
+//        isSettled, err := w.cfg.Ledger.IsTransactionSettled(ctx, event.TransactionID)
+// 2. If `isSettled == true`:
+//    - Increments `TotalDuplicates` metric.
+//    - Skips double-entry journal creation.
+//    - Returns `nil` so the Kafka driver can commit the offset and advance.
+//
+// 📚 The Invariant:
+// 1. Payer account MUST be debited exactly once, regardless of redelivery count.
+// 2. Balance invariant: InitialBalance - AmountCents (never InitialBalance - 2*AmountCents).
 func TestSettlementWorker_IdempotentDuplicateDeduplication(t *testing.T) {
 	ctx := context.Background()
 
@@ -220,6 +261,32 @@ func TestSettlementWorker_IdempotentDuplicateDeduplication(t *testing.T) {
 // ==============================================================================
 // TEST 3: Poison-Pill Isolation (Routing to DLQ Without Crashing)
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & DEFENSIVE CONSUMER ARCHITECTURE:
+//
+// In message-driven pipelines, a "Poison Pill" is an event that repeatedly fails
+// deserialization or business rule validation (e.g. malformed JSON or negative amounts).
+//
+// If a consumer throws an unhandled error or crashes:
+//   1. Kafka restarts the consumer container (CrashLoopBackOff in Kubernetes).
+//   2. The new container reads the same uncommitted message offset.
+//   3. It crashes again!
+//   4. This creates a permanent outage for that entire Kafka partition, blocking all
+//      subsequent healthy customer transactions (Head-of-Line Blocking).
+//
+// 🛡️ THE DLQ ISOLATION PROTOCOL:
+// In this test, we feed two poison pills:
+//   A. Raw garbage bytes (invalid JSON).
+//   B. Malformed schema (negative amount_cents: -5000).
+//
+// The worker intercepts the deserialization/validation error, builds a Dead Letter Queue
+// envelope with metadata (topic, partition, offset, timestamp, error string), routes it
+// to `novaris.tx.dlq`, and returns `nil`.
+//
+// 📚 The Invariant:
+// 1. Consumer returns `nil` so Kafka commits the offset and advances to the next message.
+// 2. Both poison messages land in `novaris.tx.dlq` for operator investigation.
+// 3. Worker metrics reflect `TotalDLQ == 2` with zero panic or process termination.
 func TestSettlementWorker_PoisonPillIsolation(t *testing.T) {
 	ctx := context.Background()
 
@@ -270,6 +337,27 @@ func TestSettlementWorker_PoisonPillIsolation(t *testing.T) {
 // ==============================================================================
 // TEST 4: Redlock Mutual Exclusion (Concurrent Access to Same Account)
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & DISTRIBUTED MUTUAL EXCLUSION THEORY:
+//
+// When multiple settlement worker goroutines or separate server nodes process
+// messages concurrently, two messages debited from the same account might be processed
+// at the exact same physical millisecond.
+//
+// Without locking:
+//   - Both goroutines read Balance = $1,000.
+//   - Goroutine 1 subtracts $10 -> writes $990.
+//   - Goroutine 2 subtracts $10 -> writes $990.
+//   - Result: One $10 debit is completely lost (Lost Update Anomaly)!
+//
+// 🛡️ THE REDLOCK DISTRIBUTED MUTEX:
+// The SettlementWorker acquires an account-scoped mutex on `account:{payer_id}:mutex`.
+// Goroutines must queue up and serialize their mutations sequentially.
+//
+// 📚 The Invariant:
+// 1. Initial Balance: $1,000.00 (100,000 cents).
+// 2. 10 concurrent transfers of $10.00 (1,000 cents) each.
+// 3. Final Balance MUST equal exactly: 100,000 - (10 * 1,000) = 90,000 cents. Zero lost updates!
 func TestSettlementWorker_RedlockMutualExclusion(t *testing.T) {
 	ctx := context.Background()
 
@@ -342,6 +430,28 @@ func TestSettlementWorker_RedlockMutualExclusion(t *testing.T) {
 // ==============================================================================
 // TEST 5: Insufficient Funds Rejection
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & FINANCIAL LEDGER INTEGRITY THEORY:
+//
+// In bank accounting and digital payment ledgers, accounts without approved overdraft
+// protection must NEVER transition to a negative balance:
+//     Balance(Account) >= 0  ∀ t
+//
+// In this test:
+//   - Payer Account Balance: $10.00 (1,000 cents).
+//   - Transfer Attempt: $50.00 (5,000 cents).
+//
+// The SettlementWorker checks the ledger balance within the lock lease window.
+// Detecting that balance (1,000) < amount (5,000), it:
+//   1. Aborts the ledger transaction immediately.
+//   2. Returns typed `ErrInsufficientFunds`.
+//   3. Leaves payer balance completely untouched ($10.00).
+//   4. Increments `TotalFailed` metric.
+//
+// 📚 The Invariant:
+// 1. Transaction returns `ErrInsufficientFunds`.
+// 2. Payer balance remains exactly $10.00 (1,000 cents).
+// 3. Payee receives zero credits.
 func TestSettlementWorker_InsufficientFunds(t *testing.T) {
 	ctx := context.Background()
 

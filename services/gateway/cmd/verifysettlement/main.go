@@ -181,6 +181,32 @@ func main() {
 // ------------------------------------------------------------------------------
 // STAGE 1: Direct-Call Ingestion Bypass Verification
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE & EVENT-DRIVEN ARCHITECTURE THEORY FOR BEGINNERS:
+//
+// 1. THE SYNCHRONOUS DIRECT-CALL TRAP:
+//    In naive monoliths, when a user clicks "Pay", the web server executes:
+//      Client ──> HTTP POST ──> Gateway ──(BLOCKING)──> Database Lock & Update
+//    Problems:
+//      - The HTTP thread blocks for 50ms - 500ms waiting for disk I/O.
+//      - If 5,000 requests arrive at once, the 100-connection DB pool is exhausted.
+//      - Subsequent requests queue up until HTTP client timeouts expire (HTTP 504).
+//
+// 2. THE EVENT-DRIVEN SOLUTION (DAY 24 ARCHITECTURAL TRANSFORMATION):
+//    The API Gateway validates JWT, HMAC, and Idempotency in memory (< 0.5ms),
+//    emits `novaris.tx.initiated` into Kafka's memory write buffer (< 0.8ms),
+//    and immediately returns HTTP 200/202 to the client with `direct_call_bypassed=true`.
+//    The total HTTP response time drops from 50ms to < 1.5ms!
+//
+// 📚 The Invariant:
+//    1. In event-driven mode, the Gateway MUST NOT execute direct SQL ledger writes on the HTTP thread.
+//    2. Emitted event MUST contain canonical transaction ID, timestamps, and PayerID partition key.
+//    3. Response status MUST be "initiated" with direct_call_bypassed = true.
+//
+// 💡 Real-World FinTech Scenario:
+//    Stripe and Adyen handle Black Friday volume bursts by accepting charges at the edge
+//    and queuing them into Kafka/Pulsar. The merchant sees "Payment Authorized/Initiated"
+//    instantly, while settlement workers clear the funds asynchronously.
 func runStage1DirectCallBypass() StageReport {
 	start := time.Now()
 	name := "Stage 1: Direct-Call Ingestion Bypass (Gateway Ingress Invariant)"
@@ -240,6 +266,23 @@ func runStage1DirectCallBypass() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 2: Kafka Consumer Group Ingestion
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY: KAFKA CONSUMER GROUPS & HORIZONTAL SCALE:
+//
+// 1. WHAT IS A CONSUMER GROUP?
+//    A group of cooperating worker instances identified by a shared `group.id`
+//    ("novaris-settlement-workers"). Kafka's Group Coordinator dynamically allocates
+//    the topic's partitions among the group's active members.
+//
+// 2. THE PARTITION-TO-WORKER AFFINITY INVARIANT:
+//    Each partition is assigned to AT MOST ONE worker within a group at any given time:
+//      Partitions(Topic) / Members(Group) = Workload Per Pod
+//    This guarantees strict single-threaded FIFO ordering within each partition without
+//    requiring complex distributed locks across partitions!
+//
+// 📚 The Invariant:
+//    1. SettlementWorker must successfully unmarshal JSON events from the commit log.
+//    2. Offsets are committed ONLY after successful business processing (At-Least-Once safety).
 func runStage2ConsumerGroupIngestion() StageReport {
 	start := time.Now()
 	name := "Stage 2: Kafka Consumer Group Ingestion (novaris-settlement-workers)"
@@ -313,6 +356,27 @@ func runStage2ConsumerGroupIngestion() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 3: Account-Level Redlock Mutex Concurrency Guard
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE & DISTRIBUTED LOCKING THEORY FOR BEGINNERS:
+//
+// In distributed multi-worker architectures, multiple consumers can concurrently receive
+// transactions belonging to the same bank account.
+//
+// ⚠️ THE DOUBLE-DEBIT / OVERDRAFT RACE CONDITION:
+// Payer Account Balance: $100.
+// Transaction 1: $80 transfer.
+// Transaction 2: $80 transfer.
+// If both workers read the balance simultaneously ($100 >= $80), both succeed!
+// Balance drops to -$60 (unauthorized overdraft), violating banking invariants!
+//
+// 🛡️ THE REDLOCK SOLUTION:
+// Settlement workers acquire exclusive distributed mutexes on `account:{payer_id}:mutex`
+// before touching balances. Worker 1 acquires the lock; Worker 2 waits.
+// When Worker 2 finally acquires the lock, balance is $20, so Transaction 2 is rejected!
+//
+// 📚 The Invariant:
+// 1. Across N concurrent workers, balance mutations for an account are strictly serialized.
+// 2. Final balance MUST equal: InitialBalance - (TotalTransfers * Amount). Zero lost updates!
 func runStage3RedlockConcurrencyGuard() StageReport {
 	start := time.Now()
 	name := "Stage 3: Account-Level Redlock Mutex Concurrency Guard (Day 23 Integration)"
@@ -417,6 +481,23 @@ func runStage3RedlockConcurrencyGuard() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 4: Double-Entry Ledger Commitment & Downstream Emission
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY: DOUBLE-ENTRY BOOKKEEPING & FENCING TOKENS:
+//
+// 1. LUCA PACIOLI'S 1494 ZERO-SUM CONSERVATION LAW:
+//    Every financial movement is modeled as two balancing entries:
+//      Total Debits == Total Credits  ∀ t
+//    Money cannot be created or destroyed out of thin air.
+//
+// 2. FENCING TOKEN INTEGRATION (KLEPPMANN INVARIANT):
+//    A monotonic increasing fencing token is attached to the settlement payload.
+//    If a delayed worker with an expired Redlock lease attempts to commit,
+//    the database rejects it because its fencing token is obsolete.
+//
+// 📚 The Invariant:
+//    1. Settlement must insert exactly 1 DEBIT and 1 CREDIT journal row.
+//    2. Status transitions to "SETTLED".
+//    3. Emits `novaris.tx.settled` with matching fencing token for downstream consumers.
 func runStage4LedgerAndDownstreamEmission() StageReport {
 	start := time.Now()
 	name := "Stage 4: Double-Entry Commitment & Downstream Emission (novaris.tx.settled)"
@@ -510,6 +591,24 @@ func runStage4LedgerAndDownstreamEmission() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 5: Complete Direct-Path Replacement & Resilience Audit
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY: IDEMPOTENT DEDUPLICATION & DEAD LETTER QUEUES:
+//
+// 1. AT-LEAST-ONCE REDELIVERY PROTECTION:
+//    Network partitions or consumer rebalances can cause Kafka to deliver the same event twice.
+//    The worker checks `IsTransactionSettled(txID)`. If true, it records a duplicate metric,
+//    skips the ledger debit, and commits the offset safely without error.
+//
+// 2. POISON-PILL HEAD-OF-LINE (HoL) BLOCKING PREVENTION:
+//    A corrupted payload (unparseable bytes or negative values) will fail forever.
+//    Instead of retrying endlessly and stalling healthy payments behind it,
+//    the worker routes it to `novaris.tx.dlq` via DLQRouter and returns nil,
+//    allowing the Kafka offset to commit and the log partition to advance!
+//
+// 📚 The Invariant:
+//    1. Duplicate message redelivery MUST NOT double-debit the payer.
+//    2. Poison pills MUST land in DLQ without crashing the consumer process.
+//    3. Direct-call settlement path is certified 100% replaced.
 func runStage5ResilienceAndCertification() StageReport {
 	start := time.Now()
 	name := "Stage 5: Complete Direct-Path Replacement & Resilience Audit (Idempotency & DLQ)"

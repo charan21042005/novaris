@@ -58,6 +58,36 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 1: Gateway Direct-Call Bypass (Ingress Event-Driven Mode)
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & DISTRIBUTED INGRESS THEORY FOR BEGINNERS:
+	//
+	// In classical client-server web architectures (RPC / Monolith), the API Gateway
+	// serves as both the edge ingress router and the synchronous coordinator of backend
+	// operations. When a client issues `POST /v1/payments`, the HTTP thread:
+	//   1. Parses HTTP request headers and payload.
+	//   2. Opens a database transaction `BEGIN`.
+	//   3. Runs `SELECT ... FOR UPDATE` row locks against SQL ledger tables.
+	//   4. Updates account balances and writes journal entries.
+	//   5. Commits `COMMIT` and flushes disk write-ahead logs (WAL).
+	//   6. Writes HTTP 200 response back to client socket.
+	//
+	// ⚠️ THE ARCHITECTURAL BOTTLENECK:
+	// If disk write latency is 40ms, a single HTTP worker thread can handle at most:
+	//     1000ms / 40ms = 25 requests/second.
+	// If 1,000 requests arrive concurrently, thread pools saturate, memory spikes,
+	// and gateway latency degrades exponentially.
+	//
+	// 🛡️ THE EVENT-DRIVEN BYPASS SOLUTION:
+	// In event-driven ingress mode, the Gateway performs ONLY stateless edge validations
+	// (JWT, HMAC, Token Bucket rate limiting, Idempotency key lookup in memory).
+	// Once validated, it enlists a `novaris.tx.initiated` event directly into Kafka (< 1ms)
+	// and returns HTTP 200/202 to the client immediately with `direct_call_bypassed = true`
+	// and `status = "initiated"`.
+	//
+	// 📚 The Invariant:
+	// 1. Gateway MUST NOT execute synchronous SQL transactions on the client HTTP thread.
+	// 2. Gateway MUST publish a valid `tx.initiated` event containing the transaction ID.
+	// 3. Response payload MUST assert `direct_call_bypassed: true` and `processing_mode: "EVENT_DRIVEN"`.
 	t.Run("Subtest 1: Gateway Direct-Call Bypass", func(t *testing.T) {
 		mockProd := streaming.NewMockProducer()
 		SetEventProducer(mockProd)
@@ -125,6 +155,27 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 2: Settlement Worker Consumer Group Ingestion
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & STREAM CONSUMPTION THEORY FOR BEGINNERS:
+	//
+	// In Apache Kafka, consumer groups allow horizontal scalability while preserving order:
+	//   1. Partitions are the unit of parallelism.
+	//   2. Within any single consumer group (e.g. "novaris-settlement-workers"),
+	//      each partition is assigned to exactly one consumer process at a time.
+	//   3. By choosing `PayerID` as the message key, all transactions for the same
+	//      payer account route to the identical partition via Murmur2 hash:
+	//          Partition = hash(PayerID) % numPartitions
+	//      This guarantees strict FIFO event processing per account without inter-pod locking!
+	//
+	// 📚 The Invariant:
+	// 1. SettlementWorker unmarshals JSON payloads from Kafka message byte buffers.
+	// 2. Offsets are committed ONLY after the double-entry ledger transaction succeeds.
+	// 3. Worker balances must accurately reflect debit and credit entries.
+	//
+	// 💡 Real-World FinTech Scenario:
+	// When Amazon processes Prime Day purchases, billions of events stream into topics.
+	// Settlement worker pods scale out from 10 to 100 instances dynamically. Kafka rebalances
+	// partitions across workers without losing or duplicating a single transaction.
 	t.Run("Subtest 2: Settlement Worker Consumer Group Ingestion", func(t *testing.T) {
 		ledger := settlement.NewMockLedgerRepository(map[string]int64{
 			"payer-1": 80000,
@@ -178,6 +229,28 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 3: Redlock Mutual Exclusion Under High Contention
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & CONCURRENCY CONTROL THEORY FOR BEGINNERS:
+	//
+	// In multi-threaded and distributed systems, concurrent workers touching the same
+	// resource without synchronization trigger the classic "Lost Update" anomaly:
+	//   Worker A: Reads Balance ($100).
+	//   Worker B: Reads Balance ($100).
+	//   Worker A: Deducts $50 -> Writes $50.
+	//   Worker B: Deducts $30 -> Writes $70. (Overwrites A's update! $50 is lost!)
+	//
+	// 🛡️ THE REDIS REDLOCK DISTRIBUTED MUTEX:
+	// By wrapping the settlement execution in an account-level Redlock mutex:
+	//     key = "account:{payer_id}:mutex"
+	// any worker attempting to debit `payer_id` must acquire a majority quorum across
+	// independent Redis nodes before executing the database balance mutation.
+	//
+	// Under high contention (e.g., 20 concurrent goroutines racing to debit the same account),
+	// Redlock serializes them cleanly via randomized backoff retries.
+	//
+	// 📚 The Invariant:
+	// 1. Across N concurrent workers, balance mutations for an account are strictly serialized.
+	// 2. Final balance MUST equal: InitialBalance - (TotalTransfers * Amount). Zero drift!
 	t.Run("Subtest 3: Redlock Mutual Exclusion Under High Contention", func(t *testing.T) {
 		payerID := uuid.New().String()
 		payeeID := uuid.New().String()
@@ -252,6 +325,33 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 4: End-to-End Decoupled Pipeline
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & DISTRIBUTED PIPELINING THEORY FOR BEGINNERS:
+	//
+	// In enterprise FinTech architectures (e.g. Stripe, PayPal, Visa Direct),
+	// an end-to-end payment lifecycle flows through decoupled stages:
+	//
+	//   [Client]
+	//      │ HTTP POST /v1/payments (JWT + HMAC + Idempotency)
+	//      ▼
+	//   [Gateway] ──(Emits novaris.tx.initiated)──> [Kafka Ingress Topic]
+	//      │ Returns HTTP 200 (initiated, direct_call_bypassed=true)
+	//      ▼
+	//   [Kafka Partition Broker]
+	//      │ Consumer Group: novaris-settlement-workers
+	//      ▼
+	//   [Settlement Worker Pod]
+	//      │ 1. Acquire Redis Redlock on payer account (with fencing token)
+	//      │ 2. Check Idempotency deduplication
+	//      │ 3. Execute atomic PostgreSQL double-entry bookkeeping (DEBIT + CREDIT)
+	//      │ 4. Release Redlock
+	//      ▼
+	//   [Kafka Egress Topic] ──(Emits novaris.tx.settled)──> [Notification & Analytics Workers]
+	//
+	// 📚 The Invariant:
+	// 1. Full decoupling: Gateway has zero direct compile-time or runtime dependency on Ledger DB.
+	// 2. Both balances (payer and payee) reflect the exact debit and credit amounts.
+	// 3. A downstream `novaris.tx.settled` event is published with matching transaction ID.
 	t.Run("Subtest 4: End-to-End Decoupled Pipeline", func(t *testing.T) {
 		// Stage A: Gateway Ingress
 		mockKafkaBroker := streaming.NewMockProducer()
@@ -335,6 +435,27 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 5: Idempotent Redelivery Safe Skip
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & AT-LEAST-ONCE PROCESSING THEORY:
+	//
+	// Apache Kafka provides "At-Least-Once" message delivery semantics by default.
+	// This means that if a consumer crashes or a network partition delays an offset commit,
+	// Kafka's Group Coordinator will reassign the partition to another worker,
+	// which will re-read and re-execute the same message:
+	//
+	//   Delivery 1: Processed & Settled in DB (Ledger Updated).
+	//   ─── Worker crashes before CommitMessages(offset) reaches Kafka! ───
+	//   Delivery 2: Rebalanced Worker reads the exact same offset!
+	//
+	// 🛡️ THE IDEMPOTENCY INVARIANT:
+	// If the worker naively executes the debit again, the customer is double-charged!
+	// In Novaris, the Settlement Worker queries `ledger.IsTransactionSettled(txID)`.
+	// If true, the worker detects the duplicate, increments `TotalDuplicates` metric,
+	// logs an idempotent skip notice, and returns nil without debiting the account.
+	//
+	// 📚 The Invariant:
+	// 1. Multiple deliveries of the same transaction ID produce exactly one ledger debit.
+	// 2. Subsequent deliveries MUST be safe no-ops and allow the offset to commit cleanly.
 	t.Run("Subtest 5: Idempotent Redelivery Safe Skip", func(t *testing.T) {
 		ledger := settlement.NewMockLedgerRepository(map[string]int64{
 			"acc-payer-5": 10000,
@@ -378,8 +499,30 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 	})
 
 	// --------------------------------------------------------------------------
-	// SUBTEST 6: Poison Pill DLQ Isolation
+	// SUBTEST 6: Poison Pill DLQ Isolation (Dead Letter Queue Integration)
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE & HEAD-OF-LINE BLOCKING THEORY FOR BEGINNERS:
+	//
+	// A "Poison Pill" is a message that cannot be processed successfully under any
+	// circumstances (e.g. invalid JSON, missing mandatory fields, corrupted memory buffer).
+	//
+	// ⚠️ THE CRITICAL HEAD-OF-LINE (HoL) RISK:
+	// If the consumer throws an error on a poison pill and refuses to commit the offset:
+	//   1. The consumer group stalls at that exact partition offset forever.
+	//   2. Thousands of valid, healthy payments sitting behind it in the partition queue
+	//      are blocked from processing!
+	//
+	// 🛡️ THE DEAD LETTER QUEUE (DLQ) ESCAPE HATCH:
+	// The worker intercepts permanent deserialization or validation errors,
+	// packages the raw bytes into a `DLQEnvelope` with error diagnostic headers,
+	// routes it to `novaris.tx.dlq`, and returns `nil`.
+	// This instructs Kafka to advance the offset and process the next message immediately!
+	//
+	// 📚 The Invariant:
+	// 1. Poison pills MUST NOT crash the consumer or cause infinite crash loops.
+	// 2. Poison pills MUST land in the DLQ topic for forensic analysis and manual triage.
+	// 3. Consumer offsets MUST advance, allowing healthy subsequent messages to clear.
 	t.Run("Subtest 6: Poison Pill DLQ Isolation", func(t *testing.T) {
 		ledger := settlement.NewMockLedgerRepository(nil)
 		dlqRouter := streaming.NewMockDLQRouter()
@@ -414,6 +557,21 @@ func TestDay24_KafkaDrivenSettlementMasterSuite(t *testing.T) {
 // ==============================================================================
 // MICROBENCHMARK: Settlement Worker Processing Throughput
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & BENCHMARKING METHODOLOGY:
+//
+// In high-frequency payment gateways, microbenchmarking evaluates the upper-bound
+// computational throughput of the core event-driven settlement worker loop.
+//
+// We isolate:
+//   - JSON deserialization of Kafka message envelopes.
+//   - In-memory idempotency check and state transitions.
+//   - Double-entry ledger balance updates and journal append operations.
+//   - Downstream event emission.
+//
+// Goal: Ensure single-node CPU throughput exceeds > 100,000 transactions/second
+// with zero lock contention, minimal allocations (< 20 allocs/op), and sub-microsecond
+// per-message execution time.
 func BenchmarkSettlementWorkerThroughput(b *testing.B) {
 	ctx := context.Background()
 	ledger := settlement.NewMockLedgerRepository(map[string]int64{
