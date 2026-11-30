@@ -93,6 +93,9 @@ services/gateway/cmd/
 ├── verifyredlock/    # Phase 2 Day 23 Redis Redlock & Distributed Mutex verifier
 │   ├── main.go
 │   └── README.md
+├── verifysettlement/ # Phase 2 Day 24 Kafka-Driven Settlement & Event-Driven Refactor verifier
+│   ├── main.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -113,6 +116,7 @@ services/gateway/cmd/
 * 🎖️ **[cmd/week3audit](./week3audit/README.md):** Phase 2 Day 21 Master Week 3 Retrospective Milestone & FinTech Triad Pipeline Certifier.
 * 🛡️ **[cmd/verifydlq](./verifydlq/README.md):** Phase 2 Day 22 Dead Letter Queue (DLQ) diagnostic, tiered retry progression and poison pill verifier.
 * 🔒 **[cmd/verifyredlock](./verifyredlock/README.md):** Phase 2 Day 23 Redis Redlock diagnostic, majority quorum consensus, account mutex and concurrency defense verifier.
+* ⚡ **[cmd/verifysettlement](./verifysettlement/README.md):** Phase 2 Day 24 Kafka-Driven Settlement diagnostic, direct-call bypass, consumer group and ledger commitment verifier.
 
 ---
 

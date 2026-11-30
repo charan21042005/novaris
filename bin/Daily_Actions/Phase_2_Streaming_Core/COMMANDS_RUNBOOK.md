@@ -711,7 +711,92 @@ go test -v -bench=BenchmarkDay23_RedlockAcquireRelease -run=^$ .
 
 ---
 
-## 10. Master Phase 2 Git Multi-Commit & Push Workflow
+## 10. Day 24: Kafka-Driven Settlement & Event-Driven Refactor Runbook
+
+*Day 24 completely refactors the settlement architecture, replacing the synchronous direct-call ledger execution path with an asynchronous decoupled Kafka consumer worker group (`novaris-settlement-workers`).*
+
+### 10.1 Run Day 24 `verifysettlement` 5-Stage Verification CLI
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# 1. Interactive 5-Stage Verification (Hermetic In-Memory Emulation):
+go run ./cmd/verifysettlement/main.go
+
+# 2. Machine-Readable JSON Output for CI/CD Gates:
+go run ./cmd/verifysettlement/main.go -json
+
+# 3. Live Cluster Verification (Connecting to real Kafka broker):
+go run ./cmd/verifysettlement/main.go -live -kafka localhost:9092 -group novaris-settlement-workers
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# 1. Interactive 5-Stage Verification:
+go run ./cmd/verifysettlement/main.go
+
+# 2. Machine-Readable JSON Output:
+go run ./cmd/verifysettlement/main.go -json
+
+# 3. Live Cluster Verification:
+go run ./cmd/verifysettlement/main.go -live -kafka localhost:9092 -group novaris-settlement-workers
+```
+
+---
+
+### 10.2 Run Day 24 Master Integration Suite & Benchmarks
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# Run master Day 24 integration test suite (6 subtests):
+go test -v -run TestDay24_KafkaDrivenSettlementMasterSuite .
+
+# Run internal/settlement worker unit test suite:
+go test -v ./internal/settlement/...
+
+# Run high-throughput settlement worker microbenchmark:
+go test -bench=BenchmarkSettlementWorkerThroughput -benchmem -run=^$ .
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# Run master Day 24 integration test suite (6 subtests):
+go test -v -run TestDay24_KafkaDrivenSettlementMasterSuite .
+
+# Run internal/settlement worker unit test suite:
+go test -v ./internal/settlement/...
+
+# Run high-throughput settlement worker microbenchmark:
+go test -bench=BenchmarkSettlementWorkerThroughput -benchmem -run=^$ .
+```
+
+---
+
+### 10.3 Test Ingress Gateway Event-Driven Mode via HTTP API
+
+```powershell
+# Send payment request explicitly requesting Day 24 event-driven settlement:
+Invoke-RestMethod -Uri "http://localhost:8080/v1/payments" `
+  -Method POST `
+  -Headers @{
+    "Authorization" = "Bearer $token"
+    "Idempotency-Key" = "idem-day24-001"
+    "X-Novaris-Mode" = "event-driven"
+    "Content-Type" = "application/json"
+  } `
+  -Body '{"amount_cents": 10000, "recipient": "c0000000-0000-0000-0000-000000000002"}'
+```
+
+---
+
+## 11. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 
