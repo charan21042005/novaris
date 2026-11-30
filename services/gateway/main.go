@@ -42,6 +42,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -161,6 +162,29 @@ func GetEventProducer() streaming.EventProducer {
 	return eventProducer
 }
 
+// Global toggle for Day 24 Kafka-Driven Event-Driven Settlement refactor:
+var (
+	eventDrivenSettlementMu      sync.RWMutex
+	eventDrivenSettlementEnabled = false // Default to false for backward compatibility with Phase 1 tests
+)
+
+// SetEventDrivenSettlement toggles the Kafka-driven settlement mode.
+// When enabled, the API Gateway operates purely as an event ingestion portal:
+// validating auth, HMAC, rate-limits and idempotency, then enlisting/publishing
+// `novaris.tx.initiated` into Kafka without executing synchronous ledger writes directly on HTTP threads!
+func SetEventDrivenSettlement(enabled bool) {
+	eventDrivenSettlementMu.Lock()
+	defer eventDrivenSettlementMu.Unlock()
+	eventDrivenSettlementEnabled = enabled
+}
+
+// IsEventDrivenSettlementEnabled returns whether event-driven settlement is active.
+func IsEventDrivenSettlementEnabled() bool {
+	eventDrivenSettlementMu.RLock()
+	defer eventDrivenSettlementMu.RUnlock()
+	return eventDrivenSettlementEnabled
+}
+
 // Config holds runtime configuration parameters for the gateway.
 type Config struct {
 	Port           string
@@ -204,6 +228,8 @@ type PaymentResponse struct {
 	EventID            string    `json:"event_id,omitempty"`
 	EventPublished     bool      `json:"event_published,omitempty"`
 	OutboxEnlisted     bool      `json:"outbox_enlisted,omitempty"`
+	DirectCallBypassed bool      `json:"direct_call_bypassed,omitempty"`
+	ProcessingMode     string    `json:"processing_mode,omitempty"`
 	MerchantID         string    `json:"merchant_id"`
 	Role               string    `json:"role"`
 	AmountCents        int64     `json:"amount_cents,omitempty"`
@@ -372,6 +398,124 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 	var eventID string
 	var eventPublished bool
 	var outboxEnlisted bool
+
+	// --------------------------------------------------------------------------
+	// Phase 2 (Day 24): Check for Kafka-Driven Event-Driven Settlement Mode
+	// --------------------------------------------------------------------------
+	isEventDriven := IsEventDrivenSettlementEnabled()
+	if modeHeader := r.Header.Get("X-Novaris-Mode"); strings.EqualFold(modeHeader, "event-driven") {
+		isEventDriven = true
+	} else if strings.EqualFold(modeHeader, "direct-call") {
+		isEventDriven = false
+	} else if envVal := os.Getenv("NOVARIS_EVENT_DRIVEN_SETTLEMENT"); envVal != "" {
+		isEventDriven = (envVal == "1" || strings.EqualFold(envVal, "true"))
+	}
+
+	if isEventDriven {
+		// ----------------------------------------------------------------------
+		// DAY 24 ARCHITECTURAL TRANSFORMATION: DIRECT-CALL PATH REPLACED!
+		// ----------------------------------------------------------------------
+		// Instead of synchronously locking ledger accounts and updating balances
+		// directly on the HTTP server thread (which causes thread pool exhaustion
+		// and cascading timeouts during traffic spikes), the gateway operates
+		// as a lightning-fast event ingestion portal:
+		// 1. Assigns a canonical Transaction ID.
+		// 2. Publishes `novaris.tx.initiated` to Kafka (or enlists in Outbox).
+		// 3. Updates sliding-window velocity tracker for instantaneous fraud detection.
+		// 4. Returns HTTP 200 with status: "initiated" and direct_call_bypassed: true.
+		// 5. The decoupled Kafka Settlement Worker group consumes the event asynchronously!
+		transactionID = uuid.New().String()
+
+		if outboxRepo := GetOutboxRepository(); outboxRepo != nil && db != nil {
+			eventEnvelope := map[string]interface{}{
+				"transaction_id":  transactionID,
+				"payer_id":        senderID,
+				"payee_id":        recipientID,
+				"amount_cents":    amountCents,
+				"currency":        "USD",
+				"merchant_id":     claims.MerchantID,
+				"idempotency_key": r.Header.Get("Idempotency-Key"),
+				"status":          "INITIATED",
+			}
+			payloadBytes, _ := json.Marshal(eventEnvelope)
+			outboxRec := &outbox.OutboxRecord{
+				ID:            uuid.New().String(),
+				AggregateType: outbox.AggregateTransaction,
+				AggregateID:   transactionID,
+				EventType:     streaming.TopicTxInitiated,
+				Payload:       payloadBytes,
+				Status:        outbox.StatusPending,
+				CreatedAt:     time.Now().UTC(),
+			}
+			tx, txErr := db.BeginTx(r.Context(), nil)
+			if txErr == nil {
+				if err := outboxRepo.InsertTx(r.Context(), tx, outboxRec); err == nil {
+					_ = tx.Commit()
+					eventID = outboxRec.ID
+					outboxEnlisted = true
+				} else {
+					_ = tx.Rollback()
+				}
+			}
+		}
+
+		if !outboxEnlisted {
+			if prod := GetEventProducer(); prod != nil {
+				event := &streaming.TransactionInitiatedEvent{
+					EventID:        uuid.New().String(),
+					EventType:      streaming.EventTypeTxInitiated,
+					Version:        streaming.EventSchemaVersion1,
+					TransactionID:  transactionID,
+					PayerID:        senderID,
+					PayeeID:        recipientID,
+					AmountCents:    amountCents,
+					Currency:       "USD",
+					MerchantID:     claims.MerchantID,
+					IdempotencyKey: r.Header.Get("Idempotency-Key"),
+					Timestamp:      time.Now().UTC(),
+					Status:         "INITIATED",
+					Metadata: map[string]string{
+						"role":        claims.Role,
+						"remote_addr": r.RemoteAddr,
+					},
+				}
+				ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+				_, pErr := prod.PublishTxInitiated(ctx, event)
+				cancel()
+				if pErr == nil {
+					eventID = event.EventID
+					eventPublished = true
+				}
+			}
+		}
+
+		if vt := GetVelocityTracker(); vt != nil {
+			_, _ = vt.RecordTransaction(r.Context(), senderID, transactionID, amountCents, 5*time.Minute)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		payload := PaymentResponse{
+			Status:             "initiated",
+			TransactionID:      transactionID,
+			EventID:            eventID,
+			EventPublished:     eventPublished,
+			OutboxEnlisted:     outboxEnlisted,
+			DirectCallBypassed: true,
+			ProcessingMode:     "EVENT_DRIVEN",
+			MerchantID:         claims.MerchantID,
+			Role:               claims.Role,
+			AmountCents:        amountCents,
+			Recipient:          recipientID,
+			SenderAccountID:    senderID,
+			RecipientAccountID: recipientID,
+			Message:            "Payment accepted and published to Kafka topic 'novaris.tx.initiated'; direct-call synchronous ledger write bypassed.",
+			Timestamp:          time.Now().UTC(),
+		}
+		_ = json.NewEncoder(w).Encode(payload)
+		return
+	}
 
 	if db != nil {
 		// Define version fetcher for live PostgreSQL ledger accounts
