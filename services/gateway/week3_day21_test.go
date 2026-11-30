@@ -251,7 +251,7 @@ func TestDay21_Week3MasterSuite(t *testing.T) {
 				AggregateType: "transaction",
 				AggregateID:   fmt.Sprintf("tx_crash_%d", i),
 				EventType:     streaming.EventTypeTxInitiated,
-				Payload:       []byte(fmt.Sprintf(`{"tx_id":"tx_crash_%d"}`, i)),
+				Payload:       fmt.Appendf(nil, `{"tx_id":"tx_crash_%d"}`, i),
 				Status:        outbox.StatusPending,
 				CreatedAt:     time.Now().UTC(),
 			}
@@ -453,7 +453,7 @@ func TestDay21_Week3MasterSuite(t *testing.T) {
 					AggregateType: "transaction",
 					AggregateID:   txID,
 					EventType:     streaming.EventTypeTxInitiated,
-					Payload:       []byte(fmt.Sprintf(`{"tx_id":"%s","amount":2000}`, txID)),
+					Payload:       fmt.Appendf(nil, `{"tx_id":"%s","amount":2000}`, txID),
 					Status:        outbox.StatusPending,
 					CreatedAt:     time.Now().UTC(),
 				})

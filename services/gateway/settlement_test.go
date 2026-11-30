@@ -521,7 +521,7 @@ func BenchmarkSettleTransaction_Mock(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		b.StopTimer()
 		db, mock, err := sqlmock.New()
 		if err != nil {

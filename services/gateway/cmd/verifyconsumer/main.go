@@ -259,15 +259,16 @@ func main() {
 	defer cancelConsume()
 
 	// Poll until all N events from this batch are consumed or timeout occurs:
+consumeLoop:
 	for len(consumedSeqs) < *eventsFlag {
 		select {
 		case <-ctxConsume.Done():
-			break
+			break consumeLoop
 		default:
 			_, err := consumer.ReadNext(ctxConsume)
 			if err != nil {
 				if ctxConsume.Err() != nil {
-					break
+					break consumeLoop
 				}
 				time.Sleep(100 * time.Millisecond)
 			}

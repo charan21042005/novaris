@@ -287,7 +287,7 @@ func BuildDeadLetterEnvelope(msg kafka.Message, err error, cat FailureCategory, 
 }
 
 func strconvQuoteBytes(b []byte) []byte {
-	return []byte(fmt.Sprintf("%q", string(b)))
+	return fmt.Appendf(nil, "%q", string(b))
 }
 
 // ==============================================================================
@@ -541,7 +541,7 @@ func (k *KafkaDLQRouter) Route(ctx context.Context, msg kafka.Message, err error
 			Value: envBytes,
 			Headers: append(msg.Headers,
 				kafka.Header{Key: "X-Novaris-DLQ-ID", Value: []byte(env.ID)},
-				kafka.Header{Key: "X-Novaris-Retry-Count", Value: []byte(fmt.Sprintf("%d", currentAttempt))},
+				kafka.Header{Key: "X-Novaris-Retry-Count", Value: fmt.Appendf(nil, "%d", currentAttempt)},
 				kafka.Header{Key: "X-Novaris-Error-Category", Value: []byte(string(cat))},
 			),
 			Time: time.Now().UTC(),
@@ -567,7 +567,7 @@ func (k *KafkaDLQRouter) Route(ctx context.Context, msg kafka.Message, err error
 		Key:   msg.Key,
 		Value: msg.Value,
 		Headers: append(msg.Headers,
-			kafka.Header{Key: "X-Novaris-Retry-Attempt", Value: []byte(fmt.Sprintf("%d", nextAttempt))},
+			kafka.Header{Key: "X-Novaris-Retry-Attempt", Value: fmt.Appendf(nil, "%d", nextAttempt)},
 			kafka.Header{Key: "X-Novaris-Original-Topic", Value: []byte(msg.Topic)},
 		),
 		Time: time.Now().UTC(),

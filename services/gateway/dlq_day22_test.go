@@ -443,8 +443,8 @@ func TestDay22_DLQAndBackoffMasterSuite(t *testing.T) {
 						Topic:     streaming.TopicTxInitiated,
 						Partition: workerID % 3,
 						Offset:    int64(i),
-						Key:       []byte(fmt.Sprintf("conc-key-%d", workerID)),
-						Value:     []byte(fmt.Sprintf(`{"conc_bad_token": #%d}`, i)),
+						Key:       fmt.Appendf(nil, "conc-key-%d", workerID),
+						Value:     fmt.Appendf(nil, `{"conc_bad_token": #%d}`, i),
 					}
 					_, _ = router.Route(ctx, badMsg, errors.New("json: invalid character '#'"), 0)
 				}

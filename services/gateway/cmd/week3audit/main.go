@@ -379,7 +379,7 @@ func main() {
 			AggregateType: "transaction",
 			AggregateID:   fmt.Sprintf("tx_outbox_%02d", i),
 			EventType:     streaming.EventTypeTxInitiated,
-			Payload:       []byte(fmt.Sprintf(`{"tx_id":"tx_outbox_%02d","amount":%d}`, i, i*5000)),
+			Payload:       fmt.Appendf(nil, `{"tx_id":"tx_outbox_%02d","amount":%d}`, i, i*5000),
 			Status:        outbox.StatusPending,
 			CreatedAt:     time.Now().UTC(),
 		})

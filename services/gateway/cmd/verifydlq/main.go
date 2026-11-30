@@ -258,7 +258,7 @@ func runStage1(ctx context.Context, verbose bool) (bool, string) {
 		}
 	}
 
-	return true, fmt.Sprintf("7/7 test failure cases correctly classified (Transient, NonTransient, PoisonPill)")
+	return true, "7/7 test failure cases correctly classified (Transient, NonTransient, PoisonPill)"
 }
 
 // runStage2 proves the tiered retry progression (retry.1 -> retry.2 -> retry.3 -> dlq).

@@ -154,10 +154,11 @@ func TestDay17_KafkaConsumerMasterSuite(t *testing.T) {
 		consumeCtx, consumeCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer consumeCancel()
 
+	pollLoop1:
 		for receivedEvent == nil {
 			select {
 			case <-consumeCtx.Done():
-				break
+				break pollLoop1
 			default:
 				_, err := consumer.ReadNext(consumeCtx)
 				if err != nil {
@@ -254,10 +255,11 @@ func TestDay17_KafkaConsumerMasterSuite(t *testing.T) {
 		consumeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+	pollLoop2:
 		for len(receivedSeqs) < 5 {
 			select {
 			case <-consumeCtx.Done():
-				break
+				break pollLoop2
 			default:
 				_, err := consumer.ReadNext(consumeCtx)
 				if err != nil {
