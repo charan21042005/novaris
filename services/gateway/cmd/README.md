@@ -96,6 +96,9 @@ services/gateway/cmd/
 ├── verifysettlement/ # Phase 2 Day 24 Kafka-Driven Settlement & Event-Driven Refactor verifier
 │   ├── main.go
 │   └── README.md
+├── verifyenrichment/ # Phase 2 Day 25 Feature Enrichment Service & Feast Online Store verifier
+│   ├── main.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -543,6 +546,37 @@ go run cmd/week3audit/main.go --offline --json
 
 # Audit live distributed infrastructure cluster:
 go run cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="localhost:6379"
+```
+
+---
+
+## 15. `verifyenrichment` — Phase 2 Day 25 Feature Enrichment Service & Feast Online Store Certifier
+
+Located at [`cmd/verifyenrichment/main.go`](./verifyenrichment/main.go), this diagnostic CLI validates the decoupled Feast-compatible feature enrichment pipeline:
+1. **Stage 1:** Feature Store Interface & Schema Contract Compliance (Feast-style multi-dimensional `EntityKeys` and `EnrichedTransactionEvent` validation).
+2. **Stage 2:** Redis Online Feature Store Retrieval & Latency SLA ($< 1\text{ms}$ retrieval budget across Sorted Sets and Entity Hashes).
+3. **Stage 3:** Feature Vector Attachment Invariant (Certified Lab L3: confirms 100% of transaction events receive a full 10-signal `FeatureVector`).
+4. **Stage 4:** Resilient Graceful Degradation on Cache Miss / Timeout (simulated network failure, zero dropped transactions, `fallback_used: true`).
+5. **Stage 5:** End-to-End Decoupled Pipeline (`novaris.tx.initiated` -> `FeatureEnricher` -> `novaris.tx.enriched` with `Key = PayerID`).
+
+### Supported CLI Flags:
+| Flag | Type | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `-live` | `bool` | `false` | Enables live cluster mode targeting real Redis and Kafka brokers. |
+| `-json` | `bool` | `false` | Emits machine-readable JSON certification telemetry for CI/CD gates. |
+| `-redis` | `string` | `localhost:6379` | Target Redis server address (`host:port`). |
+| `-kafka` | `string` | `localhost:9092` | Target Kafka broker address (`host:port`). |
+
+### Usage Examples:
+```bash
+# Run 5-stage automated certification in hermetic simulation mode:
+go run cmd/verifyenrichment/main.go
+
+# Emit machine-readable JSON report:
+go run cmd/verifyenrichment/main.go -json
+
+# Verify against live Redis & Kafka cluster:
+go run cmd/verifyenrichment/main.go -live -redis localhost:6379 -kafka localhost:9092
 ```
 
 ---
