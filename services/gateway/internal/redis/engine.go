@@ -120,6 +120,18 @@ type Engine interface {
 	// Time complexity: O(1).
 	ZCard(ctx context.Context, key string) (int64, error)
 
+	// --- Atomic Distributed Lock Primitives (Redlock Support) ---
+
+	// CompareAndDelete atomically removes the key if and only if its current value matches expectedValue.
+	// In production Redis, this is executed via an atomic Lua script to prevent releasing locks held by other workers.
+	// Returns true if the key was deleted, false if the key did not exist or value did not match.
+	CompareAndDelete(ctx context.Context, key string, expectedValue string) (bool, error)
+
+	// CompareAndExpire atomically refreshes the key's TTL if and only if its current value matches expectedValue.
+	// In production Redis, this is executed via an atomic Lua script for distributed lock heartbeat auto-renewal.
+	// Returns true if the TTL was updated, false if the key did not exist or value did not match.
+	CompareAndExpire(ctx context.Context, key string, expectedValue string, ttl time.Duration) (bool, error)
+
 	// FlushAll clears all keys from the current database (intended for testing environments).
 	FlushAll(ctx context.Context) error
 

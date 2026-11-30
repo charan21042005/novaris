@@ -302,6 +302,53 @@ func (c *Client) ZCard(ctx context.Context, key string) (int64, error) {
 	return c.rdb.ZCard(ctx, qKey).Result()
 }
 
+// Lua script constants for atomic compare-and-swap distributed lock operations:
+const (
+	luaCompareAndDelete = `
+if redis.call("get", KEYS[1]) == ARGV[1] then
+    return redis.call("del", KEYS[1])
+else
+    return 0
+end
+`
+	luaCompareAndExpire = `
+if redis.call("get", KEYS[1]) == ARGV[1] then
+    return redis.call("pexpire", KEYS[1], ARGV[2])
+else
+    return 0
+end
+`
+)
+
+// CompareAndDelete atomically removes the key if and only if its current value matches expectedValue.
+func (c *Client) CompareAndDelete(ctx context.Context, key string, expectedValue string) (bool, error) {
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return false, err
+	}
+	res, err := c.rdb.Eval(ctx, luaCompareAndDelete, []string{qKey}, expectedValue).Int64()
+	if err != nil {
+		return false, err
+	}
+	return res == 1, nil
+}
+
+// CompareAndExpire atomically refreshes the key's TTL if and only if its current value matches expectedValue.
+func (c *Client) CompareAndExpire(ctx context.Context, key string, expectedValue string, ttl time.Duration) (bool, error) {
+	if ttl < 0 {
+		return false, ErrInvalidTTL
+	}
+	qKey, err := c.qualifyKey(key)
+	if err != nil {
+		return false, err
+	}
+	res, err := c.rdb.Eval(ctx, luaCompareAndExpire, []string{qKey}, expectedValue, ttl.Milliseconds()).Int64()
+	if err != nil {
+		return false, err
+	}
+	return res == 1, nil
+}
+
 // FlushAll removes all keys from the current database index.
 func (c *Client) FlushAll(ctx context.Context) error {
 	return c.rdb.FlushDB(ctx).Err()

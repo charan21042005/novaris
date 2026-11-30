@@ -668,6 +668,72 @@ func scoreMatches(score float64, minVal float64, minEx bool, maxVal float64, max
 	return true
 }
 
+// CompareAndDelete atomically removes the key if and only if its current value matches expectedValue.
+func (m *MockClient) CompareAndDelete(ctx context.Context, key string, expectedValue string) (bool, error) {
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return false, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.isClosed {
+		return false, ErrClientClosed
+	}
+
+	entry, exists := m.store[qKey]
+	if !exists {
+		return false, nil
+	}
+	if entry.isExpired(m.now()) {
+		delete(m.store, qKey)
+		return false, nil
+	}
+
+	if entry.value == expectedValue {
+		delete(m.store, qKey)
+		return true, nil
+	}
+	return false, nil
+}
+
+// CompareAndExpire atomically refreshes the key's TTL if and only if its current value matches expectedValue.
+func (m *MockClient) CompareAndExpire(ctx context.Context, key string, expectedValue string, ttl time.Duration) (bool, error) {
+	if ttl < 0 {
+		return false, ErrInvalidTTL
+	}
+	qKey, err := m.qualifyKey(key)
+	if err != nil {
+		return false, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.isClosed {
+		return false, ErrClientClosed
+	}
+
+	entry, exists := m.store[qKey]
+	if !exists {
+		return false, nil
+	}
+	if entry.isExpired(m.now()) {
+		delete(m.store, qKey)
+		return false, nil
+	}
+
+	if entry.value == expectedValue {
+		var expiresAt time.Time
+		if ttl > 0 {
+			expiresAt = m.now().Add(ttl)
+		}
+		entry.expiresAt = expiresAt
+		m.store[qKey] = entry
+		return true, nil
+	}
+	return false, nil
+}
+
 // FlushAll empties the in-memory store.
 func (m *MockClient) FlushAll(ctx context.Context) error {
 	m.mu.Lock()

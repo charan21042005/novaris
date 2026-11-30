@@ -260,6 +260,7 @@ func (r *SQLRepository) CountPublished(ctx context.Context) (int64, error) {
 type MockRepository struct {
 	mu         sync.RWMutex
 	records    map[string]*OutboxRecord
+	order      []string
 	maxRetries int
 
 	// Error injection hooks
@@ -276,6 +277,7 @@ func NewMockRepository(maxRetries int) *MockRepository {
 	}
 	return &MockRepository{
 		records:    make(map[string]*OutboxRecord),
+		order:      make([]string, 0),
 		maxRetries: maxRetries,
 	}
 }
@@ -296,6 +298,9 @@ func (m *MockRepository) InsertTx(ctx context.Context, tx *sql.Tx, record *Outbo
 	// Clone record to prevent caller mutating in-memory store
 	clone := *record
 	clone.Payload = append([]byte(nil), record.Payload...)
+	if _, exists := m.records[record.ID]; !exists {
+		m.order = append(m.order, record.ID)
+	}
 	m.records[record.ID] = &clone
 
 	return nil
@@ -306,7 +311,7 @@ func (m *MockRepository) InsertDirect(record *OutboxRecord) error {
 	return m.InsertTx(context.Background(), &sql.Tx{}, record)
 }
 
-// FetchPending returns records with status 'PENDING' up to limit.
+// FetchPending returns records with status 'PENDING' up to limit in strict FIFO insertion order.
 func (m *MockRepository) FetchPending(ctx context.Context, limit int) ([]*OutboxRecord, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -320,8 +325,9 @@ func (m *MockRepository) FetchPending(ctx context.Context, limit int) ([]*Outbox
 	}
 
 	var results []*OutboxRecord
-	for _, rec := range m.records {
-		if rec.Status == StatusPending {
+	for _, id := range m.order {
+		rec, exists := m.records[id]
+		if exists && rec.Status == StatusPending {
 			clone := *rec
 			clone.Payload = append([]byte(nil), rec.Payload...)
 			results = append(results, &clone)
