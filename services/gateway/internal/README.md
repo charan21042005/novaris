@@ -84,6 +84,11 @@ services/gateway/internal/
 │   ├── worker.go         # SettlementWorker core: event loop, Redlock, Ledger, DLQ routing
 │   ├── worker_test.go    # Hermetic unit tests: happy path, idempotency, DLQ, Redlock contention
 │   └── README.md         # Settlement worker architecture, Redlock integration & DLQ guide
+├── enrichment/           # Feast-compatible online feature store & streaming enricher (Phase 2, Day 25)
+│   ├── store.go          # FeatureStore interface, RedisOnlineStore & MockFeatureStore
+│   ├── enricher.go       # FeatureEnricher stream engine, SLA timeouts, fallback & DLQ
+│   ├── enricher_test.go  # Hermetic unit tests: feature attachment, fallback, DLQ & races
+│   └── README.md         # Streaming feature enrichment, Feast contracts & SLA guide
 └── README.md             # This documentation
 ```
 
