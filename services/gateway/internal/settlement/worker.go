@@ -105,6 +105,27 @@ type JournalEntryRecord struct {
 // ==============================================================================
 // LEDGER REPOSITORY CONTRACT & IMPLEMENTATIONS
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE THEORY: DOUBLE-ENTRY BOOKKEEPING & INTEGRITY INVARIANTS:
+//
+// 1. WHAT IS DOUBLE-ENTRY BOOKKEEPING?
+//    Originating in 1494 by Venetian mathematician Luca Pacioli, double-entry
+//    bookkeeping is the foundational mathematical rule of all banking systems:
+//    "Every financial transaction must balance: Total Debits == Total Credits."
+//
+// 2. THE INVARIANT (ZERO-SUM CONSERVATION):
+//    Money can neither be created nor destroyed out of thin air.
+//    When Account A transfers $50 to Account B:
+//      - Debit Account A by $50  (Balance drops by $50)
+//      - Credit Account B by $50 (Balance rises by $50)
+//      - Net System Balance Delta == $0.00!
+//
+// 3. FENCING TOKENS IN DISTRIBUTED SETTLEMENT:
+//    Because distributed locks can expire during unexpected GC pauses, every
+//    settlement write accepts a strictly increasing monotonic `fencingToken`
+//    (Martin Kleppmann's Redlock defense). If an older delayed worker attempts
+//    to write to the database after lease expiration, the ledger rejects it!
+// ==============================================================================
 
 // LedgerRepository defines the storage operations required for atomic double-entry settlement.
 type LedgerRepository interface {
@@ -257,6 +278,34 @@ func (m *MockLedgerRepository) SetInitialBalance(accountID string, cents int64) 
 
 // ==============================================================================
 // SETTLEMENT WORKER ENGINE
+// ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE THEORY: DISTRIBUTED WORKERS & CONSUMER GROUP SCALING:
+//
+// 1. WHY KAFKA CONSUMER GROUPS?
+//    In a distributed microservice topology, transaction volume fluctuates wildly
+//    (e.g., normal 200 TPS vs Black Friday 20,000 TPS).
+//    Kafka Consumer Groups enable dynamic, partition-level horizontal scaling:
+//      - Kafka divides topic `novaris.tx.initiated` into P partitions (e.g. P=12).
+//      - If we run 3 settlement worker instances in Kubernetes under group "novaris-settlement-workers",
+//        Kafka assigns 4 partitions to each worker instance.
+//      - If load spikes, we scale to 12 workers, and each worker gets exactly 1 partition!
+//      - Zero code changes required for 4x throughput scaling!
+//
+// 2. PARTITIONING BY PAYER ID GUARANTEES ORDERING:
+//    Kafka guarantees strict FIFO ordering within each partition, but NOT across partitions.
+//    By using `PayerID` as the Kafka partition key, all transactions initiated by the
+//    same account land in the exact same partition, guaranteeing chronological ordering
+//    per account!
+//
+// 3. EFFECTIVELY-ONCE GUARANTEE (AT-LEAST-ONCE + IDEMPOTENCY):
+//    Kafka provides at-least-once message delivery over network rebalances.
+//    By pairing:
+//      a) At-Least-Once Kafka consumption
+//      b) Redis Redlock distributed mutex
+//      c) Idempotency duplicate check in PostgreSQL
+//      d) Post-settlement offset commit
+//    We achieve effectively-once execution: zero double-debiting, zero dropped payments!
 // ==============================================================================
 
 // SettlementWorkerConfig defines the dependencies and configuration for a settlement worker.
