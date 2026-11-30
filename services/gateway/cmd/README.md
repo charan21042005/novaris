@@ -90,6 +90,9 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── verifyredlock/    # Phase 2 Day 23 Redis Redlock & Distributed Mutex verifier
+│   ├── main.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -109,6 +112,7 @@ services/gateway/cmd/
 * 📈 **[cmd/verifyvelocity](./verifyvelocity/README.md):** Phase 2 Redis sliding-window velocity counters and live feature cache verifier.
 * 🎖️ **[cmd/week3audit](./week3audit/README.md):** Phase 2 Day 21 Master Week 3 Retrospective Milestone & FinTech Triad Pipeline Certifier.
 * 🛡️ **[cmd/verifydlq](./verifydlq/README.md):** Phase 2 Day 22 Dead Letter Queue (DLQ) diagnostic, tiered retry progression and poison pill verifier.
+* 🔒 **[cmd/verifyredlock](./verifyredlock/README.md):** Phase 2 Day 23 Redis Redlock diagnostic, majority quorum consensus, account mutex and concurrency defense verifier.
 
 ---
 
