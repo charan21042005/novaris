@@ -120,13 +120,17 @@ const (
 	// Retention: 14 days for forensic post-mortem investigation.
 	TopicTxDLQ = "novaris.tx.dlq"
 
-	// TopicTxRetry1 is the Level-1 staged retry topic with short exponential backoff (e.g. 5s delay).
+	// TopicTxRetry1 is the Level-1 staged retry topic with short exponential backoff (e.g. 1s delay).
 	// Used for transient network blips and short database connection timeouts.
 	TopicTxRetry1 = "novaris.tx.retry.1"
 
-	// TopicTxRetry2 is the Level-2 staged retry topic with longer exponential backoff (e.g. 30s delay).
+	// TopicTxRetry2 is the Level-2 staged retry topic with intermediate exponential backoff (e.g. 5s delay).
 	// Used when downstream services require prolonged recovery before giving up.
 	TopicTxRetry2 = "novaris.tx.retry.2"
+
+	// TopicTxRetry3 is the Level-3 staged retry topic with longest exponential backoff (e.g. 30s delay).
+	// Used as the final automated recovery attempt before escalating to the Dead Letter Queue.
+	TopicTxRetry3 = "novaris.tx.retry.3"
 )
 
 // TopicSpec defines the architectural metadata and durability parameters of a Kafka topic.
@@ -303,7 +307,18 @@ func GetStandardTopics(defaultPartitions, defaultReplication int) []TopicSpec {
 			Name:              TopicTxRetry2,
 			NumPartitions:     defaultPartitions,
 			ReplicationFactor: defaultReplication,
-			Description:       "Staged Level-2 retry topic with long exponential backoff delay (30s)",
+			Description:       "Staged Level-2 retry topic with intermediate exponential backoff delay (5s)",
+			RetentionMS:       DefaultRetentionMS,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS, 10),
+			},
+		},
+		{
+			Name:              TopicTxRetry3,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Staged Level-3 retry topic with long exponential backoff delay (30s)",
 			RetentionMS:       DefaultRetentionMS,
 			ConfigEntries: map[string]string{
 				"cleanup.policy": "delete",
