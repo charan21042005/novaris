@@ -268,7 +268,41 @@ func main() {
 	}
 }
 
-// runStage1 proves mutual exclusion and token isolation.
+// ------------------------------------------------------------------------------
+// STAGE IMPLEMENTATIONS (WITH FIRST-PRINCIPLES CS EDUCATIONAL ANNOTATIONS)
+// ------------------------------------------------------------------------------
+
+// runStage1 proves mutual exclusion, token isolation, and counterfeit rejection.
+//
+// 🎓 COMPUTER SCIENCE & DISTRIBUTED LOCKING THEORY FOR BEGINNERS:
+// In distributed systems, mutual exclusion means that across all computers on the network,
+// AT MOST ONE process may hold a lock on a shared resource at any given moment:
+//   |Holders(Resource)| <= 1  ∀ t
+//
+// ⚠️ THE NATIVE 'DEL' TRAP (WHY SIMPLE REDIS COMMANDS CORRUPT LEDGERS):
+// Suppose Worker A acquires a lock with a 5-second lease.
+// Worker A gets delayed (e.g. Garbage Collection pause or slow disk write).
+// After 5 seconds, Redis automatically expires the lock.
+// Worker B comes along, sees the lock is free, and acquires it.
+// Worker A suddenly wakes up from its pause, finishes its work, and runs `DEL account:1001:mutex`.
+// CATASTROPHE: Worker A just deleted Worker B's lock!
+// Worker C now acquires the lock, and now Worker B and Worker C are simultaneously
+// writing to Account 1001!
+//
+// 🛡️ THE LUA COMPARE-AND-DELETE SOLUTION:
+// Every lock carries a cryptographically unique random token (UUIDv4).
+// Releasing the lock executes an atomic Lua script:
+//   if redis.call("get", KEYS[1]) == ARGV[1] then
+//       return redis.call("del", KEYS[1])
+//   else
+//       return 0
+//   end
+// Worker A's token doesn't match Worker B's token, so Redis ignores Worker A's delete request!
+//
+// 📚 The Invariant:
+// 1. |Holders(Resource)| <= 1 at all times.
+// 2. An imposter token CANNOT delete an active lease.
+// 3. Releasing an owned lock immediately unblocks competing workers.
 func runStage1(ctx context.Context, redlock *redis.Redlock, verbose bool) (bool, string) {
 	resource := fmt.Sprintf("verify:stage1:account:%d:mutex", time.Now().UnixNano())
 
@@ -312,7 +346,33 @@ func runStage1(ctx context.Context, redlock *redis.Redlock, verbose bool) (bool,
 	return true, "Mutual exclusion verified: Lock held exclusively, imposter release rejected, freed cleanly"
 }
 
-// runStage2 proves multi-node majority quorum and fault tolerance over 3 nodes.
+// runStage2 proves multi-node majority quorum consensus and crash fault tolerance over 3 nodes.
+//
+// 🎓 FAULT TOLERANCE & MAJORITY QUORUM CONSENSUS THEORY:
+// Why do we need MULTIPLE independent Redis nodes instead of just one Redis master with replicas?
+//
+// ⚠️ THE ASYNCHRONOUS REPLICATION FAILOVER HAZARD:
+// In standard Redis master-replica setups, writes are replicated asynchronously for performance:
+//   1. Worker A runs `SET account:1001:mutex token NX PX 5000` on Redis Master.
+//   2. Redis Master acknowledges "OK" to Worker A.
+//   3. Redis Master CRASHES before the packet reaches Redis Replica!
+//   4. Redis Sentinel or Cluster promotes Replica to be the new Master.
+//   5. Worker B requests `SET account:1001:mutex token NX PX 5000` on the new Master.
+//   6. The new Master grants the lock to Worker B!
+// RESULT: Worker A and Worker B BOTH hold the lock simultaneously! Distributed safety is shattered!
+//
+// 🛡️ THE REDLOCK MAJORITY QUORUM SOLUTION:
+// Redlock deploys N completely independent Redis nodes (no replication, no shared state).
+// To acquire a lock, a worker must successfully acquire the lease on a STRICT MAJORITY of nodes:
+//   Quorum = floor(N / 2) + 1
+// For N = 3 nodes: Quorum = floor(3/2) + 1 = 2 nodes.
+// For N = 5 nodes: Quorum = floor(5/2) + 1 = 3 nodes.
+//
+// 📚 The Invariant:
+//   - If N=3 and 1 node crashes: The cluster STILL achieves 2/3 quorum -> Fault-tolerant survival!
+//   - If N=3 and 2 nodes crash: Available nodes = 1 < 2 -> Lock acquisition FAILS SAFE!
+//   - Rollback Invariant: When quorum fails, any partial locks acquired on surviving nodes
+//     are IMMEDIATELY rolled back (unlocked) so no orphan keys block future workers!
 func runStage2(ctx context.Context, verbose bool) (bool, string) {
 	node1 := redis.NewMockClient()
 	node2 := redis.NewMockClient()
@@ -368,6 +428,28 @@ func runStage2(ctx context.Context, verbose bool) (bool, string) {
 }
 
 // runStage3 validates clock drift and positive validity window bounds.
+//
+// 🎓 CLOCK DRIFT & TEMPORAL BOUNDS IN ASYNCHRONOUS DISTRIBUTED NETWORKS:
+// In theoretical computer science (FLM theorem, Fischer-Lynch-Paterson), distributed nodes
+// have physical quartz crystals that oscillate at slightly different speeds due to temperature,
+// voltage, and age. This discrepancy is called CLOCK SKEW or CLOCK DRIFT.
+//
+// ⚠️ THE TIME-LEAK HAZARD:
+// Suppose you request a lock with TTL = 10,000ms (10 seconds).
+// Due to network congestion, it took 7,000ms to communicate with the 3 Redis nodes.
+// If the worker assumed it still had a full 10 seconds of lease remaining, it would continue
+// executing past the expiration deadline when Redis has already evicted the key!
+//
+// 🛡️ THE REDLOCK VALIDITY WINDOW EQUATION:
+// The algorithm calculates the remaining VALIDITY TIME strictly bounded by:
+//   ValidityTime = TTL - ElapsedAcquisitionTime - ClockDrift
+// Where:
+//   ClockDrift = (TTL * DriftFactor) + ClockSkewMargin (e.g. 1% TTL + 2ms)
+//
+// 📚 The Invariant:
+// 1. If ValidityTime <= 0: The lock is declared EXPIRED and rolled back immediately!
+// 2. A lock is only granted if ValidityTime > 0, giving the application a mathematically
+//    guaranteed safe window during which no other node can claim the resource.
 func runStage3(ctx context.Context, redlock *redis.Redlock, verbose bool) (bool, string) {
 	resource := fmt.Sprintf("verify:stage3:drift:%d", time.Now().UnixNano())
 	ttl := 2 * time.Second
@@ -395,6 +477,29 @@ func runStage3(ctx context.Context, redlock *redis.Redlock, verbose bool) (bool,
 }
 
 // runStage4 executes high-concurrency account contention stress test (Lab L2 & L3 Proof).
+//
+// 🎓 LAB L2 & L3 THEORY & BANK ACCOUNT CONCURRENCY DEFENSE:
+// This stage simulates a real-world FinTech high-frequency settlement scenario:
+// A single corporate vault account (acc_stress_vault) has an initial ledger balance of $50.00 (5,000 cents).
+// 20 settlement worker goroutines simultaneously attempt to debit $0.25 (25 cents) each.
+//
+// ⚠️ THE DOUBLE-SPEND / LOST UPDATE ANOMALY (WITHOUT DISTRIBUTED LOCKS):
+// If Worker 1 and Worker 2 read Balance ($50.00) simultaneously:
+//   Worker 1 writes: $50.00 - $0.25 = $49.75.
+//   Worker 2 writes: $50.00 - $0.25 = $49.75.
+// Both debits succeeded in Kafka, but the account balance only decreased by $0.25 instead of $0.50!
+// $0.25 of bank money vanished into thin air, corrupting the double-entry general ledger!
+//
+// 🛡️ THE NOVARIS ACCOUNT-MUTEX DEFENSE (Lab L2 Prototype):
+// `AccountMutex.ExecuteGuardedSettlement(accountID, fn)` encapsulates:
+//   1. Redlock key hashing: `account:{account_id}:mutex`
+//   2. Randomized exponential backoff with full jitter to avoid thundering herd collisions.
+//   3. Guaranteed release in a defer block even if the settlement function panics.
+//
+// 📚 The Invariant (Lab L3 Certification):
+// 1. MaxConcurrentWriters == 1 at all times (Atomic CAS detector).
+// 2. Exact balance conservation: Initial ($50.00) - (20 * $0.25) = Exactly $45.00!
+// 3. Zero deadlocks, zero lost updates, 100% transaction serialization.
 func runStage4(ctx context.Context, nodes []redis.Engine, verbose bool) (bool, string) {
 	stageRedlock, err := redis.NewRedlock(nodes,
 		redis.WithRedlockTTL(3*time.Second),
@@ -482,6 +587,29 @@ func runStage4(ctx context.Context, nodes []redis.Engine, verbose bool) (bool, s
 }
 
 // runStage5 proves watchdog heartbeat auto-renewal keeps long tasks alive.
+//
+// 🎓 DISTRIBUTED LEASE EXTENSION & HEARTBEAT WATCHDOG THEORY:
+// What happens if a settlement operation involves heavy batch clearing that takes longer than
+// the initial TTL (e.g. processing 10,000 ledger rows taking 6 seconds, while TTL = 3 seconds)?
+//
+// ⚠️ THE DILEMMA:
+// - If you set TTL very large (e.g. 60 seconds): If the worker crashes, the account is frozen
+//   for 60 seconds before other workers can touch it!
+// - If you set TTL short (e.g. 2 seconds): The lock expires midway through the batch, allowing
+//   a second worker to start writing while the first is still running!
+//
+// 🛡️ THE BACKGROUND WATCHDOG PATTERN:
+// Redlock solves this using an autonomous heartbeat ticker:
+//   1. Lock is acquired with a safe, short TTL (e.g. 800ms).
+//   2. A background watchdog goroutine periodically executes an atomic Lua `CompareAndExpire`
+//      every TTL/3 (e.g. every 200ms).
+//   3. As long as the worker is alive, the lease is automatically extended.
+//   4. If the worker machine loses power or crashes, the watchdog stops ticking, and the
+//      lock automatically expires within 800ms, unblocking the account for other workers!
+//
+// 📚 The Invariant:
+// A long-running task extends its lease across multiple TTL boundaries and releases cleanly
+// when complete.
 func runStage5(ctx context.Context, redlock *redis.Redlock, verbose bool) (bool, string) {
 	resource := fmt.Sprintf("verify:stage5:watchdog:%d", time.Now().UnixNano())
 	shortTTL := 800 * time.Millisecond

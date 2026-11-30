@@ -41,6 +41,18 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 1: Single-Node Lease, Mutual Exclusion & Token Isolation
 	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (First-Principles Mutual Exclusion):
+	// 1. Exclusive Ownership: Worker 1 successfully acquires a 2-second lease.
+	// 2. Immediate Contention Rejection: While Worker 1 holds the lock, Worker 2's
+	//    acquisition attempt fails immediately with redis.ErrLockAcquisitionFailed.
+	// 3. Counterfeit Token Isolation: An imposter process holding a different token
+	//    CANNOT delete Worker 1's lock (the Lua CompareAndDelete returns 0).
+	// 4. Clean Resource Deallocation: When Worker 1 calls Release(), the key is removed,
+	//    allowing Worker 3 to acquire immediately.
+	//
+	// 📚 The Invariant:
+	// ∀ t ∈ [t_acquire, t_expire), Holders(R) = {Worker1} ∧ |Holders(R)| = 1.
+	// --------------------------------------------------------------------------
 	t.Run("Subtest1_SingleNode_MutualExclusion_And_SafeTokenRelease", func(t *testing.T) {
 		mock := redis.NewMockClient()
 		r, err := redis.NewRedlock([]redis.Engine{mock}, redis.WithRedlockTTL(2*time.Second))
@@ -89,6 +101,23 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 
 	// --------------------------------------------------------------------------
 	// SUBTEST 2: Multi-Node Majority Quorum & Crash Fault Tolerance (3 Nodes)
+	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (Majority Quorum Consensus):
+	// Distributed consensus across N independent Redis nodes without master-slave replication.
+	//   Majority Quorum: M >= floor(N/2) + 1. For N=3, Quorum = 2 nodes.
+	//
+	// 🔬 Fault Injection Matrix:
+	//   - Part A (Normal Operations): 3/3 nodes alive -> Full quorum achieved (3/3 >= 2).
+	//   - Part B (1 Node Crash): Node 3 crashes (closed socket) -> Cluster survives!
+	//     Worker acquires on Node 1 & Node 2 (2/3 >= 2) -> Fault-tolerant survival!
+	//   - Part C (2 Node Crash): Node 2 crashes -> Only Node 1 alive (1/3 < 2).
+	//     Quorum is rejected! Lock acquisition returns redis.ErrLockAcquisitionFailed!
+	//   - Part D (Rollback Invariant): When quorum fails in Part C, any partial key acquired
+	//     on Node 1 is immediately deleted, preventing orphan keys from blocking future workers!
+	//
+	// 📚 The Invariant:
+	// An ensemble of N nodes tolerates F = floor((N-1)/2) crash faults.
+	// For N=3, F=1. Redlock remains 100% safe and available despite 1 dead node!
 	// --------------------------------------------------------------------------
 	t.Run("Subtest2_MultiNode_MajorityQuorum_And_CrashFaultTolerance", func(t *testing.T) {
 		node1 := redis.NewMockClient()
@@ -151,6 +180,19 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 3: Clock Drift & Validity Window Mathematical Invariant
 	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (Temporal Safety Invariant):
+	// In asynchronous networks, physical clocks drift. If clock drift and network round-trip
+	// time are ignored, a worker might believe it holds a lock when Redis has already expired it.
+	//
+	// 📐 Mathematical Formulation:
+	//   ClockDrift = (TTL * DriftFactor) + ClockSkewMargin
+	//   ValidityTime = TTL - ElapsedAcquisitionTime - ClockDrift
+	//
+	// 📚 The Invariant:
+	// 1. 0 < ValidityTime < TTL (guaranteed positive window strictly less than TTL).
+	// 2. If acquisition latency exceeds (TTL - ClockDrift), the lock is deemed EXPIRED
+	//    immediately upon acquisition and rolled back across all nodes!
+	// --------------------------------------------------------------------------
 	t.Run("Subtest3_ClockDrift_And_ValidityWindow_MathematicalBound", func(t *testing.T) {
 		mock := redis.NewMockClient()
 		r, err := redis.NewRedlock([]redis.Engine{mock})
@@ -187,6 +229,25 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 
 	// --------------------------------------------------------------------------
 	// SUBTEST 4: Account-Level Settlement Concurrency (Lab L2 & L3 Proof)
+	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (Lab L2 & L3 Official Certification):
+	// Lab L2: "Build a Redlock mutex prototype for account-level locking."
+	// Lab L3: "Verify: confirm the lock genuinely prevents concurrent writes to the same account."
+	// Outcome: "Lock prevents concurrent account writes."
+	//
+	// 💡 Real-World FinTech Scenario:
+	// 20 settlement worker goroutines simultaneously process debits against the same
+	// bank vault account ($100.00 initial balance, $0.50 debit per worker).
+	// Without distributed locking, lost updates cause balance corruption (Double Spending).
+	//
+	// ⚙️ Under the Hood Mechanics:
+	// Each worker calls AccountMutex.ExecuteGuardedSettlement(accountID, settlementFunc).
+	// An atomic CompareAndSwap concurrency detector tracks active concurrent writers.
+	//
+	// 📚 The Invariants:
+	//   - Invariant 1 (Mutual Exclusion): MaxConcurrentWriters == 1 at all times!
+	//   - Invariant 2 (Balance Conservation): Initial ($100.00) - (20 * $0.50) = Exactly $90.00!
+	//   - Invariant 3 (Zero Deadlocks): All 20 workers successfully complete via jittered backoff.
 	// --------------------------------------------------------------------------
 	t.Run("Subtest4_AccountLevel_SettlementConcurrency_LabL2_L3", func(t *testing.T) {
 		// Construct 3-node ensemble for account locking
@@ -271,6 +332,20 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 5: Watchdog Heartbeat Renewal & Context Cancellation
 	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (Background Lease Extension):
+	// When a transaction involves complex batch clearing (e.g. updating 50,000 general ledger rows)
+	// that takes longer than the initial lease TTL, the lock must NOT be forfeited midway through!
+	//
+	// ⚙️ Under the Hood Mechanics:
+	// A background watchdog goroutine ticks every TTL/3 (200ms for an 800ms TTL).
+	// Each tick executes an atomic Lua CompareAndExpire script extending the TTL in Redis.
+	// This subtest sleeps for 1,200ms (1.5x the initial 800ms TTL) and confirms the lock
+	// is STILL active and valid in Redis, then shuts down cleanly via StopAutoRenew().
+	//
+	// 📚 The Invariant:
+	// An active worker holds its lease indefinitely while alive, but if the process crashes,
+	// the heartbeat stops and the key expires within 800ms, preventing deadlocks!
+	// --------------------------------------------------------------------------
 	t.Run("Subtest5_Watchdog_HeartbeatRenewal_And_ContextCancellation", func(t *testing.T) {
 		mock := redis.NewMockClient()
 		r, err := redis.NewRedlock([]redis.Engine{mock}, redis.WithRedlockTTL(1*time.Second))
@@ -309,6 +384,22 @@ func TestDay23_RedlockMasterSuite(t *testing.T) {
 
 	// --------------------------------------------------------------------------
 	// SUBTEST 6: Fencing Token Monotonicity Against GC Pauses (Kleppmann Defense)
+	// --------------------------------------------------------------------------
+	// 🎓 What this subtest verifies (Martin Kleppmann Distributed Defense):
+	// In 2016, Dr. Martin Kleppmann published a critique of Redlock, noting that if a worker
+	// experiences an unannounced Stop-the-World Garbage Collection pause, its lock may expire
+	// in Redis while the worker is frozen. When the worker resumes, it might perform a stale write!
+	//
+	// 🛡️ The Monotonic Fencing Token Defense:
+	// Every successful Redlock acquisition increments an atomic 64-bit fencing counter:
+	//   token_{k+1} > token_k  ∀ k
+	// Storage engines (PostgreSQL ledger tables) validate that:
+	//   WHERE fencing_token > account.last_fencing_token
+	// If a frozen worker attempts a stale write, PostgreSQL rejects it because a newer worker
+	// has already written with a higher fencing token!
+	//
+	// 📚 The Invariant:
+	// Fencing tokens are strictly monotonically increasing across consecutive lock acquisitions.
 	// --------------------------------------------------------------------------
 	t.Run("Subtest6_FencingToken_Monotonicity_Against_GCPauses", func(t *testing.T) {
 		mock := redis.NewMockClient()
