@@ -545,7 +545,97 @@ go test ./...
 
 ---
 
-## 8. Master Phase 2 Git Multi-Commit & Push Workflow
+## 8. Day 22: Dead Letter Queue (DLQ) & Tiered Exponential Backoff Runbook
+
+*Day 22 implements the Confluent Tiered Retry Topics pattern (`retry.1` -> 1s, `retry.2` -> 5s, `retry.3` -> 30s) and Dead Letter Queue (`novaris.tx.dlq`) to eliminate Head-of-Line blocking and isolate poison pills.*
+
+### 8.1 Interactive Terminal DLQ Verification CLI (`cmd/verifydlq`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# 1. Run 5-stage automated DLQ verification in offline hermetic mode:
+go run ./cmd/verifydlq/main.go --offline
+
+# 2. Output machine-readable JSON quality gate for CI/CD pipelines:
+go run ./cmd/verifydlq/main.go --offline --json
+
+# 3. Run in verbose mode with detailed routing traces and envelope UUIDs:
+go run ./cmd/verifydlq/main.go --offline --verbose
+
+# 4. Run against live Docker Kafka cluster:
+go run ./cmd/verifydlq/main.go --brokers localhost:9092 --topic novaris.tx.initiated
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# 1. Run 5-stage automated DLQ verification in offline hermetic mode:
+go run ./cmd/verifydlq/main.go --offline
+
+# 2. Output machine-readable JSON quality gate for CI/CD pipelines:
+go run ./cmd/verifydlq/main.go --offline --json
+
+# 3. Run in verbose mode with detailed routing traces and envelope UUIDs:
+go run ./cmd/verifydlq/main.go --offline --verbose
+
+# 4. Run against live Docker Kafka cluster:
+go run ./cmd/verifydlq/main.go --brokers localhost:9092 --topic novaris.tx.initiated
+```
+
+---
+
+### 8.2 Automated Day 22 Master Integration Test Suite
+
+#### Windows PowerShell:
+```powershell
+Set-Location "services\gateway"
+
+# Run master Day 22 integration test suite (5 subtests):
+go test -v -run TestDay22_DLQAndBackoffMasterSuite .
+
+# Run verifydlq CLI unit tests:
+go test -v ./cmd/verifydlq/...
+
+# Run core streaming DLQ package unit tests:
+go test -v -run "TestClassify|TestDeadLetter|TestMockDLQ|TestKafkaDLQ" ./internal/streaming/...
+```
+
+#### Bash (Linux / macOS):
+```bash
+cd services/gateway
+
+# Run master Day 22 integration test suite (5 subtests):
+go test -v -run TestDay22_DLQAndBackoffMasterSuite .
+
+# Run verifydlq CLI unit tests:
+go test -v ./cmd/verifydlq/...
+
+# Run core streaming DLQ package unit tests:
+go test -v -run "TestClassify|TestDeadLetter|TestMockDLQ|TestKafkaDLQ" ./internal/streaming/...
+```
+
+---
+
+### 8.3 Real-Time Dead Letter Queue Inspection (Docker Kafka Container)
+
+Tail the `novaris.tx.dlq` topic to inspect quarantined forensic envelopes in real-time:
+
+#### Windows PowerShell & Bash:
+```powershell
+docker exec -it novaris-kafka /bin/kafka-console-consumer `
+  --bootstrap-server localhost:9092 `
+  --topic novaris.tx.dlq `
+  --from-beginning `
+  --property print.key=true `
+  --property print.timestamp=true
+```
+
+---
+
+## 9. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 

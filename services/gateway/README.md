@@ -47,6 +47,7 @@ The **API Gateway** is the single ingress point for all external merchants, paym
 19. **Redis In-Memory Fundamentals, Atomic Mutexes & TTL Engine (Day 19):** Sub-millisecond in-memory cache and lease layer (`internal/redis/`), atomic mutual exclusion (`SETNX`) eliminating TOCTOU race conditions, Time-To-Live (`TTL`) lifecycle management, connection pooling, and 5-stage automated diagnostic CLI (`cmd/verifyredis`).
 20. **Redis Sliding-Window Velocity Counters & Feature Cache (Day 20):** Sub-millisecond in-memory fraud feature calculation (`internal/redis/velocity.go`) using Redis Sorted Sets (`ZSET`). Prunes stale historical events via `ZREMRANGEBYSCORE` and records write-through transactions in RAM ($< 0.5\text{ms}$) without touching PostgreSQL. Computes 5-minute rolling counts, cumulative volume, and velocity spike triggers, verified by automated CLI tool (`cmd/verifyvelocity`).
 21. **Week 3 Milestone Retrospective & FinTech Triad Pipeline Certification (Day 21):** Automated 7-stage master regression certification CLI (`cmd/week3audit`) and master integration test suite (`week3_day21_test.go`) validating the complete FinTech Triad: Kafka KRaft cluster topology, Go producer validation, consumer group FIFO manual offset commits, Transactional Outbox zero-loss crash recovery, Redis atomic SETNX leases, and sliding-window velocity counters with 0.00% data drift under concurrent load.
+22. **Dead Letter Queue (DLQ) & Tiered Exponential Backoff Engine (Day 22):** Resilient streaming error triage (`internal/streaming/dlq.go`) implementing Confluent Tiered Retry Topics (`novaris.tx.retry.1` -> 1s, `novaris.tx.retry.2` -> 5s, `novaris.tx.retry.3` -> 30s) and Dead Letter Queue (`novaris.tx.dlq`). Quarantines permanent poison pills with 0 retries, commits original partition offsets immediately to eliminate Head-of-Line blocking, and encapsulates forensic audit envelopes, verified by automated 5-stage CLI tool (`cmd/verifydlq`) and master integration test suite (`dlq_day22_test.go`).
 
 ---
 
@@ -246,7 +247,19 @@ go run cmd/week3audit/main.go --offline --json
 go run cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="localhost:6379"
 ```
 
-### 11. Automated Unit & Integration Test Suites
+### 11. Dead Letter Queue & Backoff Verification CLI (`cmd/verifydlq`) (Day 22)
+```bash
+# Run 5-stage automated DLQ verification in offline hermetic simulation mode
+go run cmd/verifydlq/main.go --offline
+
+# Export machine-readable JSON certificate for CI/CD pipeline quality gates
+go run cmd/verifydlq/main.go --offline --json
+
+# Run against live Kafka broker cluster
+go run cmd/verifydlq/main.go --brokers="localhost:9092" --topic="novaris.tx.initiated"
+```
+
+### 12. Automated Unit & Integration Test Suites
 ```bash
 # Run all unit tests
 go test -v ./...
@@ -261,6 +274,8 @@ go test -v -run TestDay21 .
 
 * 👉 **[`week3_day21_test.go`](./week3_day21_test.go):** Master Week 3 Day 21 integration test suite verifying the 7 stages of the FinTech Triad: Murmur2 partition invariant, producer validation, consumer group FIFO manual offsets, Transactional Outbox crash recovery, Redis atomic SETNX leases, sliding-window velocity counters, and 30-worker concurrent Triad handshake with 0.00% drift.
 * 👉 **[`cmd/week3audit/`](./cmd/week3audit/README.md):** Production-grade 7-stage master retrospective certification CLI tool supporting ANSI terminal tables and CI/CD JSON exports.
+* 👉 **[`dlq_day22_test.go`](./dlq_day22_test.go):** Master Day 22 DLQ and backoff integration test suite verifying error classification, staged retry progression, poison pill bypass, and partition liveness.
+* 👉 **[`cmd/verifydlq/`](./cmd/verifydlq/README.md):** 5-stage automated DLQ and exponential backoff verification CLI supporting offline simulation and live cluster auditing.
 
 * 👉 **[`settlement.go`](./settlement.go):** Atomic financial settlement core implementing double-entry multi-table writes inside a single database transaction with automatic deferred rollback (`defer tx.Rollback()`).
 * 👉 **[`settlement_test.go`](./settlement_test.go):** Comprehensive unit and integration test suite using `go-sqlmock` for deterministic rollback validation under foreign key failures.

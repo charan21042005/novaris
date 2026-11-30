@@ -86,6 +86,10 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── verifydlq/        # Phase 2 Day 22 Dead Letter Queue (DLQ) & Tiered Backoff verifier
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -104,6 +108,7 @@ services/gateway/cmd/
 * ⚡ **[cmd/verifyredis](./verifyredis/README.md):** Phase 2 Redis diagnostic, atomic SETNX mutual exclusion and TTL expiration verifier.
 * 📈 **[cmd/verifyvelocity](./verifyvelocity/README.md):** Phase 2 Redis sliding-window velocity counters and live feature cache verifier.
 * 🎖️ **[cmd/week3audit](./week3audit/README.md):** Phase 2 Day 21 Master Week 3 Retrospective Milestone & FinTech Triad Pipeline Certifier.
+* 🛡️ **[cmd/verifydlq](./verifydlq/README.md):** Phase 2 Day 22 Dead Letter Queue (DLQ) diagnostic, tiered retry progression and poison pill verifier.
 
 ---
 
