@@ -130,6 +130,23 @@ func NewRedisOnlineStore(engine redis.Engine) *RedisOnlineStore {
 
 // GetOnlineFeatures fetches pre-computed signals across multiple Redis keys in parallel/pipeline,
 // returning a zero-alloc model-ready FeatureVector in sub-millisecond execution time.
+//
+// 🎓 COMPUTER SCIENCE THEORY: PIPELINED POINT LOOKUPS VS. DATABASE TABLE SCANS
+// In high-frequency payment gateways, an authorization decision has a total latency budget
+// of 200ms. If the enrichment service spends 50ms querying SQL tables, the budget is blown.
+// By organizing feature data by Entity Key in Redis RAM, point lookups execute in O(1) time
+// via internal hash tables and O(log W) via SkipLists, completing in under 350 microseconds!
+//
+// 📚 The Invariant:
+// 1. Point lookups MUST complete within the 10ms SLA budget.
+// 2. If Redis is unreachable, the function returns a deterministic fallback vector with
+//    `FallbackUsed = true` rather than panicking or blocking the caller.
+//
+// 💡 Real-World FinTech Scenario:
+// When an adversary uses an automated script to test 50 stolen credit cards in 30 seconds,
+// the Day 20 Redis Sliding Window immediately records the spike. This function extracts
+// `PayerTxCount5m = 50` and `PayerVelocitySpike = true`, enabling the downstream fraud model
+// to decline the 51st attempt instantly without hitting the bank core!
 func (s *RedisOnlineStore) GetOnlineFeatures(ctx context.Context, keys EntityKeys, amountCents int64) (streaming.FeatureVector, error) {
 	s.mu.RLock()
 	if s.closed {
@@ -246,6 +263,16 @@ func (s *RedisOnlineStore) GetOnlineFeatures(ctx context.Context, keys EntityKey
 }
 
 // RecordObservation writes transaction telemetry into Redis to keep real-time signals fresh.
+//
+// 🎓 COMPUTER SCIENCE THEORY: WRITE-THROUGH OBSERVATIONAL STREAMING
+// In event-driven MLOps architectures, feature stores must maintain near-zero feature lag.
+// By recording the transaction timestamp and amount into the account's Redis Sorted Set
+// immediately after feature enrichment, subsequent transactions arriving 5 milliseconds later
+// will see the updated velocity count.
+//
+// 📚 The Invariant:
+// 1. Sliding window boundary pruning (`ZREMRANGEBYSCORE`) ensures RAM does not grow unbounded.
+// 2. Observations use atomic Sorted Set updates (`ZADD`), preventing race conditions.
 func (s *RedisOnlineStore) RecordObservation(ctx context.Context, keys EntityKeys, paymentID string, amountCents int64, ts time.Time) error {
 	s.mu.RLock()
 	if s.closed {

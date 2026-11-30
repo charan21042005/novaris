@@ -4,6 +4,22 @@
 // FILE: services/enrichment/consumer_test.go
 // PURPOSE: Hermetic Unit Tests for Standalone Feature Enrichment Service Daemon
 // ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & TESTING THEORY FOR BEGINNERS:
+//
+// 1. HERMETIC STREAM PROCESSING TESTS:
+//    In production, Kafka workers interact with live message brokers and distributed caches.
+//    However, CI/CD pipelines require sub-second, hermetic tests that run in RAM without
+//    spinning up heavy Docker containers.
+//    By passing a nil or mock writer to NewEnrichmentProcessor, these tests verify:
+//      - Message deserialization from raw byte envelopes.
+//      - 10-signal feature attachment (Certified Lab L3).
+//      - Poison-pill DLQ triage with zero uncommitted offset hangs.
+//
+// 2. THE ERROR VS. NIL CONTRACT FOR POISON PILLS:
+//    When a consumer encounters unparseable bytes, returning an error causes Kafka to retry
+//    forever. Returning nil allows the consumer group to commit the offset and unblock!
+// ==============================================================================
 
 package main
 

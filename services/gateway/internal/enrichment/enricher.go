@@ -132,6 +132,22 @@ func NewFeatureEnricher(cfg EnricherConfig) (*FeatureEnricher, error) {
 
 // Enrich accepts a typed raw transaction event, performs feature lookup against the
 // online store with SLA timeout enforcement, and returns the augmented EnrichedTransactionEvent.
+//
+// 🎓 COMPUTER SCIENCE THEORY: THE STREAM ENRICHMENT PATTERN & CONTEXT SLA BUDGETING
+// In stream processing architectures, raw transaction events contain minimal state.
+// Downstream Machine Learning models require contextual features to make accurate risk decisions.
+// By enriching events at the streaming boundary, downstream microservices avoid hammering
+// databases with duplicate queries.
+//
+// 📚 The Invariant:
+// 1. Every event passing through Enrich MUST have a populated 10-signal FeatureVector attached.
+// 2. Strict SLA timeout budget (10ms): If Redis times out, the enricher gracefully falls back
+//    to safe default baselines with `FallbackUsed = true` rather than dropping the transaction!
+//
+// 💡 Real-World FinTech Scenario:
+// If a sudden cloud network partition isolates Redis from the worker pods, payments do NOT fail!
+// The enricher attaches conservative baseline defaults, and the downstream fraud engine activates
+// rule-based limits (e.g. max $500 per payment) until Redis recovers.
 func (e *FeatureEnricher) Enrich(ctx context.Context, rawEvent streaming.TransactionInitiatedEvent) (*streaming.EnrichedTransactionEvent, error) {
 	select {
 	case <-e.closed:
@@ -217,6 +233,16 @@ func (e *FeatureEnricher) Enrich(ctx context.Context, rawEvent streaming.Transac
 // HandleMessage satisfies the Kafka consumer handler signature. It safely unmarshals
 // incoming byte envelopes, catches poison pills, performs feature enrichment, and
 // emits the enriched event to `novaris.tx.enriched`.
+//
+// 🎓 COMPUTER SCIENCE THEORY: POISON PILL TRIAGE & HEAD-OF-LINE BLOCKING IMMUNITY
+// In distributed commit logs (Kafka), partitions are strictly ordered. If a consumer crashes
+// on an unparseable byte sequence, restarting the worker will fetch the exact same bad message,
+// resulting in an infinite crash loop that halts processing for all users on that partition!
+//
+// 📚 The Invariant:
+// 1. Poison pills (invalid JSON or negative amounts) are routed immediately to `novaris.tx.dlq`.
+// 2. The function returns `nil` so the consumer group offset commits, unblocking healthy traffic!
+// 3. Emitted events are strictly partitioned by `PayerID` to preserve account FIFO ordering.
 func (e *FeatureEnricher) HandleMessage(ctx context.Context, msg kafka.Message) error {
 	select {
 	case <-e.closed:
