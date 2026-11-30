@@ -164,12 +164,13 @@ func TestPartitionDistributionUniformity(t *testing.T) {
 func TestStandardTopicsCatalog(t *testing.T) {
 	topics := GetStandardTopics(3, 1)
 
-	if len(topics) != 7 {
-		t.Fatalf("expected 7 standard topics, got %d", len(topics))
+	if len(topics) != 8 {
+		t.Fatalf("expected 8 standard topics, got %d", len(topics))
 	}
 
 	expectedNames := map[string]bool{
 		TopicTxInitiated: false,
+		TopicTxEnriched:  false,
 		TopicTxSettled:   false,
 		TopicTxFailed:    false,
 		TopicTxDLQ:       false,

@@ -105,6 +105,11 @@ const (
 	// Architectural Guarantee: Partitioned strictly by AccountID to guarantee per-account FIFO ordering.
 	TopicTxInitiated = "novaris.tx.initiated"
 
+	// TopicTxEnriched carries transaction events augmented with Feast-style online feature vectors
+	// (velocity counters, rolling volume, average amount ratio, device & geo trust signals).
+	// Subscribed by: Fraud ML Engine (XGBoost / ONNX), Real-Time Rule Engine, Risk Stream Analytics.
+	TopicTxEnriched = "novaris.tx.enriched"
+
 	// TopicTxSettled carries financial transactions that have successfully passed
 	// double-entry balance verification and written to the immutable Postgres ledger.
 	// Subscribed by: Notification Webhook Relay, Merchant Portal Websocket, Analytics Pipeline.
@@ -253,6 +258,17 @@ func GetStandardTopics(defaultPartitions, defaultReplication int) []TopicSpec {
 			NumPartitions:     defaultPartitions,
 			ReplicationFactor: defaultReplication,
 			Description:       "Ingested payment events emitted by Gateway & Outbox Relay; partitioned by AccountID for per-account FIFO",
+			RetentionMS:       DefaultRetentionMS,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS, 10),
+			},
+		},
+		{
+			Name:              TopicTxEnriched,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Augmented payment events carrying real-time Redis online feature vectors for sub-12ms Fraud ML inference",
 			RetentionMS:       DefaultRetentionMS,
 			ConfigEntries: map[string]string{
 				"cleanup.policy": "delete",

@@ -27,6 +27,7 @@ package streaming
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -265,5 +266,99 @@ func TestKafkaProducer_Construction(t *testing.T) {
 	_, err = producer.Publish(context.Background(), "test.topic", "key", []byte("payload"))
 	if err != ErrProducerClosed {
 		t.Errorf("expected ErrProducerClosed after Close(), got %v", err)
+	}
+}
+
+// ==============================================================================
+// TEST: EnrichedTransactionEvent Validation & Schema Invariants
+// ==============================================================================
+//
+// 🎓 COMPUTER SCIENCE & DATA INTEGRITY THEORY:
+// Enriched transaction events travel across distributed network boundaries to
+// the Fraud AI Engine. Malformed or partial events risk corrupting ML model
+// inference matrices or throwing unhandled exceptions.
+//
+// This test asserts:
+//   1. Nil event safety (ErrNilEvent).
+//   2. Mandatory field validation (TransactionID, PayerID, PayeeID, AmountCents).
+//   3. Automatic defaults population (EventID, Version, FeatureStoreVersion, EnrichedAt).
+//   4. Clean JSON serialization and deserialization symmetry.
+func TestEnrichedTransactionEvent_Validation(t *testing.T) {
+	// 1. Nil event check:
+	var nilEvt *EnrichedTransactionEvent
+	if err := nilEvt.Validate(); !errors.Is(err, ErrNilEvent) {
+		t.Errorf("expected ErrNilEvent, got %v", err)
+	}
+
+	// 2. Missing mandatory fields:
+	evt := &EnrichedTransactionEvent{
+		PayerID:     "payer-1",
+		PayeeID:     "payee-1",
+		AmountCents: 5000,
+	}
+	if err := evt.Validate(); !errors.Is(err, ErrMissingTxID) {
+		t.Errorf("expected ErrMissingTxID, got %v", err)
+	}
+
+	evt.TransactionID = "tx-123"
+	evt.PayerID = ""
+	if err := evt.Validate(); !errors.Is(err, ErrMissingPayerID) {
+		t.Errorf("expected ErrMissingPayerID, got %v", err)
+	}
+
+	evt.PayerID = "payer-1"
+	evt.PayeeID = ""
+	if err := evt.Validate(); !errors.Is(err, ErrMissingPayeeID) {
+		t.Errorf("expected ErrMissingPayeeID, got %v", err)
+	}
+
+	evt.PayeeID = "payee-1"
+	evt.AmountCents = 0
+	if err := evt.Validate(); !errors.Is(err, ErrInvalidAmount) {
+		t.Errorf("expected ErrInvalidAmount, got %v", err)
+	}
+
+	// 3. Valid event auto-populates defaults:
+	evt.AmountCents = 15000
+	evt.Features = FeatureVector{
+		PayerTxCount5m:         3,
+		PayerVolumeCents5m:     45000,
+		PayerVelocitySpike:     false,
+		PayerAvgAmount24hCents: 10000,
+		PayerAmountToAvgRatio:  1.5,
+		DeviceTrustScore:       0.95,
+		DeviceMatch:            true,
+	}
+
+	if err := evt.Validate(); err != nil {
+		t.Fatalf("unexpected validation error on valid event: %v", err)
+	}
+
+	if evt.EventID == "" {
+		t.Errorf("expected auto-generated EventID")
+	}
+	if evt.EventType != EventTypeTxEnriched {
+		t.Errorf("expected EventTypeTxEnriched, got %s", evt.EventType)
+	}
+	if evt.Features.FeatureStoreVersion != FeatureStoreVersion1 {
+		t.Errorf("expected default FeatureStoreVersion %s, got %s", FeatureStoreVersion1, evt.Features.FeatureStoreVersion)
+	}
+	if evt.Features.EnrichedAt.IsZero() {
+		t.Errorf("expected non-zero EnrichedAt timestamp")
+	}
+
+	// 4. JSON Serialization Symmetry:
+	data, err := evt.ToJSON()
+	if err != nil {
+		t.Fatalf("failed to marshal EnrichedTransactionEvent: %v", err)
+	}
+
+	var parsed EnrichedTransactionEvent
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		t.Fatalf("failed to unmarshal EnrichedTransactionEvent: %v", err)
+	}
+
+	if parsed.TransactionID != "tx-123" || parsed.Features.PayerTxCount5m != 3 {
+		t.Errorf("unmarshaled event mismatch: %+v", parsed)
 	}
 }
