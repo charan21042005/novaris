@@ -21,7 +21,17 @@ import (
 	"time"
 )
 
+// TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec certifies the core Day 27
+// invariant inside `internal/streaming`:
+//
+// 📚 The Invariant:
+//   1. `RunStreamingPipelineLoad` drives 10,000 events through 12 Murmur2 partitions with
+//      16 concurrent producers and 12 parallel consumer workers.
+//   2. Sustained throughput exceeds the 5,000 msgs/sec SLA (`report.SLA5000Passed == true`).
+//   3. Downstream ConsumerHandler executes strictly once per dispatched event (10,000 calls).
+//   4. Zero per-account sequence inversions or cross-partition splits occur under load.
 func TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec(t *testing.T) {
+	// Guard against deadlock regressions with an explicit 10-second context ceiling:
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -29,6 +39,7 @@ func TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec(t *testing.T) {
 	cfg := DefaultPipelineLoadConfig()
 	cfg.TotalMessages = 10000
 	cfg.TargetMinMsgsPerSec = 5000.0
+	// Atomic counter safely verifies exact 1-to-1 downstream handler invocation across workers:
 	cfg.ConsumerHandler = func(cCtx context.Context, workerID int, rec OrderedEventRecord) error {
 		handlerCalls.Add(1)
 		return nil

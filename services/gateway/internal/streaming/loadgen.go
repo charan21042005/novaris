@@ -120,6 +120,8 @@ type StreamingLoadReport struct {
 // allocation preserves exact dispatch ordering `[1, 2, 3...]` even while 16+ producer
 // goroutines hammer the broker simultaneously!
 func RunStreamingPipelineLoad(ctx context.Context, cfg PipelineLoadConfig) (StreamingLoadReport, error) {
+	// 1. Validate & sanitize configuration defaults so callers never divide by zero
+	//    or create unbalanced single-partition bottlenecks unintentionally.
 	if cfg.TargetTopic == "" {
 		cfg.TargetTopic = TopicTxInitiated
 	}
@@ -161,7 +163,14 @@ func RunStreamingPipelineLoad(ctx context.Context, cfg PipelineLoadConfig) (Stre
 		prodWG        sync.WaitGroup
 	)
 
-	// Partition account ownership across producers so each account's sequence increments sequentially:
+	// 2. Partition account ownership cleanly across concurrent producer goroutines.
+	//
+	// 🎓 COMPUTER SCIENCE REASONING (CONTENTION-FREE SEQUENCE ALLOCATION):
+	// If two producer goroutines simultaneously incremented AccountSeq for the SAME customer,
+	// goroutine B (Seq #2) might reach `topicLog.Append` before goroutine A (Seq #1), creating
+	// a false sequence inversion caused by OS thread scheduling rather than Kafka itself!
+	// By assigning disjoint account indices (`idx % cfg.NumProducers`), each producer owns
+	// its customers exclusively—producing strictly monotonic [1, 2, 3...] streams at peak speed.
 	producerAccounts := make([][]int, cfg.NumProducers)
 	for idx := 0; idx < cfg.NumAccounts; idx++ {
 		p := idx % cfg.NumProducers
@@ -170,6 +179,9 @@ func RunStreamingPipelineLoad(ctx context.Context, cfg PipelineLoadConfig) (Stre
 	msgsPerAccountBase := cfg.TotalMessages / cfg.NumAccounts
 	remainder := cfg.TotalMessages % cfg.NumAccounts
 
+	// 3. Synchronized Start-Gate Barrier (`chan struct{}`):
+	// Go spawns goroutines asynchronously; without closing a shared barrier channel, early
+	// workers could finish before the 16th worker even boots, under-measuring true concurrency!
 	startGate := make(chan struct{})
 	totalStart := time.Now()
 
@@ -273,6 +285,18 @@ func RunStreamingPipelineLoad(ctx context.Context, cfg PipelineLoadConfig) (Stre
 	return report, nil
 }
 
+// computeLatencyPercentiles derives exact nearest-rank microsecond tail latency percentiles
+// (Min, Avg, P50, P90, P95, P99, Max) from a completed load test duration array.
+//
+// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS — WHY AVERAGES LIE IN FINTECH:
+// If 99 payments settle in 0.5ms and 1 freezes for 500ms during a lock stall:
+//   - Average (Mean) = ~5.5ms (looks harmless!)
+//   - P99 (99th percentile) = 500ms (reveals catastrophic customer stall!)
+//
+// ⚙️ Under the Hood Mechanics (Nearest-Rank Formula):
+// 1. Copy & sort samples once post-run in O(N log N) so hot loops allocate zero sorting locks.
+// 2. Compute nearest-rank index `ceil(q * N) - 1`, clamped safely inside [0, N-1] so small
+//    sample sizes or edge quantiles never panic with out-of-bounds slice lookups.
 func computeLatencyPercentiles(samples []float64) (minVal, avgVal, p50, p90, p95, p99, maxVal float64) {
 	if len(samples) == 0 {
 		return 0, 0, 0, 0, 0, 0, 0
