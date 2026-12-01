@@ -99,6 +99,9 @@ services/gateway/cmd/
 ├── verifyenrichment/ # Phase 2 Day 25 Feature Enrichment Service & Feast Online Store verifier
 │   ├── main.go
 │   └── README.md
+├── verifyordering/   # Phase 2 Day 26 Partitioning & Per-Account FIFO Ordering verifier
+│   ├── main.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -120,6 +123,8 @@ services/gateway/cmd/
 * 🛡️ **[cmd/verifydlq](./verifydlq/README.md):** Phase 2 Day 22 Dead Letter Queue (DLQ) diagnostic, tiered retry progression and poison pill verifier.
 * 🔒 **[cmd/verifyredlock](./verifyredlock/README.md):** Phase 2 Day 23 Redis Redlock diagnostic, majority quorum consensus, account mutex and concurrency defense verifier.
 * ⚡ **[cmd/verifysettlement](./verifysettlement/README.md):** Phase 2 Day 24 Kafka-Driven Settlement diagnostic, direct-call bypass, consumer group and ledger commitment verifier.
+* 🧠 **[cmd/verifyenrichment](./verifyenrichment/README.md):** Phase 2 Day 25 Feature Enrichment Service, Feast online store and graceful fallback verifier.
+* 🧭 **[cmd/verifyordering](./verifyordering/README.md):** Phase 2 Day 26 Partitioning & Ordering Guarantees (`account_id` FIFO & Outbox affinity) verifier.
 
 ---
 
@@ -577,6 +582,25 @@ go run cmd/verifyenrichment/main.go -json
 
 # Verify against live Redis & Kafka cluster:
 go run cmd/verifyenrichment/main.go -live -redis localhost:6379 -kafka localhost:9092
+```
+
+---
+
+## 16. `verifyordering` — Phase 2 Day 26 Partitioning & Per-Account FIFO Ordering Certifier
+
+Located at [`cmd/verifyordering/main.go`](./verifyordering/main.go), this diagnostic CLI certifies strict per-account chronological event ordering across partitioned Apache Kafka topics:
+1. **Stage 1:** Canonical `account_id` Key Guards & Murmur2 Determinism across repeated probes.
+2. **Stage 2:** Partition by `account_id` & Transactional Outbox Crash-Safety (Spaced Recall).
+3. **Stage 3:** Multi-Partition Load Uniformity & Hot-Partition Skew Audit.
+4. **Stage 4:** High-Concurrency Per-Account FIFO Ordering Under Load (Certified Lab L3).
+5. **Stage 5:** Multi-Topic Pipeline Partition & `AccountSeq` Affinity (`tx.initiated` $\to$ `tx.enriched` $\to$ `tx.settled` & `tx.dlq`).
+
+```bash
+# Run 5-stage ordering certification CLI:
+go run cmd/verifyordering/main.go
+
+# Run custom stress topology and output JSON:
+go run cmd/verifyordering/main.go -partitions 12 -accounts 50 -events 40 -json
 ```
 
 ---
