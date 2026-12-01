@@ -102,6 +102,9 @@ services/gateway/cmd/
 ├── verifyordering/   # Phase 2 Day 26 Partitioning & Per-Account FIFO Ordering verifier
 │   ├── main.go
 │   └── README.md
+├── verifystreamload/ # Phase 2 Day 27 Full-Flow Streaming Load Certifier (>5,000 msgs/sec)
+│   ├── main.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -125,6 +128,7 @@ services/gateway/cmd/
 * ⚡ **[cmd/verifysettlement](./verifysettlement/README.md):** Phase 2 Day 24 Kafka-Driven Settlement diagnostic, direct-call bypass, consumer group and ledger commitment verifier.
 * 🧠 **[cmd/verifyenrichment](./verifyenrichment/README.md):** Phase 2 Day 25 Feature Enrichment Service, Feast online store and graceful fallback verifier.
 * 🧭 **[cmd/verifyordering](./verifyordering/README.md):** Phase 2 Day 26 Partitioning & Ordering Guarantees (`account_id` FIFO & Outbox affinity) verifier.
+* 🚀 **[cmd/verifystreamload](./verifystreamload/README.md):** Phase 2 Day 27 Full-Flow Integration & Load Certifier (`>5,000 msgs/sec` sustained).
 
 ---
 
@@ -601,6 +605,25 @@ go run cmd/verifyordering/main.go
 
 # Run custom stress topology and output JSON:
 go run cmd/verifyordering/main.go -partitions 12 -accounts 50 -events 40 -json
+```
+
+---
+
+## 17. `verifystreamload` — Phase 2 Day 27 Full-Flow Integration & Streaming Load Certifier
+
+Located at [`cmd/verifystreamload/main.go`](./verifystreamload/main.go), this automated 5-stage diagnostic CLI certifies the Day 27 capstone performance outcome (**`>5,000 msgs/sec sustained`** across `Gateway -> Kafka -> Enrichment -> Settlement`):
+1. **Stage 1:** Gateway Non-Blocking Event-Driven HTTP Ingestion Burst (`> 5,000 req/sec`).
+2. **Stage 2:** Multi-Partition Kafka Commit Log Routing Throughput (`12` Murmur2 partitions, `P50/P95/P99`).
+3. **Stage 3:** Full-Flow Integration Load (`Gateway -> Kafka -> Feature Enrichment -> Settlement`).
+4. **Stage 4:** Zero-Drift Double-Entry Ledger Conservation & Per-Account FIFO Ordering Audit.
+5. **Stage 5:** Sustained Multi-Window Endurance Check (confirming zero regression across consecutive load windows).
+
+```bash
+# Run default 5-stage full-flow streaming load certification (20,000 transactions):
+go run ./cmd/verifystreamload
+
+# Run high-density 50,000 tx burst with JSON CI gate telemetry:
+go run ./cmd/verifystreamload -messages 50000 -partitions 12 -workers 24 -min-rate 5000 -json
 ```
 
 ---
