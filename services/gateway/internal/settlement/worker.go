@@ -88,6 +88,7 @@ type TransactionSettledEvent struct {
 	MerchantID     string    `json:"merchant_id,omitempty"`
 	IdempotencyKey string    `json:"idempotency_key,omitempty"`
 	FencingToken   int64     `json:"fencing_token,omitempty"`
+	AccountSeq     int64     `json:"account_seq,omitempty"`
 	Timestamp      time.Time `json:"timestamp"`
 	Status         string    `json:"status"` // "SETTLED"
 }
@@ -468,6 +469,7 @@ func (w *SettlementWorker) HandleMessage(ctx context.Context, msg kafka.Message)
 				MerchantID:     event.MerchantID,
 				IdempotencyKey: event.IdempotencyKey,
 				FencingToken:   fencingToken,
+				AccountSeq:     event.AccountSeq,
 				Timestamp:      time.Now().UTC(),
 				Status:         "SETTLED",
 			}

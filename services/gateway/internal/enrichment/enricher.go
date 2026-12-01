@@ -217,6 +217,7 @@ func (e *FeatureEnricher) Enrich(ctx context.Context, rawEvent streaming.Transac
 		DeviceID:             keys.DeviceID,
 		IPAddress:            keys.IPAddress,
 		OriginalTimestamp:    rawEvent.Timestamp,
+		AccountSeq:           rawEvent.AccountSeq,
 		Features:             vec,
 		EnrichmentDurationUS: durationUS,
 	}

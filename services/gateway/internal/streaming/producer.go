@@ -178,6 +178,10 @@ type TransactionInitiatedEvent struct {
 	// Status reflects the initial transaction lifecycle state ("INITIATED"):
 	Status string `json:"status"`
 
+	// AccountSeq is the monotonically increasing per-account sequence number (1, 2, 3...)
+	// assigned at ingress to prove strict per-account FIFO ordering across Kafka partitions:
+	AccountSeq int64 `json:"account_seq,omitempty"`
+
 	// Metadata carries optional tracing contexts, correlation IDs, or client user-agents:
 	Metadata map[string]string `json:"metadata,omitempty"`
 }
@@ -437,19 +441,25 @@ func (p *KafkaProducer) Stats() ProducerStats {
 // It allows unit tests across the entire NOVARIS repository to verify event emission,
 // inspect published envelopes, and inject failure scenarios without requiring Docker.
 type MockProducer struct {
-	mu            sync.RWMutex
-	Events        []*TransactionInitiatedEvent
-	RawMessages   []kafka.Message
-	FailNextWrite bool
-	closed        bool
-	stats         ProducerStats
+	mu               sync.RWMutex
+	Events           []*TransactionInitiatedEvent
+	RawMessages      []kafka.Message
+	FailNextWrite    bool
+	NumPartitions    int
+	partitioner      *Partitioner
+	partitionOffsets map[string]int64
+	closed           bool
+	stats            ProducerStats
 }
 
 // NewMockProducer instantiates a ready-to-use in-memory test producer.
 func NewMockProducer() *MockProducer {
 	return &MockProducer{
-		Events:      make([]*TransactionInitiatedEvent, 0),
-		RawMessages: make([]kafka.Message, 0),
+		Events:           make([]*TransactionInitiatedEvent, 0),
+		RawMessages:      make([]kafka.Message, 0),
+		NumPartitions:    DefaultPartitionCount,
+		partitioner:      NewPartitioner(StrategyMurmur2),
+		partitionOffsets: make(map[string]int64),
 	}
 }
 
@@ -483,11 +493,29 @@ func (m *MockProducer) Publish(ctx context.Context, topic string, key string, pa
 		return nil, errors.New("mock: deliberate simulated write failure")
 	}
 
+	numPartitions := m.NumPartitions
+	if numPartitions <= 0 {
+		numPartitions = DefaultPartitionCount
+	}
+	if m.partitioner == nil {
+		m.partitioner = NewPartitioner(StrategyMurmur2)
+	}
+	if m.partitionOffsets == nil {
+		m.partitionOffsets = make(map[string]int64)
+	}
+
+	partition := m.partitioner.RouteAccountKey(key, numPartitions)
+	offsetKey := fmt.Sprintf("%s:%d", topic, partition)
+	offset := m.partitionOffsets[offsetKey]
+	m.partitionOffsets[offsetKey] = offset + 1
+
 	msg := kafka.Message{
-		Topic: topic,
-		Key:   []byte(key),
-		Value: payload,
-		Time:  time.Now().UTC(),
+		Topic:     topic,
+		Partition: partition,
+		Offset:    offset,
+		Key:       []byte(key),
+		Value:     payload,
+		Time:      time.Now().UTC(),
 	}
 	m.RawMessages = append(m.RawMessages, msg)
 
@@ -504,6 +532,8 @@ func (m *MockProducer) Publish(ctx context.Context, topic string, key string, pa
 	return &PublishResult{
 		Topic:     topic,
 		Key:       key,
+		Partition: partition,
+		Offset:    offset,
 		Timestamp: msg.Time,
 		Latency:   100 * time.Microsecond,
 	}, nil
@@ -539,4 +569,5 @@ func (m *MockProducer) Clear() {
 	defer m.mu.Unlock()
 	m.Events = m.Events[:0]
 	m.RawMessages = m.RawMessages[:0]
+	m.partitionOffsets = make(map[string]int64)
 }

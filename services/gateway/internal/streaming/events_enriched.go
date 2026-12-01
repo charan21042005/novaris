@@ -169,6 +169,9 @@ type EnrichedTransactionEvent struct {
 	// OriginalTimestamp is the exact time the payment was initially accepted at the gateway:
 	OriginalTimestamp time.Time `json:"original_timestamp"`
 
+	// AccountSeq preserves the monotonically increasing per-account sequence number from tx.initiated:
+	AccountSeq int64 `json:"account_seq,omitempty"`
+
 	// Features contains the Feast-style online behavioral signals extracted from Redis:
 	Features FeatureVector `json:"features"`
 
