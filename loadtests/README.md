@@ -10,8 +10,9 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
-  <img src="https://img.shields.io/badge/Milestone-Day_13_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Milestone" />
-  <img src="https://img.shields.io/badge/Phase-1:_Design,_Ledger_%26_Perimeter-00C853?style=flat-square&logo=shield&logoColor=white" alt="Phase" />
+  <img src="https://img.shields.io/badge/Milestone-Day_27_of_84_(%3E5K_TPS)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Milestone" />
+  <img src="https://img.shields.io/badge/Phase-1_%26_2:_Ledger_%2B_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase" />
+  <img src="https://img.shields.io/badge/Day_27_LoadTest-VERIFIED_(%3E5%2C000_msgs%2Fsec)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Load Certified" />
   <img src="https://img.shields.io/badge/Engine-Grafana_k6_%7C_Go_CLI-7C4DFF?style=flat-square&logo=k6&logoColor=white" alt="Engine" />
   <img src="https://img.shields.io/badge/Concurrency-100_Worker_Simultaneous_Race-FFA000?style=flat-square&logo=speedtest&logoColor=white" alt="Concurrency" />
   <img src="https://img.shields.io/badge/Contention-Hot--Wallet_CAS_Convergence-00C853?style=flat-square&logo=affinitylock&logoColor=white" alt="Contention" />
@@ -88,8 +89,9 @@ docker run --rm -i -v "${PWD}/loadtests:/loadtests" --net=host grafana/k6 run /l
 
 ```
 loadtests/
-├── k6_hotwallet_load.js           # 100-VU phased hot-wallet contention test
-├── k6_concurrent_settlement.js    # Distributed multi-tenant settlement load test
+├── k6_hotwallet_load.js           # 100-VU phased hot-wallet contention test (Day 13)
+├── k6_concurrent_settlement.js    # Distributed multi-tenant settlement load test (Day 13)
+├── k6_streaming_pipeline.js       # Open-loop constant-arrival-rate (>5K msgs/sec) full-flow test (Day 27)
 └── README.md                      # Architecture guide & execution runbook
 ```
 
