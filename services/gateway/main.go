@@ -74,6 +74,9 @@ var (
 
 	velocityTrackerMu sync.RWMutex
 	velocityTracker   *redis.VelocityTracker
+
+	// Day 26: Monotonic per-account sequence tracker enforcing FIFO ordering telemetry:
+	accountSeqTracker = streaming.NewAccountSequenceTracker()
 )
 
 // SetVelocityTracker configures the active sliding-window velocity tracker.
@@ -425,10 +428,12 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		// 4. Returns HTTP 200 with status: "initiated" and direct_call_bypassed: true.
 		// 5. The decoupled Kafka Settlement Worker group consumes the event asynchronously!
 		transactionID = uuid.New().String()
+		accountSeq, _ := accountSeqTracker.Next(senderID)
 
 		if outboxRepo := GetOutboxRepository(); outboxRepo != nil && db != nil {
 			eventEnvelope := map[string]interface{}{
 				"transaction_id":  transactionID,
+				"account_id":      senderID,
 				"payer_id":        senderID,
 				"payee_id":        recipientID,
 				"amount_cents":    amountCents,
@@ -436,12 +441,16 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 				"merchant_id":     claims.MerchantID,
 				"idempotency_key": r.Header.Get("Idempotency-Key"),
 				"status":          "INITIATED",
+				"account_seq":     accountSeq,
 			}
 			payloadBytes, _ := json.Marshal(eventEnvelope)
+			// Day 26 Invariant: AggregateID MUST be the account_id (`senderID`), NOT transactionID!
+			// Why? The OutboxRelay sets Kafka Partition Key = AggregateID. Using senderID ensures
+			// every event for an account lands on the exact same Kafka partition in strict FIFO order!
 			outboxRec := &outbox.OutboxRecord{
 				ID:            uuid.New().String(),
 				AggregateType: outbox.AggregateTransaction,
-				AggregateID:   transactionID,
+				AggregateID:   senderID,
 				EventType:     streaming.TopicTxInitiated,
 				Payload:       payloadBytes,
 				Status:        outbox.StatusPending,
@@ -474,6 +483,7 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 					IdempotencyKey: r.Header.Get("Idempotency-Key"),
 					Timestamp:      time.Now().UTC(),
 					Status:         "INITIATED",
+					AccountSeq:     accountSeq,
 					Metadata: map[string]string{
 						"role":        claims.Role,
 						"remote_addr": r.RemoteAddr,
@@ -617,7 +627,8 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 	//    direct synchronous publishing:
 	if !outboxEnlisted {
 		if prod := GetEventProducer(); prod != nil {
-			// Construct the canonical financial event envelope:
+			// Generate monotonic per-account sequence and construct canonical financial event envelope:
+			legacySeq, _ := accountSeqTracker.Next(senderID)
 			event := &streaming.TransactionInitiatedEvent{
 				EventID:        uuid.New().String(),
 				EventType:      streaming.EventTypeTxInitiated,
@@ -631,6 +642,7 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 				IdempotencyKey: r.Header.Get("Idempotency-Key"),
 				Timestamp:      time.Now().UTC(),
 				Status:         "INITIATED",
+				AccountSeq:     legacySeq,
 				Metadata: map[string]string{
 					"role":        claims.Role,
 					"remote_addr": r.RemoteAddr,

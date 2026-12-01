@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Language-Go_1.23+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Consumer_Group-novaris--settlement--workers-7C4DFF?style=flat-square&logo=apachekafka&logoColor=white" alt="Consumer Group" />
   <img src="https://img.shields.io/badge/Topic-novaris.tx.initiated-00C853?style=flat-square&logo=eventstore&logoColor=white" alt="Topic" />
+  <img src="https://img.shields.io/badge/Ordering-Per--Account_FIFO_(Day_26)-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Ordering" />
   <img src="https://img.shields.io/badge/Delivery-At--Least--Once_+_Idempotent-FFA000?style=flat-square&logo=checkmarx&logoColor=white" alt="Delivery" />
   <img src="https://img.shields.io/badge/Accounting-Double--Entry_Zero--Drift-00E5FF?style=flat-square&logo=cashapp&logoColor=white" alt="Accounting" />
 </p>
