@@ -863,7 +863,39 @@ docker run --rm -it `
 
 ---
 
-## 12. Master Phase 2 Git Multi-Commit & Push Workflow
+## 12. Day 26: Partitioning & Per-Account Ordering Guarantees Runbook
+
+### 12.1 Run 5-Stage Automated Partitioning & Ordering Certification CLI
+
+```powershell
+# Run the hermetic Day 26 certification CLI (5 stages):
+go run ./services/gateway/cmd/verifyordering
+
+# Run custom concurrency load topology (12 partitions, 50 accounts x 40 events):
+go run ./services/gateway/cmd/verifyordering -partitions 12 -accounts 50 -events 40
+
+# Emit structured JSON report for CI/CD automated gates:
+go run ./services/gateway/cmd/verifyordering -json
+```
+
+---
+
+### 12.2 Run Day 26 Ordering Unit Tests, Master Suite & Microbenchmark
+
+```powershell
+# Run streaming core ordering unit tests:
+go test -v ./services/gateway/internal/streaming/...
+
+# Run Day 26 Master Integration Suite (6 subtests):
+go test -v -run TestDay26_PartitioningAndOrderingMasterSuite ./services/gateway
+
+# Run Day 26 Murmur2 routing + ordered append microbenchmark (> 3.16M ops/sec):
+go test -bench=BenchmarkMurmur2AccountRoutingAndOrderedAppend -benchmem -run=^$ ./services/gateway
+```
+
+---
+
+## 13. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 
