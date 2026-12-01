@@ -895,7 +895,47 @@ go test -bench=BenchmarkMurmur2AccountRoutingAndOrderedAppend -benchmem -run=^$ 
 
 ---
 
-## 13. Master Phase 2 Git Multi-Commit & Push Workflow
+## 13. Day 27: Integration + Full-Flow Streaming Load Test (`>5,000 msgs/sec`)
+
+### 13.1 Run the 5-Stage Streaming Load Certification CLI (`verifystreamload`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Run default 5-stage full-flow certification (20,000 transactions, 12 partitions, >5,000/sec target):
+go run ./services/gateway/cmd/verifystreamload
+
+# Run high-density 50,000 transaction endurance stress & emit CI JSON telemetry:
+go run ./services/gateway/cmd/verifystreamload -messages 50000 -partitions 12 -workers 24 -json
+```
+
+#### Bash (Linux / macOS):
+```bash
+go run ./services/gateway/cmd/verifystreamload
+go run ./services/gateway/cmd/verifystreamload -messages 50000 -partitions 12 -workers 24 -json
+```
+
+### 13.2 Run Day 27 Streaming Load Unit Tests, Master Suite & Microbenchmark
+
+```powershell
+# 1. Run internal/streaming loadgen & ordering unit suites:
+go test -v -count=1 ./services/gateway/internal/streaming/...
+
+# 2. Run Day 27 Master Integration Suite (6 subtests: Gateway -> Kafka -> Enrichment -> Settlement):
+go test -v -count=1 -run TestDay27_StreamingPipelineLoadMasterSuite ./services/gateway
+
+# 3. Run Day 27 Full-Flow Microbenchmark:
+go test -bench=BenchmarkDay27_FullFlowGatewayToSettlement -benchmem -run=^$ ./services/gateway
+
+# 4. Run live Grafana k6 open-loop constant-arrival-rate (>5,000 msgs/sec) script (when Gateway/Docker live):
+k6 run loadtests/k6_streaming_pipeline.js
+k6 run -e TARGET_RATE=8000 -e DURATION=30s loadtests/k6_streaming_pipeline.js
+```
+
+---
+
+## 14. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 

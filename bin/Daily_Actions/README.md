@@ -76,6 +76,7 @@ bin/Daily_Actions/
 │   ├── Day_24_Action_Log.md                    # Day 24: Kafka-Driven Settlement, Event-Driven Refactor & Consumer Groups
 │   ├── Day_25_Action_Log.md                    # Day 25: Feature Enrichment Service & Feast Online Feature Store
 │   ├── Day_26_Action_Log.md                    # Day 26: Partitioning & Ordering Guarantees (`account_id` FIFO)
+│   ├── Day_27_Action_Log.md                    # Day 27: Integration + Full-Flow Load Test (`>5,000 msgs/sec` Sustained)
 │   └── README.md                               # Phase 2 master index, Kafka/Redis architecture & roadmap
 ├── Phase_3_Fraud_Engine/                       # 🧠 Phase 3: Weeks 5-6 (Days 29–42) — [UPCOMING]
 ├── Phase_4_High_Throughput/                    # ⚡ Phase 4: Weeks 7-8 (Days 43–56) — [UPCOMING]
@@ -115,7 +116,7 @@ bin/Daily_Actions/
 | **Phase 2** | **Day 24** | **Kafka-Driven Settlement & Event-Driven Refactor** | [Day_24_Action_Log.md](./Phase_2_Streaming_Core/Day_24_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 25** | **Feature Enrichment Service & Feast Online Feature Store** | [Day_25_Action_Log.md](./Phase_2_Streaming_Core/Day_25_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 26** | **Partitioning & Ordering Guarantees (`account_id` FIFO)** | [Day_26_Action_Log.md](./Phase_2_Streaming_Core/Day_26_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 2** | **Day 27** | **Asynchronous Tier 2 Settlement Worker Pool** | [Phase_2_Streaming_Core/README.md](./Phase_2_Streaming_Core/README.md) | ⏳ *Up Next* |
+| **Phase 2** | **Day 27** | **Integration + Full-Flow Streaming Load Test (`>5,000 msgs/sec`)** | [Day_27_Action_Log.md](./Phase_2_Streaming_Core/Day_27_Action_Log.md) | ✅ *COMPLETED* |
 | ... | ... | *(Continuously updated across the 12-week roadmap)* | ... | ... |
 
 ---
