@@ -26,6 +26,13 @@ import (
 	"time"
 )
 
+// TestCanonicalAccountPartitionKey verifies that trailing whitespace is normalized
+// and empty keys are loudly rejected.
+//
+// 🎓 COMPUTER SCIENCE THEORY: THE EMPTY KEY ROUND-ROBIN TRAP
+// In Kafka's Java/Go producers, omitting `msg.Key` does NOT cause an error — it
+// silently activates round-robin partition spraying to balance load. For payments,
+// spraying destroys per-account FIFO ordering! Failing fast prevents silent corruption.
 func TestCanonicalAccountPartitionKey(t *testing.T) {
 	key, err := CanonicalAccountPartitionKey("  acc-payer-001  ")
 	if err != nil {
@@ -43,6 +50,12 @@ func TestCanonicalAccountPartitionKey(t *testing.T) {
 	}
 }
 
+// TestAccountSequenceTracker_MonotonicPerAccount verifies independent sequential
+// counter generation scoped per account_id.
+//
+// 📚 The Invariant:
+// Each account owns an independent counter `[1, 2, 3, ...]` so Alice's transaction burst
+// never advances Bob's ordinal sequence and causal gaps are immediately auditable.
 func TestAccountSequenceTracker_MonotonicPerAccount(t *testing.T) {
 	tracker := NewAccountSequenceTracker()
 
@@ -98,6 +111,14 @@ func TestPartitionedTopicLog_SinglePartitionAffinityPerAccount(t *testing.T) {
 	}
 }
 
+// TestMultiAccountConcurrentOrderingUnderLoad proves partial ordering scalability:
+// 24 concurrent publisher goroutines hammer 6 Kafka partitions simultaneously while
+// 4 parallel consumer worker goroutines drain partitions concurrently.
+//
+// 💡 Real-World FinTech Scenario:
+// During a global flash sale, 24 merchants submit rapid payment bursts in parallel.
+// Independent accounts spread across all 6 partitions for 6x throughput, while each
+// merchant's own 30 events serialize strictly in chronological order `[1..30]`.
 func TestMultiAccountConcurrentOrderingUnderLoad(t *testing.T) {
 	const (
 		numPartitions   = 6

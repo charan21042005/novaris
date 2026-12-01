@@ -141,6 +141,12 @@ func main() {
 // ------------------------------------------------------------------------------
 // STAGE 1: Deterministic Partition Key Routing & Empty-Key Guards
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY: BITWISE SIGN MASKING & HASH DETERMINISM
+// Apache Kafka's Murmur2 partitioner hashes the byte slice of `account_id` into a
+// 32-bit unsigned integer, masks the two's complement sign bit (`& 0x7FFFFFFF`) so
+// modulo division never returns a negative index, and computes `hash % numPartitions`.
+// Stage 1 asserts 1,000 identical probes always map to the exact same partition.
 func runStage1KeyDeterminismAndGuards() StageReport {
 	start := time.Now()
 	name := "Stage 1: Canonical account_id Key Guards & Murmur2 Determinism"
@@ -179,6 +185,13 @@ func runStage1KeyDeterminismAndGuards() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 2: Outbox Relay Alignment & Spaced Recall Crash-Safety Verification
 // ------------------------------------------------------------------------------
+//
+// 🔄 SPACED RECALL (DAYS 15-18 ARCHITECTURE):
+// 1. Why never publish to Kafka directly in HTTP request code? Dual-Write Hazard!
+//    PostgreSQL commits AND Outbox writes occur inside ONE ACID SQL transaction.
+// 2. What if Outbox Relay crashes after Kafka ACK but before Postgres MarkPublished?
+//    Uncommitted rows remain `PENDING` in Postgres and recover cleanly upon restart
+//    with `Partition Key = AggregateID = account_id`!
 func runStage2OutboxAndSpacedRecallAlignment() StageReport {
 	start := time.Now()
 	name := "Stage 2: Partition by account_id & Outbox Crash-Safety (Spaced Recall)"
@@ -244,6 +257,10 @@ func runStage2OutboxAndSpacedRecallAlignment() StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 3: Multi-Partition Uniformity & Skew Audit
 // ------------------------------------------------------------------------------
+//
+// ⚙️ Under the Hood Mechanics:
+// Evaluates Murmur2's avalanche effect across 1,200 account IDs. A healthy partitioner
+// keeps standard deviation low so all worker pods in a consumer group stay balanced.
 func runStage3UniformityAudit(numPartitions int) StageReport {
 	start := time.Now()
 	name := "Stage 3: Multi-Partition Load Uniformity & Hot-Partition Audit"
@@ -269,6 +286,10 @@ func runStage3UniformityAudit(numPartitions int) StageReport {
 // ------------------------------------------------------------------------------
 // STAGE 4: High-Concurrency Per-Account FIFO Order Under Load (Certified Lab L3)
 // ------------------------------------------------------------------------------
+//
+// 📚 The Invariant (Certified Lab L3):
+// Spawns N concurrent account publisher goroutines and parallel partition consumers.
+// Proves CrossPartitionViolations == 0 AND OutOfOrderViolations == 0 under load.
 func runStage4ConcurrentOrderingUnderLoad(numPartitions, numAccounts, eventsPerAcct int) StageReport {
 	start := time.Now()
 	name := "Stage 4: Per-Account Event Order Preserved Under Concurrent Load (Lab L3)"
@@ -319,6 +340,11 @@ func runStage4ConcurrentOrderingUnderLoad(numPartitions, numAccounts, eventsPerA
 // ------------------------------------------------------------------------------
 // STAGE 5: End-to-End Multi-Topic Affinity (Initiated -> Enriched -> Settled)
 // ------------------------------------------------------------------------------
+//
+// 💡 Real-World FinTech Scenario:
+// A fraud scoring pipeline reads `tx.initiated`, enriches Redis signals onto `tx.enriched`,
+// and settles ledger balances onto `tx.settled`. Preserving Key = account_id guarantees
+// all downstream hops see the exact causal sequence of events for every user.
 func runStage5MultiTopicPipelineAffinity() StageReport {
 	start := time.Now()
 	name := "Stage 5: Multi-Topic Pipeline Partition & Sequence Affinity Audit"

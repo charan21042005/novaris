@@ -222,6 +222,13 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 3: Multi-Worker Consumer Group Ordering Under Load (Lab L3)
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE THEORY: CONSUMER GROUP EXCLUSIVE PARTITION OWNERSHIP
+	// Inside a Kafka Consumer Group (`novaris-settlement-workers`), the Group Coordinator
+	// ensures at most ONE worker owns any partition `P` at any point in time.
+	// Here, 30 accounts fire 1,200 concurrent events across 12 partitions while 6
+	// worker goroutines consume partitions simultaneously. Globally, accounts interleave,
+	// yet every individual account preserves 100% chronological FIFO ordering!
 	t.Run("Subtest 3: Multi-Worker Consumer Group Ordering Under Concurrent Load", func(t *testing.T) {
 		const (
 			numPartitions = 12
@@ -275,6 +282,12 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 4: Multi-Stage Pipeline Affinity (Initiated -> Enriched -> Settled -> DLQ)
 	// --------------------------------------------------------------------------
+	//
+	// 💡 Real-World FinTech Scenario:
+	// A transaction flows through 3 topics plus potential dead-letter quarantine:
+	//   `tx.initiated` -> `tx.enriched` -> `tx.settled` (and `tx.dlq` for poison pills).
+	// If any intermediate worker strips or swaps `PayerID`, causal order breaks!
+	// This subtest proves all 4 downstream stages preserve identical Partition and Key.
 	t.Run("Subtest 4: Multi-Stage Pipeline Affinity Across All Downstream Topics", func(t *testing.T) {
 		payerID := "c0000000-0000-0000-0000-000000000777"
 		payeeID := "c0000000-0000-0000-0000-000000000888"
@@ -372,6 +385,11 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 5: Naive transaction_id Partitioning Anti-Pattern Detection
 	// --------------------------------------------------------------------------
+	//
+	// ⚠️ WHY BEGINNERS MAKE THIS MISTAKE:
+	// Using a fresh UUID (`transaction_id`) as Partition Key looks tidy ("every tx has
+	// its own key!"), yet scatters a customer's Deposit and Withdrawal across different
+	// partitions—causing false overdraft failures whenever Worker B beats Worker A!
 	t.Run("Subtest 5: Naive transaction_id Key Splits Partitions & Violates Order", func(t *testing.T) {
 		p := streaming.NewPartitioner(streaming.StrategyMurmur2)
 		seenParts := make(map[int]bool)
@@ -390,6 +408,10 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// SUBTEST 6: High-Density Race Stress Test (50 Accounts x 50 Events)
 	// --------------------------------------------------------------------------
+	//
+	// ⚙️ Under the Hood Mechanics:
+	// Stresses 50 parallel publisher goroutines generating 2,500 sequential account events
+	// drained by 12 parallel consumers (1 worker per partition), asserting zero inversions.
 	t.Run("Subtest 6: High-Density Multi-Account Concurrency Stress (2,500 Events)", func(t *testing.T) {
 		const (
 			numPartitions = 12
@@ -436,6 +458,10 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 // ==============================================================================
 // MICROBENCHMARK: MURMUR2 ACCOUNT PARTITION ROUTING + APPEND THROUGHPUT
 // ==============================================================================
+//
+// 🎓 BENCHMARK METHODOLOGY:
+// Evaluates Murmur2 bit-mixing + deterministic partition append overhead per operation.
+// Validates that key validation & routing never bottlenecks 25,000+ TPS payment flows.
 func BenchmarkMurmur2AccountRoutingAndOrderedAppend(b *testing.B) {
 	topicLog, _ := streaming.NewPartitionedTopicLog(streaming.TopicTxInitiated, 12)
 	payload := []byte(`{"account_id":"acc-bench-001","amount_cents":5000}`)
