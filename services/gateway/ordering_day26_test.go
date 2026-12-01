@@ -89,7 +89,7 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 
 		for _, topic := range topics {
 			for seq := 1; seq <= 5; seq++ {
-				payload := []byte(fmt.Sprintf(`{"account_id":"%s","seq":%d}`, accountID, seq))
+				payload := fmt.Appendf(nil, `{"account_id":"%s","seq":%d}`, accountID, seq)
 				res, err := mockProd.Publish(ctx, topic, accountID, payload)
 				if err != nil {
 					t.Fatalf("Publish failed on topic %s: %v", topic, err)
@@ -149,7 +149,7 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 		// Send 4 sequential payments through full HTTP gateway middleware stack:
 		expectedPart, _ := streaming.RouteAccountPartition(payerID, 12)
 		for i := 1; i <= 4; i++ {
-			bodyBytes := []byte(fmt.Sprintf(`{"amount_cents":%d,"recipient":"payee-order-test"}`, i*1000))
+			bodyBytes := fmt.Appendf(nil, `{"amount_cents":%d,"recipient":"payee-order-test"}`, i*1000)
 			req := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(bodyBytes))
 			req.Header.Set("Authorization", "Bearer "+token)
 			req.Header.Set("Content-Type", "application/json")
@@ -250,7 +250,7 @@ func TestDay26_PartitioningAndOrderingMasterSuite(t *testing.T) {
 			go func(acc string) {
 				defer wg.Done()
 				for seq := int64(1); seq <= eventsPerAcct; seq++ {
-					payload := []byte(fmt.Sprintf(`{"payer_id":"%s","account_seq":%d}`, acc, seq))
+					payload := fmt.Appendf(nil, `{"payer_id":"%s","account_seq":%d}`, acc, seq)
 					if _, err := topicLog.Append(acc, seq, uuid.New().String(), payload); err != nil {
 						t.Errorf("Append error: %v", err)
 						return
