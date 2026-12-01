@@ -1,15 +1,25 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 🧭 Day 26: Partitioning & Ordering Guarantees
 ### Deterministic Kafka Topic Partitioning by `account_id`: Eliminating Out-of-Order Financial Races, Proving Murmur2 Partition Affinity Under Concurrent Load, and Certifying Per-Account FIFO Integrity
 
-```
-========================================================================================
-NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-Phase 2: Streaming Core & Distributed State Engine (Week 4, Day 26)
-Standard Operating Action Log & Architectural Reference Manual
-========================================================================================
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Milestone-Day_26_Partitioning_%26_Ordering_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 26" />
+  <img src="https://img.shields.io/badge/Architecture-Murmur2_Account_FIFO-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="Architecture" />
+  <img src="https://img.shields.io/badge/Diagnostic_Tool-verifyordering_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(3.16M_ops%2Fs)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
+  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+</p>
 
 ---
+
+</div>
 
 ## 📌 Executive Overview & Day 26 Mission Statement
 
@@ -1161,7 +1171,7 @@ With Day 26 **Partitioning & Ordering Guarantees** 100% certified, all core reli
 </p>
 
 <p align="center">
-  <strong>NOVARIS System Architecture • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+  <strong>NOVARIS Engineering Action Logs • Phase 2 Vault • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
 </p>
 
 </div>

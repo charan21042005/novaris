@@ -1,15 +1,25 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # ⚡ Day 25: Feature Enrichment Service & Feast-Compatible Online Feature Store
 ### Decoupled Real-Time Feature Engineering: Separating "Compute a Signal" from "Use a Signal" with Redis-Derived Feature Vectors, Sliding-Window Aggregations, Sub-Millisecond Point Lookups, and Zero-Database Machine Learning Scoring
 
-```
-========================================================================================
-NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-Phase 2: Streaming Core & Distributed State Engine (Week 4, Day 25)
-Standard Operating Action Log & Architectural Reference Manual
-========================================================================================
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Milestone-Day_25_Feature_Enrichment_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 25" />
+  <img src="https://img.shields.io/badge/Architecture-Feast_Online_Feature_Store-FF6D00?style=flat-square&logo=redis&logoColor=white" alt="Architecture" />
+  <img src="https://img.shields.io/badge/Diagnostic_Tool-verifyenrichment_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(1.84M_ops%2Fs)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
+  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+</p>
 
 ---
+
+</div>
 
 ## 📌 Executive Overview & Day 25 Mission Statement
 
@@ -1647,7 +1657,7 @@ With Day 25 successfully certified, NOVARIS has established a high-throughput, F
 </p>
 
 <p align="center">
-  <strong>NOVARIS System Architecture • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+  <strong>NOVARIS Engineering Action Logs • Phase 2 Vault • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
 </p>
 
 </div>

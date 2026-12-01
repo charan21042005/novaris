@@ -1,15 +1,25 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # ⚡ Day 24: Kafka-Driven Settlement & Event-Driven Refactor
 ### Decoupled Asynchronous Processing: Replacing Direct-Call Settlement with Kafka Consumer Groups, Redis Redlock Account Guards, and Idempotent Double-Entry Ledger Commitment
 
-```
-========================================================================================
-NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-Phase 2: Streaming Core & Distributed State Engine (Week 4, Day 24)
-Standard Operating Action Log & Architectural Reference Manual
-========================================================================================
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Milestone-Day_24_Event--Driven_Settlement_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 24" />
+  <img src="https://img.shields.io/badge/Architecture-Kafka_Consumer_Groups_%2B_Redlock-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="Architecture" />
+  <img src="https://img.shields.io/badge/Diagnostic_Tool-verifysettlement_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(~183k_TPS)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
+  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+</p>
 
 ---
+
+</div>
 
 ## 📌 Executive Overview & Day 24 Mission Statement
 
@@ -1493,3 +1503,18 @@ CERTIFIED OUTCOME:    Direct-call path fully replaced.
 STATUS:               100% PRODUCTION-READY & OFFICIALLY SIGNED OFF
 ========================================================================================
 ```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Logs • Phase 2 Vault • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
