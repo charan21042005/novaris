@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Engine-KRaft_Raft_Quorum-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="KRaft" />
   <img src="https://img.shields.io/badge/Routing-Deterministic_Murmur2_FIFO-00C853?style=flat-square&logo=hyperledger&logoColor=white" alt="Routing" />
+  <img src="https://img.shields.io/badge/Day_26-Ordering_Preserved_(100%25)-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Day 26 Ordering" />
   <img src="https://img.shields.io/badge/Client-Pure_Go_segmentio/kafka--go-7C4DFF?style=flat-square&logo=go&logoColor=white" alt="Client" />
   <img src="https://img.shields.io/badge/Partitions-3_Partitions_Per_Topic-FFA000?style=flat-square&logo=databricks&logoColor=white" alt="Partitions" />
 </p>
@@ -145,7 +146,16 @@ Transforms gateway HTTP payment requests into durable streaming events:
 
 * **`TransactionInitiatedEvent` Schema:** Canonical financial record containing `EventID` (UUIDv4), `TransactionID`, `PayerID` (Partition Key), `PayeeID`, `AmountCents`, `Currency`, `MerchantID`, `IdempotencyKey`, and UTC `Timestamp`.
 * **Synchronous Leader ACK (`kafka.RequireOne`):** Balances sub-15ms socket turnaround time with partition leader durability before acknowledging the client.
-* **`MockProducer`:** Thread-safe, in-memory implementation of `EventProducer` enabling 100% hermetic unit testing without Docker dependencies.
+* **`MockProducer`:** Thread-safe, in-memory implementation of `EventProducer` computing authentic Murmur2 `Partition` and per-partition monotonic `Offset`.
+
+---
+
+### 5. `ordering.go` — Per-Account Partition Key Enforcement & Concurrent Order Verifier (Day 26)
+
+Guarantees that all events belonging to a single account preserve strict causal FIFO ordering across concurrent producers and parallel consumer groups:
+* **`CanonicalAccountPartitionKey` & `RouteAccountPartition`:** Rejects empty/whitespace keys so no producer silently degrades to round-robin partition scatter.
+* **`AccountSequenceTracker`:** Allocates monotonic 1-based sequence ordinals (`AccountSeq`) per `account_id`.
+* **`PartitionedTopicLog` & `VerifyAccountStreamOrdering`:** Models N parallel partitions with independent log locks, executes concurrent consumer group fan-out, and certifies zero cross-partition splits and zero out-of-order inversions under heavy load (`ordering_test.go`).
 
 ---
 
