@@ -264,7 +264,7 @@ func TestDay27_StreamingPipelineLoadMasterSuite(t *testing.T) {
 		)
 
 		// Step 2: Seed canonical synthetic account IDs matching RunStreamingPipelineLoad (`c0000000-0000-0000-0027-%012d`)
-		var ledgerMu sync.Mutex
+		sharedBodyBytes := fmt.Appendf(nil, `{"amount_cents":%d,"recipient":"%s"}`, amountCents, payeeID)
 		tokens := make(map[string]string, numAccounts)
 		for i := 0; i < numAccounts; i++ {
 			acct := fmt.Sprintf("c0000000-0000-0000-0027-%012d", i+1)
@@ -315,13 +315,12 @@ func TestDay27_StreamingPipelineLoadMasterSuite(t *testing.T) {
 		loadCfg.TargetMinMsgsPerSec = 5000.0
 		loadCfg.PayloadBuilder = func(accountID string, seq int64, globalIdx int) ([]byte, error) {
 			tok := tokens[accountID]
-			bodyBytes := fmt.Appendf(nil, `{"amount_cents":%d,"recipient":"%s"}`, amountCents, payeeID)
-			req := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(bodyBytes))
+			req := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(sharedBodyBytes))
 			req.Header.Set("Authorization", "Bearer "+tok)
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Idempotency-Key", fmt.Sprintf("idem-full-%s-%d-%d", accountID, seq, globalIdx))
 			req.Header.Set("X-Novaris-Mode", "event-driven")
-			signTestPaymentRequest(req, bodyBytes)
+			signTestPaymentRequest(req, sharedBodyBytes)
 
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
@@ -357,12 +356,9 @@ func TestDay27_StreamingPipelineLoadMasterSuite(t *testing.T) {
 			if err := enricher.HandleMessage(cctx, msg); err != nil {
 				return err
 			}
-			// Guard payee hot-wallet credit in-memory under concurrent partition workers
-			// mirroring partition/Redlock serialization across workers.
-			ledgerMu.Lock()
-			err := worker.HandleMessage(cctx, msg)
-			ledgerMu.Unlock()
-			return err
+			// SettlementWorker & MockLedgerRepository execute atomically and thread-safely
+			// across all 12 parallel partition consumers:
+			return worker.HandleMessage(cctx, msg)
 		}
 
 		report, err := streaming.RunStreamingPipelineLoad(ctx, loadCfg)
