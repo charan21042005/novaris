@@ -51,6 +51,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0002](./0002-five-layer-defense-in-depth-gateway-pipeline.md)** | **Five-Layer Defense-in-Depth Middleware Pipeline Ordering and Ingress Gateways** | 2026-11-25 | ✅ **Accepted** | API Gateway, Security, Rate Limiting, Idempotency |
 | **[ADR-0007](./0007-kafka-driven-event-driven-settlement-refactor.md)** | **Event-Driven Kafka Settlement Replacing Synchronous Direct-Call Path** | 2026-11-30 | ✅ **Accepted** | Event-Driven Architecture, Kafka, Redlock, Settlement |
 | **[ADR-0008](./0008-feature-store-separation-and-streaming-enrichment.md)** | **Feast-Compatible Online Feature Store Separation and Streaming Enrichment** | 2026-11-30 | ✅ **Accepted** | Feature Store, ML Pipeline, Redis, Streaming Enrichment |
+| **[ADR-0009](./0009-partition-key-selection-and-per-account-fifo-ordering.md)** | **Deterministic `account_id` Partition Key Selection and Per-Account FIFO Ordering Guarantees** | 2026-12-01 | ✅ **Accepted** | Kafka Partitioning, Murmur2 Routing, FIFO Ordering, Outbox |
 
 ---
 
