@@ -35,6 +35,10 @@ const streamingEnqueued = new Counter('novaris_streaming_events_enqueued_total')
 const ingestLatencyMs   = new Trend('novaris_streaming_ingest_latency_ms');
 const streamErrorRate   = new Rate('novaris_streaming_error_rate');
 
+// Open-loop arrival-rate tuning via Little's Law (L = λ × W):
+// If λ = 6,000 req/s and average round-trip W <= 25ms (0.025s), k6 needs L = 150 VUs.
+// Pre-allocating 150 VUs eliminates runtime thread creation latency, while maxVUs = 500
+// reserves burst headroom to continue firing at 6,000 req/s even during 80ms P99 spikes!
 const TARGET_RATE = parseInt(__ENV.TARGET_RATE || '6000', 10); // > 5,000 msgs/sec Day 27 SLA
 const HOLD_DURATION = __ENV.DURATION || '15s';
 
@@ -52,10 +56,10 @@ export const options = {
   },
 
   thresholds: {
-    // Day 27 SLA Certification Gates:
+    // Day 27 SLA Certification Gates (non-zero CLI exit code if any gate fails):
     'iterations': [`rate>=5000`],                      // Outcome: >5,000 msgs/sec sustained!
     'http_req_duration{status:200}': ['p(95)<50'],    // Sub-50ms P95 non-blocking ingress
-    'novaris_streaming_error_rate': ['rate<0.01'],    // <1% transport failures
+    'novaris_streaming_error_rate': ['rate<0.01'],    // <1% transport failures (excluding intentional 429)
     'checks': ['rate>0.99'],                          // >99% event-driven contract conformance
   },
 };
@@ -64,6 +68,8 @@ const BASE_URL       = __ENV.GATEWAY_URL || 'http://localhost:8080';
 const HMAC_SECRET    = __ENV.HMAC_SECRET || 'novaris_dev_hmac_secret_key_2026_super_secure';
 const DEV_JWT_SECRET = __ENV.JWT_SECRET  || 'novaris_dev_super_secret_signing_key_2026_do_not_use_in_prod';
 
+// generateUUIDv4 mints a fresh RFC 4122 Version-4 Idempotency-Key per attempt so Layer 4
+// deduplication treats each iteration as a genuinely new financial payment request.
 function generateUUIDv4() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
     const r = (Math.random() * 16) | 0;
@@ -72,6 +78,8 @@ function generateUUIDv4() {
   });
 }
 
+// generateTestJWT builds an RFC 7519 HS256 Bearer token natively via k6/crypto (zero npm deps)
+// so requests authenticate cleanly through Layer 1 (JWTMiddleware) at full load speed.
 function generateTestJWT(merchantId, role, secret) {
   const header = { alg: 'HS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
