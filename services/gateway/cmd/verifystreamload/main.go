@@ -230,6 +230,12 @@ func runStage1GatewayEventDrivenBurst(reqCount int) StageResult {
 // ------------------------------------------------------------------------------
 // STAGE 2: Partitioned Kafka Log Dispatch Rate
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS — WHY PARTITIONING ENABLES SCALE:
+// A single Kafka partition acts like a single-lane checkout counter: strictly ordered,
+// yet bounded by one worker's throughput. Splitting `novaris.tx.initiated` into 12
+// Murmur2-keyed partitions multiplies throughput 12× while preserving chronological order
+// per account! Stage 2 measures pure broker routing & consumer-group drain velocity.
 func runStage2PartitionedKafkaLogThroughput(totalMsgs, partitions, workers int, minRate float64) StageResult {
 	start := time.Now()
 	name := "Stage 2: Multi-Partition Kafka Commit Log Routing Throughput"
@@ -385,8 +391,13 @@ func runStage3And4FullFlowSettlement(totalMsgs, partitions, workers int, minRate
 }
 
 // ------------------------------------------------------------------------------
-// STAGE 5: Sustained Multi-Window Endurance Verification
+// STAGE 5: Sustained Multi-Window Endurance Verification (Lab L3)
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS — SUSTAINED VS. BURST THROUGHPUT:
+// Day 27 Lab L3 requires confirming ">5,000 msgs/sec SUSTAINED". Executing 3 sequential
+// load windows ensures Go's heap allocator, partition logs, and FIFO auditors show zero
+// degradation or garbage-collection tail spikes after initial warm bursts complete.
 func runStage5SustainedWindowEndurance(windows, msgsPerWindow, partitions int, minRate float64) StageResult {
 	start := time.Now()
 	name := "Stage 5: Sustained Multi-Window Throughput Endurance Check (Lab L3)"
@@ -424,6 +435,7 @@ func runStage5SustainedWindowEndurance(windows, msgsPerWindow, partitions int, m
 	}
 }
 
+// printStage renders standardized color-coded terminal certification telemetry per stage.
 func printStage(r StageResult) {
 	badge := fmt.Sprintf("%s[PASS]%s", colorGreen, colorReset)
 	if !r.Passed {
