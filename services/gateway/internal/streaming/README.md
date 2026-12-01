@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Engine-KRaft_Raft_Quorum-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="KRaft" />
   <img src="https://img.shields.io/badge/Routing-Deterministic_Murmur2_FIFO-00C853?style=flat-square&logo=hyperledger&logoColor=white" alt="Routing" />
   <img src="https://img.shields.io/badge/Day_26-Ordering_Preserved_(100%25)-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Day 26 Ordering" />
+  <img src="https://img.shields.io/badge/Day_27-Load_Tested_(%3E5K_msgs%2Fsec)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Load Certified" />
   <img src="https://img.shields.io/badge/Client-Pure_Go_segmentio/kafka--go-7C4DFF?style=flat-square&logo=go&logoColor=white" alt="Client" />
   <img src="https://img.shields.io/badge/Partitions-3_Partitions_Per_Topic-FFA000?style=flat-square&logo=databricks&logoColor=white" alt="Partitions" />
 </p>
@@ -277,11 +278,13 @@ go test -v ./internal/streaming/...
 * `TestMurmur2Partitioner_Modulo`: Confirms all calculated partitions reside within the range $[0, N-1]$.
 * `TestPartitionDistribution`: Generates 3,000 distinct account UUIDs across 3 partitions and proves standard deviation $\sigma < 50$ (balanced distribution).
 * `TestAdminClient_LiveIntegration`: Connects to local Docker KRaft broker (`localhost:9092`), checks metadata, provisions canonical topics, and publishes a diagnostic probe.
+* `TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec` (`loadgen.go` / `loadgen_test.go`): Multi-producer, 12-partition Murmur2 streaming load engine certifying sustained `>5,000 msgs/sec` throughput, nearest-rank `P50/P95/P99` tail latencies, and zero FIFO ordering errors under saturation.
 
 ---
 
 ## 🔗 Related Components
 
+* 🚀 **[cmd/verifystreamload](../../cmd/verifystreamload/README.md):** Automated 5-stage full-flow streaming load certifier (`>5,000 msgs/sec`, Day 27).
 * 🔍 **[cmd/verifykafka](../../cmd/verifykafka/README.md):** Diagnostic and health auditing CLI tool for Phase 2 Day 15.
 * 🛡️ **[internal/auth](../auth/README.md):** Ingress authentication validating callers before event production.
 * 📖 **[Phase 2 Day 15 Action Log](../../../../bin/Daily_Actions/Phase_2_Streaming_Core/Day_15_Action_Log.md):** 1,300+ line master textbook covering KRaft, Zero-Copy I/O, and Kafka fundamentals.
