@@ -141,7 +141,7 @@ func TestMultiAccountConcurrentOrderingUnderLoad(t *testing.T) {
 		go func(account string) {
 			defer wg.Done()
 			for seq := int64(1); seq <= eventsPerAcct; seq++ {
-				payload := []byte(fmt.Sprintf(`{"account_id":"%s","seq":%d}`, account, seq))
+				payload := fmt.Appendf(nil, `{"account_id":"%s","seq":%d}`, account, seq)
 				if _, err := log.Append(account, seq, fmt.Sprintf("evt-%s-%d", account, seq), payload); err != nil {
 					t.Errorf("concurrent Append failed for %s seq %d: %v", account, seq, err)
 					return
