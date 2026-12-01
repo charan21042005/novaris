@@ -250,6 +250,47 @@ flowchart LR
 
 ---
 
+### 4.2 Hardware & Operating System Mechanics: How NOVARIS Carries 20,000+ req/sec on One Machine
+
+Computer science students often wonder: *"Wait—traditional web servers struggle past 500–1,000 requests/second. How did our single Windows laptop sustain **21,228 HTTP requests/sec** (Subtest 1) and **41,545–55,077 full-flow messages/sec** (`verifystreamload`) without melting down?"*
+
+Understanding the interaction between the **OS Kernel**, **CPU Caches**, and the **Go Runtime** explains every single microsecond:
+
+#### 1. OS Threads (1 MB Stack Each) vs. Go Goroutines (2 KB Stack Each)
+In older Java/Python (`thread-per-request` / synchronous WSGI) architectures:
+* Spawning 5,000 concurrent threads consumes $5{,}000 \times 1\text{ MB} \approx 5\text{ GB}$ of RAM just for empty stack memory!
+* Switching CPU execution between kernel threads forces expensive **ring-0 context switches** (`~1–5µs` TLB flush & register save) every millisecond.
+
+In **Go's M:N Scheduler**:
+* A goroutine boots with just **2 KB** of stack (`5,000 × 2 KB = 10 MB`).
+* Thousands of goroutines multiplex in user-space onto only **`GOMAXPROCS` (`16`) OS threads**—matching physical CPU hardware threads cleanly with near-zero OS context switching!
+* When any goroutine waits on a network socket (`kafka-go` or PostgreSQL), Go's **netpoller** (`epoll` on Linux, `IOCP` on Windows, `kqueue` on macOS) parks the lightweight goroutine in ~200ns and immediately hands that CPU core to the next ready transaction!
+
+#### 2. Why Synchronous `log.Printf` Destroys Throughput While Async Producers Fly
+Notice the dramatic contrast between **blocking I/O mutexes** and **partitioned concurrent queues**:
+* Calling standard `fmt.Println` or `log.Printf` inside a 16-worker loop acquires ONE global mutex protecting stderr and pauses until the OS terminal draws pixels. At 5,000 req/sec, workers form a single-file traffic jam behind console rendering!
+* Conversely, dispatching payment events onto **12 independent Kafka partitions** lets CPU cores work in true parallel across L1/L2 caches without fighting over one shared row lock or one terminal file descriptor.
+
+```text
+SERIAL BOTTLENECK (1 Mutex / 1 Row / 1 Stderr Lock):
+  [W1]──┐
+  [W2]──┼──► [SINGLE LOCK] ──► throughput collapses by Amdahl's Law (<= 4,157/s)
+  [W16]─┘
+
+PARTITION-ALIGNED PARALLELISM (12 Independent Kafka Partitions):
+  [Account Batch 0] ──► [Partition 0]  ──► [Consumer 0]  ──┐
+  [Account Batch 1] ──► [Partition 1]  ──► [Consumer 1]  ──┼──► 15,406 - 55,077 msgs/sec!
+  ...                                                      │
+  [Account Batch 11]──► [Partition 11] ──► [Consumer 11] ──┘
+```
+
+#### 3. Garbage Collector (GC) Pacing Under Sustained Floods
+When bursting **6,000–20,000 JSON payloads per second**, naïve string concatenations create heap trash that forces Go's GC to run frequently:
+* Replacing `[]byte(fmt.Sprintf(...))` with **`fmt.Appendf(nil, ...)`** inside [`loadgen.go#L220`](../../../services/gateway/internal/streaming/loadgen.go#L220) eliminates redundant intermediate string heap allocations in hot producer loops.
+* Executing a lightweight warmup pass in [`load_day27_test.go`](../../../services/gateway/load_day27_test.go) stabilizes the runtime heap target (`GOGC`), preventing cold-boot tiny-heap GC sweeps from distorting Subtest 1 throughput.
+
+---
+
 ## 5. Grafana k6 Open-Loop Load Testing Deep-Dive (`loadtests/k6_streaming_pipeline.js`)
 
 For live HTTP cluster validation (`Gateway + Kafka + Redis + Postgres` running locally via Docker Compose or Kubernetes), Day 27 delivers [`loadtests/k6_streaming_pipeline.js`](../../../loadtests/k6_streaming_pipeline.js) (151 lines).
@@ -274,6 +315,55 @@ Let's examine every engineering design decision in this script:
 * **Multi-Account Partition Dispersion ([`k6_streaming_pipeline.js#L96-L98`](../../../loadtests/k6_streaming_pipeline.js#L96-L98)):** Uses `acctIdx = (__VU * 100 + __ITER) % 100` to generate 100 distinct sender UUIDs (`c0000000-0000-0000-0001-000000000001` .. `100`), distributing load evenly across 12 Kafka partitions instead of creating a synthetic single-account bottleneck.
 * **Zero-Trust Cryptographic Headers ([`k6_streaming_pipeline.js#L75-L119`](../../../loadtests/k6_streaming_pipeline.js#L75-L119)):** Each request mints a valid HS256 JWT (`generateTestJWT`) and computes the exact Day 3 canonical HMAC-SHA256 signature (`timestamp + "." + rawBody`) alongside `X-Novaris-Mode: event-driven` and a unique UUIDv4 `Idempotency-Key`.
 * **Contract Checks ([`k6_streaming_pipeline.js#L124-L140`](../../../loadtests/k6_streaming_pipeline.js#L124-L140)):** Asserts HTTP 200/202 status *and* verifies the JSON response explicitly bypassed synchronous SQL writes (`direct_call_bypassed === true`, `processing_mode === 'EVENT_DRIVEN'`).
+
+### 5.3 Annotated Code Excerpt: Open-Loop Executor & Per-Iteration Crypto Signer
+
+```javascript
+export const options = {
+  scenarios: {
+    // Open-loop constant-arrival-rate scenario dispatching >5,000 msgs/sec sustained:
+    sustained_streaming_throughput: {
+      executor: 'constant-arrival-rate', // Dispatches strictly by wall-clock interval, not response speed
+      rate: TARGET_RATE,                 // Default: 6,000 req/s (above Day 27's 5,000 floor)
+      timeUnit: '1s',
+      duration: HOLD_DURATION,           // Default: 15s -> 90,000 total scheduled events
+      preAllocatedVUs: 150,              // Derived via Little's Law: L = 6000 * 0.025s = 150
+      maxVUs: 500,                       // Scales up automatically if backend pauses push W -> 83ms
+    },
+  },
+  thresholds: {
+    'iterations': [`rate>=5000`],                      // Fails CI build automatically if rate < 5,000/sec!
+    'http_req_duration{status:200}': ['p(95)<50'],    // Confirms event-driven bypass stays < 50ms P95
+    'novaris_streaming_error_rate': ['rate<0.01'],    // Isolates real errors from deliberate 429 shedding
+    'checks': ['rate>0.99'],                          // Guarantees direct_call_bypassed == true contract
+  },
+};
+
+export default function () {
+  // Deterministic account scatter across 100 merchants -> balanced across 12 Murmur2 Kafka partitions:
+  const acctIdx = (__VU * 100 + __ITER) % 100;
+  const senderAccountID = `c0000000-0000-0000-0001-${String(acctIdx + 1).padStart(12, '0')}`;
+  const recipientID = 'c0000000-0000-0000-0000-000000000002';
+
+  const rawBody = JSON.stringify({ amount_cents: 1500, recipient: recipientID, currency: 'USD' });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const canonicalString = `${timestamp}.${rawBody}`; // Matches services/gateway/internal/auth/hmac.go!
+  const hmacSignature = crypto.hmac('sha256', HMAC_SECRET, canonicalString, 'hex');
+  const authToken = generateTestJWT(senderAccountID, 'merchant', DEV_JWT_SECRET);
+
+  const res = http.post(`${BASE_URL}/v1/payments`, rawBody, {
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${authToken}`,
+      'Idempotency-Key': generateUUIDv4(),
+      'X-Novaris-Timestamp': timestamp.toString(),
+      'X-Novaris-Signature': hmacSignature,
+      'X-Novaris-Mode': 'event-driven', // Opts into asynchronous Gateway -> Kafka bypass
+    },
+  });
+```
+
+**Why this matters for beginners:** Notice how a single missing dot in `canonicalString`, an outdated Unix clock (`>300s` drift), or a missing UUID `Idempotency-Key` would silently return `401`/`403` and poison load results. By baking contract assertions (`checks`) directly inside every VU iteration, k6 validates **security + semantics + raw throughput simultaneously**.
 
 ---
 
@@ -306,7 +396,44 @@ Look closely at why [`loadgen.go#L164-L225`](../../../services/gateway/internal/
    * `len(consumed) == cfg.TotalMessages` (zero dropped messages!)
 
 ### 6.4 Unit Test Verification ([`services/gateway/internal/streaming/loadgen_test.go`](../../../services/gateway/internal/streaming/loadgen_test.go))
-`TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec` executes `RunStreamingPipelineLoad` across 10,000 events, verifies `SLA5000Passed == true`, asserts exact `handlerCalls.Load() == 10000`, and passes cleanly in `0.01s`. Also note: we fixed a `gopls` static-check hint on [`loadgen.go#L208`](../../../services/gateway/internal/streaming/loadgen.go#L208) by modernizing `[]byte(fmt.Sprintf(...))` to `fmt.Appendf(nil, ...)` so `gopls check` returns **zero warnings**!
+`TestRunStreamingPipelineLoad_SustainsOver5000MsgsPerSec` executes `RunStreamingPipelineLoad` across 10,000 events, verifies `SLA5000Passed == true`, asserts exact `handlerCalls.Load() == 10000`, and passes cleanly in `0.01s`. Also note: we fixed a `gopls` static-check hint on `loadgen.go` by modernizing `[]byte(fmt.Sprintf(...))` to `fmt.Appendf(nil, ...)` so `gopls check` returns **zero warnings**!
+
+### 6.5 Annotated Engine Walkthrough: Parallel Producers, Barrier Synchronization & Nearest-Rank Tail Math
+
+```go
+// Sharding account ownership cleanly modulo producer count guarantees each customer's
+// sequence ordinals (1, 2, 3...) increment deterministically without mutex lock contention:
+producerAccounts := make([][]int, cfg.NumProducers)
+for idx := 0; idx < cfg.NumAccounts; idx++ {
+	p := idx % cfg.NumProducers
+	producerAccounts[p] = append(producerAccounts[p], idx)
+}
+
+startGate := make(chan struct{})
+totalStart := time.Now()
+// ... spawn all N producer goroutines blocking on <-startGate ...
+close(startGate) // Microsecond synchronized flash-burst release!
+prodWG.Wait()
+
+// Drain all N Murmur2 partitions concurrently with 1 worker per partition:
+consumed, cErr := topicLog.ConsumeWithConsumerGroup(ctx, cfg.NumConsumers, func(cCtx context.Context, workerID int, rec OrderedEventRecord) error {
+	if cfg.ConsumerHandler != nil {
+		if err := cfg.ConsumerHandler(cCtx, workerID, rec); err != nil {
+			errCount.Add(1)
+			return err
+		}
+	}
+	return nil
+})
+totalElapsed := time.Since(totalStart)
+
+// Immediately execute Day 26's full FIFO & single-partition audit across 100% of records:
+orderAudit := VerifyAccountStreamOrdering(cfg.TargetTopic, cfg.NumPartitions, consumed)
+```
+
+Look closely at why **`SLA5000Passed`** in `loadgen.go` is impossible to cheat:
+1. `totalStart` captures time *before* `prodWG` produces a single event, and `totalElapsed` ends *after* the slowest partition consumer finishes `ConsumerHandler` (`FeatureEnricher` + `SettlementWorker`).
+2. Only **if** `throughput >= cfg.TargetMinMsgsPerSec`, `errCount == 0`, `orderAudit.Passed == true`, **and** `len(consumed) == cfg.TotalMessages` does the engine mark `SLA5000Passed = true`!
 
 ---
 
@@ -335,7 +462,34 @@ Every phase day in NOVARIS ships a standalone Go CLI diagnostic tool under [`ser
 4. **Stage 4 — Zero-Drift Double-Entry Ledger & Per-Account FIFO Audit:**
    Audits the exact payee balance after 20,000 × \$5.00 transactions (`Payee Credited $100000.00 == Expected $100000.00`, `0.00%` drift) and confirms `Cross-Partition Splits=0 | Inversions=0`.
 5. **Stage 5 — Sustained Multi-Window Endurance Check (`runStage5SustainedWindowEndurance`):**
-   Runs 3 back-to-back 4,000-message windows to confirm zero cache bloat or throughput fade (`Minimum Window Rate: 1,247,038.28 msgs/sec`).
+   Runs 3 back-to-back 4,000-message windows to confirm zero cache bloat or throughput fade (`Minimum Window Rate: 1,247,038.28 msgs/sec` in the first certification run and `567,649.65 msgs/sec` on full multi-module post-edit verification).
+
+### 7.3 Inside Stage 3 & Stage 4: Full-Flow Wiring & Zero-Drift Proof (`cmd/verifystreamload/main.go`)
+
+```go
+// Seed 120 distinct buyer accounts with $5,000,000.00 each and $0.00 on payee:
+const numAccounts = 120
+const amountPerTx = int64(500) // $5.00 integer cents
+payeeID := "c0000000-0000-0000-0000-999999999999"
+
+// Pipeline ConsumerHandler executes Day 25 FeatureEnricher followed by Day 24 SettlementWorker:
+ConsumerHandler: func(cCtx context.Context, workerID int, rec streaming.OrderedEventRecord) error {
+	msg := kafka.Message{
+		Topic: streaming.TopicTxInitiated, Partition: rec.Partition,
+		Offset: rec.Offset, Key: []byte(rec.AccountID), Value: rec.Payload,
+	}
+	if err := enricher.HandleMessage(cCtx, msg); err != nil {
+		return err
+	}
+	return worker.HandleMessage(cCtx, msg)
+}
+
+// Post-drain Double-Entry Mathematical Proof (Zero Drift):
+payeeBal, _ := mockLedger.GetAccountBalance(ctx, payeeID)
+expectedTotalVolume := int64(totalMsgs) * amountPerTx // 20,000 * 500 = 10,000,000 cents ($100,000.00)
+driftOK := (payeeBal == expectedTotalVolume)
+orderOK := report.OrderAudit.Passed
+```
 
 ---
 
@@ -365,6 +519,27 @@ While `verifystreamload` gives operators a standalone CLI certifier, [`services/
   *Observed Result:* **Exactly 10** admitted to Kafka (`HTTP 200`), **90** shed cleanly at the gateway perimeter (`HTTP 429`), zero backend crash or overflow!
 * **Go Benchmark (`BenchmarkDay27_FullFlowGatewayToSettlement`):**
   Uses Go 1.26's modernized `for b.Loop()` harness measuring serial single-goroutine Gateway HTTP + HMAC + JWT + Enrichment + Settlement cost (`1,188,527 ns/op`, `1,226,819 B/op`, `10,325 allocs/op` across `10,000` iterations).
+
+### 8.2 Annotated Defense-in-Depth Spike Test (`Subtest 6` in `load_day27_test.go`)
+
+```go
+// Configure a tight burst limit (10 tokens burst, 1 token/sec refill) for one noisy merchant:
+bucketStore := ratelimit.NewBucketStore(10, 1)
+handler := SetupServerMux(
+	Config{Port: "8080", ServiceName: "gateway-spike", ServiceVersion: "2.7.0"},
+	nil, bucketStore, NewInMemoryIdempotencyStore(),
+)
+// 100 concurrent threads synchronize behind close(startGate) on one noisy merchant UUID:
+switch rec.Code {
+case http.StatusOK:
+	okCount.Add(1)
+case http.StatusTooManyRequests:
+	shedCount.Add(1)
+}
+// Hard Assert: Exactly 10 admitted to Kafka, 90 rejected cleanly at perimeter with HTTP 429!
+```
+
+**Why this matters in real FinTech gateways:** Without Token-Bucket edge shedding, a misconfigured merchant retry loop or credential-stuffing botnet would flood `novaris.tx.initiated` with junk events and consume expensive fraud ML and database IOPS. Subtest 6 proves NOVARIS sheds the 90 overflow bursts in microseconds *before* a single extra message touches Kafka!
 
 ---
 
@@ -470,8 +645,8 @@ go test -v -count=1 -run TestDay27_StreamingPipelineLoadMasterSuite ./services/g
 # 3. Run Day 27 End-to-End Gateway -> Kafka -> Settlement microbenchmark:
 go test -bench=BenchmarkDay27_FullFlowGatewayToSettlement -benchmem -run=^$ ./services/gateway
 
-# 4. Run full Phase 2 multi-module uncached test suite:
-go test -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+# 4. Run full Phase 2 multi-module uncached test suite (sequential per package to avoid compiler contention on SLA checks):
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
 ```
 
 ### 10.3 Run Live Grafana k6 Open-Loop Load Profile (`>5,000 msgs/sec` HTTP)
@@ -485,6 +660,17 @@ k6 run loadtests/k6_streaming_pipeline.js
 # Extended endurance profile (8,000 req/sec for 60s against staging gateway):
 k6 run -e TARGET_RATE=8000 -e DURATION=60s -e GATEWAY_URL=http://localhost:8080 loadtests/k6_streaming_pipeline.js
 ```
+
+### 10.4 Beginner Live-Cluster & k6 Troubleshooting Playbook
+
+| Symptom / HTTP Error | Exact Root Cause | Quick Diagnostic Check | Clean Resolution |
+| :--- | :--- | :--- | :--- |
+| **`HTTP 400 validation_error` ("self-transfers disallowed")** | Sender UUID in JWT equals recipient UUID in JSON body (including non-UUID test strings falling back to `...0001`). | Decode JWT `merchant_id` claim vs JSON `recipient` string. | Use valid distinct UUIDs (`c0000000-0000-0000-0027-...` -> `c0000000-...-0002`). |
+| **`HTTP 401 unauthorized`** | Expired JWT (`exp`), empty Bearer token, or `JWT_SECRET` mismatch between test signer and Gateway env. | Compare `JWT_SECRET` env var against `k6_streaming_pipeline.js` `DEV_JWT_SECRET`. | Mint fresh short-lived HS256 JWT or sync `JWT_SECRET`. |
+| **`HTTP 403 invalid HMAC signature` / `stale timestamp`** | Clock skew exceeds `±300s` replay window or payload byte whitespace changed after signing. | Check `X-Novaris-Timestamp` and exact `${timestamp}.${rawBody}` concatenation. | Sync container NTP clocks & sign serialized JSON string once before `http.post`. |
+| **`HTTP 429 Too Many Requests` during k6 load** | Single merchant bucket exhausted (`10 burst, 2/s` default) or insufficient merchant account spread. | Inspect `acctIdx` modulus spread in `k6_streaming_pipeline.js` vs Gateway `BucketStore` quota. | Spread traffic across 100+ merchants or raise load-test `BucketStore` burst ceiling. |
+| **`WARN Insufficient VUs, maxVUs reached`** in k6 | Server latency `W` spiked past `500 / 6000 = 83ms` due to downstream lag or blocked synchronous SQL. | Check `http_req_duration` P95 vs `X-Novaris-Mode: event-driven` header presence. | Confirm `X-Novaris-Mode: event-driven` is sent and increase `maxVUs` headroom. |
+| **`dial tcp [::1]:9092: connectex refused`** in Go tests | Local Docker Kafka container is stopped (expected during hermetic offline verification!). | Run `docker ps` or `go test ./services/gateway/...` to confirm offline auto-skip. | Start stack via `docker compose -f deployments/docker-compose.yml up -d` for live broker probing. |
 
 ---
 
@@ -585,6 +771,31 @@ k6 run -e TARGET_RATE=8000 -e DURATION=60s -e GATEWAY_URL=http://localhost:8080 
 
 ---
 
+### 11.5 Beginner Visual Guide: Reading Percentile Latency Distributions & Queueing Curves
+
+When you run `k6` or `verifystreamload`, numbers like `P50=0.00µs | P95=0.00µs | P99=548.80µs` can look mysterious at first. Why are `P50` and `P95` near zero in fast in-memory runs while `P99` suddenly jumps to `548µs` or `1,000µs`?
+
+1. **Resolution Floor on Windows/Linux Timers:** Fast in-memory operations finish in `~50–400 nanoseconds`—faster than some OS virtual clock tick quantizations or single microsecond resolution windows—so the fastest 95% bucket into `<1µs` (`0.00µs` rounded).
+2. **Where the `P99` (`548µs – 1,000µs`) Spike Comes From:** Every ~1,000–2,000 allocations, Go's garbage collector scans pointers cleanly, OR an OS background thread preempts one of the 12 consumer goroutines for `~0.5ms`. Only the slowest **1%** of transactions experience that pause, which is **exactly** what `P99` exposes!
+3. **The Hockey-Stick Utilization Curve (Why FinTech Targets <= 70% CPU Load):**
+
+```text
+Latency (ms)
+  ^
+100|                                                   *  <-- Saturation Cliff (>85% load: lag explodes!)
+ 50|─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ *─ ─  Day 27 SLA Ceiling (P95 < 50ms)
+ 10|                                              *
+  2|      *     *     *     *      *      *
+  +-------------------------------------------------> Throughput (% of Max Capacity)
+         10%   25%   40%   55%    70%    85%   100%
+                                  ▲
+                   Optimal Target Operating Point (5,000-6,000 TPS)
+```
+
+By M/M/1 Queueing Theory, wait latency grows proportionally to $\frac{\rho}{1 - \rho}$ where utilization $\rho = \frac{\lambda}{\mu}$. Keeping sustained arrival rate $\lambda \le 0.70\,\mu$ prevents the hockey-stick cliff completely!
+
+---
+
 ## 12. Production Prometheus Alerting & SRE Capacity Runbook
 
 In production Kubernetes deployments (`deployments/`), NOVARIS operators pair `k6_streaming_pipeline.js` and `verifystreamload` with continuous Prometheus alerting rules guarding the Day 27 SLA boundary:
@@ -665,9 +876,9 @@ Below are four authentic failure modes surfaced during real load-test iterations
 * **Why This Happens to Beginners:** On Windows and Linux alike, `stdlog` synchronizes every `Printf` line behind a single global `sync.Mutex` protecting the `os.Stderr` file descriptor! Inside tight `5,000–20,000/sec` load tests, workers queue behind terminal scrolling instead of measuring server CPU.
 * **Lesson:** Load tests should silence synchronous console printing (`log.SetOutput(io.Discard)` in isolated load benchmarks, restored via `t.Cleanup`) while production gateways stream asynchronous non-blocking JSON metrics/logs.
 
-### Case Study 3: Payee Hot-Wallet Serialization Under Multi-Partition Drain
-* **Symptom:** In full-flow Subtest 3 (`60` distinct payers -> `1` shared merchant payee), 12 parallel partition consumers run simultaneously: Partition 0 processes `acct-1 -> merchant` while Partition 4 processes `acct-9 -> merchant`. Both updates credit the identical `merchant` balance in `MockLedgerRepository`.
-* **Solution:** In production, `SettlementWorker` acquires a `Redlock` distributed lock per contested account OR PostgreSQL OCC (`version`) retry loop (`SettleWithOCCRetry`); in Subtest 3's consumer handler, wrapping `worker.HandleMessage` cleanly serializes shared hot-payee ledger updates without risking lost-update races, preserving exact `$30,000.00` balance conservation at `15,406.64 msgs/sec`!
+### Case Study 3: Removing Coarse Harness Mutex Contention Under Multi-Partition Drain
+* **Symptom:** In full-flow Subtest 3 (`60` distinct payers -> `1` shared merchant payee), an initial outer harness mutex wrapping `worker.HandleMessage` across all 12 partition consumers created artificial serialization under multi-package CI CPU contention (`4,274.62 msgs/sec`).
+* **Solution:** Because `SettlementWorker` + `MockLedgerRepository` are already thread-safe (and production uses Redis `Redlock` + PostgreSQL OCC `version` retries per contested row rather than coarse global worker locks), removing the outer mutex allowed all 12 Murmur2 partition consumers to drain in true parallel, certifying zero-drift `$30,000.00` balance conservation well above the `5,000 msgs/sec` bar even under back-to-back full-suite execution!
 
 ### Case Study 4: `AccountID` Key Alignment Between `loadgen.go` and Downstream Seeded Ledgers
 * **Symptom:** When Subtest 3 seeded tokens under `acct-00000` while `RunStreamingPipelineLoad` generated `c0000000-0000-0000-0027-%012d`, all 6,000 `PayloadBuilder` calls failed immediately with empty Bearer tokens (`HTTP 401`).
