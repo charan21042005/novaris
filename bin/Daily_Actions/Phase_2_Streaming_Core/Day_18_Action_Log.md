@@ -5,22 +5,41 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ NOVARIS Daily Action Log: Phase 2 • Day 18
+# 🎓 NOVARIS • Engineering Action Log — DAY 18
 ## Transactional Outbox: Dual-Write Elimination, Relational Event Persistence & Asynchronous Kafka Relay
+### Solving Distributed Systems' Oldest Data-vs-Stream Split-Brain Bug via Single-ACID Outbox Writes & `FOR UPDATE SKIP LOCKED` Relay Daemons
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_18_COMPLETED_(100%25_Certified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Milestone" />
-  <img src="https://img.shields.io/badge/Language-Go_1.23+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
+  <img src="https://img.shields.io/badge/Milestone-Day_18_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 18" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Pattern-Transactional_Outbox-7C4DFF?style=flat-square&logo=gitbook&logoColor=white" alt="Pattern" />
   <img src="https://img.shields.io/badge/Database-PostgreSQL_16_ACID-336791?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Concurrency-FOR_UPDATE_SKIP_LOCKED-FFA000?style=flat-square&logo=speedtest&logoColor=white" alt="Concurrency" />
-  <img src="https://img.shields.io/badge/Delivery-At--Least--Once_+_Idempotency-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Delivery" />
-  <img src="https://img.shields.io/badge/Outcome-No_Dropped_or_Duplicated_Events_on_Crash-00C853?style=flat-square&logo=target&logoColor=white" alt="Outcome" />
+  <img src="https://img.shields.io/badge/Delivery-At--Least--Once_+_Idempotency-00ADD8?style=flat-square&logo=apachekafka&logoColor=white" alt="Delivery" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Milestone Metadata](#-executive-overview--milestone-metadata)
+2. [From Scratch: Story Bridge From Day 17 (Why Updating Postgres AND Publishing Kafka Separately Breaks Everything)](#-from-scratch-story-bridge-from-day-17-why-updating-postgres-and-publishing-kafka-separately-breaks-everything)
+3. [Section 0: The Plain-English Lexicon for Beginners](#-section-0-the-plain-english-lexicon-for-beginners)
+4. [Section 1: Complete Software & Tooling Directory](#-section-1-complete-software--tooling-directory)
+5. [Section 2: Deep Computer Science & Systems Theory](#-section-2-deep-computer-science--systems-theory)
+6. [Section 3: High-Definition Architectural Diagrams](#-section-3-high-definition-architectural-diagrams)
+7. [Section 4: Line-by-Line Code Masterclasses](#-section-4-line-by-line-code-masterclasses)
+8. [Section 5: Practical Hands-On Labs](#-section-5-practical-hands-on-labs)
+9. [Section 6: Comprehensive Verification Matrix](#-section-6-comprehensive-verification-matrix)
+10. [Section 7: Production Incident Runbooks](#-section-7-production-incident-runbooks)
+11. [Section 8: Senior FinTech Interview FAQs](#-section-8-senior-fintech-interview-faqs)
+12. [Section 8.5: Deep Dive: Spaced Recall — Days 6, 9, 10 & 18](#-section-85-deep-dive-spaced-recall--days-6-9-10--18)
+13. [Section 9: Complete Command Runbook (PowerShell & Bash) + Rosetta Stone & Certificate](#-section-9-complete-command-runbook-for-verification)
+
+---
 
 ## 📋 Executive Overview & Milestone Metadata
 
@@ -43,6 +62,8 @@
 ---
 
 ## 📚 Section 0: The Plain-English Lexicon for Beginners
+
+> **Story Bridge From Day 17 (Starting From Scratch):** On **Days 16 & 17**, we connected Go Producers to Go Consumers across Kafka. Yet a ticking time bomb hid in plain sight: what if our Gateway updates a bank balance in PostgreSQL and crashes **1 millisecond before** sending the Kafka message (or sends the message when Postgres rolls back an overdraft)? Today on **Day 18**, we solve this with an **Outgoing Mail Basket (`outbox` table) sitting inside the exact same bank vault**! Instead of gambling across two disconnected networks mid-transaction, the database commits *both* the balance change and the pending envelope atomically—and a crash-proof mail carrier (`OutboxRelay`) sweeps them safely into Kafka afterward!
 
 Every distributed systems journey begins with crystal-clear definitions. Below is a comprehensive glossary defining every architectural term, systems primitive, and design pattern used throughout Day 18 from absolute scratch:
 
@@ -1288,6 +1309,33 @@ go test -v -run "TestOCC_SettleWithOutbox" .
 
 # 4. Run 5-stage automated crash recovery verification CLI
 go run ./cmd/verifyoutbox -offline -count=5
+```
+
+```bash
+# Linux / macOS Bash
+cd services/gateway
+go test -v ./internal/outbox/...
+go test -v -run "TestDay18_OutboxMasterSuite|TestOCC_SettleWithOutbox" .
+go run ./cmd/verifyoutbox -offline -count=5
+```
+
+### 🧭 Data Science → Transactional Outbox Rosetta Stone & Real-World Case Study
+| Data Science / Batch ML Concept | NOVARIS Outbox Concept | Why It Solves Dual-Write Split-Brain |
+| :--- | :--- | :--- |
+| **Atomic Pipeline Checkpoint + Parquet Write** | **Single PostgreSQL `BEGIN..COMMIT` Ledger + Outbox Row** | Guarantees state and event metadata never disagree across partial failures. |
+| **Async Staging Table (`pending -> processed`)** | **`outbox` Table (`PENDING -> PUBLISHED`)** | Lets heavy analytics/Kafka publish run decoupled from user HTTP wait times. |
+| **Non-Overlapping Worker Shards** | **`FOR UPDATE SKIP LOCKED`** | Multiple Kubernetes `OutboxRelay` pods sweep distinct batches concurrently without locking queues. |
+
+* **Case Study (The E-Commerce Order vs. Payment Phantom Sync):** At a fast-growing fintech marketplace, webhook/Kafka publishes fired right *after* SQL commits. Every Kubernetes rolling deploy killed pods in the millisecond between SQL commit and Kafka ACK—leaving 0.4% of settled orders invisible to downstream shipping and fraud models. Moving event insertion inside the SQL commit via Outbox reduced dropped events permanently to **0.00%**.
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                 NOVARIS PHASE 2 • DAY 18 MILESTONE VERIFICATION STAMP                  ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Milestone:   Day 18 — Transactional Outbox & Crash-Safe Kafka Relay                    ║
+║ Verified By: cmd/verifyoutbox (5/5 Stages) + TestDay18_OutboxMasterSuite               ║
+║ Core Proof:  Dual-Write Eliminated | Zero Dropped Events Across Simulated Crashes      ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
 ---

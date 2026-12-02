@@ -5,21 +5,44 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ NOVARIS Daily Action Log: Phase 2 • Day 16
+# 🎓 NOVARIS • Engineering Action Log — DAY 16
 ## Kafka Producer: Publishing Durable `tx.initiated` Events from Go
+### From HTTP Handler to Immutable Stream: Building the `segmentio/kafka-go` Publisher, Envelope Schema Contracts & Offline `MockProducer`
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_16_COMPLETED_(100%25_Certified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Milestone" />
+  <img src="https://img.shields.io/badge/Milestone-Day_16_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 16" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Library-segmentio%2Fkafka--go-7C4DFF?style=flat-square&logo=apachekafka&logoColor=white" alt="kafka-go" />
   <img src="https://img.shields.io/badge/Topic-novaris.tx.initiated-FF6D00?style=flat-square&logo=eventstore&logoColor=white" alt="Topic" />
   <img src="https://img.shields.io/badge/Durability-acks%3D1_(Leader_ACK)-FFA000?style=flat-square&logo=vault&logoColor=white" alt="Durability" />
-  <img src="https://img.shields.io/badge/Outcome-Events_Visible_in_Kafka_Topic-00C853?style=flat-square&logo=target&logoColor=white" alt="Outcome" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Milestone Metadata](#-executive-overview--milestone-metadata)
+2. [From Scratch: Story Bridge From Day 15 (Why a Typed Producer Beats Raw Network Sockets)](#-from-scratch-story-bridge-from-day-15-why-a-typed-producer-beats-raw-network-sockets)
+3. [Section 0: The Plain-English Lexicon for Beginners](#-section-0-the-plain-english-lexicon-for-beginners)
+4. [Section 1: Complete Software & Tooling Directory](#-section-1-complete-software--tooling-directory)
+5. [Section 2: Deep Computer Science & Systems Theory](#-section-2-deep-computer-science--systems-theory)
+6. [Section 4: Canonical Event Schema (`TransactionInitiatedEvent`)](#-section-4-canonical-event-schema-transactioninitiatedevent)
+7. [Section 5: Line-by-Line Code Masterclasses](#-section-5-line-by-line-code-masterclasses)
+8. [Section 6: Architectural Trade-Off Analysis ("Why This and Not That")](#-section-6-architectural-trade-off-analysis-why-this-and-not-that)
+9. [Section 7: Data Engineering to Event Streaming Rosetta Stone](#-section-7-data-engineering-to-event-streaming-rosetta-stone)
+10. [Section 8: Step-by-Step Hands-On Practical Labs](#-section-8-step-by-step-hands-on-practical-labs)
+11. [Section 9: Live Terminal Verification Transcripts](#-section-9-live-terminal-verification-transcripts)
+12. [Section 10: 8-Point Verification & Certification Matrix](#-section-10-8-point-verification--certification-matrix)
+13. [Section 11: Production Incident Triage & Troubleshooting Runbook](#-section-11-production-incident-triage--troubleshooting-runbook)
+14. [Section 11.5: Senior FinTech Systems Architecture FAQ](#-section-115-senior-fintech-systems-architecture-faq)
+15. [Section 12: Copy-Paste Runbook for PowerShell & Bash](#-section-12-copy-paste-runbook-for-powershell--bash)
+16. [Section 13: Daily Retrospective, Case Study, Producer Pitfalls & Preview of Day 17](#-section-13-daily-retrospective-preview-of-day-17)
+
+---
 
 ## 📋 Executive Overview & Milestone Metadata
 
@@ -39,6 +62,8 @@
 ---
 
 ## 📚 Section 0: The Plain-English Lexicon for Beginners
+
+> **Story Bridge From Day 15 (Starting From Scratch):** Yesterday on **Day 15**, we built the airport conveyor-belt highway (**Apache Kafka in KRaft mode**) with 6 named lanes (`novaris.tx.*`), yet zero suitcases were riding on it yet! Today on **Day 16**, imagine installing the **automated baggage tagger & launcher** right behind our Gateway check-in desk. Every time a customer taps *"Pay \$100"*, our Go Gateway stamps a canonical shipping label (`TransactionInitiatedEvent` with `EventID`, `Version`, integer `AmountCents`, and `PayerID` routing key), bundles up to 100 envelopes efficiently over 10ms micro-batches, verifies the Kafka Partition Leader wrote them to log (`acks=1`), and lets any downstream service watch the live feed immediately!
 
 Every distributed systems journey begins with language. Below is a comprehensive glossary defining every architectural term, design pattern, and systems primitive used throughout Day 16 from absolute scratch:
 
@@ -1269,6 +1294,26 @@ On Day 17, we build the other side of the streaming bridge:
 - **Consumer Groups & Offsets:** Implement our first background consumer service that reacts to `novaris.tx.initiated` events rather than direct HTTP calls.
 - **At-Least-Once Offset Commits:** Learn how to commit partition offsets only *after* successful processing.
 - **Consumer Rebalances:** Handle dynamic consumer scaling and partition reassignment without dropping messages.
+
+### ⚠️ Common Beginner Producer Pitfalls & Production Defenses
+| Pitfall | Why It Breaks Beginners | NOVARIS Day 16 Defense |
+| :--- | :--- | :--- |
+| **Sending `acks=0` ("Fire & Forget")** | Producer returns `nil` error before TCP packet even leaves the NIC—silently losing payments if the broker restarts! | Enforce `RequiredAcks = kafka.RequireOne` (`acks=1`) so leader disk-cache persistence confirms every publish. |
+| **Using `float64` amounts inside JSON events** | JavaScript/Python downstream parsers introduce decimal rounding bleed (`0.1+0.2 != 0.3`). | Strictly serialize integer minor units (`AmountCents int64`) matching PostgreSQL `BIGINT`. |
+| **Empty Partition Key (`Key: nil`)** | Kafka sprays sequential events round-robin across partitions, breaking per-customer chronology. | Mandatory `Key = []byte(event.PayerID)` deterministic routing via Murmur2. |
+
+### 💥 Real-World Case Study: The Schema-Less Event Poisoning Disaster
+Many engineering teams start publishing ad-hoc JSON maps (`map[string]any{"amt": 50}`) directly into Kafka without canonical structs or schema versions. Months later, one upstream service renames `"amt"` to `"amount_cents"`, silently crashing downstream analytics pipelines overnight! By formalizing typed Go contracts (`TransactionInitiatedEvent` with explicit `EventType` and `Version` fields) on Day 16, NOVARIS locks schema contracts cleanly across Go and future Python Fraud ML consumers.
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                 NOVARIS PHASE 2 • DAY 16 MILESTONE VERIFICATION STAMP                  ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Milestone:   Day 16 — Strongly-Typed Go Kafka Producer (tx.initiated Publishing)       ║
+║ Verified By: cmd/verifyproducer + TestDay16_KafkaProducerMasterSuite                   ║
+║ Core Proof:  Canonical Schema Enforced | Events Physically Visible in Topic Log        ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
 
 ---
 

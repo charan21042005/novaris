@@ -5,22 +5,40 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ NOVARIS Daily Action Log: Phase 2 • Day 17
+# 🎓 NOVARIS • Engineering Action Log — DAY 17
 ## Kafka Consumer: Consumer Groups, Offsets & Asynchronous Settlement Workers
+### Building Our First Event-Reactive Microservice (`services/settlement`), Exclusive Partition Ownership & Safe Manual Offset Commits
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_17_COMPLETED_(100%25_Certified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Milestone" />
+  <img src="https://img.shields.io/badge/Milestone-Day_17_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 17" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Language-Go_1.23+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Consumer_Group-novaris--settlement--workers-7C4DFF?style=flat-square&logo=apachekafka&logoColor=white" alt="Consumer Group" />
-  <img src="https://img.shields.io/badge/Topic-novaris.tx.initiated-FF6D00?style=flat-square&logo=eventstore&logoColor=white" alt="Topic" />
   <img src="https://img.shields.io/badge/Delivery-At--Least--Once_+_Idempotent-FFA000?style=flat-square&logo=vault&logoColor=white" alt="Delivery" />
   <img src="https://img.shields.io/badge/Offsets-Manual_CommitMessages-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Offsets" />
-  <img src="https://img.shields.io/badge/Outcome-Consumer_Reads_Every_Event_In_Order-00C853?style=flat-square&logo=target&logoColor=white" alt="Outcome" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Milestone Metadata](#-executive-overview--milestone-metadata)
+2. [From Scratch: Story Bridge From Day 16 (Reading Suitcases Without Dropping or Duplicating Any)](#-from-scratch-story-bridge-from-day-16-reading-suitcases-without-dropping-or-duplicating-any)
+3. [Section 0: The Plain-English Lexicon for Beginners](#-section-0-the-plain-english-lexicon-for-beginners)
+4. [Section 1: Complete Software & Tooling Directory](#-section-1-complete-software--tooling-directory)
+5. [Section 2: Deep Computer Science & Systems Theory](#-section-2-deep-computer-science--systems-theory)
+6. [Section 3: Architecture & Flow Diagrams (Mermaid Visualizations)](#-section-3-architecture--flow-diagrams-mermaid-visualizations)
+7. [Section 4: Line-by-Line Code Masterclasses](#-section-4-line-by-line-code-masterclasses)
+8. [Section 5: Step-by-Step Practical Labs & Terminal Audit Transcripts](#-section-5-step-by-step-practical-labs--terminal-audit-transcripts)
+9. [Section 6: Comprehensive 8-Point Verification Matrix](#-section-6-comprehensive-8-point-verification-matrix)
+10. [Section 7: Production Incident Triage Runbook](#-section-7-production-incident-triage-runbook)
+11. [Section 8: Senior FinTech Systems Architecture Interview FAQ](#-section-8-senior-fintech-systems-architecture-interview-faq)
+12. [Section 9: Commands Runbook (PowerShell & Bash) + Rosetta Stone & Pitfalls](#-section-9-commands-runbook-copy-paste-for-developers)
+
+---
 
 ## 📋 Executive Overview & Milestone Metadata
 
@@ -44,6 +62,8 @@
 ---
 
 ## 📚 Section 0: The Plain-English Lexicon for Beginners
+
+> **Story Bridge From Day 16 (Starting From Scratch):** On **Day 16**, our Go Gateway started placing sealed payment envelopes cleanly onto the Kafka conveyor belt (`novaris.tx.initiated`). Today on **Day 17**, we hire our **first team of unloading clerks (`services/settlement`)** on the receiving end! Imagine 3 clerks standing at a 3-lane baggage belt: they must never grab each other's bags (that is why Kafka gives each clerk an exclusive **Partition** inside a **Consumer Group**), and they must NEVER stamp their logbook *"Done!"* (`CommitMessages`) **before** safely placing the cash into the bank vault—because if the power goes out mid-step, an early bookmark stamp loses money forever!
 
 Every distributed systems journey begins with clear definitions. Below is a comprehensive, plain-English glossary defining every architectural term, systems primitive, and design pattern used throughout Day 17 from absolute scratch:
 
@@ -1316,10 +1336,44 @@ docker exec -it novaris-kafka /opt/kafka/bin/kafka-consumer-groups.sh `
 
 ### 6. Inspect Consumer Lag & Offset Commit Details
 ```powershell
+# Windows PowerShell
 docker exec -it novaris-kafka /opt/kafka/bin/kafka-consumer-groups.sh `
     --bootstrap-server localhost:9092 `
     --describe `
     --group novaris-settlement-workers
+```
+
+```bash
+# Linux / macOS Bash
+cd services/gateway
+go run ./cmd/verifyconsumer -brokers "localhost:9092" -events 5
+go test -v ./internal/streaming/... ../settlement/... ./cmd/verifyconsumer
+docker exec -it novaris-kafka /opt/kafka/bin/kafka-consumer-groups.sh \
+    --bootstrap-server localhost:9092 \
+    --describe \
+    --group novaris-settlement-workers
+```
+
+---
+
+### 🧭 Data Science → Consumer Groups Rosetta Stone & Beginner Pitfalls
+| Python / Data Science Equivalent | NOVARIS Go + Kafka Consumer Equivalent | Why It Matters |
+| :--- | :--- | :--- |
+| **`pd.read_csv(..., chunksize=100)` Bookmark** | **Kafka `__consumer_offsets` + Manual Commit** | Survives worker crashes cleanly without re-reading settled chunks or skipping crashes. |
+| **`multiprocessing.Pool(n)` Sharded Workers** | **Consumer Group (`novaris-settlement-workers`)** | Kafka automatically assigns non-overlapping partitions cleanly to pods with zero overlap. |
+| **`drop_duplicates(subset=['tx_id'])`** | **Idempotent Consumer Check (`EventID`)** | Guarantees `At-Least-Once` redeliveries settle funds strictly once. |
+
+* **Common Pitfall (Enabling `auto.commit`):** Auto-commit advances Kafka bookmarks every 5s in the background even if SQL failed! Always call **`CommitMessages` strictly after DB/business commit succeeds.**
+* **Case Study (The Silent Rebalance Storm):** Slow processing (`> max.poll.interval.ms`) tricks Kafka into believing a healthy worker died, triggering constant group stop-the-world rebalances! Keeping settlement fast + tuning cooperative sticky assignment prevents consumer lag spirals.
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                 NOVARIS PHASE 2 • DAY 17 MILESTONE VERIFICATION STAMP                  ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Milestone:   Day 17 — Kafka Consumer Groups, Offsets & First Reactive Microservice     ║
+║ Verified By: cmd/verifyconsumer + services/settlement tests + kafka_day17_test.go      ║
+║ Core Proof:  Strict Per-Key In-Order Consumption | Zero Silent Offset Commits          ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
 ---
