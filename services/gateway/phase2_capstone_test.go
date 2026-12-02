@@ -281,6 +281,13 @@ func TestPhase2_CapstoneMasterCertification(t *testing.T) {
 	// --------------------------------------------------------------------------
 	// PILLAR 4: DLQ & Tiered Exponential Backoff Poison-Pill Quarantine
 	// --------------------------------------------------------------------------
+	//
+	// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS:
+	// Why separate retry topics (`retry.1`, `retry.2`, `retry.3`) instead of sleeping in-place?
+	// Sleeping 30 seconds inside a main consumer worker stalls EVERY innocent customer
+	// sharing that Kafka partition AND risks tripping Kafka's consumer group heartbeat timeout!
+	// Separating retry delays lets healthy customer traffic flow unimpeded while broken
+	// events recover asynchronously or quarantine cleanly inside `novaris.tx.dlq`.
 	t.Run("Pillar 4: DLQ & Tiered Retry Backoff Isolates Poison Pills Cleanly", func(t *testing.T) {
 		router := streaming.NewMockDLQRouter()
 		defer router.Close()
@@ -324,6 +331,11 @@ func TestPhase2_CapstoneMasterCertification(t *testing.T) {
 	//
 	// 🎯 CURRICULUM "DO" REQUIREMENT:
 	// "Re-run the Day 27 load test and confirm the throughput milestone still holds."
+	//
+	// 📚 The Invariant Under Saturation:
+	// Across 15,000 full-flow transactions (`Gateway payload -> 12-partition Kafka ->
+	// FeatureEnricher -> SettlementWorker -> Ledger`), sustained rate MUST exceed 5,000 msgs/s
+	// with ZERO dropped messages, ZERO sequence inversions, and $0.00 ledger drift!
 	t.Run("Pillar 5: Full-Flow Streaming Throughput Milestone Still Holds (>5,000 msgs/sec)", func(t *testing.T) {
 		const (
 			totalMsgs   = 15000
