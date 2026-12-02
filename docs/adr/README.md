@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Documentation-ADR_Standard-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Standard" />
   <img src="https://img.shields.io/badge/Format-Michael_Nygard_RFC-00C853?style=flat-square&logo=markdown&logoColor=white" alt="Format" />
   <img src="https://img.shields.io/badge/Status-Living_Repository-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Status" />
@@ -53,6 +54,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0008](./0008-feature-store-separation-and-streaming-enrichment.md)** | **Feast-Compatible Online Feature Store Separation and Streaming Enrichment** | 2026-11-30 | ✅ **Accepted** | Feature Store, ML Pipeline, Redis, Streaming Enrichment |
 | **[ADR-0009](./0009-partition-key-selection-and-per-account-fifo-ordering.md)** | **Deterministic `account_id` Partition Key Selection and Per-Account FIFO Ordering Guarantees** | 2026-12-01 | ✅ **Accepted** | Kafka Partitioning, Murmur2 Routing, FIFO Ordering, Outbox |
 | **[ADR-0010](./0010-full-flow-streaming-load-testing-and-k6-sla-gates.md)** | **Full-Flow Streaming Load Testing & Open-Loop k6 SLA Gates (>5,000 msgs/sec)** | 2026-12-01 | ✅ **Accepted** | k6 Load Testing, Coordinated Omission, Full-Flow Integration, SLA Certification |
+| **[ADR-0011](./0011-phase2-capstone-signoff-and-phase3-fraud-ml-blueprint.md)** | **Phase 2 Capstone Sign-Off & Weeks 5–6 Adaptive Fraud ML Architecture Blueprint** | 2026-12-02 | ✅ **Accepted** | Phase 2 Capstone, Streaming Core Sign-Off, ONNX Fraud ML Handoff |
 
 ---
 
