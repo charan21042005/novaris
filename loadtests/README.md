@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Day_27_of_84_(%3E5K_TPS)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Milestone" />
   <img src="https://img.shields.io/badge/Phase-1_%26_2:_Ledger_%2B_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase" />
   <img src="https://img.shields.io/badge/Day_27_LoadTest-VERIFIED_(%3E5%2C000_msgs%2Fsec)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Load Certified" />

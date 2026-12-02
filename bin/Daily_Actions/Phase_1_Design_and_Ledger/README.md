@@ -11,6 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase-1_of_6:_Design_%26_Ledger-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Phase" />
   <img src="https://img.shields.io/badge/Milestones-Days_01_to_14-00C853?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
   <img src="https://img.shields.io/badge/Completed-Days_01_to_14_COMPLETED-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Completed" />
