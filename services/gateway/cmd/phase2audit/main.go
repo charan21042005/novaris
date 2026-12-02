@@ -149,6 +149,12 @@ func RunPhase2CapstoneAudit(ctx context.Context, loadMessages int) Phase2AuditRe
 // ------------------------------------------------------------------------------
 // CRITERION 1: Kafka Cluster Topology & Gateway Event Publishing
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS — WHY PARTITION BY `account_id`:
+// Kafka only preserves chronological ordering *within a single partition*, not across
+// partitions of the same topic. By feeding every event for customer X through deterministic
+// Murmur2 hashing (`RouteAccountPartition(account_id, 12)`), deposits always settle strictly
+// BEFORE subsequent withdrawals for X while different customers scale cleanly in parallel!
 func verifyCriterion1KafkaTopologyAndIngress(ctx context.Context) CapstoneCriterion {
 	start := time.Now()
 	accountID := "c0000000-0000-0000-0028-000000000001"
@@ -310,6 +316,15 @@ func verifyCriterion3RedisVelocityAndRedlock(ctx context.Context) CapstoneCriter
 // ------------------------------------------------------------------------------
 // CRITERION 4: DLQ & Exponential Backoff Poison-Pill Isolation
 // ------------------------------------------------------------------------------
+//
+// 🎓 COMPUTER SCIENCE THEORY FOR BEGINNERS — PREVENTING HEAD-OF-LINE (HoL) BLOCKING:
+// In a partition commit log, offset 102 cannot be committed until offset 101 finishes.
+// If offset 101 is malformed JSON ("poison pill"), infinite in-place retries freeze ALL
+// downstream payments on that partition!
+//
+// 📚 The Invariant:
+//   - Transient infrastructure faults (DB pool exhaustion) -> retry.1 -> retry.2 -> retry.3 -> dlq
+//   - Structural poison pills -> 0 retries -> immediate `novaris.tx.dlq` isolation!
 func verifyCriterion4DLQAndExponentialBackoff(ctx context.Context) CapstoneCriterion {
 	start := time.Now()
 	router := streaming.NewMockDLQRouter()
@@ -352,6 +367,11 @@ func verifyCriterion4DLQAndExponentialBackoff(ctx context.Context) CapstoneCrite
 // ------------------------------------------------------------------------------
 // CRITERION 5: >5,000 msgs/sec Streaming Benchmark Re-Run + Repo Artifacts
 // ------------------------------------------------------------------------------
+//
+// ⚙️ Under the Hood Mechanics (Full End-to-End Integration Check):
+// Microbenchmarks alone hide serialization & handoff friction. CAP-P2-05 streams 20,000
+// signed transaction envelopes across 12 Murmur2 partitions into FeatureEnricher +
+// SettlementWorker concurrently, asserting throughput > 5,000 msgs/sec AND 0.00% ledger drift!
 func verifyCriterion5ThroughputAndRepository(ctx context.Context, totalMsgs int) (CapstoneCriterion, float64) {
 	start := time.Now()
 	const numAccounts = 100
@@ -438,6 +458,9 @@ func verifyCriterion5ThroughputAndRepository(ctx context.Context, totalMsgs int)
 	}, loadRep.SustainedMsgsPerSec
 }
 
+// checkPhase2RepositoryFiles programmatically verifies every Phase 2 architectural deliverable
+// (k6 script, streaming load engine, ordering, DLQ, outbox, Redlock, enricher, settlement,
+// verifystreamload CLI, and ADRs) physically exists relative to the Go workspace root (`go.work`).
 func checkPhase2RepositoryFiles() (bool, []string) {
 	root := findWorkspaceRoot()
 	if root == "" {
@@ -466,6 +489,8 @@ func checkPhase2RepositoryFiles() (bool, []string) {
 	return len(missing) == 0, missing
 }
 
+// findWorkspaceRoot walks parent directories cleanly until `go.work` is discovered, allowing
+// `phase2audit` to run from either the repository root or nested `services/gateway` paths.
 func findWorkspaceRoot() string {
 	dir, err := os.Getwd()
 	if err != nil {
