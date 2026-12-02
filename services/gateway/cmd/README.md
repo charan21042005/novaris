@@ -110,6 +110,10 @@ services/gateway/cmd/
 │   ├── main.go
 │   ├── main_test.go
 │   └── README.md
+├── verifycap/        # Phase 3 Day 29 CAP Theorem & Concurrency Theory Verifier CLI
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -135,6 +139,7 @@ services/gateway/cmd/
 * 🧭 **[cmd/verifyordering](./verifyordering/README.md):** Phase 2 Day 26 Partitioning & Ordering Guarantees (`account_id` FIFO & Outbox affinity) verifier.
 * 🚀 **[cmd/verifystreamload](./verifystreamload/README.md):** Phase 2 Day 27 Full-Flow Integration & Load Certifier (`>5,000 msgs/sec` sustained).
 * 🏆 **[cmd/phase2audit](./phase2audit/README.md):** Phase 2 Day 28 Capstone Review & Automated 5-Criteria Streaming Core Certifier.
+* 🧠 **[cmd/verifycap](./verifycap/README.md):** Phase 3 Day 29 Distributed Systems Theory (CAP Theorem & Race Conditions) verifier.
 
 ---
 

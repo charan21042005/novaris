@@ -90,6 +90,10 @@ services/gateway/internal/
 │   ├── enricher.go       # FeatureEnricher stream engine, SLA timeouts, fallback & DLQ
 │   ├── enricher_test.go  # Hermetic unit tests: feature attachment, fallback, DLQ & races
 │   └── README.md         # Streaming feature enrichment, Feast contracts & SLA guide
+├── concurrency/          # Distributed systems CAP/PACELC theory & race models (Phase 3, Day 29)
+│   ├── theory.go         # Subsystem CAP/PACELC registry, partition simulator & TOCTOU vs OCC model
+│   ├── theory_test.go    # Table-driven CAP checks, partition safety & race conservation proofs
+│   └── README.md         # Concurrency & CAP theory subsystem guide
 └── README.md             # This documentation
 ```
 

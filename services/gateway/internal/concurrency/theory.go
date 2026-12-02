@@ -123,7 +123,7 @@ func SubsystemTradeoffRegistry() []SubsystemTradeoff {
 		{
 			ID:                "pg-core-ledger",
 			Name:              "PostgreSQL 16 Double-Entry Ledger & OCC Engine",
-			SourcePath:        "migrations/000001_init_ledger_schema.up.sql",
+			SourcePath:        "migrations/001_initial_ledger_schema.sql",
 			CAPClassification: CAPConsistencyCP,
 			PACELC:            PACELCPCEC,
 			PartitionBehavior: "Refuses disconnected commits and fails conflicting `WHERE version = $old` updates cleanly.",
