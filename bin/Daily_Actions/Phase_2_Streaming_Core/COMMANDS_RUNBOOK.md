@@ -935,7 +935,46 @@ k6 run -e TARGET_RATE=8000 -e DURATION=30s loadtests/k6_streaming_pipeline.js
 
 ---
 
-## 14. Master Phase 2 Git Multi-Commit & Push Workflow
+## 14. Day 28: Phase 2 Capstone Audit & Final Sign-Off Runbook (`phase2audit`)
+
+### 14.1 Run Official 5-Criteria Phase 2 Capstone Certifier CLI
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Run full 5-Criteria Phase 2 Capstone audit (Kafka, Outbox, Redlock+Velocity, DLQ, >5K TPS Load + Repo Check):
+go run ./services/gateway/cmd/phase2audit
+
+# Emit CI/CD JSON milestone report with 25,000 full-flow transactions:
+go run ./services/gateway/cmd/phase2audit -messages 25000 -json
+```
+
+#### Bash (Linux / macOS):
+```bash
+go run ./services/gateway/cmd/phase2audit
+go run ./services/gateway/cmd/phase2audit -messages 25000 -json
+```
+
+### 14.2 Run Phase 2 Capstone Master Suite, Day 27 Load Re-Verification & Full Regression
+
+```powershell
+# 1. Run phase2audit CLI unit test:
+go test -v -count=1 ./services/gateway/cmd/phase2audit
+
+# 2. Run Day 28 Master Capstone Suite + Day 27 Load Re-Verification Suite:
+go test -v -count=1 -run "TestPhase2_CapstoneMasterCertification|TestDay27_StreamingPipelineLoadMasterSuite" ./services/gateway
+
+# 3. Run Day 28 Full Streaming Spine Microbenchmark:
+go test -bench=BenchmarkPhase2_FullStreamingSpineThroughput -benchmem -run=^$ ./services/gateway
+
+# 4. Run full Phase 2 multi-module regression across all packages (-p 1 for uncontended SLA timing):
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+```
+
+---
+
+## 15. Master Phase 2 Git Multi-Commit & Push Workflow
 
 To maintain GitHub velocity and clear commit histories, use semantic commits for every day's deliverables.
 
