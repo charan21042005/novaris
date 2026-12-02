@@ -1,5 +1,10 @@
 # `verifyenrichment`: Feature Enrichment Service Verification Diagnostic CLI
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_25-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 25" />
+</p>
+
 ## Overview
 
 The `verifyenrichment` diagnostic tool provides an automated five-stage verification suite for **Phase 2, Day 25: Feature Enrichment Service** in the NOVARIS platform.

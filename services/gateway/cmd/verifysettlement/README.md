@@ -1,5 +1,10 @@
 # `verifysettlement`: Kafka-Driven Settlement Verification Diagnostic CLI
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_24-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24" />
+</p>
+
 ## Overview
 
 The `verifysettlement` diagnostic tool provides a five-stage automated verification suite for **Phase 2, Day 24: Kafka-Driven Settlement & Event-Driven Refactor** in the NOVARIS platform.

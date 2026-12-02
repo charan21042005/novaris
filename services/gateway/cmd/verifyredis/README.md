@@ -2,6 +2,7 @@
 ### Automated 5-Stage Infrastructure & In-Memory Layer Prober • Phase 2 Day 19
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Utility-cmd%2Fverifyredis-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="verifyredis" />
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_19-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 19" />
   <img src="https://img.shields.io/badge/Stages-5_Automated_Probes-7C4DFF?style=flat-square&logo=gitbook&logoColor=white" alt="Stages" />

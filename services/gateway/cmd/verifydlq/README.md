@@ -1,5 +1,10 @@
 # `verifydlq` — Day 22 Dead Letter Queue & Backoff Verification CLI
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_22-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 22" />
+</p>
+
 `verifydlq` is the official diagnostic audit and verification tool for **Day 22 (DLQ & Backoff)** in the **NOVARIS** distributed streaming architecture.
 
 ---

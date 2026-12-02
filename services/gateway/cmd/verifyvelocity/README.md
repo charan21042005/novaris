@@ -1,5 +1,10 @@
 # ⚡ NOVARIS: verifyvelocity Diagnostic CLI Tool
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_20-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 20" />
+</p>
+
 ### Day 20: Redis Velocity Counters & Sliding-Window Feature Cache Verifier
 **Binary Path:** `services/gateway/cmd/verifyvelocity`  
 **Standard Execution Mode:** `go run ./cmd/verifyvelocity/main.go [flags]`

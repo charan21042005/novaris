@@ -9,6 +9,7 @@
 ### Automated 5-Stage Verification Suite for Day 26: Partition Keys & Per-Account FIFO Ordering Guarantees
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_26-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 26" />
   <img src="https://img.shields.io/badge/Outcome-Per--Account_Order_Preserved-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
   <img src="https://img.shields.io/badge/Algorithm-Kafka_Murmur2_Balanced-7C4DFF?style=flat-square&logo=apachekafka&logoColor=white" alt="Murmur2" />

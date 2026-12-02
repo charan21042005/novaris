@@ -1,5 +1,10 @@
 # `verifyredlock` — Day 23 Redis Redlock Distributed Mutex Verification CLI
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_23-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 23" />
+</p>
+
 `verifyredlock` is the official diagnostic audit and verification tool for **Day 23 (Redis Redlock)** in the **NOVARIS** distributed streaming and settlement architecture.
 
 ---

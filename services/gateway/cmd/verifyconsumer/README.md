@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00ADD8?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Milestone-Day_17_Kafka_Consumer-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 17" />
   <img src="https://img.shields.io/badge/Consumer_Group-Dynamic_Audit_Group-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Consumer Group" />

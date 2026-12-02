@@ -1,5 +1,10 @@
 # 🎖️ NOVARIS Week 3 Master Milestone & Retrospective Audit CLI (`week3audit`)
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Week_3_(Days_15--21)_COMPLETE-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Week 3" />
+</p>
+
 ## 📌 Executive Summary
 
 `week3audit` is an automated, production-grade certification tool designed for **Phase 2 (Streaming Core & Distributed State), Day 21 (Revision / Buffer Day)** of the NOVARIS payment settlement engine.

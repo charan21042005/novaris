@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Role-Phase_1_Certification_Runner-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Certification" />
   <img src="https://img.shields.io/badge/Output-ANSI_Terminal_%2B_JSON_Export-7C4DFF?style=flat-square&logo=json&logoColor=white" alt="Output" />

@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00ADD8?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Engine-KRaft_Raft_Quorum-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="KRaft" />
   <img src="https://img.shields.io/badge/Routing-Deterministic_Murmur2_Proof-00C853?style=flat-square&logo=hyperledger&logoColor=white" alt="Routing" />
