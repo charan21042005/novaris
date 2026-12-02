@@ -88,6 +88,17 @@ On Day 28, every requirement from the official Phase 2 project checklist was ver
 | **4** | **DLQ & exponential backoff isolating poisoned messages instead of blocking pipeline** | `ClassifyFailure` triage, Confluent tiered retries (`novaris.tx.retry.1` $\to$ `.retry.2` $\to$ `.retry.3`), zero-retry poison-pill quarantine to `novaris.tx.dlq` (`dlq.go`) | **`CAP-P2-04` & `Pillar 4` PASS**: Transient timeouts escalated all 3 retry tiers cleanly; corrupted JSON bypassed retries (`NextRetryCount == 0`) freeing original partition immediately | ✅ **CERTIFIED** |
 | **5** | **Kafka throughput benchmarked above 5,000 messages per second** | Open-loop k6 (`loadtests/k6_streaming_pipeline.js`), native streaming engine (`loadgen.go`), 5-stage certifier (`cmd/verifystreamload`), Master Suite (`load_day27_test.go`) | **`CAP-P2-05`, `Pillar 5` & Day 27 Re-Run PASS**: Sustained **`10,026–22,010 msgs/sec`** full-flow `Gateway -> Kafka -> Enrichment -> Settlement`, `0.00%` ledger drift, `0` ordering errors | ✅ **CERTIFIED** |
 
+### 1.1 Architectural Paradigm Shift: Phase 1 Synchronous Ledger vs. Phase 2 Streaming Core
+
+| Engineering Dimension | Phase 1 Synchronous Core (Days 01–14) | Phase 2 Streaming Backbone (Days 15–28) | Measured Improvement |
+| :--- | :--- | :--- | :--- |
+| **Ingress HTTP Execution Model** | Synchronous wait for PostgreSQL disk commit (`fsync`) | Non-blocking event publish (`direct_call_bypassed: true`) | **20×–60×** edge burst capacity (`8K–62K req/s`) |
+| **Contention Isolation** | Single PostgreSQL row locks serialize popular merchants | 12-partition Murmur2 routing keyed strictly by `account_id` | Parallel partition drain (`10K–25K msgs/s` full flow) |
+| **Crash Recovery Guarantee** | Single ACID rollback per HTTP call | **Transactional Outbox** + `FOR UPDATE SKIP LOCKED` relay | **Zero dropped events** on pod crash or Kafka reboot |
+| **Distributed Balance Safety** | Database OCC (`version`) alone | **5-Node Redlock Quorum** + OCC backstop | Zero Lost-Update races across worker fleets |
+| **Poison-Pill Resilience** | Failed HTTP batch fails request directly | Confluent tiered retries (`retry.1..3`) + `novaris.tx.dlq` | **Zero Head-of-Line** blocking across partitions |
+| **Fraud ML Feature Access** | Raw Postgres queries too slow for hot path | Redis `ZSET` 5m velocity + `FeatureEnricher` $\to$ `tx.enriched` | Sub-millisecond hydration (`0` SQL calls for ML pods) |
+
 ---
 
 ## 2. Curriculum Revision: "From Memory" — The Transactional Outbox Pattern Explained for Complete Beginners
@@ -129,6 +140,23 @@ SINGLE ATOMIC POSTGRESQL TRANSACTION (`BEGIN` ... `COMMIT`):
 
 > **One-Sentence Beginner Summary:** *Never ask one request handler to update both a database and a message queue separately; write the message into an "outbox" drawer inside the same database transaction, and let a resilient background clerk deliver it to Kafka afterward.*
 
+### 2.1 Under the Hood: How `FOR UPDATE SKIP LOCKED` Lets Multiple Outbox Relays Run Without Colliding
+
+Suppose traffic grows so huge that **3 `OutboxRelay` pods** poll PostgreSQL's `outbox` table every 50 milliseconds concurrently. If all 3 grabbed row `#101` simultaneously, they would do duplicate work! PostgreSQL solves this cleanly in one SQL clause:
+
+```sql
+SELECT id, aggregate_type, aggregate_id, event_type, payload
+FROM outbox
+WHERE status = 'PENDING'
+ORDER BY created_at ASC
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+```
+
+* **`FOR UPDATE`:** Places an exclusive row lock on the 100 rows returned to Relay Pod A inside Pod A's transaction.
+* **`SKIP LOCKED`:** Tells Relay Pod B: *"If row `#101..#200` are already locked by Pod A, DO NOT FREEZE WAITING—skip cleanly ahead to rows `#201..#300` immediately!"*
+* **`aggregate_id = account_id`:** Ensures Relay Pod A publishes with `kafka.Message{Key: []byte(rec.AggregateID)}`, preserving chronological Murmur2 partition affinity automatically!
+
 ---
 
 ## 3. Curriculum Revision: "Explain" — Exactly What Breaks If Redlock Is Removed From SettlementWorker
@@ -165,6 +193,23 @@ When **Redlock (`AccountMutex.ExecuteGuardedSettlement`)** is active across 5 in
 * When Worker 2 enters, it reads the fresh **\$700.00** balance written by Worker 1, subtracts **\$200.00**, and commits **\$500.00** (`0.00%` drift). Even if a single Redis server crashes during the operation, the remaining 4 nodes preserve majority quorum ($\ge 3/5$) with zero downtime!
 
 *(Furthermore, NOVARIS adds **Defense in Depth**: Redlock serializes workers across the distributed cluster in RAM at high speed, while PostgreSQL Optimistic Concurrency Control (`WHERE id = $1 AND version = $2`) serves as the final storage-layer backstop if a worker experiences an extreme GC stop-the-world pause beyond lock TTL!)*
+
+### 3.1 The Fencing Token Timeline: Defeating "Zombie Workers" During Garbage Collection Pauses
+
+Senior distributed-systems interviewers often cite Martin Kleppmann's classic question: *"What if Worker 1 holds a 3-second Redlock, freezes for 5 seconds inside a Stop-The-World pause, wakes up thinking it STILL holds the lock after Worker 2 legitimately took over, and sends an obsolete SQL debit?"*
+
+```text
+TIMELINE OF A ZOMBIE WORKER & FENCING TOKEN DEFENSE:
+
+  Worker 1 acquires Redlock -> Gets monotonic Fencing Token #41
+  Worker 1 pauses 5 seconds (GC pause / VM stall) -> Lease TTL expires cleanly at t=3s!
+  Worker 2 acquires Redlock -> Gets monotonic Fencing Token #42
+  Worker 2 commits SQL write with token = 42 -> Storage stamps max_token = 42 ✅
+  Worker 1 wakes up later -> Sends stale write carrying token = 41
+  Storage Layer checks: 41 < max_token (42) -> REJECTS ZOMBIE WRITE AUTOMATICALLY! 🛡️
+```
+
+NOVARIS pairs monotonically increasing `FencingToken`s inside [`redlock.go`](../../../services/gateway/internal/redis/redlock.go) with PostgreSQL `version` columns so **neither hardware pauses nor split-brain timers can corrupt ledger balances**.
 
 ---
 
@@ -215,6 +260,18 @@ Before advancing into **Phase 3 (Adaptive Fraud ML)**, look at the complete unbr
 | **Day 26** | W4 | **Partition Keys (`account_id`) & FIFO Ordering** | `internal/streaming/ordering.go`, `ordering_day26_test.go`, `docs/adr/0009...` | `verifyordering` — Murmur2 determinism, `AccountSeq`, Outbox key fix (`Splits=0, Errors=0`) |
 | **Day 27** | W4 | **Integration + Open-Loop Streaming Load Test** | `loadtests/k6_streaming_pipeline.js`, `loadgen.go`, `load_day27_test.go`, `docs/adr/0010...` | `verifystreamload` — Full-flow throughput sustained `>> 5,000 msgs/sec` (`0%` drift) |
 | **Day 28** | W4 | **Phase 2 Capstone Sign-Off & Phase 3 Blueprint** | `cmd/phase2audit/`, `phase2_capstone_test.go`, `docs/adr/0011...`, `Day_28_Action_Log.md` | `phase2audit` — **5/5 Formal Capstone Criteria Certified (`22,010 msgs/sec`)** |
+
+### 5.2 Architectural Debt Eliminated Across Weeks 3 & 4 (Days 15–28)
+
+Mirroring Phase 1 Day 14's audit culture, Phase 2 permanently eradicated **seven critical distributed-systems failure classes** before writing machine-learning fraud models:
+
+1. **Dual-Write Database-vs-Kafka Drift (Eliminated Day 18):** Resolved atomically via `outbox` transactional enlistment + crash-resilient relay workers.
+2. **Thread-Pool Exhaustion Under Traffic Bursts (Eliminated Days 15–16, 24):** Bypassed synchronous SQL locking at Gateway HTTP ingestion (`X-Novaris-Mode: event-driven`).
+3. **TOCTOU Race Conditions & Orphaned Locks (Eliminated Day 19 & Day 23):** Eliminated `GET` + `SET` lock races using atomic `SETNX` TTL leases and 5-node Redlock quorums with Lua compare-and-delete safety.
+4. **Fixed-Window Fraud Bypass Spikes (Eliminated Day 20):** Replaced clock-aligned buckets with exact rolling millisecond Sorted Sets (`ZADD` + `ZREMRANGEBYSCORE`).
+5. **Head-of-Line (`HoL`) Partition Freezing (Eliminated Day 22):** Stopped malformed poison payloads from stalling downstream transactions via 0-retry DLQ quarantine (`novaris.tx.dlq`) & `retry.1..3` delay isolation.
+6. **Silent Per-Account Out-of-Order Races (Eliminated Day 26):** Fixed `OutboxRecord.AggregateID` & enforced canonical `Murmur2(account_id)` routing (`Splits = 0`, `Inversions = 0`).
+7. **Coordinated Omission in Performance Testing (Eliminated Day 27):** Replaced sleepy closed-loop benchmarks with Grafana k6 open-loop `constant-arrival-rate` (`6,000 req/s`) and hermetic 12-partition load engines (`>5,000 msgs/sec` proved!).
 
 ---
 
@@ -546,6 +603,50 @@ flowchart LR
 | **Days 40–41** | **Sub-12ms Inference SLA Load & Drift Harness** | Flood `novaris.tx.enriched` at sustained `>5,000 msgs/sec` verifying Python scorer meets `<12ms` P99 SLA without lag growth. | Automated Phase 3 inference latency certification |
 | **Day 42** | **Phase 3 Capstone Sign-Off & Phase 4 Scale Kickoff** | Certify entire polyglot Go (`Gateway/Enricher/Settlement`) + Python (`Fraud ML`) streaming loop end-to-end. | `phase3audit` + Phase 4 High-Throughput blueprint |
 
+### 10.2 Polyglot Event Contract Handoff (`Go Streaming Core -> Python FastStream ML`)
+
+Every message landing on `novaris.tx.enriched` carries the exact pre-hydrated schema emitted by NOVARIS Go (`internal/streaming/events_enriched.go`) so Phase 3 Python workers execute vectorized scoring in `< 12ms` without external SQL round trips:
+
+```json
+{
+  "event_id": "e4d909c2-90d0-4fb1-ca06-8ffaddf22cbd",
+  "event_type": "novaris.tx.enriched",
+  "version": "1.0",
+  "transaction_id": "tx-0192837465",
+  "payer_id": "c0000000-0000-0000-0028-000000000101",
+  "payee_id": "c0000000-0000-0000-0028-000000000202",
+  "amount_cents": 25000,
+  "currency": "USD",
+  "account_seq": 14,
+  "features": {
+    "velocity_5m_count": 3,
+    "velocity_5m_volume_cents": 75000,
+    "velocity_1h_count": 5,
+    "velocity_24h_count": 12,
+    "tx_amount_avg_cents": 18000,
+    "amount_to_avg_ratio": 1.388,
+    "account_age_days": 240,
+    "fallback_used": false
+  }
+}
+```
+
+And in Week 6 (`services/fraud-ml/`), a clean FastStream AsyncIO subscriber transforms each record's `features` directly into an ONNX tensor:
+
+```python
+# Preview of Weeks 5-6 Python ML Consumer Contract (services/fraud-ml/):
+@broker.subscriber("novaris.tx.enriched", group_id="novaris-fraud-scorers")
+async def score_transaction(evt: EnrichedTransactionEvent) -> None:
+    tensor = build_onnx_tensor(evt.features, evt.amount_cents)
+    fraud_score = float(onnx_session.run(None, {"input": tensor})[0][0]) * 100.0
+    if fraud_score >= 90.0:
+        await emit_declined(evt, fraud_score, shap_top3(tensor))
+    elif fraud_score >= 70.0:
+        await enqueue_human_review(evt, fraud_score)  # Postgres `fraud_reviews` (Day 5 schema)
+    else:
+        await emit_cleared(evt, fraud_score)
+```
+
 ---
 
 ## 11. Senior FinTech Distributed Systems & Capstone Interview Prep (25 Questions)
@@ -731,6 +832,34 @@ groups:
 | **Transactional Outbox Pending Age** | `< 250 ms` p95 relay lag | Restart failed `OutboxRelay` replicas; query `FOR UPDATE SKIP LOCKED` lock stats |
 | **Redlock Quorum Majority** | $\ge 3 / 5$ healthy Redis nodes | Failover unhealthy Redis quorum pod; OCC `version` guards SQL ledger meanwhile |
 | **DLQ Quarantine Isolation** | `0` main partition stalls | Inspect `DeadLetterEnvelope` traces in `novaris.tx.dlq` & replay safe fixed payloads |
+
+### 12.5 Complete Phase 2 Diagnostic CLI Fleet (Days 15–28 Self-Service Commands)
+
+Every single milestone engineered across Phase 2 exposes an executable verification binary under `services/gateway/cmd/`:
+
+| Day | CLI Binary | One-Command Invocation (`services/gateway`) | Primary Invariant Certified |
+| :---: | :--- | :--- | :--- |
+| **Day 15** | **`verifykafka`** | `go run ./cmd/verifykafka` | KRaft broker connectivity, topic metadata & Murmur2 routing |
+| **Day 16** | **`verifyproducer`** | `go run ./cmd/verifyproducer` | Typed `tx.initiated` validation & async Kafka dispatch |
+| **Day 17** | **`verifyconsumer`** | `go run ./cmd/verifyconsumer` | Consumer group coordination & manual post-ledger offsets |
+| **Day 18** | **`verifyoutbox`** | `go run ./cmd/verifyoutbox` | Atomic dual-write elimination & outbox crash recovery |
+| **Day 19** | **`verifyredis`** | `go run ./cmd/verifyredis` | In-memory SETNX leases, atomic locks & TTL eviction |
+| **Day 20** | **`verifyvelocity`** | `go run ./cmd/verifyvelocity` | Redis `ZSET` rolling sliding-window fraud velocity signals |
+| **Day 21** | **`week3audit`** | `go run ./cmd/week3audit --offline` | 7-stage Week 3 FinTech Triad (Kafka + DB + Redis) audit |
+| **Day 22** | **`verifydlq`** | `go run ./cmd/verifydlq` | Tiered `retry.1..3` exponential backoff & poison quarantine |
+| **Day 23** | **`verifyredlock`** | `go run ./cmd/verifyredlock` | 5-node Redlock quorum consensus, Lua CAS & fencing tokens |
+| **Day 24** | **`verifysettlement`** | `go run ./cmd/verifysettlement` | Non-blocking event-driven Gateway bypass & worker settlement |
+| **Day 25** | **`verifyenrichment`** | `go run ./cmd/verifyenrichment` | Feast-style 10-signal `FeatureVector` enrichment + fallback |
+| **Day 26** | **`verifyordering`** | `go run ./cmd/verifyordering` | Deterministic `account_id` Murmur2 partitioning & FIFO audit |
+| **Day 27** | **`verifystreamload`** | `go run ./cmd/verifystreamload` | 5-stage full-flow `>5,000 msgs/sec` load + 0% drift certifier |
+| **Day 28** | **`phase2audit`** | `go run ./cmd/phase2audit` | Official 5-Criteria **Phase 2 Capstone Sign-Off** (`>5K/s` verified) |
+
+### 12.6 Day 28 Latest Post-Edit Re-Run Proof (`task-9691` Verbatim Highlights)
+* **`gopls check` across all `.go` files in `services/`:** `0 errors, 0 warnings`.
+* **`go test -v -count=1 ./services/gateway/cmd/phase2audit`:** `TestRunPhase2CapstoneAudit_All5CriteriaPass` PASS (`0.60s`).
+* **`TestDay27_StreamingPipelineLoadMasterSuite`:** `6/6 Subtests PASS` (`0.98s`, Subtest 1 **`16,466.73 req/sec`**, Subtest 3 Full-Flow **`10,836.19 msgs/sec`**).
+* **`TestPhase2_CapstoneMasterCertification`:** `5/5 Pillars PASS` (`0.67s`, Pillar 5 **`24,638.92 msgs/sec`**, `$75,000.00` conserved).
+* **`go run ./services/gateway/cmd/phase2audit`:** **`PHASE_2_CAPSTONE_COMPLETED (5/5 Criteria Certified)`** at **`25,678.56 msgs/sec`**.
 
 ---
 
