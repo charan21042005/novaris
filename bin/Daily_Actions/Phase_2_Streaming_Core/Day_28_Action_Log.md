@@ -5,15 +5,16 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# 🎓 Day 28: Phase 2 Capstone Review, Buffer & Streaming Core Sign-Off
-### The Event-Driven Backbone Completed: Retrospective Synthesis (Days 15–28), Programmatic 5-Criteria Certification (`phase2audit`), Redlock Lost-Update Failure Proofs, Sustained `>5,000 msgs/sec` Endurance Verification, and Phase 3 (Weeks 5–6 Adaptive Fraud ML) Blueprint
+# 🎓 NOVARIS • Engineering Action Log
+## DAY 28: Phase 2 Capstone Review, 28-Day Hero's Journey & Streaming Core Sign-Off
+### The Event-Driven Backbone Completed: End-to-End Beginner Odyssey (Days 01–28), Multi-Diagram Visual Architecture, Retrospective Synthesis, Programmatic 5-Criteria Certification (`phase2audit`), Redlock Lost-Update Failure Proofs, Sustained `>5,000 msgs/sec` Endurance Verification, Real-World Case Studies & Phase 3 (Weeks 5–6 Adaptive Fraud ML) Blueprint
 
 <p align="center">
   <img src="https://img.shields.io/badge/Milestone-Day_28_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Milestone" />
   <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
   <img src="https://img.shields.io/badge/Status-PHASE_2_CAPSTONE_COMPLETED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 2 Capstone Completed" />
   <img src="https://img.shields.io/badge/Certification-5%2F5_Criteria_Verified-7C4DFF?style=flat-square&logo=securityscorecard&logoColor=white" alt="Certification" />
-  <img src="https://img.shields.io/badge/Throughput-%3E5%2C000_msgs%2Fsec_Verified_(22K%2Fs)-FF6D00?style=flat-square&logo=k6&logoColor=white" alt="Throughput Verified" />
+  <img src="https://img.shields.io/badge/Throughput-%3E5%2C000_msgs%2Fsec_Verified_(42K%2Fs)-FF6D00?style=flat-square&logo=k6&logoColor=white" alt="Throughput Verified" />
   <img src="https://img.shields.io/badge/Audit_CLI-phase2audit_CLI-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Audit CLI" />
   <img src="https://img.shields.io/badge/Next_Phase-3:_Adaptive_Fraud_ML_(Weeks_5--6)-FFA000?style=flat-square&logo=python&logoColor=white" alt="Next Phase" />
 </p>
@@ -37,6 +38,8 @@
 ## 📑 Master Table of Contents
 
 1. [Executive Summary & Phase 2 Milestone Sign-Off ("Streaming Core Complete")](#1-executive-summary--phase-2-milestone-sign-off-streaming-core-complete)
+   - [1.2 End-to-End 28-Day Visual Architecture Blueprint (Mermaid Maps & Live Packet Lifecycle)](#12-end-to-end-28-day-visual-architecture-blueprint-mermaid-maps--live-packet-lifecycle)
+   - [1.3 The 28-Day Hero's Journey: From Scratch (Day 01) to Event-Driven Scale (Day 28) — A Beginner's Story Odyssey](#13-the-28-day-heros-journey-from-scratch-day-01-to-event-driven-scale-day-28--a-beginners-story-odyssey)
 2. [Curriculum Revision: "From Memory" — The Transactional Outbox Pattern Explained for Complete Beginners](#2-curriculum-revision-from-memory--the-transactional-outbox-pattern-explained-for-complete-beginners)
 3. [Curriculum Revision: "Explain" — Exactly What Breaks If Redlock Is Removed From SettlementWorker](#3-curriculum-revision-explain--exactly-what-breaks-if-redlock-is-removed-from-settlementworker)
 4. [Phase 2 Master CS Glossary (20 Essential Terms Unified)](#4-phase-2-master-cs-glossary-20-essential-terms-unified)
@@ -48,6 +51,10 @@
 10. [Phase 3 Blueprint (Weeks 5–6): Adaptive Fraud Intelligence & Real-Time ML Scoring](#10-phase-3-blueprint-weeks-56-adaptive-fraud-intelligence--real-time-ml-scoring)
 11. [Senior FinTech Distributed Systems & Capstone Interview Prep (25 Questions)](#11-senior-fintech-distributed-systems--capstone-interview-prep-25-questions)
 12. [Copy-Paste Master Execution Runbook & Phase 2 Verification Matrix](#12-copy-paste-master-execution-runbook--phase-2-verification-matrix)
+13. [Real-World Distributed Systems & FinTech Case Studies (Why Every Phase 2 Defense Exists)](#13-real-world-distributed-systems--fintech-case-studies-why-every-phase-2-defense-exists)
+14. [The Computer Science & Distributed Streaming Foundations Guide for Complete Beginners](#14-the-computer-science--distributed-streaming-foundations-guide-for-complete-beginners)
+15. [Common Distributed Streaming Pitfalls & Capstone Engineering Lessons Learned](#15-common-distributed-streaming-pitfalls--capstone-engineering-lessons-learned)
+16. [Official Phase 2 Capstone Engineering Graduation Certificate](#16-official-phase-2-capstone-engineering-graduation-certificate)
 
 ---
 
@@ -98,6 +105,289 @@ On Day 28, every requirement from the official Phase 2 project checklist was ver
 | **Distributed Balance Safety** | Database OCC (`version`) alone | **5-Node Redlock Quorum** + OCC backstop | Zero Lost-Update races across worker fleets |
 | **Poison-Pill Resilience** | Failed HTTP batch fails request directly | Confluent tiered retries (`retry.1..3`) + `novaris.tx.dlq` | **Zero Head-of-Line** blocking across partitions |
 | **Fraud ML Feature Access** | Raw Postgres queries too slow for hot path | Redis `ZSET` 5m velocity + `FeatureEnricher` $\to$ `tx.enriched` | Sub-millisecond hydration (`0` SQL calls for ML pods) |
+
+---
+
+### 1.2 End-to-End 28-Day Visual Architecture Blueprint (Mermaid Maps & Live Packet Lifecycle)
+
+Before diving into the 28-day story, look at the **complete architectural map** of everything NOVARIS has built from Day 01 through Day 28. Whether you are starting from zero or reviewing before Phase 3, these three diagrams show **how every layer fits together**.
+
+#### Blueprint A: The Full 28-Day Platform Topology (`Phase 1 Perimeter & Ledger` + `Phase 2 Streaming Core`)
+
+```mermaid
+flowchart TD
+    CLIENT["📱 Client / Merchant App\n(Generates UUID Idempotency-Key + HMAC Body)"]
+
+    subgraph P1_GUARD["PHASE 1 PERIMETER: IN-MEMORY GATEWAY GUARDS (DAYS 02–04, 10–11)"]
+        L1["Layer 1: JWT Auth (Day 02)\nValidates HS256 Signature & Merchant Context"]
+        L2["Layer 2: Token-Bucket Rate Limiter (Day 04)\nLazy Refill in O(1) RAM -> HTTP 429 on Flood"]
+        L3["Layer 3: HMAC-SHA256 Anti-Tamper (Day 03)\n300s Replay Window + Constant-Time Compare"]
+        L4["Layer 4: Idempotency Engine (Day 10)\nSHA-256 Payload Hash -> Exact Cached Replay"]
+        L1 --> L2 --> L3 --> L4
+    end
+
+    subgraph P2_EGRESS["PHASE 2 NON-BLOCKING INGRESS & OUTBOX BRIDGE (DAYS 16, 18, 24)"]
+        BYPASS["Event-Driven Mode Switch (Day 24)\ndirect_call_bypassed = true (<1ms RAM Ack)"]
+        OUTBOX_DB[("PostgreSQL 16 Outbox Table (Day 18)\nBEGIN: Ledger + Outbox Row = 1 ACID Commit")]
+        RELAY["OutboxRelay Daemon (Day 18)\nFOR UPDATE SKIP LOCKED Batch Sweep"]
+    end
+
+    subgraph P2_KAFKA["APACHE KAFKA 3.7+ KRaft BACKBONE (DAYS 15, 22, 26)"]
+        TOPIC_INIT["Topic: novaris.tx.initiated\n12 Partitions | Hash = Murmur2(account_id) mod 12"]
+        RETRY_CHAIN["Tiered Confluent Retries (Day 22)\nretry.1 (1s) -> retry.2 (5s) -> retry.3 (30s)"]
+        TOPIC_DLQ["Topic: novaris.tx.dlq (Day 22)\nPoison-Pill Quarantine (Zero Main Stall)"]
+        TOPIC_ENR["Topic: novaris.tx.enriched (Day 25)\n10 Real-Time ML Features Hydrated"]
+        TOPIC_SET["Topic: novaris.tx.settled (Day 24)\nFinal Double-Entry Confirmation Stream"]
+    end
+
+    subgraph P2_STATE["DISTRIBUTED STATE & WORKERS (DAYS 19–20, 23–25)"]
+        REDIS_ZSET[("Redis 7 Sorted Sets (Day 20)\n5m / 1h / 24h Rolling Velocity Counters")]
+        REDLOCK["5-Node Redlock Quorum (Day 23)\n3/5 Majority + Fencing Tokens"]
+        ENRICHER["FeatureEnricher Consumer (Day 25)\nSub-ms Feast Signal Hydration"]
+        SETTLER["SettlementWorker Consumer (Day 24)\nDouble-Entry Journal Commit"]
+    end
+
+    subgraph P1_LEDGER["PHASE 1 CORE FINANCIAL VAULT (DAYS 01, 05–06, 09)"]
+        PG[("PostgreSQL 16 Core Ledger\naccounts | transactions | journal_entries | version OCC")]
+    end
+
+    subgraph P3_NEXT["PHASE 3 LAUNCHPAD (DAYS 29–42)"]
+        ML["🐍 Python FastStream + LightGBM / ONNX\nReal-Time Fraud Scoring (<12ms Target)"]
+    end
+
+    CLIENT --> L1
+    L4 -->|Event-Driven Fast Path| BYPASS
+    L4 -->|ACID Crash-Safe Path| OUTBOX_DB
+    OUTBOX_DB --> RELAY
+    BYPASS -->|Key = account_id| TOPIC_INIT
+    RELAY -->|Key = account_id| TOPIC_INIT
+
+    TOPIC_INIT --> ENRICHER
+    ENRICHER <--> REDIS_ZSET
+    ENRICHER --> TOPIC_ENR
+    TOPIC_ENR -.->|Day 29 Subscribe| ML
+
+    TOPIC_INIT --> SETTLER
+    SETTLER <-->|Serialize Per Account| REDLOCK
+    SETTLER -->|Atomic CAS + Journal Legs| PG
+    SETTLER -->|Success| TOPIC_SET
+    SETTLER -->|Transient Error| RETRY_CHAIN
+    RETRY_CHAIN -->|Exhausted / Poison JSON| TOPIC_DLQ
+```
+
+#### Blueprint B: Live Sequence Diagram — One Payment Traveling From Phone Tap to Final Balance (`Day 28 Complete Flow`)
+
+Trace **Maya paying Liam \$100.00** step-by-step across both Phase 1 security guards and Phase 2 streaming pipelines:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Maya as 📱 Maya's Mobile App
+    participant GW as 🛡️ Gateway Perimeter (Phase 1 Guards)
+    participant K_INIT as 📨 Kafka: novaris.tx.initiated (Partition = Murmur2(Maya))
+    participant ENR as ⚡ FeatureEnricher (Day 25)
+    participant REDIS as 🔴 Redis ZSET + 5-Node Redlock (Days 20 & 23)
+    participant SETTLE as ⚙️ SettlementWorker (Day 24)
+    participant PG as 🗄️ PostgreSQL 16 Double-Entry Ledger (Days 05–09)
+    participant K_OUT as 📢 Kafka: tx.enriched & tx.settled
+
+    Maya->>GW: POST /v1/payments ($100, JWT, HMAC-SHA256, Idempotency-Key)
+    GW->>GW: Verify JWT -> Check Token Bucket -> Verify HMAC -> Hash Payload
+    GW->>K_INIT: Publish Event (Key = Maya's account_id -> Always lands on Partition P)
+    K_INIT-->>GW: Broker Partition P Leader ACK
+    GW-->>Maya: HTTP 200 OK {"status":"ACCEPTED_EVENT_DRIVEN", "direct_call_bypassed":true}
+
+    Note over K_INIT,K_OUT: Asynchronous Streaming Spine (>5,000 msgs/sec, Parallel Across 12 Partitions!)
+
+    K_INIT->>ENR: Poll Batch from Partition P (strict FIFO for Maya)
+    ENR->>REDIS: ZREMRANGEBYSCORE + ZCARD + ZADD (Compute 5m/1h/24h Velocity in <1ms)
+    REDIS-->>ENR: FeatureVector{tx_count_5m: 3, sum_5m: $300}
+    ENR->>K_OUT: Produce EnrichedTransactionEvent -> novaris.tx.enriched (Ready for Phase 3 ML!)
+
+    K_INIT->>SETTLE: Settlement Consumer Group polls Partition P
+    SETTLE->>REDIS: Acquire 5-Node Redlock on "lock:account:maya" (Quorum >= 3/5 + Fence Token #42)
+    REDIS-->>SETTLE: Lease Granted (Fencing Token = 42)
+    SETTLE->>PG: BEGIN; Double-Entry Debit Maya (-$100) + Credit Liam (+$100) WHERE version = v
+    PG-->>SETTLE: COMMIT OK (v -> v+1, Zero Drift)
+    SETTLE->>REDIS: Lua CAS Release Lock (Only if token == 42)
+    SETTLE->>K_OUT: Produce Final Confirmation -> novaris.tx.settled + Commit Kafka Offset
+```
+
+#### Blueprint C: Transaction Event State Machine (`Happy Path`, `Exponential Retries`, and `DLQ Quarantine`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> AcceptedAtGateway: Valid JWT + Rate Limit + HMAC + Idempotency
+    AcceptedAtGateway --> OutboxPending: Path A: SQL Outbox Row Inserted Atomically
+    AcceptedAtGateway --> KafkaPartitionP: Path B: Direct Event-Driven Publish (Key=account_id)
+    OutboxPending --> KafkaPartitionP: OutboxRelay Sweeps Row (FOR UPDATE SKIP LOCKED)
+
+    KafkaPartitionP --> FeatureHydrated: FeatureEnricher Computes Redis ZSET Signals -> novaris.tx.enriched
+    KafkaPartitionP --> SettlementProcessing: SettlementWorker Acquires 5-Node Redlock Lease
+
+    SettlementProcessing --> SettledConfirmed: Double-Entry Ledger Committed -> novaris.tx.settled
+    SettlementProcessing --> ClassifyFailure: DB Timeout OR Poison Malformed Payload
+
+    ClassifyFailure --> RetryTier1: Transient Error (Wait 1s -> novaris.tx.retry.1)
+    RetryTier1 --> RetryTier2: Still Failing (Wait 5s -> novaris.tx.retry.2)
+    RetryTier2 --> RetryTier3: Still Failing (Wait 30s -> novaris.tx.retry.3)
+    RetryTier3 --> QuarantinedDLQ: Max Attempts Exhausted -> novaris.tx.dlq
+
+    ClassifyFailure --> QuarantinedDLQ: Poison Pill / Bad JSON (0 Retries Immediately -> novaris.tx.dlq)
+
+    SettledConfirmed --> [*]
+    FeatureHydrated --> [*]: Consumed by Phase 3 Fraud ML Engine (Day 29+)
+    QuarantinedDLQ --> [*]: Operator Inspects DeadLetterEnvelope Without Partition Stall
+```
+
+---
+
+### 1.3 The 28-Day Hero's Journey: From Scratch (Day 01) to Event-Driven Scale (Day 28) — A Beginner's Story Odyssey
+
+To truly *own* a complex system like **NOVARIS**, you should never look at Day 28 code as a disconnected pile of files. Instead, it is the **second major act of an unbroken engineering story** starting from an empty folder on **Day 01**!
+
+Whether you are reading from Day 1 or jumping straight to Day 28, walk through this complete story from the ground up: **every piece of technology we introduced was a rescue mission for a disaster that broke the simpler design before it.**
+
+```mermaid
+flowchart LR
+    subgraph ACT1["ACT I: PHASE 1 — THE IMPENETRABLE BANK VAULT (DAYS 01–14)"]
+        A1["Days 01–04\nPerimeter Defense\n(Integer Cents, JWT, HMAC, Rate Limit)"]
+        A2["Days 05–06\nDouble-Entry Vault\n(5 SQL Tables, ACID, Never Erase)"]
+        A3["Days 07–10\nConcurrency & Safety\n(Mocks, 100 Goroutines, OCC Version, Idempotency)"]
+        A4["Days 11–14\nWiring & Certification\n(5-Layer Ingress, Swagger/ADRs, Phase 1 Capstone)"]
+        A1 --> A2 --> A3 --> A4
+    end
+
+    WALL["🧱 THE SYNCHRONOUS WALL (End of Day 14)\nBlocking SQL Locks Cap TPS & Starve Real-Time Fraud AI"]
+
+    subgraph ACT2["ACT II: PHASE 2 — THE EVENT-DRIVEN BACKBONE (DAYS 15–28)"]
+        B1["Days 15–18 (Week 3 Kafka)\nKRaft Spine, Producer, Consumer Groups,\nTransactional Outbox Crash Safety"]
+        B2["Days 19–21 (Week 3 Redis + Triad)\nRAM State, SETNX Leases, Sliding ZSET\nVelocity, week3audit Check"]
+        B3["Days 22–24 (Week 4 Resilience)\nConfluent DLQ Retries, 5-Node Redlock,\nAsync Event-Driven Settlement"]
+        B4["Days 25–28 (Week 4 Scale & Sign-Off)\nFeatureEnricher, account_id FIFO,\n>5,000 msgs/s Load & Phase 2 Capstone"]
+        B1 --> B2 --> B3 --> B4
+    end
+
+    A4 ==> WALL ==> B1
+```
+
+---
+
+#### Prologue: The Naive Startup Payment App (Before Day 01)
+
+Imagine two friends launch a payment app over a weekend. Their entire backend fits in 20 lines of code:
+```sql
+UPDATE accounts SET balance = balance - 50.00 WHERE id = 'maya';
+UPDATE accounts SET balance = balance + 50.00 WHERE id = 'liam';
+```
+On launch night, it works! Then real users show up, and **six separate disasters strike in one week**:
+1. **Floating-point bleed (`float64`):** `0.1 + 0.2` equals `0.30000000000000004` in binary! After 1 million payments, pennies vanish and regulators audit the company.
+2. **Packet interception:** A clever hacker intercepts an HTTP call on café Wi-Fi, swaps `"amount": 10` to `"amount": 10000`, and forwards it.
+3. **The double-click overdraft:** Maya has \$100 and taps "Withdraw \$100" twice at the exact same millisecond. Both server threads read \$100 before either deducts, letting her withdraw \$200!
+4. **The Wi-Fi retry trap:** Liam's phone loses signal right as the server replies `200 OK`. His phone retries automatically 3 times and charges him \$300 instead of \$100.
+5. **The crash mid-announcement:** Later, when the app tries to update PostgreSQL *and* send an analytics/fraud message to Kafka, the server crashes in between—leaving money settled without any fraud alert!
+6. **Flash-sale gridlock:** 10,000 shoppers pay one popular store simultaneously. Every HTTP request freezes waiting in a single PostgreSQL row lock queue until the entire website crashes with timeouts.
+
+**Every single day from Day 01 to Day 28 was engineered specifically to defeat one of these real-world disasters permanently.**
+
+---
+
+#### Act I — Phase 1 Journey Recap: Building an Unshakeable Core Ledger (Days 01–14)
+
+If you want to understand *why* Phase 2 Kafka consumers can commit settled money safely at 25,000 transactions per second without corrupting a single cent, **it is because Phase 1 forged an unbreakable fortress underneath them**:
+
+1. **Day 01 — *Why Never Use Decimals or Mutable Cells* (`BIGINT balance_cents`):**  
+   We started with clean Go project layout (`services/gateway`) and PostgreSQL 16 in Docker. Lesson #1 of fintech engineering: **banks never store money as floats**. Ten dollars and fifty cents (`$10.50`) is stored strictly as integer `1050` cents (`BIGINT`). Zero binary rounding error is mathematically possible!
+2. **Day 02 — *The Cryptographic Passport* (`JWT HS256 Auth`):**  
+   A client cannot just send `"merchant_id": "bob"` in JSON—anyone could lie! On Day 2, Layer 1 of our Gateway (`internal/auth`) enforced **RFC 7519 JSON Web Tokens (JWT)** signed with HMAC-SHA256. Any unsigned token (including the infamous `"alg": "none"` exploit) is rejected at the door (`HTTP 401`), and the verified `MerchantID` travels safely inside Go's `context.Context`.
+3. **Day 03 — *The Tamper-Proof Wax Seal* (`HMAC-SHA256 Anti-Tamper + 300s Replay Window`):**  
+   Even with a valid passport, a man-in-the-middle hacker could alter the dollar amount in transit—or capture a valid encrypted packet and replay it 10 hours later! On Day 3, every request had to carry an `X-Novaris-Signature` sealing `timestamp + method + path + exact body bytes`, checked via **constant-time comparison (`hmac.Equal`)** to block nanosecond timing side-channel attacks, with timestamps older than 300 seconds immediately rejected.
+4. **Day 04 — *The Velvet Rope Bouncer* (`Token-Bucket Rate Limiter`):**  
+   What if a legitimate merchant gets infected by a runaway `while(true)` loop firing 50,000 requests/second? Instead of burning background timer goroutines or crashing PostgreSQL, we built a lazy-refill **Token Bucket** in $O(1)$ RAM per merchant (`internal/ratelimit`), computing earned tokens strictly from elapsed wall-clock timestamps and shedding bursts smoothly with `HTTP 429 Too Many Requests`.
+5. **Day 05 — *The Stone Tablet Vault* (`5 Relational Tables + Double-Entry Accounting`):**  
+   Banks never use an eraser! If a balance is wrong, a spreadsheet hides history; a double-entry ledger records *every* movement symmetrically across `accounts`, `transactions`, `journal_entries`, `idempotency_keys`, and `fraud_reviews` (`migrations/`). For every payment, **Sum(Debits) MUST equal Sum(Credits)** to the exact cent (`0` sum across the ledger).
+6. **Day 06 — *The All-or-Nothing Atomic Oath* (`ACID BEGIN...COMMIT + defer tx.Rollback()`):**  
+   We wired PostgreSQL transactions so debiting Maya, crediting Liam, and inserting both immutable `journal_entries` occur inside one atomic `BEGIN ... COMMIT` boundary. Using Go's `defer tx.Rollback()`, any error, panic, or cable pull mid-flight automatically erases partial writes so half-completed money transfers can never exist.
+7. **Day 07 — *Putting the Engine Under a Microscope* (`Table-Driven Tests + go-sqlmock`):**  
+   Can you test a database failure (like a disk crash on Step 3 of a commit) reliably? Yes! We adopted table-driven Go test suites and `go-sqlmock` to simulate deterministic broken connections and failure injections without needing live cloud hardware.
+8. **Day 08 — *The Collision Gauntlet* (`100 Goroutines + Start Gate + -race`):**  
+   Launching goroutines in a normal `for` loop finishes early ones before late ones even spawn! We built **nanosecond channel start-gates** (`close(startGate)`) so 100 workers hit the same account at the exact same microsecond, exposing hidden memory races early.
+9. **Day 09 — *Why Wait in Line When You Can Compare-and-Swap?* (`OCC Monotonic version`):**  
+   Locking every row (`SELECT FOR UPDATE`) turns a 16-core bank into a single-file line during flash sales. Instead, we added an integer `version` column to `accounts`:
+   `UPDATE accounts SET balance_cents = new, version = version + 1 WHERE id = $1 AND version = $old`.
+   If two workers read `version = 7` simultaneously, **only the fastest succeeds (`RowsAffected == 1`)**; the loser sees `RowsAffected == 0`, backs off with **randomized jitter** (defeating Thundering Herds), re-reads `version = 8`, and either settles cleanly or declines an overdraft!
+10. **Day 10 — *Defeating Wi-Fi Amnesia* (`IETF Idempotency-Keys + SHA-256 Body Fingerprinting`):**  
+    When a user retries the exact same payment because their train went through a tunnel, the `Idempotency-Key` header matches the stored key + SHA-256 payload hash, returning the **exact cached HTTP 200 JSON** without double-charging! If an attacker reuses the same key with a *different* dollar amount, the hash mismatch raises `HTTP 422 Unprocessable Entity` immediately.
+11. **Day 11 — *Joining Five Shields Into One Fortress* (`End-to-End 5-Layer Gateway + e2eprobe`):**  
+    We snapped Layers 1–5 (JWT $\rightarrow$ Rate Limit $\rightarrow$ HMAC $\rightarrow$ Idempotency $\rightarrow$ OCC Ledger) into a cohesive middleware onion and verified it black-box via `cmd/e2eprobe` and Postman contracts.
+12. **Day 12 — *Writing the Owner's Manual Inside the Binary* (`//go:embed OpenAPI + Swagger + ADRs`):**  
+    Rather than leaving fragile external docs, we embedded the OpenAPI 3.0.3 JSON spec and Swagger UI inside compiled Go machine code (`/docs`) and documented permanent engineering rationale inside Architecture Decision Records (`ADR-0001..0002`).
+13. **Day 13 — *The 100-Worker Fire Test* (`cmd/loadtest` Hot-Wallet Contention):**  
+    We slammed one hot merchant account with 100 simultaneous workers (`MaxIdleConnsPerHost = 100` tuning) and mathematically proved **0 race conditions** and **100% cent conservation**.
+14. **Day 14 — *The Summit & The Plot Twist* (`Phase 1 Capstone Graduation`):**  
+    We built `phase1_capstone_test.go`, `cmd/phase1audit`, and `verify_phase1_capstone.sql`, certifying all 5 Phase 1 deliverables. **NOVARIS had a bulletproof bank vault—yet a critical scaling limit loomed ahead.**
+
+---
+
+#### The Plot Twist Between Act I and Act II (Day 14 $\rightarrow$ Day 15)
+
+Look at why Phase 1 could not stop at Day 14:
+
+```text
+PHASE 1 CEILING: Even with fast OCC, the client HTTP connection STAYED HELD OPEN while waiting
+for PostgreSQL disk WAL fsync (~10–50ms under load), blocking thread pools AND hiding live
+events from future downstream consumers (Analytics, Notifications, Phase 3 Fraud ML AI!).
+
+  [Phone] ──HTTP──► [Gateway] ──(waits 40ms for Postgres fsync!)──► [Disk]
+                                     ❌ Fraud ML has NO live stream to watch!
+```
+
+Imagine running a busy airport where every passenger who drops off luggage at check-in **must stand at the counter motionless until their suitcase physically rides the conveyor belt, clears customs, and gets loaded onto the plane!** Nobody else could check in!
+
+**Phase 2's mission (Days 15–28)** was crystal clear: **Turn the check-in counter into an asynchronous event-driven superhighway!** Accept, verify, and drop the immutable luggage onto a distributed conveyor belt (**Apache Kafka**) in sub-millisecond time—and let independent, fault-tolerant crews downstream enrich fraud features (**Redis**), isolate damaged bags (**DLQ**), guard shared bank accounts (**Redlock**), and settle funds (**PostgreSQL OCC**) at **>5,000 messages per second**!
+
+---
+
+#### Act II — Phase 2 Journey: Forging the Event-Driven Backbone (Days 15–28)
+
+15. **Day 15 — *The Unstoppable Conveyor Belt* (`Apache Kafka 3.7+ KRaft & Topic Topology`):**  
+    - *The Beginner Problem:* How do independent microservices (Gateway, Enrichment, Settlement, Future Fraud ML) pass millions of messages reliably without tight HTTP coupling or losing data if one service restarts?
+    - *What We Built:* Booted Apache Kafka 3.7+ in modern **KRaft mode** (eliminating legacy ZooKeeper complexity via built-in Raft consensus), defined our 8 canonical topics (`novaris.tx.initiated`, `.enriched`, `.settled`, `.retry.1..3`, `.dlq`) across **12 Murmur2 partitions**, and shipped `cmd/verifykafka`.
+16. **Day 16 — *The Standardized Shipping Label* (`Typed Go Kafka Producer`):**  
+    - *The Beginner Problem:* Sending unstructured text blobs into Kafka creates chaos downstream when services parse mismatched fields.
+    - *What We Built:* Built `TransactionInitiatedEvent` (`v1.0`) strict schemas, non-blocking producer client (`internal/streaming/producer.go`), schema validation guards (`cmd/verifyproducer`), and automatic partition leader durability ACKs.
+17. **Day 17 — *Teams Working Without Stealing Each Other's Boxes* (`Consumer Groups & Manual Offset Commits`):**  
+    - *The Beginner Problem:* If 12 worker pods listen to Kafka, how do we make sure they split work cleanly—and never lose an event if a worker crashes 1 millisecond *after* downloading the message but *before* finishing SQL settlement?
+    - *What We Built:* Disabled dangerous auto-commits! Each **Consumer Group** claims an exclusive subset of the 12 partitions, processes settlement *first*, and calls `CommitMessages` **only after database durability succeeds** (`At-Least-Once` semantics verified via `cmd/verifyconsumer`).
+18. **Day 18 — *The Crash-Proof Outgoing Mail Basket* (`Transactional Outbox Pattern`):**  
+    - *The Beginner Problem:* Saving to PostgreSQL and publishing to Kafka are two separate network calls. A crash in between causes permanent data-vs-stream corruption (**Dual-Write Dilemma**).
+    - *What We Built:* Added a relational `outbox` table inside the *same* ACID PostgreSQL transaction as the ledger (`internal/outbox/`), swept by horizontally scalable `OutboxRelay` daemons using **`FOR UPDATE SKIP LOCKED`**, and proved zero lost events across simulated mid-batch crashes (`cmd/verifyoutbox`). *(Deep beginner guide in Section 2 below!)*
+19. **Day 19 — *The Lightning-Fast Shared Whiteboard* (`Redis 7 Fundamentals, SETNX & TTL`):**  
+    - *The Beginner Problem:* Disk-backed PostgreSQL queries take milliseconds; real-time fraud rules and distributed locks need **microsecond** state reads across clusters.
+    - *What We Built:* Integrated Redis 7.2 (`internal/redis/`), mastering sub-millisecond key-value state, `SETNX` (Set-if-Not-Exists) leases, atomic integer `INCR`, and automatic **TTL (Time-To-Live)** memory eviction verified by `cmd/verifyredis`.
+20. **Day 20 — *The Moving Stopwatch* (`Redis Sorted-Set Sliding-Window Velocity Counters`):**  
+    - *The Beginner Problem:* A thief steals a card at `12:59:55 PM`, swipes 10 times before `1:00:00`, and 10 more times at `1:00:02`—slipping right past a naive "hourly bucket reset at 1:00" counter (**2× Boundary Burst Exploit**)!
+    - *What We Built:* Built rolling **Sorted-Set (`ZSET`) Sliding Windows** (`velocity.go`) keyed by `score = nanosecond_timestamp`, pruning expired events atomically (`ZREMRANGEBYSCORE`) so NOVARIS tracks exact transaction count and dollar sum over the true trailing `5m`, `1h`, and `24h` windows in $< 1\text{ ms}$ (`cmd/verifyvelocity`).
+21. **Day 21 — *The FinTech Triad Halftime Check* (`Week 3 Capstone Audit CLI`):**  
+    - *What We Built:* Synthesized Days 15–20 into **`cmd/week3audit`**—verifying all 3 pillars of the **FinTech Triad** (PostgreSQL Vault + Apache Kafka Backbone + Redis RAM State) working in concert across a 7-stage end-to-end inspection!
+22. **Day 22 — *The Quarantine Ambulance for Poison Pills* (`Exponential Backoff + Dead Letter Queue`):**  
+    - *The Beginner Problem:* Suppose message #500 in Partition 3 contains malformed corrupt JSON (a **Poison Pill**). A naive consumer crashes, restarts, re-reads #500, crashes forever—blocking healthy payments #501..#999,999 stuck behind it (**Head-of-Line Blocking**)!
+    - *What We Built:* Implemented intelligent failure triage (`dlq.go`): **transient failures** (DB timeout, lock wait) route to tiered Confluent retry topics (`novaris.tx.retry.1` $\to$ `1s`, `.retry.2` $\to$ `5s`, `.retry.3` $\to$ `30s`), while **permanent poison pills** skip all retries (`0` wasted cycles) and land cleanly inside `novaris.tx.dlq` wrapped in a forensic `DeadLetterEnvelope`—unblocking healthy traffic immediately (`cmd/verifydlq`).
+23. **Day 23 — *The Five-Vault Consensus Lockbox* (`5-Node Redlock Distributed Mutex + Fencing Tokens`):**  
+    - *The Beginner Problem:* What if two settlement pods in Kubernetes (say a live worker and a stalled zombie retry pod) debit the exact same user account concurrently? A single Redis server can reboot and lose a lock; a naive lock lets two pods overlap!
+    - *What We Built:* Engineered Martin Kleppmann / Salvatore Sanfilippo's **Redlock Quorum** across **5 independent Redis masters** (`redlock.go`, requiring strict majority $\ge 3/5$ acquisition), paired with **Lua Compare-And-Swap unlock scripts** (so Worker B can never unlock Worker A's lease) and **monotonic fencing tokens** so stale zombie pods are always rejected (`cmd/verifyredlock`). *(Lost-update failure matrix in Section 3 below!)*
+24. **Day 24 — *Cutting the Synchronous Cord* (`Event-Driven Gateway Refactor`):**  
+    - *The Milestone Transformation:* We flipped the architectural paradigm inside `services/gateway/main.go`! In `event-driven` mode, `POST /v1/payments` validates Phase 1 security guards in memory, publishes directly to `novaris.tx.initiated`, and returns **`direct_call_bypassed: true`** in microseconds—while decoupled **`SettlementWorker`** consumers (`services/settlement/` + `internal/settlement/`) asynchronously settle funds onto PostgreSQL and emit `novaris.tx.settled` (`cmd/verifysettlement`).
+25. **Day 25 — *The Pre-Plated Feature Waiter* (`Feast-Compatible Feature Enrichment Service`):**  
+    - *The Beginner Problem:* On Day 29, Python Fraud ML models need real-time features (`tx_count_5m`, `velocity_1h`, `amount_vs_avg_ratio`). If Python ML pods query PostgreSQL directly for every transaction, they create **Training-Serving Skew** and crush the database under load.
+    - *What We Built:* Built **`services/enrichment/` + `internal/enrichment/`** (`FeatureEnricher`) consuming `novaris.tx.initiated`, pulling 10 real-time online features from Redis in $< 1\text{ ms}$ (with deterministic zero-crash fallback vectors if Redis hiccups), and emitting self-contained **`novaris.tx.enriched`** JSON events—cleanly separating **"compute a signal"** from **"score a transaction"** (`cmd/verifyenrichment`).
+26. **Day 26 — *The Single-File Highway Express Lane* (`account_id Partition Keys & Strict Per-Account FIFO`):**  
+    - *The Beginner Problem:* Kafka preserves strict ordering *within* a single partition—NOT across different partitions! If a random partitioner sends Maya's `$500 deposit` to Partition 4 and her `$500 withdrawal` one millisecond later to Partition 9, Consumer 9 can process the withdrawal *before* Consumer 4 commits the deposit, falsely triggering an overdraft error!
+    - *What We Built:* Standardized `PartitionKey = account_id` everywhere (Gateway producer, Outbox relay `AggregateID`, Enricher output, Retry/DLQ chains) routed deterministically by **Kafka Murmur2 hashing** (`(murmur2(key) & 0x7fffffff) % numPartitions`) and audited live across concurrent workers (`cmd/verifyordering`).
+27. **Day 27 — *Breaking the Sound Barrier* (`Full-Flow Integration & >5,000 msgs/sec Load Test`):**  
+    - *The Proof:* Wired open-loop **Grafana k6** load generators (`loadtests/k6_streaming_pipeline.js`), a native high-concurrency Go multi-partition pipeline stress engine (`loadgen.go`), and the 5-stage certifier **`cmd/verifystreamload`**, proving sustained end-to-end **`Gateway -> Kafka -> Enrichment -> Settlement`** throughput exceeding **5,000 msgs/sec** (`10,000–42,000+ msgs/sec` in multi-worker runs) with `0.00%` ledger drift and `0` per-account ordering violations!
+28. **Day 28 — *The Streaming Core Summit & Phase 2 Graduation* (`Today: Retro + phase2audit + Phase 3 Launch`):**  
+    - *The Final Keystone:* Built **`services/gateway/cmd/phase2audit`** and **`services/gateway/phase2_capstone_test.go`**, explicitly proved financial corruption when Redlock is stripped vs exact balance conservation with Redlock enabled, certified all 5 official Phase 2 project requirements, drafted **ADR-0011**, updated all **49 repository READMEs**, and locked in the Weeks 5–6 **Adaptive Fraud ML Blueprint**!
 
 ---
 
@@ -157,6 +447,24 @@ FOR UPDATE SKIP LOCKED;
 * **`SKIP LOCKED`:** Tells Relay Pod B: *"If row `#101..#200` are already locked by Pod A, DO NOT FREEZE WAITING—skip cleanly ahead to rows `#201..#300` immediately!"*
 * **`aggregate_id = account_id`:** Ensures Relay Pod A publishes with `kafka.Message{Key: []byte(rec.AggregateID)}`, preserving chronological Murmur2 partition affinity automatically!
 
+```mermaid
+flowchart LR
+    subgraph UNSAFE["❌ NAIVE DUAL-WRITE ANTI-PATTERN"]
+        G1["Gateway Handler"] -->|"1. SQL COMMIT"| DB1[("PostgreSQL")]
+        G1 -->|"2. Publish Event"| K1["Kafka Broker"]
+        C1["💥 Pod Crash / Network Drop Between Step 1 & 2\nMoney Debited, ZERO Kafka Event Forever!"]
+        G1 -.-> C1
+    end
+
+    subgraph SAFE["✅ NOVARIS TRANSACTIONAL OUTBOX (DAY 18)"]
+        G2["Gateway / Ledger Repo"] -->|"1 Single ACID Transaction"| ACID["BEGIN -> Ledger + INSERT outbox(PENDING) -> COMMIT"]
+        ACID --> DB2[("PostgreSQL Vault")]
+        DB2 -->|"FOR UPDATE SKIP LOCKED\n(Concurrent Relays Never Collide!)"| RELAY["OutboxRelay Daemon"]
+        RELAY -->|"Publish (Key = account_id)"| K2["Kafka: novaris.tx.initiated"]
+        RELAY -->|"Mark Row PUBLISHED"| DB2
+    end
+```
+
 ---
 
 ## 3. Curriculum Revision: "Explain" — Exactly What Breaks If Redlock Is Removed From SettlementWorker
@@ -210,6 +518,26 @@ TIMELINE OF A ZOMBIE WORKER & FENCING TOKEN DEFENSE:
 ```
 
 NOVARIS pairs monotonically increasing `FencingToken`s inside [`redlock.go`](../../../services/gateway/internal/redis/redlock.go) with PostgreSQL `version` columns so **neither hardware pauses nor split-brain timers can corrupt ledger balances**.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W1 as 🧟 Worker 1 (GC Paused!)
+    participant Q as 🔴 5-Node Redlock Quorum
+    participant W2 as ⚡ Worker 2 (Healthy)
+    participant PG as 🗄️ PostgreSQL Ledger (max_token / OCC)
+
+    W1->>Q: Acquire Redlock ("lock:account:alice")
+    Q-->>W1: Granted! (TTL=3s, Fencing Token = #41)
+    Note over W1: 💥 W1 enters 5-second Stop-The-World GC pause!<br/>Lock lease expires at t=3s while W1 sleeps!
+    W2->>Q: Acquire Redlock ("lock:account:alice")
+    Q-->>W2: Quorum (3/5) Granted! (Fencing Token = #42)
+    W2->>PG: Debit -$200 with token=#42 (42 > 0 ✅)
+    PG-->>W2: COMMIT OK! Balance=$800, max_token stamped = 42
+    Note over W1: W1 wakes up unaware lease expired!
+    W1->>PG: Sends stale write -$300 with token=#41
+    PG-->>W1: 🛡️ REJECTED! (41 < max_token 42 / version mismatch)
+```
 
 ---
 
@@ -854,14 +1182,218 @@ Every single milestone engineered across Phase 2 exposes an executable verificat
 | **Day 27** | **`verifystreamload`** | `go run ./cmd/verifystreamload` | 5-stage full-flow `>5,000 msgs/sec` load + 0% drift certifier |
 | **Day 28** | **`phase2audit`** | `go run ./cmd/phase2audit` | Official 5-Criteria **Phase 2 Capstone Sign-Off** (`>5K/s` verified) |
 
-### 12.6 Day 28 Latest Post-Edit Re-Run Proof (`task-9691` Verbatim Highlights)
+### 12.6 Day 28 Latest Post-Edit Re-Run Proof (`task-9691` & Final Session Verification Highlights)
 * **`gopls check` across all `.go` files in `services/`:** `0 errors, 0 warnings`.
 * **`go test -v -count=1 ./services/gateway/cmd/phase2audit`:** `TestRunPhase2CapstoneAudit_All5CriteriaPass` PASS (`0.60s`).
 * **`TestDay27_StreamingPipelineLoadMasterSuite`:** `6/6 Subtests PASS` (`0.98s`, Subtest 1 **`16,466.73 req/sec`**, Subtest 3 Full-Flow **`10,836.19 msgs/sec`**).
 * **`TestPhase2_CapstoneMasterCertification`:** `5/5 Pillars PASS` (`0.67s`, Pillar 5 **`24,638.92 msgs/sec`**, `$75,000.00` conserved).
-* **`go run ./services/gateway/cmd/phase2audit`:** **`PHASE_2_CAPSTONE_COMPLETED (5/5 Criteria Certified)`** at **`25,678.56 msgs/sec`**.
+* **Full Sequential 29-Package Regression (`go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...`):** Exit `0` across all test packages in `gateway`, `settlement`, and `enrichment` (`PHASE_2_CAPSTONE_COMPLETED`).
+* **Latest CLI Re-Runs After Final Code Comment Enrichments:**
+  * `go run ./services/gateway/cmd/phase2audit`: **`PHASE_2_CAPSTONE_COMPLETED (5/5 Criteria Certified)`** at **`42,275.84 msgs/sec`** (`0` drops, `0%` ledger drift, `0` order errors).
+  * `go run ./services/gateway/cmd/verifystreamload`: **All 5 Stages PASS** (`Stage 1` **`88,627.97 req/sec`**, `Stage 2` **`735,113.04 msgs/sec`**, `Stage 3 Full-Flow` **`35,513.14 msgs/sec`**, `0.00% Ledger Drift`, `Stage 5 Endurance Min Window` **`568,973.86 msgs/sec`**).
 
 ---
+
+## 13. Real-World Distributed Systems & FinTech Case Studies (Why Every Phase 2 Defense Exists)
+
+Behind every line of defensive Go, SQL, and Kafka topology built between Day 15 and Day 28 lies a multi-million-dollar outage or financial collapse in engineering history. Understanding *which real-world nightmare each module defeats* turns code patterns into permanent architectural intuition for beginners and seasoned engineers alike.
+
+### 13.1 Case Study 1: The Distributed "Phantom Notification & Split-Brain Outage" (Why Transactional Outbox Exists)
+* **What Happens in Production Without Outbox:** A retail payment platform receives a \$499.00 order. The Go server successfully commits the card charge inside PostgreSQL, then tries to execute `kafkaWriter.WriteMessages(...)`. Exactly 4 milliseconds between those two lines, the Kubernetes autoscaler sends `SIGTERM` to scale down the pod—or a transient DNS hiccup drops the packet to Kafka.
+* **The Financial Fallout:** The shopper's credit card was debited \$499.00, yet the Warehouse Fulfillment topic and Email Receipt topic **never received the message**. Customer support gets flooded with *"You stole my money and didn't ship my order!"* calls, while accounting has to manually run overnight CSV reconciliation scripts to hunt missing rows.
+* **The NOVARIS Phase 2 Defense (Day 18):** We eradicated dual-writes entirely via the **Transactional Outbox (`internal/outbox/`)**. Money movement and the `outbox` event row share one indivisible PostgreSQL `ACID` `BEGIN ... COMMIT` boundary, drained concurrently by `FOR UPDATE SKIP LOCKED` relay workers with deterministic crash-resume recovery.
+
+### 13.2 Case Study 2: The Kubernetes Pod Freeze & "Zombie Double-Debit" (`Martin Kleppmann's Redlock Critique`)
+* **What Happened in Distributed Locking History:** Engineering teams widely trusted naive Redis `SETNX` locks with a 3-second TTL to guard bank account debits. During a heap garbage-collection freeze (or hypervisor live migration), Worker A froze for 5 seconds while holding the lock. Its 3-second TTL silently expired; Worker B legitimately acquired the lock and settled a balance. When Worker A unfroze, it still believed it held the mutex and blindly committed a stale overwrite against PostgreSQL—corrupting balances without triggering a single error log!
+* **The NOVARIS Phase 2 Defense (Day 23):** We paired **5-Node Redlock Quorum Consensus** (`\ge 3/5` masters, Lua CAS release scripts) with **monotonic Fencing Tokens** inside [`redlock.go`](../../../services/gateway/internal/redis/redlock.go) plus PostgreSQL Optimistic Concurrency Control (`version`) so storage itself rejects any stale zombie commit (`token < max_token`).
+
+### 13.3 Case Study 3: The "Single Corrupted Message Stops a Whole Country's Payments" Outage (Poison-Pill Head-of-Line Blocking)
+* **What Happened in Real Messaging Queues:** At an international clearing house, one merchant accidentally uploaded an unescaped UTF-16 control character inside an address field—producing one unparseable JSON event in Kafka Partition 7. Every time the consumer group polled Partition 7, `json.Unmarshal` panicked, Kubernetes restarted the consumer pod cleanly in 3 seconds, Kafka re-delivered the **same un-committed offset**, and the pod crashed again in an infinite restart loop (**CrashLoopBackOff**). Meanwhile, **400,000 completely valid customer payments queued behind offset #18,402** froze for 4 hours!
+* **The NOVARIS Phase 2 Defense (Day 22):** Our fault classifier (`ClassifyFailure` in `internal/settlement/dlq.go`) distinguishes **transient faults** (timeouts $\to$ exponential backoff `retry.1` $\to$ `retry.2` $\to$ `retry.3`) from **permanent poison pills** (schema/JSON corruption $\to$ **0 retries, instant quarantine to `novaris.tx.dlq`** wrapped in a forensic `DeadLetterEnvelope`). Partition 7 commits past the poison offset in microseconds, keeping all 400,000 healthy payments flowing unhindered.
+
+### 13.4 Case Study 4: The "Time-Traveling Withdrawal" Overdraft Bug (Out-of-Order Parallel Consumer Race)
+* **What Happened in Sharded Pipelines:** A neobank switched from a monolith to Kafka to gain throughput, using **round-robin partitioning** (`Message #1 -> Partition 0, Message #2 -> Partition 1`). Alice deposited \$1,000 (`Msg #1`, Partition 0) and 20 milliseconds later transferred \$900 to her landlord (`Msg #2`, Partition 1). Partition 0 had slightly higher CPU queue depth, so **Consumer 1 processed the \$900 withdrawal 8 milliseconds BEFORE Consumer 0 processed the \$1,000 deposit!** Alice's rent bounced for "Insufficient Funds" even though she deposited the money first!
+* **The NOVARIS Phase 2 Defense (Day 26):** NOVARIS forbids round-robin partitioning on state-mutating streams. Every producer (`Gateway`, `OutboxRelay`, `FeatureEnricher`, `SettlementWorker`, `DLQRouter`) strictly stamps `Key = []byte(account_id)` through Kafka's deterministic **32-bit Murmur2 hash (`internal/streaming/partitioner.go`)**, locking every event for a given customer onto the exact same partition lane in unbroken chronological order.
+
+### 13.5 Case Study 5: The "Accuracy 99% in Notebook, Disaster in Production" ML Trap (`Training-Serving Skew`)
+* **What Happened at Major AdTech & Card Issuers:** Data scientists trained a brilliant XGBoost fraud detector using Pandas offline history tables where `velocity_1h` meant *"count of transactions over the exact trailing 60 minutes."* In production, engineers implemented a quick hourly reset bucket in SQL to save effort. At `2:01 PM` every hour, the ML model received `velocity_1h = 0` for card-testing bots that fired 50 swipes at `1:59 PM`, causing the fraud engine to wave stolen cards straight through! Even worse, heavy SQL feature queries doubled database CPU usage during peak checkout hours.
+* **The NOVARIS Phase 2 Defense (Day 25):** NOVARIS built a Feast-compatible **online feature store boundary (`services/enrichment/` + Redis `ZSET` sliding windows)** emitting **`novaris.tx.enriched`** so Python Phase 3 ML models receive exact continuous-time features computed identically in RAM (`0` SQL joins required at scoring time).
+
+---
+
+## 14. The Computer Science & Distributed Streaming Foundations Guide for Complete Beginners
+
+If you are brand-new to distributed systems and streaming architectures, this chapter translates every deep concept behind Phase 2 into crystal-clear mental models, everyday analogies, and exact formulas you can explain effortlessly in interviews or build upon in Phase 3.
+
+```mermaid
+flowchart TB
+    subgraph CS_FOUNDATIONS["🎓 CORE COMPUTER SCIENCE PILLARS OF NOVARIS PHASE 2"]
+        F1["1. Append-Only Commit Log\nSequential Disk Physics (O(1) Write)"]
+        F2["2. Deterministic Murmur2 Hashing\nhash(account_id) mod P -> Zero Cross-Lane Races"]
+        F3["3. Effectively-Once Processing\nAt-Least-Once Broker + Idempotent Ledger"]
+        F4["4. Quorum Consensus (N/2 + 1)\nKRaft Brokers & 5-Node Redlock"]
+        F5["5. Little's Law (L = λ × W)\nDecoupling Slow SQL Shrinks Edge Wait Time"]
+        F6["6. Sliding-Window ZSET\nDefeating Boundary Bursts in O(log N)"]
+    end
+```
+
+### 14.1 Why Append-Only Commit Logs Beat Traditional Mutable Queues (Kafka Physics)
+Traditional message queues (like early RabbitMQ) treated messages like **sticky notes on a whiteboard**: once a worker read a sticky note, it threw the note in the trash! If another analytics service or a new ML model wanted yesterday's messages, they were gone forever.
+* **Kafka's Revolution:** Every partition inside Apache Kafka is a simple **numbered ledger book (append-only commit log)** written sequentially to disk.
+  * Offset `0`, Offset `1`, Offset `2`, ..., Offset `1,000,000`.
+  * **Zero random disk head seeks:** Sequential disk writes in modern Linux page cache (`sendfile` zero-copy syscalls) run nearly as fast as RAM writes—handling **hundreds of thousands of messages per second** on commodity hardware!
+  * **Multi-Consumer Fan-Out (`Offsets`):** `SettlementWorker` tracks its own bookmark (`offset = 5,420`) while `FeatureEnricher` tracks its own independent bookmark (`offset = 5,422`), and tomorrow **Phase 3 Fraud ML** can plug into the *exact same stream* without modifying Gateway code!
+
+### 14.2 Deterministic Hashing (`Murmur2`) vs. Shuffling Work
+How do you split 10,000 customers evenly across 12 Kafka conveyor belts *while keeping each individual customer's events strictly single-file*?
+* You cannot keep a massive manual lookup table (`"Alice -> Belt 4, Bob -> Belt 9..."`)—a lookup table across 100 million users wastes gigabytes of RAM and needs cluster synchronization!
+* Instead, NOVARIS computes a deterministic stateless formula directly from `account_id`:
+  $$\text{Partition}(\text{account\_id}) = (\text{Murmur2\_32}(\text{account\_id}) \mathbin{\&} \text{0x7fffffff}) \bmod P$$
+  * **Stateless & Instant:** Computed in ~50 nanoseconds in CPU cache with zero network calls.
+  * **Avalanche Uniformity:** Changing 1 character (`acct_001` vs `acct_002`) scrambles bits uniformly across all $P = 12$ partitions (proven in Day 26 `verifyordering`).
+  * **Mask `& 0x7fffffff`:** Clears the sign bit cleanly in signed 32-bit math so partition indices can never accidentally turn negative!
+
+### 14.3 Delivery Semantics Taxonomy: Why "Exactly-Once Magic" Doesn't Exist Across Networks
+Beginners often ask: *"Why not configure Kafka for magical Exactly-Once Delivery?"* In distributed systems (Two Generals' Problem), across two physically separate machines:
+1. **At-Most-Once (*Fire and Forget*):** Commit offset before processing. Fast, but if the consumer crashes mid-ledger write, **money is permanently lost**. *Unacceptable for fintech.*
+2. **At-Least-Once (*Safe Retry*):** Finish PostgreSQL settlement **first**, commit Kafka offset **second**. Never drops an event—though if the pod crashes right between DB commit and Kafka commit, Kafka will deliver that message **twice** upon reboot.
+3. **Effectively-Once (*NOVARIS Production Guarantee*):**
+   $$\text{Effectively-Once} = \text{At-Least-Once Delivery} + \text{Idempotent Consumer (`Idempotency-Key` / OCC)}$$
+   Even if Kafka delivers the exact same transaction event 5 times after network failures, NOVARIS's idempotency record and ledger `version` guard ensure **the account is debited strictly once (`0.00%` drift)**.
+
+### 14.4 Distributed Quorum Mathematics: Why Redlock Uses 5 Nodes (Not 4!)
+Suppose we want Redlock to tolerate machine crashes *and* never grant the same bank-account lock to two competing workers simultaneously (**Split-Brain Safety**):
+* Let $N$ be the total number of independent Redis master nodes.
+* A worker must lock a **strict majority**: $Q = \lfloor N / 2 \rfloor + 1$.
+* By the **Pigeonhole Principle**, any two majorities of size $> N/2$ **must overlap in at least one healthy node**, making it mathematically impossible for two competing workers to simultaneously hold majorities!
+* **Why 5 Nodes?**
+  * With **$N = 3$**: Quorum = $2$. Tolerates $1$ crash.
+  * With **$N = 4$**: Quorum = $3$. Still tolerates only $4 - 3 = 1$ crash, while paying for an extra server! Even numbers yield zero extra fault tolerance!
+  * With **$N = 5$**: Quorum = $3$. Can lose **2 entire Redis data nodes** simultaneously (`40%` cluster failure!) and still grant consistent mutual exclusion!
+
+### 14.5 Sliding-Window Rate & Fraud Counters (`Redis ZSET`) in $O(\log N)$ Time
+Why did Day 20 reject simple `INCR counter:hour:14` buckets in favor of **Sorted Sets (`ZSET`)**?
+* **The Boundary Burst Loophole:** Suppose limit = 10 payments/hour. A fixed counter clears cleanly at `15:00:00`. An attacker fires 10 fraudulent cards at `14:59:50` and 10 more at `15:00:05`—executing **20 swipes in 15 seconds** while an hourly counter falsely approves both!
+* **The `ZSET` Solution:** Every element stored in Redis carries `(score = timestamp_ns, member = tx_id:amount)`. On every new event at time $T$:
+  1. `ZREMRANGEBYSCORE key -inf (T - 5min)` deletes only genuinely expired swipes older than 300 seconds ago.
+  2. `ZADD key T member` appends the new payment in $O(\log N)$ balanced skip-list time.
+  3. `ZCARD` / sum returns exact continuous trailing activity (`5m`, `1h`, `24h`) with **zero boundary loopholes**.
+
+### 14.6 Little's Law ($L = \lambda \cdot W$): Why Decoupling SQL Unlocks 25,000+ TPS
+John Little's fundamental queuing theorem governs every scalable API gateway:
+$$L = \lambda \cdot W$$
+Where:
+* $L$ = Number of HTTP goroutines / DB connections actively held open simultaneously (**Concurrency Capacity Limit**).
+* $\lambda$ = Incoming request arrival rate (**Throughput TPS**).
+* $W$ = Average time each request holds onto the resource (**Latency**).
+
+Rearrange the algebra for maximum sustainable throughput: $\lambda = \frac{L}{W}$!
+* **In Phase 1 (`Sync`):** Holding an HTTP + PostgreSQL pool slot of $L = 200$ connections while waiting $W = 0.04\text{ s}$ (40ms SQL disk lock + network round trips) caps gateway throughput strictly at $\lambda = 200 / 0.04 = \mathbf{5,000\text{ TPS}}$—after which connections saturate and crash!
+* **In Phase 2 (`Event-Driven`):** Bypassing slow disk locks drops gateway hold time from $40\text{ ms}$ down to $W \le 0.001\text{ s}$ (`1 ms` RAM verification + buffered Kafka dispatch): $\lambda = 200 / 0.001 = \mathbf{200,000\text{ TPS}}$ capacity ceiling at the edge, allowing the Day 27 streaming pipeline to cruise effortlessly past the **`>5,000 msgs/sec` sustained SLA**!
+
+### 14.7 `FOR UPDATE SKIP LOCKED` Queue Mechanics vs. Traditional Polling
+When multiple workers poll the same SQL `outbox` table cleanly:
+* **`SELECT * FROM outbox WHERE status='PENDING'` (No Lock):** All 4 relay pods read row `#1` and publish **4 duplicate Kafka events**.
+* **`SELECT ... FOR UPDATE` (Blocking Lock):** Relay Pod 1 locks rows `1..100`. Pods 2, 3, and 4 freeze waiting in idle sleep until Pod 1 commits—completely neutralizing horizontal scaling!
+* **`SELECT ... FOR UPDATE SKIP LOCKED` (PostgreSQL Partitioned Sweeping):** Pod 1 locks rows `1..100`. Pod 2 instantly **hops cleanly** over locked rows to `101..200`, Pod 3 grabs `201..300`, Pod 4 grabs `301..400`—delivering **4× linear throughput with zero row contention**!
+
+### 14.8 Head-of-Line (HoL) Blocking & Why Triage Speed Beats Blind Retries
+In a single ordered FIFO lane (Kafka partition), if Event `#100` cannot proceed and the worker keeps blocking forever retrying Event `#100` synchronously (`sleep(5s)` inside the partition poll loop):
+* Every healthy transaction (`#101, #102, #103...`) assigned to that partition experiences an artificial 5-second–to–infinite freeze!
+* **NOVARIS Asynchronous Re-Publish Rule:** If an event fails transiently, our worker immediately **emits a copy onto `novaris.tx.retry.1`** and **commits offset `#100` on the main partition**, freeing `#101, #102, #103` within microseconds while failed event `#100` cools down out-of-band on the retry lane!
+
+### 14.9 Phase 1 Foundations From Scratch (Everything a Beginner Needs Before Streaming)
+Even inside an event-driven streaming engine, every dollar ultimately settles into the **Phase 1 Double-Entry Vault (Days 01–14)**. Here are the five bedrock CS laws carried straight from Phase 1 into every Phase 2 `SettlementWorker`:
+
+1. **Integer Minor Units Instead of IEEE-754 Floats (Day 01):**  
+   Binary floating-point numbers (`float64`) cannot represent base-10 fractions like `0.10` exactly in hardware registers (`0.1 + 0.2 = 0.30000000000000004`). Storing `BIGINT balance_cents` (`$10.50` = `1050`) guarantees **exact integer arithmetic** across billions of operations.
+2. **Symmetric Double-Entry Conservation Equation (Day 05–06):**  
+   In banking, money never teleports or vanishes—every settlement appends **two immutable balanced ledger rows** (`DEBIT` from Payer, `CREDIT` to Payee) summing cleanly to zero:
+   $$\sum_{\text{entries}} \text{CreditCents} - \sum_{\text{entries}} \text{DebitCents} = 0$$
+   And if an accidental charge ever must be reversed, **banks never `DELETE` rows**—they append a mirror compensating entry so the audit history remains 100% immutable!
+3. **JWT Identity vs. HMAC Body Integrity (Days 02–03):**  
+   Think of an HTTP payment as a sealed legal contract mailed across the internet:
+   * **JWT (`Authorization: Bearer ...`)** is your **Passport** — proves *who* you are (`MerchantID`). Verified with strict `alg: HS256` enforcement.
+   * **HMAC Signature (`X-Novaris-Signature`)** is the **Wax Seal on the Envelope** — proves nobody changed a single penny (`100` $\to$ `10000`) in transit, verified via constant-time `hmac.Equal` to neutralize nanosecond timing side-channel attacks within a 300-second replay window.
+4. **OCC Compare-And-Swap (`version`) vs. Pessimistic Locking (Day 09):**  
+   Locking SQL rows (`SELECT ... FOR UPDATE`) forces incoming requests into a slow single-file line. NOVARIS uses lock-free **Optimistic Concurrency Control**:
+   `UPDATE accounts SET balance_cents = new, version = version + 1 WHERE id = $1 AND version = $old`
+   Even if 100 threads slip past simultaneously, PostgreSQL's atomic row compare-and-swap permits **strictly one winner (`RowsAffected == 1`)**; losers retry briefly with **randomized exponential jitter** to prevent Thundering Herd cascades.
+5. **The PACELC Theorem Across NOVARIS Storage Tiers:**  
+   Abadi's **PACELC** principle dictates how systems trade Consistency ($\mathbf{C}$), Availability ($\mathbf{A}$), and Latency ($\mathbf{L}$):
+   * **PostgreSQL Core Ledger (`PC/EC`):** Chooses **Consistency over Availability & Latency**—we would rather return HTTP 409/503 than ever allow double-spending during a network split.
+   * **Redis Online Feature Cache (`PA/EL`):** Chooses **Sub-Millisecond Latency** for velocity scoring—falling back safely to default baseline vectors (`Day 25 FeatureEnricher`) if cache nodes temporarily hiccup, so healthy payments never stop moving!
+
+### 14.10 Visual Topology: Random Round-Robin Partitioning vs. `account_id` Murmur2 FIFO Lanes (Day 26)
+
+Look closely at **why Day 26 (`partitioner.go`) was mandatory** before running the Day 27 5,000+ msgs/sec load test:
+
+```mermaid
+flowchart LR
+    subgraph BROKEN["❌ RANDOM / UUID PARTITIONING (CAUSES FALSE OVERDRAFTS!)"]
+        direction TB
+        E1["Tx #1: Maya Deposits +$1,000\n(Time: 10:00:00.000)"] -->|"Hash(tx_uuid_1) -> P1"| P_B1["Partition 1"] --> C_B1["Worker 1\n(Busy! +25ms lag)"]
+        E2["Tx #2: Maya Pays Rent -$900\n(Time: 10:00:00.005)"] -->|"Hash(tx_uuid_2) -> P2"| P_B2["Partition 2"] --> C_B2["Worker 2\n(Idle! Runs FIRST!)"]
+        C_B2 -.->|"Runs BEFORE Deposit!"| ERR["💥 FALSE OVERDRAFT ERROR!\nRent Bounced Despite Having $1,000!"]
+    end
+
+    subgraph FIXED["✅ NOVARIS DAY 26: DETERMINISTIC Murmur2(account_id) MOD 12"]
+        direction TB
+        F1["Tx #1: Maya Deposits +$1,000\n(Key = acct_maya)"] -->|"Murmur2(acct_maya) % 12 = P4"| P_G4["Partition 4 (Single-File Lane)\n[Offset 10: +$1K] -> [Offset 11: -$900]"]
+        F2["Tx #2: Maya Pays Rent -$900\n(Key = acct_maya)"] -->|"Murmur2(acct_maya) % 12 = P4"| P_G4
+        P_G4 -->|"Guaranteed Chronological Drain"| C_G4["Worker 4\n1st: Commit +$1K -> 2nd: Commit -$900"]
+        C_G4 -.-> OK["✅ EXACT BALANCE: $100.00\n0 Splits | 0 Inversions!"]
+    end
+```
+
+---
+
+## 15. Common Distributed Streaming Pitfalls & Capstone Engineering Lessons Learned
+
+| Pitfall / Beginner Mistake | Why It Breaks Under Real Load | NOVARIS Architectural Guard Built in Phase 2 |
+| :--- | :--- | :--- |
+| ❌ **Kafka `auto.commit = true`** | Commits offsets on a timer *before* SQL finishes settling; pod crash silently loses payments. | ✅ Manual explicit `CommitMessages` strictly **after** ledger commit (`Day 17 & Day 24`). |
+| ❌ **Keying Kafka Messages by `transaction_id` (UUID)** | Every payment gets a random UUID $\to$ scatters Maya's deposit & withdrawal across random partitions! | ✅ Partition strictly by **`account_id` (`PayerID`)** everywhere (`Day 26`). |
+| ❌ **Using `rand.Int()` / Go's non-seeded map iteration for routing** | Different pods hash the same account to different partitions. | ✅ Stateless byte-exact **Murmur2 32-bit hash** matching Java/Librdkafka (`Day 26`). |
+| ❌ **Unlocking Redis via plain `DEL lock_key`** | Slow Worker A wakes up after TTL and deletes **Worker B's newly acquired lock**! | ✅ Atomic **Lua Compare-And-Delete (`DEL` only if `GET == my_token`)** (`Day 23`). |
+| ❌ **Retrying corrupt JSON (`SyntaxError`) 10 times** | Poison pills can never become valid JSON; retries burn CPU and trigger Kafka rebalances. | ✅ Classify `PoisonPill` immediately $\to$ **0 retries straight to `novaris.tx.dlq`** (`Day 22`). |
+| ❌ **Benchmarking Go with default `http.Transport`** | Default `MaxIdleConnsPerHost = 2` closes TCP ports faster than app logic, hitting OS `TIME_WAIT` limits. | ✅ Tuned pooled transports + `GOMAXPROCS` + sequential `-p 1` benchmark hygiene (`Day 13, 27, 28`). |
+| ❌ **Querying PostgreSQL directly inside ML Inference Pods** | ML traffic spikes starve core financial ledger disk I/O and cause Training-Serving Skew. | ✅ Pre-hydrated **`FeatureEnricher` (`novaris.tx.enriched`)** fed by Redis `ZSET` (`Day 25`). |
+
+---
+
+## 16. Official Phase 2 Capstone Engineering Graduation Certificate
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                   NOVARIS DISTRIBUTED PAYMENT PLATFORM CAPSTONE                        ║
+║                 OFFICIAL PHASE 2 ENGINEERING GRADUATION CERTIFICATE                    ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Platform:             NOVARIS Distributed Payment Settlement & Fraud Intelligence      ║
+║ Phase Completed:      Phase 2: The Event-Driven Backbone / Streaming Core (Weeks 3–4)  ║
+║ Cumulative Scope:     Days 01 through 28 (Phase 1 Vault + Phase 2 Streaming Backbone)  ║
+║ Verification Date:    2026-12-02                                                       ║
+║ Engineering Lead:     TOKACHICHU SRI CHARAN                                            ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║                                                                                        ║
+║  CRITERION 1: Kafka KRaft Cluster + Non-Blocking Gateway Publishing     [✅ CERTIFIED] ║
+║  CRITERION 2: Transactional Outbox + FOR UPDATE SKIP LOCKED Recovery    [✅ CERTIFIED] ║
+║  CRITERION 3: Redis ZSET Velocity + 5-Node Redlock Mutual Exclusion     [✅ CERTIFIED] ║
+║  CRITERION 4: Tiered Backoff Retries (retry.1..3) + DLQ Quarantine      [✅ CERTIFIED] ║
+║  CRITERION 5: Full-Flow Load Benchmarked >5,000 msgs/sec Sustained      [✅ CERTIFIED] ║
+║                                                                                        ║
+║  Observed phase2audit Rate:   42,275.84 msgs/sec (Target: >5,000/s)     [✅ EXCEEDED]  ║
+║  Observed verifystreamload:   35,513.14 msgs/sec (0.00% Drift, 0 Split) [✅ VERIFIED]  ║
+║  Redlock Race Audit Proof:    $800!=$500 Corruption vs $600 Exact       [✅ PROVEN]    ║
+║  Multi-Module Go Test Pass:   All 29 Packages (gateway/settle/enrich)   [✅ PASS]      ║
+║  Go Static Diagnostics:       0 Errors, 0 Warnings (gopls clean)        [✅ VERIFIED]  ║
+║  Architectural Decision Log:  ADR-0001 through ADR-0011 Committed       [✅ VERIFIED]  ║
+║                                                                                        ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ FINAL VERDICT: PHASE 2 STREAMING CORE 100% COMPLETE AND PRODUCTION-CERTIFIED.          ║
+║ CLEARED TO COMMENCE PHASE 3: ADAPTIVE FRAUD ML ENGINE (DAYS 29–42 / PYTHON FASTSTREAM). ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
 
 ### 🏆 Official Phase 2 Sign-Off Declaration
 > **PHASE 2 ("THE EVENT-DRIVEN BACKBONE") IS FORMALLY CERTIFIED COMPLETE ON DAY 28 (`PHASE_2_CAPSTONE_COMPLETED`).**  
@@ -878,7 +1410,7 @@ Every single milestone engineered across Phase 2 exposes an executable verificat
 </p>
 
 <p align="center">
-  <strong>NOVARIS Engineering Action Logs • Phase 2 Capstone Vault (COMPLETED) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+  <strong>🎓 NOVARIS Engineering Action Logs • Phase 2 Graduation & Capstone Vault (COMPLETED) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
 </p>
 
 </div>
