@@ -3,6 +3,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Days_19--20-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Days 19-20" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Feature_Cache-Sliding--Window_ZSET-FF6D00?style=flat-square&logo=redis&logoColor=white" alt="Feature Cache" />
   <img src="https://img.shields.io/badge/Engine-Redis_7.2_+_In--Memory_Mock-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Engine" />
   <img src="https://img.shields.io/badge/Latency-%3C_0.5ms_P99-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />

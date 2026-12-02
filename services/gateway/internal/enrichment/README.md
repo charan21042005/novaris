@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_25-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 25" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Feature_Store-Feast_Compatible-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Feast" />
   <img src="https://img.shields.io/badge/Latency_SLA-%3C_1ms_Online_Lookup-7C4DFF?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/Resilience-Graceful_Degradation-FFA000?style=flat-square&logo=securityscorecard&logoColor=white" alt="Resilience" />

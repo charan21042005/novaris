@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_18_COMPLETED_(100%25_Certified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Milestone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Pattern-Transactional_Outbox-7C4DFF?style=flat-square&logo=gitbook&logoColor=white" alt="Pattern" />
   <img src="https://img.shields.io/badge/Atomicity-ACID_Single_Transaction-00ADD8?style=flat-square&logo=postgresql&logoColor=white" alt="Atomicity" />
   <img src="https://img.shields.io/badge/Concurrency-FOR_UPDATE_SKIP_LOCKED-FFA000?style=flat-square&logo=speedtest&logoColor=white" alt="Concurrency" />
