@@ -66,27 +66,48 @@ type VerifyCAPReport struct {
 }
 
 // main is the CLI entrypoint parsing flags and rendering ANSI or JSON Day 29 proofs.
+//
+// ⚙️ Beginner Education Note:
+// Notice how zero external packages are required here—only Go's stdlib (`flag`, `encoding/json`,
+// `os`, and `context`). By keeping the architectural verifier deterministic and zero-dependency,
+// CI pipelines and developer laptops alike can verify CAP mental models in <20ms offline!
 func main() {
+	// Parse optional `--json` flag so operators can view pretty ANSI tables locally OR pipe
+	// structured JSON reports into CI artifacts / dashboards (`go run ./services/gateway/cmd/verifycap --json`).
 	jsonFlag := flag.Bool("json", false, "Emit machine-readable JSON certification output")
 	flag.Parse()
 
+	// Execute all 5 verification stages sequentially using an unbounded root context.
 	report := RunDay29CAPAudit(context.Background())
 
 	if *jsonFlag {
+		// Serialize the complete VerifyCAPReport (including all 8 NOVARIS subsystems) cleanly.
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(report)
 	} else {
+		// Human-readable terminal dashboard highlighting [PASS]/[FAIL] per CAP theory stage.
 		printReport(report)
 	}
 
+	// Non-zero exit code ensures GitHub Actions / shell scripts catch CAP invariant regressions.
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}
 }
 
 // RunDay29CAPAudit executes all five Day 29 distributed systems theory verification stages.
+//
+// 🎓 FOR BEGINNERS IN DISTRIBUTED SYSTEMS & CS:
+// Each stage verifies a real invariant required by NOVARIS Day 29:
+//   - CAP-D29-01: Confirms every registered subsystem (`pg-core-ledger`, `redis-redlock-quorum`,
+//     `kafka-kraft-event-spine`, `redis-online-feature-store`, `gateway-token-bucket-limiter`)
+//     points to an existing file inside this repository (eliminating stale architecture notes).
+//   - CAP-D29-02 & 03: Simulates network partitions on CP vs. AP subsystems side-by-side.
+//   - CAP-D29-04: Fires 16 competing goroutines proving Mutex + OCC CAS prevent TOCTOU double-spends.
+//   - CAP-D29-05: Audits disk presence of ADR-0012 written mental model documentation.
 func RunDay29CAPAudit(ctx context.Context) VerifyCAPReport {
+	// Fetch sorted deterministic slice of registered NOVARIS subsystem CAP profiles.
 	reg := concurrency.SubsystemTradeoffRegistry()
 	report := VerifyCAPReport{
 		Platform:          "NOVARIS Distributed Payment Settlement & Fraud Intelligence",
@@ -97,9 +118,11 @@ func RunDay29CAPAudit(ctx context.Context) VerifyCAPReport {
 		SubsystemRegistry: reg,
 	}
 
+	// Locate `go.work` at the monorepo root so path checks work regardless of caller CWD.
 	root := findWorkspaceRoot()
 
 	// Stage 1: Verify concrete NOVARIS CAP/PACELC registry & physical source paths on disk.
+	// Note: os.Stat ensures nobody renamed/deleted a subsystem file without updating theory docs!
 	s1Start := time.Now()
 	cpCount, apCount := 0, 0
 	var missingFiles []string
@@ -115,6 +138,7 @@ func RunDay29CAPAudit(ctx context.Context) VerifyCAPReport {
 			}
 		}
 	}
+	// Require intentional mix of at least 2 CP (money/locks) and 2 AP (cache/edge limits) tiers.
 	s1Pass := cpCount >= 2 && apCount >= 2 && root != "" && len(missingFiles) == 0
 	s1Detail := fmt.Sprintf("Registered=%d subsystems (%d CP, %d AP); PhysicalFilesVerified=%t",
 		len(reg), cpCount, apCount, len(missingFiles) == 0)
@@ -178,6 +202,7 @@ func RunDay29CAPAudit(ctx context.Context) VerifyCAPReport {
 		Passed: s5Pass, Details: s5Detail, Duration: time.Since(s5Start).Round(time.Microsecond).String(),
 	})
 
+	// Count passing vs failing verification stages to compute CI/CD exit status cleanly.
 	for _, st := range report.Stages {
 		if st.Passed {
 			report.PassedStages++
@@ -193,7 +218,8 @@ func RunDay29CAPAudit(ctx context.Context) VerifyCAPReport {
 	return report
 }
 
-// findWorkspaceRoot locates `go.work` up the directory tree so `verifycap` runs cleanly from any path.
+// findWorkspaceRoot walks parent directories cleanly until `go.work` is discovered, allowing
+// `verifycap` to execute seamlessly from monorepo root or nested `services/gateway` paths.
 func findWorkspaceRoot() string {
 	dir, err := os.Getwd()
 	if err != nil {

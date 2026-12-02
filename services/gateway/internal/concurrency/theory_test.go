@@ -15,6 +15,10 @@ import (
 // TestSubsystemTradeoffRegistry_ConcreteClassification verifies Day 29 Lab L3:
 // NOVARIS encodes real CP (Core Ledger, Redlock, Kafka KRaft) and AP (FeatureEnricher,
 // Token-Bucket Limiter) trade-offs bound to physical repository files.
+//
+// 🎓 Beginner CS Note:
+// Notice this test uses Go's table-driven subtest pattern (`t.Run`), checking both CAP
+// (behavior during partitions) and PACELC (latency vs consistency in healthy steady-state).
 func TestSubsystemTradeoffRegistry_ConcreteClassification(t *testing.T) {
 	reg := SubsystemTradeoffRegistry()
 	if len(reg) < 5 {
@@ -26,9 +30,11 @@ func TestSubsystemTradeoffRegistry_ConcreteClassification(t *testing.T) {
 		want   CAPChoice
 		pacelc PACELCProfile
 	}{
+		// Money-moving or lock-granting tiers MUST be CP (PC/EC) so splits never double-spend.
 		{id: "pg-core-ledger", want: CAPConsistencyCP, pacelc: PACELCPCEC},
 		{id: "redis-redlock-quorum", want: CAPConsistencyCP, pacelc: PACELCPCEC},
 		{id: "kafka-kraft-event-spine", want: CAPConsistencyCP, pacelc: PACELCPCEC},
+		// Auxiliary telemetry caches & local edge rate limits MUST be AP (PA/EL) to protect uptime.
 		{id: "redis-online-feature-store", want: CAPAvailabilityAP, pacelc: PACELCPAEL},
 		{id: "gateway-token-bucket-limiter", want: CAPAvailabilityAP, pacelc: PACELCPAEL},
 	}
@@ -45,6 +51,7 @@ func TestSubsystemTradeoffRegistry_ConcreteClassification(t *testing.T) {
 			if got.PACELC != tc.pacelc {
 				t.Errorf("got PACELC=%s, want %s", got.PACELC, tc.pacelc)
 			}
+			// Guard against empty documentation fields so Lab L2 rationale remains complete.
 			if got.SourcePath == "" || got.PartitionBehavior == "" {
 				t.Errorf("incomplete documentation fields on %q", tc.id)
 			}
@@ -53,9 +60,18 @@ func TestSubsystemTradeoffRegistry_ConcreteClassification(t *testing.T) {
 }
 
 // TestSimulateNetworkPartition_CAPBehavior proves table-driven CP refusal vs AP fallback.
+//
+// ⚙️ Beginner CS Walkthrough:
+// This test isolates Brewer's CAP fork cleanly across 3 critical partition scenarios:
+//  1. Minority Side of a Split-Brain (2/5 Redis nodes): MUST hard-fail (`ErrPartitionRefusedForConsistency`)
+//     rather than issuing a competing duplicate lock that could authorize double settlement.
+//  2. Majority Quorum Side (3/5 Redis nodes): MUST keep accepting writes (`5/2 + 1 = 3` satisfied!).
+//  3. Total Outage on AP Telemetry/ML Cache (`0/3` Feature Store nodes): MUST degrade gracefully via
+//     cached baseline scoring (`FallbackServed=true`) rather than freezing payment checkout globally.
 func TestSimulateNetworkPartition_CAPBehavior(t *testing.T) {
 	ctx := context.Background()
 
+	// Table-driven test slice: canonical Go idiom keeping scenario setup uniform and extensible.
 	cases := []struct {
 		name           string
 		subsystem      string
@@ -95,8 +111,10 @@ func TestSimulateNetworkPartition_CAPBehavior(t *testing.T) {
 	}
 
 	for _, tc := range cases {
+		// Launch each case as a named subtest (`t.Run`) for crystal-clear `-v` test logs.
 		t.Run(tc.name, func(t *testing.T) {
 			out, err := SimulateNetworkPartition(ctx, tc.subsystem, tc.totalNodes, tc.reachableNodes)
+			// Verify typed error equality via `errors.Is` rather than brittle string matching.
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("SimulateNetworkPartition err = %v, want %v", err, tc.wantErr)
 			}
@@ -106,6 +124,7 @@ func TestSimulateNetworkPartition_CAPBehavior(t *testing.T) {
 			if out.FallbackServed != tc.wantFallback {
 				t.Errorf("FallbackServed = %v, want %v", out.FallbackServed, tc.wantFallback)
 			}
+			// Financial divergence must stay strictly zero across ALL strategies (even AP degradation!).
 			if out.DivergenceRiskCents != 0 {
 				t.Errorf("unexpected financial divergence risk: %d", out.DivergenceRiskCents)
 			}

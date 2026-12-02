@@ -331,27 +331,35 @@ func SimulateRaceVsSerialized(strategy IsolationStrategy, workers int, initialCe
 
 			case StrategyOCCVersionCAS:
 				// Optimistic Compare-And-Swap loop (Day 09): no long lock held during compute!
+				// CS Concept: Instead of blocking every caller up front (Pessimistic Locking), we let
+				// workers read optimistically and ONLY commit if no rival bumped `version` in between.
 				for {
+					// Phase 1 (Optimistic Snapshot Read): Capture both current balance AND monotonic version.
 					fieldMu.Lock()
 					seenBal := balance
 					seenVer := version
 					fieldMu.Unlock()
 
+					// Short-circuit immediately if funds were already exhausted by an earlier winner.
 					if seenBal < debitCents {
 						rejected.Add(1)
 						return
 					}
 
-					// Atomic CAS check at commit boundary: did `version` stay identical?
+					// Phase 2 (Atomic Commit Boundary / Compare-And-Swap):
+					// In PostgreSQL SQL (Day 09), this maps 1-to-1 to:
+					// `UPDATE accounts SET balance = $1, version = version + 1 WHERE id = $2 AND version = $3`
 					fieldMu.Lock()
 					if version == seenVer {
 						balance = seenBal - debitCents
-						version++
+						version++ // Invalidates any rival goroutine holding the stale `seenVer` snapshot!
 						fieldMu.Unlock()
 						succeeded.Add(1)
 						return
 					}
 					fieldMu.Unlock()
+
+					// Conflict detected! Back off one scheduler slice, record the retry, and re-read fresh state.
 					retries.Add(1)
 					runtime.Gosched()
 				}
@@ -359,9 +367,14 @@ func SimulateRaceVsSerialized(strategy IsolationStrategy, workers int, initialCe
 		}()
 	}
 
+	// Release the starting-gun channel (closing a channel unblocks ALL waiting goroutines simultaneously!),
+	// then block until every worker completes its attempt.
 	close(startGate)
 	wg.Wait()
 
+	// Conservation invariant calculation:
+	// Maximum legal debits = floor(initialCents / debitCents), bounded by total workers dispatched.
+	// Any run where SucceededDebits exceeds `maxAffordable` or `balance != expectedFinal` proves a bug!
 	maxAffordable := initialCents / debitCents
 	if int64(workers) < maxAffordable {
 		maxAffordable = int64(workers)
