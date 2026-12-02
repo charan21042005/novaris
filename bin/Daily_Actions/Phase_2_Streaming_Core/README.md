@@ -26,7 +26,8 @@
   <img src="https://img.shields.io/badge/Day_25-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 25 Verified" />
   <img src="https://img.shields.io/badge/Day_26-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 26 Verified" />
   <img src="https://img.shields.io/badge/Day_27-VERIFIED_(%3E5K_TPS)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Verified" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_VAULT-FF6D00?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Day_28-PHASE_2_CAPSTONE_COMPLETED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Day 28 Capstone" />
+  <img src="https://img.shields.io/badge/Status-COMPLETED_VAULT-00C853?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Apache_Kafka_%7C_Redis_7.2_%7C_CDC-FFA000?style=flat-square&logo=redis&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -89,7 +90,7 @@ flowchart LR
 | **Day 25** | **Feature Enrichment Service & Feast Online Store** | Feast concepts, separating compute from use, Redis feature vectors, verifyenrichment CLI | [Day 25 Action Log](Day_25_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 26** | **Partitioning & Ordering Guarantees** | Partition keys (`account_id`), Murmur2 affinity, monotonic sequence, `verifyordering` CLI | [Day 26 Action Log](Day_26_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 27** | **Integration + Load Test (`>5,000 msgs/sec`)** | `k6` open-loop arrival rate, full flow (`gateway -> Kafka -> settlement`), `verifystreamload` CLI | [Day 27 Action Log](Day_27_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 28** | **Phase 2 Capstone Review & Buffer: 25k TPS Sign-Off** | End-to-end integration benchmark, zero-loss certification, Phase 3 ML Blueprint | *Day_28_Action_Log.md* | 📅 *Upcoming* |
+| **Day 28** | **Phase 2 Capstone Review, Buffer & Streaming Core Sign-Off** | Outbox/Redlock recall, DLQ + FIFO audit, `phase2audit` CLI, >5K TPS sign-off, Phase 3 ML blueprint | [Day 28 Action Log](Day_28_Action_Log.md) | ✅ *Completed (Phase 2 Capstone)* |
 
 ---
 

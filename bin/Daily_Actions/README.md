@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Streaming_Core)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Progress-Day_1_to_84-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Progress" />
   <img src="https://img.shields.io/badge/Target-Zero_to_Production-00C853?style=flat-square&logo=target&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Architecture-Modular_Phase_Vaults-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Architecture" />
@@ -62,7 +63,7 @@ bin/Daily_Actions/
 │   ├── Day_13_Action_Log.md                    # Day 13: Concurrency Load Scripting (k6 & Hot-Wallet Contention)
 │   └── Day_14_Action_Log.md                    # Day 14: Phase 1 Capstone Review & Final Sign-Off (COMPLETED)
 │
-├── Phase_2_Streaming_Core/                     # 🚀 Phase 2: Weeks 3-4 (Days 15–28) — [ACTIVE VAULT]
+├── Phase_2_Streaming_Core/                     # 🚀 Phase 2: Weeks 3-4 (Days 15–28) — [COMPLETED VAULT]
 │   ├── COMMANDS_RUNBOOK.md                     # Phase 2 master verification cheat sheet & testing runbook
 │   ├── Day_15_Action_Log.md                    # Day 15: Apache Kafka Fundamentals, Topics, Partitions, Brokers & KRaft
 │   ├── Day_16_Action_Log.md                    # Day 16: Go Kafka Producer, tx.initiated Event Publishing & Topic Visibility
@@ -77,6 +78,7 @@ bin/Daily_Actions/
 │   ├── Day_25_Action_Log.md                    # Day 25: Feature Enrichment Service & Feast Online Feature Store
 │   ├── Day_26_Action_Log.md                    # Day 26: Partitioning & Ordering Guarantees (`account_id` FIFO)
 │   ├── Day_27_Action_Log.md                    # Day 27: Integration + Full-Flow Load Test (`>5,000 msgs/sec` Sustained)
+│   ├── Day_28_Action_Log.md                    # Day 28: Phase 2 Capstone Review & Streaming Core Sign-Off (COMPLETED)
 │   └── README.md                               # Phase 2 master index, Kafka/Redis architecture & roadmap
 ├── Phase_3_Fraud_Engine/                       # 🧠 Phase 3: Weeks 5-6 (Days 29–42) — [UPCOMING]
 ├── Phase_4_High_Throughput/                    # ⚡ Phase 4: Weeks 7-8 (Days 43–56) — [UPCOMING]
@@ -117,6 +119,7 @@ bin/Daily_Actions/
 | **Phase 2** | **Day 25** | **Feature Enrichment Service & Feast Online Feature Store** | [Day_25_Action_Log.md](./Phase_2_Streaming_Core/Day_25_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 26** | **Partitioning & Ordering Guarantees (`account_id` FIFO)** | [Day_26_Action_Log.md](./Phase_2_Streaming_Core/Day_26_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 2** | **Day 27** | **Integration + Full-Flow Streaming Load Test (`>5,000 msgs/sec`)** | [Day_27_Action_Log.md](./Phase_2_Streaming_Core/Day_27_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 2** | **Day 28** | **Phase 2 Capstone Review, Buffer & Streaming Core Sign-Off** | [Day_28_Action_Log.md](./Phase_2_Streaming_Core/Day_28_Action_Log.md) | ✅ *COMPLETED* |
 | ... | ... | *(Continuously updated across the 12-week roadmap)* | ... | ... |
 
 ---
