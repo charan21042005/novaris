@@ -421,12 +421,19 @@ func TestPhase2_CapstoneMasterCertification(t *testing.T) {
 
 // BenchmarkPhase2_FullStreamingSpineThroughput benchmarks the integrated Phase 2 streaming
 // enrichment + settlement pipeline using Go's modern b.Loop() microbenchmark harness.
+//
+// ⚙️ Under the Hood Mechanics:
+// Each iteration executes two downstream consumer stages sequentially:
+//   1. FeatureEnricher reads sliding-window velocity features & publishes `novaris.tx.enriched`.
+//   2. SettlementWorker acquires Redlock (in live mode) / serialized ledger commit & settles funds.
 func BenchmarkPhase2_FullStreamingSpineThroughput(b *testing.B) {
 	ctx := context.Background()
+	// Configure a 12-partition mock Kafka topic matching the Day 26-27 production topology.
 	prod := streaming.NewMockProducer()
 	prod.NumPartitions = 12
 	defer prod.Close()
 
+	// Initialize the Feast-compatible online feature store and enrichment worker.
 	store := enrichment.NewMockFeatureStore()
 	defer store.Close()
 	enricher, _ := enrichment.NewFeatureEnricher(enrichment.EnricherConfig{
@@ -434,6 +441,7 @@ func BenchmarkPhase2_FullStreamingSpineThroughput(b *testing.B) {
 	})
 	defer enricher.Close()
 
+	// Pre-seed payer & payee accounts in the mock ledger with sufficient funds for unlimited iterations.
 	payerID := "c0000000-0000-0000-0028-000000000001"
 	payeeID := "c0000000-0000-0000-0028-000000000002"
 	ledger := settlement.NewMockLedgerRepository(map[string]int64{
@@ -446,6 +454,7 @@ func BenchmarkPhase2_FullStreamingSpineThroughput(b *testing.B) {
 	defer worker.Close()
 
 	i := 0
+	// b.Loop() automatically scales iteration count and excludes setup overhead from ns/op.
 	for b.Loop() {
 		raw, _ := json.Marshal(streaming.TransactionInitiatedEvent{
 			EventID:       "evt-bench-p2",
@@ -459,6 +468,7 @@ func BenchmarkPhase2_FullStreamingSpineThroughput(b *testing.B) {
 			Timestamp:     time.Now().UTC(),
 			AccountSeq:    int64(i + 1),
 		})
+		// Key every Kafka record by payerID so partition routing preserves per-account FIFO order.
 		msg := kafka.Message{
 			Topic: streaming.TopicTxInitiated,
 			Key:   []byte(payerID),

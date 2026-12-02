@@ -82,11 +82,18 @@ type Phase2AuditReport struct {
 	Criteria          []CapstoneCriterion `json:"criteria"`
 }
 
+// main is the CLI entrypoint for the Phase 2 Capstone certification runner.
+// It parses flags (`-messages` for the Day 27 >5,000 TPS stress load size and
+// `-json` for machine-readable CI/CD artifact emission), executes all five
+// Capstone audits, prints the colored certificate, and exits non-zero if any fails.
 func main() {
+	// Default load count is 20,000 full-flow transactions (exceeds the Day 27 milestone).
 	messagesFlag := flag.Int("messages", 20000, "Total full-flow transactions for Criterion 5 >5K TPS verification")
+	// Operators or GitHub Actions pipelines can pass `-json` to pipe results into jq/dashboards.
 	jsonFlag := flag.Bool("json", false, "Emit machine-readable JSON capstone certificate")
 	flag.Parse()
 
+	// Execute the 5-pillar end-to-end verification suite sequentially to avoid CPU starvation.
 	report := RunPhase2CapstoneAudit(context.Background(), *messagesFlag)
 
 	if *jsonFlag {
@@ -97,6 +104,7 @@ func main() {
 		printCapstoneReport(report)
 	}
 
+	// Non-zero exit code stops CI/CD releases if any distributed invariant regressed.
 	if report.FailedCriteria > 0 {
 		os.Exit(1)
 	}
@@ -508,6 +516,9 @@ func findWorkspaceRoot() string {
 	}
 }
 
+// printCapstoneReport renders the ANSI terminal certification banner detailing
+// sustained streaming throughput, pass/fail status for each of the 5 Phase 2 criteria,
+// and final readiness status before transitioning to Phase 3 (Adaptive Fraud ML).
 func printCapstoneReport(r Phase2AuditReport) {
 	fmt.Println()
 	fmt.Printf("%s%s================================================================================%s\n", colorBold, colorCyan, colorReset)
@@ -517,6 +528,7 @@ func printCapstoneReport(r Phase2AuditReport) {
 	fmt.Printf("  • Timestamp (UTC):   %s\n", r.TimestampUTC)
 	fmt.Printf("  • Sustained Rate:    %.2f msgs/sec (Target: >5,000 msgs/sec)\n\n", r.SustainedRateTPS)
 
+	// Print one summary line + forensic detail block per architectural milestone.
 	for _, c := range r.Criteria {
 		tag := fmt.Sprintf("%s[PASS]%s", colorGreen, colorReset)
 		if !c.Passed {
