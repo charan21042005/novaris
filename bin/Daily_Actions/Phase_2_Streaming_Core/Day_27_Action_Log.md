@@ -5,16 +5,17 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ Day 27: Integration + Load Testing & Sustained Pipeline Certification
-### Proving Full-Flow Streaming Endurance (`>5,000 msgs/sec`): `Gateway -> Kafka -> Enrichment -> Settlement`, k6 Open-Loop Load Profiles, Tail-Latency SLA Gates, and Zero-Drift Accounting Under Peak Saturation
+# 🎓 NOVARIS • Engineering Action Log — DAY 27
+## Integration + Load Testing & Sustained Pipeline Certification
+### Proving Full-Flow Streaming Endurance (`>5,000 msgs/sec`): `Gateway -> Kafka -> Enrichment -> Settlement`, k6 Open-Loop Profiles, Tail-Latency SLA & Zero Drift
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_27_Full--Flow_Load_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 27" />
+  <img src="https://img.shields.io/badge/Milestone-Day_27_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 27" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Throughput-%3E5%2C000_msgs%2Fsec_Sustained-FF6D00?style=flat-square&logo=k6&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/Diagnostic_Tool-verifystreamload_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
-  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass-00ADD8?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
 </p>
 
 ---
@@ -58,6 +59,39 @@ Imagine a civil engineering team spending three weeks designing the pillars, cab
 * The **toll booths** process one car every 20 milliseconds.
 
 Yet **none** of that proves the bridge won't collapse—or jam into gridlock—when **6,000 vehicles per second** surge onto the deck simultaneously during holiday rush hour while crosswinds blow!
+
+> **Story Bridge From Day 26 (Starting From Scratch):** Yesterday on **Day 26**, we locked each customer onto a single-file lane via `Murmur2(account_id)` across 12 Kafka partitions so concurrent processing *never* causes out-of-order overdrafts. Now that parallel multi-partition scaling is mathematically safe, **Day 27 turns the firehose up to full blast (`>5,000 msgs/sec`)** using open-loop **k6** generators and `verifystreamload`—proving the combined **`Gateway -> Kafka -> Feature Enrichment -> Settlement`** suspension bridge carries real production load with zero dropped cents and zero ordering splits!
+
+```mermaid
+flowchart LR
+    subgraph CLOSED["❌ CLOSED-LOOP TEST (COORDINATED OMISSION TRAP)"]
+        VU["100 Virtual Users"] -->|"Sends Req #1"| SRV["Slow Server (500ms lag!)"]
+        SRV -.->|"VU Waits Idle!"| VU2["Only 200 RPS Sent (Hides Collapse!)"]
+    end
+
+    subgraph OPEN["✅ DAY 27 OPEN-LOOP (k6 constant-arrival-rate)"]
+        SCHED["Strict Arrival Clock\n(5,500+ req/sec Regardless of Lag)"] -->|"Relentless Burst"| PIPE["Gateway -> 12-Partition Kafka -> Enricher -> Settlement"]
+        PIPE --> AUDIT["SLA Audit: Sustained TPS > 5,000 & Ledger Drift == 0.00%"]
+    end
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CLI as ⚡ verifystreamload (16 Workers)
+    participant GW as 🛡️ Gateway Burst Stage 1
+    participant K as 📨 12-Partition Kafka Log Stage 2
+    participant PIPE as 🔄 Enrichment + Settlement Stage 3
+    participant AUD as 🧮 Conservation & FIFO Audit Stage 4
+    participant END as ⏱️ 3-Window Endurance Stage 5
+
+    CLI->>GW: Fire 10,000 Signed HTTP POSTs Concurrently
+    GW-->>CLI: >5,000 req/sec Event-Driven Bypass Verified
+    CLI->>K: Fan-Out 20,000 Murmur2 Messages Across 12 Partitions
+    CLI->>PIPE: Drain Full Flow (Gateway -> Kafka -> Enrichment -> Settlement)
+    PIPE->>AUD: Audit Payee Sum == Expected & OrderSplits == 0
+    AUD->>END: Sustain 3 Consecutive Multi-Window Endurance Passes
+```
 
 That is **exactly** where NOVARIS stood at the end of Day 26:
 * **Day 15–17:** Built Apache Kafka KRaft topic topology, typed Go Producer (`segmentio/kafka-go`), and Consumer Groups with manual offset commits.
@@ -914,6 +948,19 @@ Below are four authentic failure modes surfaced during real load-test iterations
 
 ### Milestone Sign-Off
 > **DAY 27 MILESTONE CERTIFIED:** Full-flow end-to-end streaming load testing (`Gateway -> Kafka -> Feature Enrichment -> Double-Entry Settlement`) proves NOVARIS comfortably exceeds **`>5,000 msgs/sec sustained`** with zero financial drift and strict per-account FIFO ordering intact.
+
+### 🧭 Performance Testing Rosetta Stone & Beginner Pitfalls
+| Traditional Web Benchmark Mistake | Day 27 NOVARIS Engineering Standard | Why It Protects SLA Credibility |
+| :--- | :--- | :--- |
+| **Virtual User (`while(true)`) Loop** | **Open-Loop `constant-arrival-rate`** | Eliminates **Coordinated Omission** by never slowing arrival rate when backend lags. |
+| **Running Parallel Package Tests (`go test ./...`) During TPS Checks** | **Isolated Sequential `-p 1` Execution** | Prevents concurrent Go compilers from stealing CPU cores mid-benchmark! |
+
+```bash
+# Linux / macOS Bash Quick Verification (Day 27)
+cd services/gateway
+go run ./cmd/verifystreamload
+go test -p 1 -count=1 -run TestDay27_StreamingPipelineLoadMasterSuite .
+```
 
 ---
 

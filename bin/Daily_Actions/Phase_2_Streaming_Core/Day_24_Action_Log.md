@@ -5,21 +5,40 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ Day 24: Kafka-Driven Settlement & Event-Driven Refactor
-### Decoupled Asynchronous Processing: Replacing Direct-Call Settlement with Kafka Consumer Groups, Redis Redlock Account Guards, and Idempotent Double-Entry Ledger Commitment
+# 🎓 NOVARIS • Engineering Action Log — DAY 24
+## Kafka-Driven Settlement & Event-Driven Refactor
+### Cutting the Synchronous Cord: Replacing Direct-Call Ledger Locks With Asynchronous Kafka Consumer Workers (`novaris-settlement-workers`), Redlock & DLQ Resilience
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_24_Event--Driven_Settlement_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 24" />
+  <img src="https://img.shields.io/badge/Milestone-Day_24_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 24" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Architecture-Kafka_Consumer_Groups_%2B_Redlock-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="Architecture" />
   <img src="https://img.shields.io/badge/Diagnostic_Tool-verifysettlement_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
-  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(~183k_TPS)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(~183k_TPS)-00ADD8?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Day 24 Mission Statement](#-executive-overview--day-24-mission-statement)
+2. [From Scratch: Story Bridge From Day 23 & Visual Mermaid Blueprints](#-section-1-comprehensive-lexicon--first-principles-terminology)
+3. [Section 1: Comprehensive Lexicon & First-Principles Terminology](#-section-1-comprehensive-lexicon--first-principles-terminology)
+4. [Section 2: Systems Architecture & Theoretical Foundations](#-section-2-systems-architecture--theoretical-foundations)
+5. [Section 3: Implementation Architecture & Source Code Breakdown](#-section-3-implementation-architecture--source-code-breakdown)
+6. [Section 4: Practical Hands-On Labs & Verification Proofs](#-section-4-practical-hands-on-labs--verification-proofs)
+7. [Section 5: Master Integration Test Suite & Microbenchmarks](#-section-5-master-integration-test-suite--microbenchmarks)
+8. [Section 6: Comprehensive Verification Matrix & Invariant Checklist](#-section-6-comprehensive-verification-matrix--invariant-checklist)
+9. [Section 7: Senior FinTech System Design Interview FAQs](#-section-7-senior-fintech-system-design-interview-faqs)
+10. [Section 8: Architecture Decision Record (ADR-0007)](#-section-8-architecture-decision-record-adr-0007)
+11. [Section 9: Production Runbooks & Operator Troubleshooting Guide](#-section-9-production-runbooks--operator-troubleshooting-guide)
+12. [Section 10: Day 25 Outlook, Rosetta Stone & Case Study](#-section-10-day-25-outlook--next-steps)
+13. [Section 11: Final Outcome Verification & Sign-Off](#-section-11-final-outcome-verification--sign-off)
+
+---
 
 ## 📌 Executive Overview & Day 24 Mission Statement
 
@@ -77,6 +96,57 @@ Client ──> [HTTP POST /v1/payments] ──> [API Gateway (Non-Blocking Ingre
 ---
 
 ## 📖 Section 1: Comprehensive Lexicon & First-Principles Terminology
+
+> **Story Bridge From Day 23 (Starting From Scratch):** Imagine a busy restaurant where waiters previously took an order (`HTTP POST`), walked into the kitchen, **stood idle over the stove watching steak cook for 25 minutes (`PostgreSQL fsync` lock)**, and ignored every new customer waiting at the door! Across Days 15–23 we built the conveyor window (**Kafka**), order backup ledger (**Outbox**), tow-truck lane (**DLQ**), and chef kitchen lockbox (**Redlock**). Today on **Day 24**, we tell the Gateway waiter: *"Write down the validated order, slide it through the kitchen ticket window (`novaris.tx.initiated`), hand the guest a ticket immediately (`direct_call_bypassed: true`), and return to greet the next table in 1 millisecond!"*
+
+### Visual Blueprints: Day 24 Async Event-Driven Architecture (`Mermaid`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as 📱 Payment Client
+    participant GW as 🛡️ Gateway (RAM Mode)
+    participant K as 📨 Kafka (tx.initiated)
+    participant SW as ⚙️ SettlementWorker Group
+    participant RL as 🔴 5-Node Redlock
+    participant PG as 🗄️ PostgreSQL Ledger
+    participant KO as 📢 Kafka (tx.settled / dlq)
+
+    C->>GW: POST /v1/payments (JWT + HMAC + IdempKey)
+    GW->>K: Publish TransactionInitiatedEvent (Key = PayerID)
+    GW-->>C: HTTP 200 {"direct_call_bypassed":true, "mode":"EVENT_DRIVEN"} (<1.5ms!)
+    K->>SW: Consumer Poll Partition P
+    SW->>RL: Acquire "account:{payer_id}:mutex"
+    RL-->>SW: Quorum Lease Granted
+    SW->>PG: BEGIN -> Double-Entry OCC Commit -> COMMIT
+    SW->>RL: Lua CAS Release Lock
+    SW->>KO: Emit novaris.tx.settled + Commit Kafka Offset
+```
+
+```mermaid
+flowchart LR
+    REQ["HTTP POST /v1/payments"] --> CHECK{"Event-Driven Mode Enabled?"}
+    CHECK -->|"Yes (Day 24 Default)"| PUB["Emit novaris.tx.initiated -> Return HTTP 200\ndirect_call_bypassed = true"]
+    CHECK -->|"No (Legacy Sync Fallback)"| SQL["Direct SettleWithOCCRetry (Blocks HTTP Thread)"]
+    PUB --> WORKER["SettlementWorker Pool (novaris-settlement-workers)"]
+    WORKER --> VALID{"Decode & Valid JSON?"}
+    VALID -->|"Poison Pill"| DLQ["Immediate Quarantine -> novaris.tx.dlq"]
+    VALID -->|"Valid Event"| LEDGER["Redlock Mutex + Idempotent Double-Entry DB Commit"]
+    LEDGER -->|"Transient Error"| RETRY["Escalate -> novaris.tx.retry.1..3"]
+    LEDGER -->|"Committed"| DONE["Emit novaris.tx.settled"]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> IngressValidated
+    IngressValidated --> PublishedToKafka: Gateway Bypass (<1ms)
+    PublishedToKafka --> IdempotencyCheck: Polled by SettlementWorker
+    IdempotencyCheck --> SkippedDuplicate: Already Settled
+    IdempotencyCheck --> AcquiringRedlock: Fresh Transaction
+    AcquiringRedlock --> CommittedToLedger: Quorum Lock Acquired & SQL Committed
+    CommittedToLedger --> PublishedSettled: Emit novaris.tx.settled & Commit Offset
+    AcquiringRedlock --> RoutedToDLQ: Poison Payload or Retry Exhausted
+```
 
 For university students, software engineers, and FinTech systems architects, mastering asynchronous event-driven payment processing requires an exact understanding of core distributed systems concepts:
 
@@ -1455,21 +1525,18 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 \
 
 ---
 
-## 🔮 Section 10: Day 25 Outlook & Next Steps
+## 🔮 Section 10: Day 25 Outlook, Rosetta Stone & Case Study
 
-With Day 24 successfully certifying that the **direct-call settlement path has been completely replaced with a Kafka-driven consumer worker**, NOVARIS now possesses a true enterprise-grade event-driven core.
+### 🧭 Sync Monolith → Event-Driven Settlement Rosetta Stone & Beginner Pitfalls
+| Synchronous Web / Data Concept | Day 24 Kafka-Driven Settlement Equivalent | Why Latency & Resilience Leap 50× |
+| :--- | :--- | :--- |
+| **`requests.post(...).wait()` Blocking RPC** | **`SetEventDrivenSettlement` (`direct_call_bypassed: true`)** | Frees HTTP workers in `<1.5ms` instead of pinning threads during DB commits. |
+| **OS Cron Batch Processor** | **Persistent `SettlementWorker` Group (`novaris-settlement-workers`)** | Reacts continuously in sub-milliseconds with balanced partition sharding. |
 
-### Day 25 Objectives:
-- **Phase 2 Capstone Review & Buffer Day:** Comprehensive audit of all Phase 2 streaming and distributed state components (Days 15–24).
-- **End-to-End Stress & Chaos Verification:** Run large-scale concurrent stress tests verifying simultaneous execution of:
-  - Gateway Ingress & Rate Limiting (Phase 1)
-  - Kafka Partitioning & Producer (Days 15–16)
-  - Transactional Outbox Relay (Day 18)
-  - Redis Feature Cache & Sliding-Window Velocity (Days 19–20)
-  - Dead Letter Queue & Exponential Backoff (Day 22)
-  - Redis Redlock Account Mutex (Day 23)
-  - Kafka-Driven Settlement Worker (Day 24)
-- **Phase 2 Milestone Sign-Off:** Update repository architecture diagrams, runbooks, and milestone badges.
+* **Common Pitfall (`HTTP 200` Without Consumer Group Idempotency):** Because workers commit Kafka offsets *after* SQL settlement, a crash in between causes re-delivery. Always verify `IsSettled(TransactionID)` inside `SettlementWorker`!
+* **Case Study (Black Friday DB Lock Thread-Pool Starvation):** During flash sales, synchronous gateways hit PostgreSQL `max_connections` in seconds—hanging every HTTP handler until load balancers return cascading `504 Gateway Timeouts`. Buffering burst payments smoothly inside Kafka lets settlement workers drain at safe sustained DB speed without ever dropping ingress traffic.
+
+With Day 24 successfully certifying that the **direct-call settlement path has been completely replaced with a Kafka-driven consumer worker**, NOVARIS now moves to **Day 25: Feature Enrichment Service & Feast Online Feature Store** (`novaris.tx.enriched`).
 
 ---
 

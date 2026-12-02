@@ -5,21 +5,40 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ Day 25: Feature Enrichment Service & Feast-Compatible Online Feature Store
-### Decoupled Real-Time Feature Engineering: Separating "Compute a Signal" from "Use a Signal" with Redis-Derived Feature Vectors, Sliding-Window Aggregations, Sub-Millisecond Point Lookups, and Zero-Database Machine Learning Scoring
+# 🎓 NOVARIS • Engineering Action Log — DAY 25
+## Feature Enrichment Service & Feast-Compatible Online Feature Store
+### Decoupled Real-Time ML Feature Engineering: Separating "Compute a Signal" From "Use a Signal" Over Redis ZSET & `novaris.tx.enriched`
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_25_Feature_Enrichment_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 25" />
+  <img src="https://img.shields.io/badge/Milestone-Day_25_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 25" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Architecture-Feast_Online_Feature_Store-FF6D00?style=flat-square&logo=redis&logoColor=white" alt="Architecture" />
   <img src="https://img.shields.io/badge/Diagnostic_Tool-verifyenrichment_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
-  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(1.84M_ops%2Fs)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(1.84M_ops%2Fs)-00ADD8?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Day 25 Mission Statement](#-executive-overview--day-25-mission-statement)
+2. [From Scratch: Story Bridge From Day 24 & Feast Visual Blueprints (`Mermaid`)](#-section-1-comprehensive-lexicon--first-principles-terminology)
+3. [Section 1: Comprehensive Lexicon & First-Principles Terminology](#-section-1-comprehensive-lexicon--first-principles-terminology)
+4. [Section 2: Systems Architecture & Theoretical Foundations](#-section-2-systems-architecture--theoretical-foundations)
+5. [Section 3: Implementation Architecture & Source Code Breakdown](#-section-3-implementation-architecture--source-code-breakdown)
+6. [Section 4: Practical Hands-On Labs & Verification Proofs](#-section-4-practical-hands-on-labs--verification-proofs)
+7. [Section 5: Master Integration Test Suite & Microbenchmarks](#-section-5-master-integration-test-suite--microbenchmarks)
+8. [Section 6: Comprehensive Verification Matrix & Invariant Checklist](#-section-6-comprehensive-verification-matrix--invariant-checklist)
+9. [Section 7: Senior FinTech System Design Interview FAQs](#-section-7-senior-fintech-system-design-interview-faqs)
+10. [Section 8: Architecture Decision Record (ADR-0008)](#-section-8-architecture-decision-record-adr-0008)
+11. [Section 9: Production Runbooks & Operator Troubleshooting Guide](#-section-9-production-runbooks--operator-troubleshooting-guide)
+12. [Section 10: Day 26 Outlook, Rosetta Stone & Common Feature Store Pitfalls](#-section-10-day-26-outlook--next-steps)
+13. [Section 11: Final Outcome Verification & Sign-Off](#-section-11-final-outcome-verification--sign-off)
+
+---
 
 ## 📌 Executive Overview & Day 25 Mission Statement
 
@@ -98,6 +117,66 @@ Client ──> [API Gateway] ──> [Kafka: novaris.tx.initiated]
 ---
 
 ## 📖 Section 1: Comprehensive Lexicon & First-Principles Terminology
+
+> **Story Bridge From Day 24 (Starting From Scratch):** Yesterday on **Day 24**, we unlocked non-blocking Kafka settlement. Now imagine a gourmet restaurant kitchen preparing for rush hour: if the head chef (**Fraud ML Scorer**) had to physically sprint to the cellar farm, wash carrots, chop onions, and boil broth (*query raw PostgreSQL 5-minute joins*) for **every single dinner plate**, every customer would wait 45 minutes! Instead, today on **Day 25**, we hire a dedicated prep chef (**`FeatureEnricher`**): every transaction arriving on `novaris.tx.initiated` gets **10 fresh Feast behavioral ingredients (`tx_count_5m`, `velocity_spike`, `amount_ratio`, `geo_hop`) pulled from Redis in $< 0.35\text{ ms}$**, plated cleanly onto `novaris.tx.enriched`, so Fraud ML reads a ready-to-score JSON vector with **zero database queries**!
+
+### Visual Blueprints: Day 25 Compute-vs-Use Decoupling (`Mermaid`)
+
+```mermaid
+flowchart LR
+    subgraph COMPUTE["1. COMPUTE A SIGNAL (Asynchronous Write Path)"]
+        EV["Payment Activity"] --> REDIS[("Redis Online Store (Day 20 ZSET + Hashes)\ntx_count_5m | avg_24h | distinct_payees")]
+    end
+
+    subgraph ENRICH["2. STREAM ENRICHMENT WORKER (Day 25)"]
+        K_IN["Kafka: novaris.tx.initiated"] --> ENR["FeatureEnricher\n(10ms SLA Budget)"]
+        REDIS -->|"< 0.35ms Lookup"| ENR
+        ENR -->|Timeout / Redis Down| FALLBACK["Deterministic Baseline\nfallback_used = true"]
+        FALLBACK --> K_OUT["Kafka: novaris.tx.enriched\n(10-Signal FeatureVector Attached!)"]
+        ENR --> K_OUT
+    end
+
+    subgraph USE["3. USE A SIGNAL (Zero-SQL Consumers)"]
+        K_OUT --> ML["Python Fraud ML / ONNX\n(0 PostgreSQL Queries!)"]
+    end
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K1 as 📨 Kafka (tx.initiated)
+    participant E as ⚡ FeatureEnricher
+    participant R as 🔴 Redis OnlineFeatureStore
+    participant DLQ as 🚑 novaris.tx.dlq
+    participant K2 as 📢 Kafka (tx.enriched)
+
+    K1->>E: Poll Record (Key = PayerID)
+    E->>E: Decode & Validate EntityKeys
+    alt Corrupted Poison Payload
+        E->>DLQ: Route DeadLetterEnvelope Immediately (0 Retries)
+    else Valid Payment Event
+        E->>R: Fetch Online Features (10ms Context Timeout)
+        alt Cache Hit (< 1ms)
+            R-->>E: 10-Signal Live FeatureVector (fallback_used=false)
+        else Redis Partition / Timeout
+            E-->>E: Generate Safe Baseline Vector (fallback_used=true)
+        end
+        E->>K2: Emit EnrichedTransactionEvent (Partition Key = PayerID)
+    end
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> DecodingEvent
+    DecodingEvent --> QuarantineDLQ: Invalid JSON / Missing PayerID
+    DecodingEvent --> FetchingRedisFeatures: Valid EntityKeys
+    FetchingRedisFeatures --> HydratedLive: Redis Hit (< 10ms SLA)
+    FetchingRedisFeatures --> HydratedFallback: Redis Timeout -> Graceful Baseline
+    HydratedLive --> EmittedEnriched: Publish -> novaris.tx.enriched
+    HydratedFallback --> EmittedEnriched: Zero Dropped Payments!
+    QuarantineDLQ --> [*]
+    EmittedEnriched --> [*]
+```
 
 For computer science undergraduates, distributed systems engineers, and quantitative FinTech developers, mastering real-time feature engineering requires a precise understanding of core concepts:
 
@@ -1584,14 +1663,24 @@ redis-cli -h 127.0.0.1 -p 26379 SENTINEL get-master-addr-by-name mymaster
 
 ---
 
-## 🔮 Section 10: Day 26 Outlook & Next Steps
+## 🔮 Section 10: Day 26 Outlook, Rosetta Stone & Feature Store Pitfalls
 
-With Day 25 successfully certified, NOVARIS has established a high-throughput, Feast-compatible streaming feature enrichment backbone.
-- **Day 26 Focus:** **Adaptive Fraud Intelligence & Model Serving**
-  - Consuming `novaris.tx.enriched` directly into a high-speed machine learning inference engine.
-  - Zero-database scoring utilizing the attached `FeatureVector`.
-  - Executing real-time risk decisioning (APPROVE, CHALLENGE, DECLINE) in $< 12\text{ms}$.
-  - Emitting `novaris.tx.fraud_evaluated` event streams for adaptive model feedback.
+### 🧭 ML Data Pipelines → Feature Store Rosetta Stone & Beginner Pitfalls
+| Offline Data Science / Python Pattern | Day 25 NOVARIS Online Equivalent | Why It Matters in Production |
+| :--- | :--- | :--- |
+| **`pd.merge(tx_df, user_agg_df)`** | **`FeatureEnricher` + `RedisOnlineStore`** | Performs pre-aggregated point lookups in `< 350µs` instead of blocking table scans. |
+| **NaN Imputation (`df.fillna(baseline)`)** | **Resilient Graceful Fallback (`fallback_used=true`)** | Ensures temporary Redis maintenance never drops customer checkouts! |
+
+* **Common Pitfall (Skipping `fallback_used` Flag):** If Redis hiccups and your enricher silently fills zeros *without* tagging `fallback_used=true`, ML monitoring cannot distinguish a genuine quiet account from a degraded cache signal! NOVARIS tracks fallback flags explicitly inside `FeatureVector`.
+
+With Day 25 successfully certified, **NOVARIS** moves immediately into **Day 26: Partitioning & Ordering Guarantees** (`account_id` Murmur2 FIFO guarantees across topics) and **Day 27–28 Load & Capstone Verification**, locking in clean enriched streams ahead of Weeks 5–8 **Fraud AI Engine** scoring.
+
+```bash
+# Linux / macOS Bash Quick Verification (Day 25)
+cd services/gateway
+go run ./cmd/verifyenrichment -offline
+go test -v -run TestDay25_FeatureEnrichmentMasterSuite .
+```
 
 ---
 

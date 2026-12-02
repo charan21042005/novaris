@@ -5,21 +5,41 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# 🧭 Day 26: Partitioning & Ordering Guarantees
-### Deterministic Kafka Topic Partitioning by `account_id`: Eliminating Out-of-Order Financial Races, Proving Murmur2 Partition Affinity Under Concurrent Load, and Certifying Per-Account FIFO Integrity
+# 🎓 NOVARIS • Engineering Action Log — DAY 26
+## Partitioning & Ordering Guarantees (`account_id` FIFO)
+### Deterministic Apache Kafka Murmur2 Hashing: Eliminating Out-of-Order Financial Races & Certifying Per-Account Chronological Integrity
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_26_Partitioning_%26_Ordering_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 26" />
+  <img src="https://img.shields.io/badge/Milestone-Day_26_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 26" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Architecture-Murmur2_Account_FIFO-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="Architecture" />
   <img src="https://img.shields.io/badge/Diagnostic_Tool-verifyordering_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
-  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(3.16M_ops%2Fs)-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass_(3.16M_ops%2Fs)-00ADD8?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Day 26 Mission Statement](#-executive-overview--day-26-mission-statement)
+2. [From Scratch: Story Bridge From Day 25 & Visual Ordering Blueprints (`Mermaid`)](#-section-1-comprehensive-lexicon--first-principles-terminology)
+3. [Section 1: Comprehensive Lexicon & First-Principles Terminology](#-section-1-comprehensive-lexicon--first-principles-terminology)
+4. [Section 2: Systems Architecture & Mathematical Foundations](#-section-2-systems-architecture--mathematical-foundations)
+5. [Section 3: Spaced Recall Masterclass (Revisiting Days 15–18 Architecture)](#-section-3-spaced-recall-masterclass-revisiting-days-1518-architecture)
+6. [Section 4: Implementation Architecture & Source Code Breakdown](#-section-4-implementation-architecture--source-code-breakdown)
+7. [Section 5: Practical Hands-On Labs & Verification Proofs](#-section-5-practical-hands-on-labs--verification-proofs)
+8. [Section 6: Master Integration Test Suite & Microbenchmarks](#-section-6-master-integration-test-suite--microbenchmarks)
+9. [Section 7: Comprehensive Verification Matrix & Invariant Checklist](#-section-7-comprehensive-verification-matrix--invariant-checklist)
+10. [Section 8: 25 Senior FinTech & Distributed Systems Interview FAQs](#-section-8-25-senior-fintech-distributed-systems-interview-faqs)
+11. [Section 9: Architecture Decision Record (ADR-0009)](#-section-9-architecture-decision-record-adr-0009)
+12. [Section 10: Production Runbooks, Rosetta Stone & Common Partitioning Pitfalls](#-section-10-production-runbooks--operator-troubleshooting-guide)
+13. [Section 10B: Phase 2 Week 4 Progression & Next Steps](#-section-10b-phase-2-week-4-progression--next-steps)
+14. [Section 11: Final Outcome Verification & Sign-Off](#-section-11-final-outcome-verification--sign-off)
+
+---
 
 ## 📌 Executive Overview & Day 26 Mission Statement
 
@@ -74,6 +94,54 @@ Bob Salary    ($2,000, Seq #1) ──(Murmur2(bob))─────> Partition Q 
 ---
 
 ## 📖 Section 1: Comprehensive Lexicon & First-Principles Terminology
+
+> **Story Bridge From Day 25 (Starting From Scratch):** Yesterday on **Day 25**, we built an ultra-fast `FeatureEnricher` consuming `novaris.tx.initiated` in parallel across workers. Now pause and imagine a sneaky grocery checkout bug: Maya walks up with two baskets—Basket #1 holds *+\$1,000 Payroll Deposit*, and 5ms later Basket #2 holds *-\$800 Rent Withdrawal*. If the supermarket cashier router assigns Basket #1 to **Register 0 (busy)** and Basket #2 to **Register 2 (empty)**, Register 2 tries paying \$800 *before* Register 0 adds \$1,000—triggering a false **"Insufficient Funds!"** decline! Today on **Day 26**, we stamp every basket strictly with **`Key = account_id`** hashed via Kafka **Murmur2**, guaranteeing every event for Maya rides single-file through the **exact same partition lane** while Bob pays concurrently in his own lane!
+
+### Visual Blueprints: Day 26 Deterministic Murmur2 Ordering (`Mermaid`)
+
+```mermaid
+flowchart LR
+    subgraph RACE["❌ RANDOM / UUID PARTITIONING (OUT-OF-ORDER CORRUPTION)"]
+        A1["Alice +$1,000 (Seq #1)"] -->|"Key = tx_uuid_1 -> P0"| Q0["Partition 0 -> Slow Worker A"]
+        A2["Alice -$800   (Seq #2)"] -->|"Key = tx_uuid_2 -> P2"| Q2["Partition 2 -> Fast Worker B"]
+        Q2 -.->|"Runs BEFORE Worker A!"| BOUNCE["💥 False Overdraft Error!"]
+    end
+
+    subgraph FIFO["✅ CANONICAL DAY 26 PARTITIONING (KEY = account_id)"]
+        B1["Alice +$1,000 (Seq #1)"] -->|"Murmur2(alice) % 12 = P3"| QP3["Partition 3 (FIFO Queue)\nOffset 0: +$1,000 -> Offset 1: -$800"]
+        B2["Alice -$800   (Seq #2)"] -->|"Murmur2(alice) % 12 = P3"| QP3
+        QP3 --> W3["Single Owning Consumer -> Exact $200 Balance ✅"]
+    end
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant GW as 🛡️ Gateway / OutboxRecord
+    participant H as 🧮 Murmur2(account_id) % 12
+    participant K_INIT as 📨 tx.initiated (Partition 3)
+    participant ENR as ⚡ FeatureEnricher
+    participant K_ENR as 📢 tx.enriched (Partition 3)
+    participant SW as ⚙️ SettlementWorker
+    participant K_SET as ✅ tx.settled (Partition 3)
+
+    GW->>H: AggregateID = account_id (PayerID) — NEVER tx_id!
+    H-->>K_INIT: Deterministic Route -> Partition 3 (Seq #1, #2, #3)
+    K_INIT->>ENR: Poll Partition 3 in Strict Offset Order
+    ENR->>K_ENR: Re-stamp Partition Key = account_id -> Partition 3
+    K_INIT->>SW: Poll Partition 3 in Strict Offset Order
+    SW->>K_SET: Settle & Re-stamp Key = account_id -> Partition 3
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> InspectPartitionKey
+    InspectPartitionKey --> RejectEmptyKey: Empty / Whitespace Key (Stops Round-Robin!)
+    InspectPartitionKey --> HashMurmur2: Canonical account_id Validated
+    HashMurmur2 --> PartitionLaneP: Fixed Index = (Murmur2(key) & 0x7fffffff) % P
+    PartitionLaneP --> StrictFIFOConsumer: Single Consumer Owns Partition P
+    StrictFIFOConsumer --> AuditedZeroSplits: Verify CrossSplits==0 & OutOfOrder==0
+```
 
 For computer science students and systems engineers new to Apache Kafka, here is every essential concept explained clearly from first principles:
 
@@ -1109,6 +1177,21 @@ With Day 26 **Partitioning & Ordering Guarantees** 100% certified, all core reli
 - **Day 25:** Feast-Compatible Online Feature Store & Streaming Enrichment (`novaris.tx.enriched`).
 - **Day 26:** Deterministic `account_id` Partitioning & Per-Account FIFO Ordering Guarantees.
 - **Up Next (Days 27–28):** Phase 2 Final Capstone Benchmarks, Asynchronous Settlement Pool Optimization & Full Phase 2 Sign-Off.
+
+### 🧭 Distributed Hashing → Per-Account FIFO Rosetta Stone & Pitfalls
+| Data Sharding / Spark Concept | Day 26 NOVARIS Kafka Primitive | Why It Prevents Ordering Races |
+| :--- | :--- | :--- |
+| **`df.repartition('account_id')`** | **`CanonicalAccountPartitionKey` + Murmur2** | Groups identical customer rows deterministically onto one worker shard. |
+| **Monotonic Row Index Check** | **`AccountSequenceTracker` (`AccountSeq`)** | Detects cross-partition splits (`0`) or inversions (`0`) mathematically. |
+
+* **Common Pitfall (Keying Outbox by `transaction_id`):** In event-driven Outbox records, stamping `AggregateID = transactionID` accidentally shatters an account's ordering across random partitions! Always store `AggregateID = senderAccountID`.
+
+```bash
+# Linux / macOS Bash Quick Verification (Day 26)
+cd services/gateway
+go run ./cmd/verifyordering
+go test -v -run TestDay26_PartitioningAndOrderingMasterSuite .
+```
 
 ---
 
