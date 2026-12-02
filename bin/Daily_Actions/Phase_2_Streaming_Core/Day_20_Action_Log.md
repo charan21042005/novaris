@@ -5,21 +5,38 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# ⚡ Day 20: Redis Velocity Counters, Sliding-Window Signals & In-Memory Feature Cache
-### Real-Time Sliding-Log Fraud Scoring via Redis Sorted Sets (ZSET), Sub-Millisecond Feature Serving, and Dynamic Time Boundary Pruning
+# 🎓 NOVARIS • Engineering Action Log — DAY 20
+## Redis Velocity Counters, Sliding-Window Signals & In-Memory Feature Cache
+### Defeating Carding Bot Attacks via Sub-Millisecond Sorted Sets (`ZSET`) & Dynamic Time Boundary Pruning
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_20_Completed-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 20" />
+  <img src="https://img.shields.io/badge/Milestone-Day_20_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 20" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Feature_Cache-Sliding--Window_ZSET-FF6D00?style=flat-square&logo=redis&logoColor=white" alt="Feature Cache" />
-  <img src="https://img.shields.io/badge/Latency-%3C_0.4ms_P99-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
+  <img src="https://img.shields.io/badge/Latency-%3C_0.4ms_P99-00ADD8?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/Data_Structure-SkipList_+_HashTable-7C4DFF?style=flat-square&logo=databricks&logoColor=white" alt="Data Structure" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Day 20 Mission Statement](#-executive-overview--day-20-mission-statement)
+2. [From Scratch: Story Bridge From Day 19 (Why Moving Time Windows Defeat Boundary-Clock Hackers)](#-section-1-comprehensive-lexicon--first-principles-terminology)
+3. [Section 1: Comprehensive Lexicon & First-Principles Terminology](#-section-1-comprehensive-lexicon--first-principles-terminology)
+4. [Section 2: Systems Architecture & Theoretical Foundations](#-section-2-systems-architecture--theoretical-foundations)
+5. [Section 3: Line-by-Line Code Walkthroughs & Implementation Anatomy](#-section-3-line-by-line-code-walkthroughs--implementation-anatomy)
+6. [Section 4: Practical Hands-On Labs & Verification Proofs](#-section-4-practical-hands-on-labs--verification-proofs)
+7. [Section 5: Master Integration Test Suite Execution (`TestDay20_VelocityMasterSuite`)](#-section-5-master-integration-test-suite-execution-testday20_velocitymastersuite)
+8. [Section 6: Comprehensive Verification Matrix](#-section-6-comprehensive-verification-matrix)
+9. [Section 7: Senior FinTech System Design Interview FAQs](#-section-7-senior-fintech-system-design-interview-faqs)
+10. [Section 8: Architecture Decision Record (ADR-0003)](#-section-8-architecture-decision-record-adr-0003)
+11. [Section 9: Production Runbooks (PowerShell & Bash), Rosetta Stone & Certificate](#-section-9-production-runbooks--operator-troubleshooting-guide)
+
+---
 
 ## 📌 Executive Overview & Day 20 Mission Statement
 
@@ -97,6 +114,8 @@ The velocity engine executes three atomic operations in under **0.4 milliseconds
 ---
 
 ## 📖 Section 1: Comprehensive Lexicon & First-Principles Terminology
+
+> **Story Bridge From Day 19 (Starting From Scratch):** Yesterday on **Day 19**, we learned simple Redis keys (`GET`, `SETNX`, `TTL`). Today on **Day 20**, imagine a security guard tracking *"maximum 10 store visits per hour."* If the guard erases his clipboard every sharp hour (`1:00 PM`, `2:00 PM`), a clever thief walks in **10 times at `12:59 PM`** and **10 MORE times at `1:01 PM`**—sneaking **20 entries in 2 minutes** past a blind hourly reset! That is why NOVARIS builds a **rolling stopwatch (`Redis ZSET` Sorted Set)**: every transaction stamps its exact nanosecond timestamp as its score, and we prune *only* swipes older than `T - 5 minutes`, eliminating boundary-spike loopholes cleanly in $< 0.4\text{ ms}$!
 
 To establish an authoritative educational reference for computer science students, junior engineers, and distributed systems architects, every technical concept and data structure utilized in today's implementation is defined from mathematical and mechanical first principles below:
 
@@ -1128,6 +1147,34 @@ go run ./cmd/verifyvelocity/main.go --offline --json
 #### 5. Verify Full Repository Test Suite:
 ```powershell
 go test ./...
+```
+
+```bash
+# Linux / macOS Bash
+cd services/gateway
+go test -v ./internal/redis/...
+go test -v -run TestDay20_VelocityMasterSuite .
+go run ./cmd/verifyvelocity/main.go --offline
+go run ./cmd/verifyvelocity/main.go --offline --json
+```
+
+### 🧭 Data Science → Sliding-Window Velocity Rosetta Stone & Case Study
+| Pandas / Time-Series Concept | NOVARIS Redis `ZSET` Equivalent | Why It Eliminates Training-Serving Skew |
+| :--- | :--- | :--- |
+| **`df.rolling('5min').count()`** | **`ZREMRANGEBYSCORE` + `ZCARD`** | Computes exact continuous trailing counts in $O(\log N)$ RAM instead of slow SQL scans. |
+| **Timestamped Parquet Feature Column** | **Member Payload `tx_id:amount_cents`** | Allows exact rolling dollar-volume aggregation (`5m`, `1h`, `24h`) without collision overwrites. |
+
+* **Common Pitfall (Inserting Bare Amounts as ZSET Members):** Because Redis Sets deduplicate identical member strings, storing `"500"` twice collapses two separate \$5.00 swipes into ONE entry! Always prefix the unique `tx_id` (`"tx-abc:500"`).
+* **Case Study (The Midnight Reset Carding Attack):** Attackers routinely time stolen-card automated bursts across UTC midnight or top-of-hour resets (`23:59:55` $\to$ `00:00:05`) to double-dip fixed daily merchant caps. Continuous Sorted-Set sliding pruning closes this vector permanently.
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                 NOVARIS PHASE 2 • DAY 20 MILESTONE VERIFICATION STAMP                  ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Milestone:   Day 20 — Redis Sliding-Window Velocity Counters & Feature Cache           ║
+║ Verified By: cmd/verifyvelocity (5/5 Stages) + TestDay20_VelocityMasterSuite           ║
+║ Core Proof:  Sub-ms Live Signal Updates | Zero Boundary Burst Loopholes                ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
 ---

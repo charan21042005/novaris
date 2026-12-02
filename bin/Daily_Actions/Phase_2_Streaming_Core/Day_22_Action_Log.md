@@ -5,21 +5,39 @@
   <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
 </p>
 
-# 🛡️ Day 22: Dead Letter Queues (DLQ) & Tiered Exponential Backoff
-### Resilient Stream Processing: Confluent Tiered Retry Topics, Poison Pill Quarantine, Head-of-Line Blocking Elimination, and Forensic Audit Envelopes
+# 🎓 NOVARIS • Engineering Action Log — DAY 22
+## Dead Letter Queues (DLQ) & Tiered Exponential Backoff
+### Resilient Stream Processing: Confluent Tiered Retry Topics (`retry.1..3`), Zero-Retry Poison Pill Quarantine & Head-of-Line Unblocking
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
-  <img src="https://img.shields.io/badge/Milestone-Day_22_DLQ_Certified-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 22" />
+  <img src="https://img.shields.io/badge/Milestone-Day_22_of_84-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 22" />
+  <img src="https://img.shields.io/badge/Phase-2_of_6:_Streaming_Core-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2" />
+  <img src="https://img.shields.io/badge/Outcome-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Certified" />
   <img src="https://img.shields.io/badge/Architecture-Tiered_Retry_Topics-FF6D00?style=flat-square&logo=confluent&logoColor=white" alt="Tiered Retries" />
   <img src="https://img.shields.io/badge/Diagnostic_Tool-verifydlq_CLI-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Audit Tool" />
-  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass-00C853?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
-  <img src="https://img.shields.io/badge/Standard-Industrial_FinTech-FFA000?style=flat-square&logo=standards&logoColor=white" alt="Standard" />
+  <img src="https://img.shields.io/badge/Test_Suite-100%25_Hermetic_Pass-00ADD8?style=flat-square&logo=gotest&logoColor=white" alt="Test Suite" />
 </p>
 
 ---
 
 </div>
+
+## 📑 Table of Contents
+
+1. [Executive Overview & Day 22 Mission Statement](#-executive-overview--day-22-mission-statement)
+2. [From Scratch: Story Bridge From Day 21 (Why One Broken Suitcase Must Never Freeze an Airport)](#-section-1-comprehensive-lexicon--first-principles-terminology)
+3. [Section 1: Comprehensive Lexicon & First-Principles Terminology](#-section-1-comprehensive-lexicon--first-principles-terminology)
+4. [Section 2: Systems Architecture & Theoretical Foundations](#-section-2-systems-architecture--theoretical-foundations)
+5. [Section 3: Line-by-Line Code Walkthroughs & Implementation Anatomy](#-section-3-line-by-line-code-walkthroughs--implementation-anatomy)
+6. [Section 4: Practical Hands-On Labs & Verification Proofs](#-section-4-practical-hands-on-labs--verification-proofs)
+7. [Section 5: Master Integration Test Suite Execution (`TestDay22_DLQAndBackoffMasterSuite`)](#-section-5-master-integration-test-suite-execution-testday22_dlqandbackoffmastersuite)
+8. [Section 6: Comprehensive Verification Matrix](#-section-6-comprehensive-verification-matrix)
+9. [Section 7: Senior FinTech System Design Interview FAQs](#-section-7-senior-fintech-system-design-interview-faqs)
+10. [Section 8: Architecture Decision Record (ADR-0005)](#-section-8-architecture-decision-record-adr-0005)
+11. [Section 9: Production Runbooks & Operator Troubleshooting Guide](#-section-9-production-runbooks--operator-troubleshooting-guide)
+12. [Section 10: Day 23 Outlook, Case Study, Rosetta Stone & Certificate](#-section-10-day-23-outlook--next-steps)
+
+---
 
 ## 📌 Executive Overview & Day 22 Mission Statement
 
@@ -49,6 +67,8 @@ In accordance with the official NOVARIS engineering curriculum for Day 22:
 ---
 
 ## 📖 Section 1: Comprehensive Lexicon & First-Principles Terminology
+
+> **Story Bridge From Day 21 (Starting From Scratch):** On **Day 21**, our FinTech Triad passed every happy-path test cleanly. Now picture Day 22 morning traffic: 10,000 cars roll smoothly down a single-lane Kafka tunnel, and Car #42 drops its engine onto the asphalt (**corrupted JSON poison pill**) while Car #88 hits a temporary traffic light (**DB timeout**). If the tunnel attendant refuses to let Car #43 pass until broken Car #42 miraculously fixes itself, 9,957 innocent customers starve in gridlock! Today we build a **tow truck (`novaris.tx.dlq`)** for permanently broken cars and **3 timed side-shoulders (`retry.1` $\to$ 1s, `retry.2` $\to$ 5s, `retry.3` $\to$ 30s)** for temporary stalls—keeping the main tunnel flying nonstop!
 
 To establish pedagogical clarity for students, junior engineers, and distributed systems practitioners, the core lexicon of Day 22 is defined below from first principles:
 
@@ -1302,19 +1322,43 @@ In catastrophic scenarios where an upstream bug dumps millions of poison records
 
 ---
 
-## 🔮 Section 10: Day 23 Outlook & Next Steps
+## 🔮 Section 10: Day 23 Outlook, Case Study, Rosetta Stone & Verification Certificate
 
 With Day 22 certified, **NOVARIS** possesses an industrial-grade streaming core resilient against both transient network blips and permanent payload poisoning.
 
+### 🧭 Data Pipelines → DLQ & Backoff Rosetta Stone
+| Data Engineering Concept | NOVARIS Day 22 Streaming Primitive | Why It Prevents Pipeline Blackouts |
+| :--- | :--- | :--- |
+| **`try/except (ValidationError)` Quarantine Table** | **`PoisonPill` $\to$ Immediate `novaris.tx.dlq` (0 Retries)** | Prevents infinite consumer crash loops on bad input bytes. |
+| **Airflow Exponential `retry_delay`** | **Tiered `novaris.tx.retry.1` $\to$ `.2` $\to$ `.3` (1s/5s/30s)** | Lets transient downstream outages heal without stalling main partitions. |
+
+* **Case Study (The Infinite `CrashLoopBackOff` Kafka Outage):** In a classic enterprise messaging outage, one malformed payload caused consumer pods to panic before committing offsets—triggering Kubernetes restarts and Kafka re-delivery every 2 seconds for 6 hours straight, blocking all regional checkouts. NOVARIS eliminates this class of failure permanently via `ClassifyFailure` triage and immediate offset progression.
+
 ### Upcoming Day 23 Milestone:
-* **Milestone:** Day 23 — Kafka Streams / Consumer Worker Group Scaling & Compaction.
-* **Objective:** Scale multi-worker consumer groups across multi-partition topologies, enforce stateful compaction on ledger streams, and verify partition rebalancing under simulated worker crashes.
+* **Milestone:** Day 23 — Redis Redlock Distributed Mutex (`5-Node Consensus`).
+* **Objective:** Serialize concurrent writes to the exact same account across distributed Kubernetes worker pods with fencing tokens and Lua atomic unlock scripts.
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║                 NOVARIS PHASE 2 • DAY 22 MILESTONE VERIFICATION STAMP                  ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Milestone:   Day 22 — Dead Letter Queues (DLQ) & Tiered Exponential Backoff            ║
+║ Verified By: cmd/verifydlq + TestDay22_DLQAndBackoffMasterSuite                        ║
+║ Core Proof:  Transient Backoff Escalation | Zero-Retry Poison Quarantine | 0 HoL Stall ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
 
 ---
 
 <div align="center">
 
-**NOVARIS Phase 2: Streaming Core & Distributed State**  
-*Day 22 (DLQ & Backoff) Certified & Sealed by DeepMind Agentic Systems Architecture*
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Logs • Phase 2 Vault • Day 22 Certified (`Poisoned Messages Isolated, Not Blocking`) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
 
 </div>
