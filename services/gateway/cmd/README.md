@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Pattern-cmd_Standard_Layout-00C853?style=flat-square&logo=gitbook&logoColor=white" alt="Pattern" />
   <img src="https://img.shields.io/badge/Security-JWT_+_HMAC--SHA256-7C4DFF?style=flat-square&logo=jsonwebtokens&logoColor=white" alt="Security" />
@@ -105,6 +106,10 @@ services/gateway/cmd/
 ├── verifystreamload/ # Phase 2 Day 27 Full-Flow Streaming Load Certifier (>5,000 msgs/sec)
 │   ├── main.go
 │   └── README.md
+├── phase2audit/      # Phase 2 Day 28 Capstone Automated 5-Criteria Certifier (Streaming Core Complete)
+│   ├── main.go
+│   ├── main_test.go
+│   └── README.md
 └── README.md         # This master CLI documentation
 ```
 
@@ -129,6 +134,7 @@ services/gateway/cmd/
 * 🧠 **[cmd/verifyenrichment](./verifyenrichment/README.md):** Phase 2 Day 25 Feature Enrichment Service, Feast online store and graceful fallback verifier.
 * 🧭 **[cmd/verifyordering](./verifyordering/README.md):** Phase 2 Day 26 Partitioning & Ordering Guarantees (`account_id` FIFO & Outbox affinity) verifier.
 * 🚀 **[cmd/verifystreamload](./verifystreamload/README.md):** Phase 2 Day 27 Full-Flow Integration & Load Certifier (`>5,000 msgs/sec` sustained).
+* 🏆 **[cmd/phase2audit](./phase2audit/README.md):** Phase 2 Day 28 Capstone Review & Automated 5-Criteria Streaming Core Certifier.
 
 ---
 
@@ -624,6 +630,25 @@ go run ./cmd/verifystreamload
 
 # Run high-density 50,000 tx burst with JSON CI gate telemetry:
 go run ./cmd/verifystreamload -messages 50000 -partitions 12 -workers 24 -min-rate 5000 -json
+```
+
+---
+
+## 18. `phase2audit` — Phase 2 Day 28 Capstone 5-Criteria Streaming Core Certifier
+
+Located at [`cmd/phase2audit/main.go`](./phase2audit/main.go), this automated milestone binary certifies completion of **Phase 2: The Event-Driven Backbone (Days 15–28)**:
+1. **`CAP-P2-01`:** Canonical Kafka topic catalog + Gateway event publishing + Murmur2 `account_id` partitioning.
+2. **`CAP-P2-02`:** Transactional Outbox Pattern + simulated relay crash recovery (`0` dropped events).
+3. **`CAP-P2-03`:** Redis `ZSET` velocity counters + 5-node Redlock `AccountMutex` serialization (`0%` balance drift).
+4. **`CAP-P2-04`:** Confluent exponential backoff retry escalation + 0-retry immediate poison-pill DLQ isolation.
+5. **`CAP-P2-05`:** Full-flow throughput bench (`>5,000 msgs/sec` verified), double-entry conservation, FIFO ordering, and Phase 2 repository file verification.
+
+```bash
+# Run interactive 5-criteria Phase 2 Capstone certification:
+go run ./services/gateway/cmd/phase2audit
+
+# Emit JSON certificate for CI/CD quality gates:
+go run ./services/gateway/cmd/phase2audit -messages 25000 -json
 ```
 
 ---

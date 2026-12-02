@@ -12,7 +12,8 @@
 <!-- Metric Badges -->
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_2_Streaming-ACTIVE_(Day_27_Certified)-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Active" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Day_28_Streaming_Core-COMPLETE_(5%2F5_Criteria)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 28 Complete" />
   <img src="https://img.shields.io/badge/Day_22_DLQ-VERIFIED_(100%25)-00C853?style=flat-square&logo=confluent&logoColor=white" alt="Day 22 DLQ Verified" />
   <img src="https://img.shields.io/badge/Day_23_Redlock-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 23 Redlock Verified" />
   <img src="https://img.shields.io/badge/Day_24_Settlement-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24 Settlement Verified" />
