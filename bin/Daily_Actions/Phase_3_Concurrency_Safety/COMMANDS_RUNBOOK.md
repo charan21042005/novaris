@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/Day_29-VERIFIED_(CAP_%26_Races)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 29 Verified" />
   <img src="https://img.shields.io/badge/Day_30-VERIFIED_(Redlock_Recovery)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 30 Verified" />
   <img src="https://img.shields.io/badge/Day_31-VERIFIED_(OCC_AutoRetry)-00C853?style=flat-square&logo=postgresql&logoColor=white" alt="Day 31 Verified" />
+  <img src="https://img.shields.io/badge/Day_32-VERIFIED_(Circuit_Breaker)-00C853?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 32 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -218,6 +219,41 @@ go test -v -count=1 -run "TestOCC|TestDay31_OCCRefinementMasterSuite" ./services
 go test -bench=BenchmarkDay31_OCCRetryUnderContention -benchmem -run=^$ ./services/gateway
 # On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
 go test -race -count=1 ./services/gateway/internal/occ/... ./services/gateway/internal/settlement/...
+```
+
+---
+
+## Day 32 — Circuit Breaker Pattern (`Closed` $\to$ `Open` $\to$ `Half-Open` Safety Net for Phase 4 Fraud Scoring)
+
+> Full beginner walkthrough: [`Day_32_Action_Log.md`](./Day_32_Action_Log.md)
+
+#### Windows PowerShell:
+```powershell
+# 1. Run full internal resilience unit suite (FSM, sliding window, slow calls, Half-Open cap, ShouldTrip, FraudScorer fault injection)
+go test -v -count=1 ./services/gateway/internal/resilience/...
+
+# 2. Run the 5-stage Day 32 Circuit Breaker Verification CLI & its CI test suite
+go run ./services/gateway/cmd/verifybreaker
+go test -v -count=1 ./services/gateway/cmd/verifybreaker/...
+
+# 3. Run the Gateway Day 32 Master Suite + Closed vs Open latency microbenchmark
+go test -v -count=1 -run "TestDay32_CircuitBreakerMasterSuite" ./services/gateway
+go test -bench=BenchmarkDay32_CircuitBreakerClosedVsOpen -benchmem -run=^$ ./services/gateway
+
+# 4. Run full Phase 1-3 regression and static AST check
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+gopls check ./services/gateway/internal/resilience/circuit_breaker.go ./services/gateway/internal/resilience/fraud_scorer.go ./services/gateway/circuitbreaker_day32_test.go ./services/gateway/cmd/verifybreaker/main.go
+```
+
+#### Linux / macOS Bash:
+```bash
+go test -v -count=1 ./services/gateway/internal/resilience/...
+go run ./services/gateway/cmd/verifybreaker
+go test -v -count=1 ./services/gateway/cmd/verifybreaker/...
+go test -v -count=1 -run "TestDay32_CircuitBreakerMasterSuite" ./services/gateway
+go test -bench=BenchmarkDay32_CircuitBreakerClosedVsOpen -benchmem -run=^$ ./services/gateway
+# On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
+go test -race -count=1 ./services/gateway/internal/resilience/...
 ```
 
 ---
