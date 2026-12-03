@@ -238,6 +238,10 @@ func TestDay31_OCCRefinementMasterSuite(t *testing.T) {
 
 // BenchmarkDay31_OCCRetryUnderContention measures MVCC/OCC snapshot + compare-and-swap + retry
 // throughput on sequential hot-account transfers using Go 1.26's b.Loop().
+//
+// ⚙️ Beginner Benchmark Explanation:
+// `b.Loop()` auto-tunes sample iterations cleanly, excludes one-time map setup overhead, and
+// verifies both ns/op latency and heap allocation pressure (`-benchmem`) on hot account updates.
 func BenchmarkDay31_OCCRetryUnderContention(b *testing.B) {
 	store := occ.NewVersionedLedgerStore(map[string]int64{
 		"bench_payer": 1_000_000_000,

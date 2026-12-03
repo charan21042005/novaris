@@ -77,10 +77,15 @@ type VerifyOCCReport struct {
 }
 
 // main parses CLI flags (`--json`) and executes the 5-stage Day 31 OCC audit suite.
+//
+// ⚙️ Beginner Education Note:
+// Running without flags renders an operator-friendly ANSI dashboard showing each stage pass/fail;
+// passing `-json` outputs deterministic telemetry consumed by GitHub Actions CI pipelines.
 func main() {
 	jsonFlag := flag.Bool("json", false, "Emit machine-readable JSON certification output")
 	flag.Parse()
 
+	// Run all 5 deterministic OCC & MVCC conflict-resolution checks cleanly.
 	report := RunDay31OCCAudit(context.Background())
 
 	if *jsonFlag {
@@ -91,6 +96,7 @@ func main() {
 		printReport(report)
 	}
 
+	// Non-zero exit code stops CI builds immediately if any data-loss or conflict bug regresses.
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}

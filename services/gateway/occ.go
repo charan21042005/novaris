@@ -364,6 +364,11 @@ func SettleWithOCCRetry(
 
 // runSQLWithOCCRetry unifies OCC/MVCC conflict backoff and fresh-version re-fetching across both
 // plain OCC settlements and Transactional Outbox OCC settlements (zero duplicated retry loops).
+//
+// ⚙️ Beginner Education Note:
+// Notice why `fetchVersions(ctx, senderID, recipientID)` runs INSIDE the closure!
+// Each retry attempt MUST query the database for the latest `version` numbers after an earlier
+// worker committed (`version 1 -> version 2`), otherwise retrying with stale `version 1` fails forever.
 func runSQLWithOCCRetry(
 	ctx context.Context,
 	fetchVersions VersionFetcher,
@@ -390,6 +395,8 @@ func runSQLWithOCCRetry(
 		MaxBackoff:  baseBackoff * 16,
 	}
 
+	// Compose `main.ErrOptimisticLockConflict` alongside `internal/occ` sentinels (`40001`, `40P01`)
+	// so callers of Day 09 SQL APIs benefit transparently from Day 31 MVCC retry logic.
 	isMainConflict := func(err error) bool {
 		return errors.Is(err, ErrOptimisticLockConflict)
 	}
@@ -406,6 +413,7 @@ func runSQLWithOCCRetry(
 		return pair{res: res, rec: rec}, nil
 	})
 	if err != nil {
+		// Preserve legacy `main.ErrMaxRetriesExceeded` sentinel contract for HTTP 409 triage.
 		if errors.Is(err, occ.ErrMaxRetriesExceeded) {
 			return nil, nil, metrics.Attempts, fmt.Errorf("%w: %v", ErrMaxRetriesExceeded, err)
 		}

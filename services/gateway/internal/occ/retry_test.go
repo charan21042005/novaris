@@ -166,6 +166,9 @@ func TestVersionedLedgerStore_ConcurrentContention32WorkersZeroDataLoss(t *testi
 		failures  atomic.Int64
 	)
 
+	// Spawn all 32 worker goroutines at the identical microsecond barrier (`<-startGate`).
+	// Each goroutine invokes `TransferWithAutoRetry` with a `preCommitHook` yielding CPU via `runtime.Gosched()`
+	// directly between `SnapshotAccount()` and `TransferOnceOCC()`—guaranteeing heavy version collisions!
 	for i := range workers {
 		wg.Add(1)
 		go func(idx int) {
@@ -186,6 +189,7 @@ func TestVersionedLedgerStore_ConcurrentContention32WorkersZeroDataLoss(t *testi
 		}(i)
 	}
 
+	// Open the starting gate so all 32 workers race simultaneously, then await completion.
 	close(startGate)
 	wg.Wait()
 

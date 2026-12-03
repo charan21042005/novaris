@@ -173,6 +173,14 @@ func cryptoJitterDuration(maxDelay time.Duration) time.Duration {
 
 // computeFullJitterDelay computes exponential cap `min(MaxBackoff, BaseBackoff * 2^(conflictIdx-1))`
 // and draws uniformly within `[0, cap)` (AWS "Full Jitter" algorithm proven optimal against herd spikes).
+//
+// ⚙️ Beginner Formula Walkthrough:
+//   - Suppose BaseBackoff = 2ms, MaxBackoff = 80ms:
+//     * Conflict #1 (shift=0): cap = 2ms  -> sleeps random [0ms, 2ms)
+//     * Conflict #2 (shift=1): cap = 4ms  -> sleeps random [0ms, 4ms)
+//     * Conflict #3 (shift=2): cap = 8ms  -> sleeps random [0ms, 8ms)
+//     * Conflict #6 (shift=5): cap = 64ms -> sleeps random [0ms, 64ms)
+//     * Conflict #7+: capped cleanly at MaxBackoff = 80ms (and shift clamped <= 10 to prevent int64 wrap!).
 func computeFullJitterDelay(policy RetryPolicy, conflictIdx int) time.Duration {
 	if conflictIdx < 1 {
 		conflictIdx = 1
