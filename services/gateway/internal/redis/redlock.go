@@ -106,6 +106,13 @@ var (
 
 	// ErrWatchdogAlreadyRunning is returned when auto-renewal has already been started on this lock.
 	ErrWatchdogAlreadyRunning = errors.New("redlock: watchdog auto-renewal already running")
+
+	// ErrLockLeaseLost is returned when the background watchdog fails to renew majority quorum
+	// (for example, network partition or crashed nodes) and revokes active execution permission.
+	ErrLockLeaseLost = errors.New("redlock: lease lost or revoked before critical section completed")
+
+	// ErrFencingTokenStale is returned when a storage engine or caller detects a superseded fencing token.
+	ErrFencingTokenStale = errors.New("redlock: stale fencing token superseded by newer owner")
 )
 
 // RedlockConfig holds tuning parameters for the distributed mutual exclusion engine.
@@ -152,17 +159,20 @@ func DefaultRedlockConfig() RedlockConfig {
 
 // Lock represents an actively held distributed mutual exclusion lease.
 type Lock struct {
-	resource       string
-	token          string
-	fencingToken   int64
-	validityTime   time.Duration
-	expiresAt      time.Time
-	quorumAchieved int
-	nodesAcquired  []int
-	manager        *Redlock
-	watchdogCancel context.CancelFunc
-	mu             sync.Mutex
-	isReleased     bool
+	resource        string
+	token           string
+	fencingToken    int64
+	validityTime    time.Duration
+	expiresAt       time.Time
+	quorumAchieved  int
+	nodesAcquired   []int
+	manager         *Redlock
+	watchdogCancel  context.CancelFunc
+	onLeaseLost     func(error)
+	revoked         atomic.Bool
+	renewalsSuccess atomic.Int64
+	mu              sync.Mutex
+	isReleased      bool
 }
 
 // Resource returns the canonical identifier of the guarded resource (e.g. "account:acc_1001:mutex").
@@ -223,6 +233,17 @@ func (l *Lock) IsExpired() bool {
 	return time.Now().After(l.expiresAt)
 }
 
+// Revoked reports whether the background watchdog detected quorum/lease loss mid-flight
+// and revoked this worker's execution lease (Day 30 crashed/partitioned holder protection).
+func (l *Lock) Revoked() bool {
+	return l.revoked.Load()
+}
+
+// RenewalsSucceeded returns how many watchdog heartbeat extensions succeeded during this lease.
+func (l *Lock) RenewalsSucceeded() int64 {
+	return l.renewalsSuccess.Load()
+}
+
 // Release relinquishes exclusive ownership of the distributed lock across all ensemble nodes.
 // Safe and idempotent: can be called multiple times without panicking or releasing foreign locks.
 func (l *Lock) Release(ctx context.Context) error {
@@ -255,7 +276,15 @@ func (l *Lock) Extend(ctx context.Context, ttl time.Duration) error {
 }
 
 // StartAutoRenew launches a background goroutine (watchdog heartbeat) that periodically
-// refreshes the lock lease at intervals of ttl/3, keeping the lock alive during long workloads.
+// refreshes the lock lease at intervals of renewInterval, keeping the lock alive during
+// long workloads.
+//
+// Day 30 Hardening:
+//   - If Extend() fails (lost Redis quorum or expired lock superseded by another worker),
+//     the lock marks itself `revoked = true` and invokes any registered lease-lost callback
+//     so the owning settlement context aborts immediately BEFORE writing stale ledger state.
+//   - If the settlement worker crashes cleanly or loses its context (`ctx.Done()`), the
+//     watchdog stops ticking so Redis TTL auto-expires on schedule without manual intervention.
 func (l *Lock) StartAutoRenew(ctx context.Context, renewInterval time.Duration) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -269,6 +298,10 @@ func (l *Lock) StartAutoRenew(ctx context.Context, renewInterval time.Duration) 
 
 	renewCtx, cancel := context.WithCancel(ctx)
 	l.watchdogCancel = cancel
+	extendTTL := l.manager.config.DefaultTTL
+	if l.validityTime > 0 && l.validityTime*2 > extendTTL {
+		extendTTL = l.validityTime * 2
+	}
 
 	go func() {
 		ticker := time.NewTicker(renewInterval)
@@ -279,13 +312,29 @@ func (l *Lock) StartAutoRenew(ctx context.Context, renewInterval time.Duration) 
 			case <-renewCtx.Done():
 				return
 			case <-ticker.C:
-				extendCtx, extendCancel := context.WithTimeout(context.Background(), l.manager.config.NodeTimeout*time.Duration(len(l.manager.nodes)))
-				err := l.manager.Extend(extendCtx, l, l.manager.config.DefaultTTL)
+				extendCtx, extendCancel := context.WithTimeout(
+					context.Background(),
+					l.manager.config.NodeTimeout*time.Duration(len(l.manager.nodes)),
+				)
+				err := l.manager.Extend(extendCtx, l, extendTTL)
 				extendCancel()
 				if err != nil {
-					// Lock extension failed (lost quorum or revoked)
+					// If parent/watchdog context was already canceled normally during Release(),
+					// do not falsely flag a healthy release as an unexpected lease revocation.
+					if renewCtx.Err() != nil {
+						return
+					}
+					// Lock extension failed while still active (lost quorum, crashed Redis majority, or expired token).
+					l.revoked.Store(true)
+					l.mu.Lock()
+					cb := l.onLeaseLost
+					l.mu.Unlock()
+					if cb != nil {
+						cb(fmt.Errorf("%w: %v", ErrLockLeaseLost, err))
+					}
 					return
 				}
+				l.renewalsSuccess.Add(1)
 			}
 		}
 	}()
@@ -373,8 +422,9 @@ func NewRedlock(nodes []Engine, opts ...Option) (*Redlock, error) {
 		quorum: requiredQuorum,
 	}
 
-	// Initialize fencing counter to current millisecond timestamp
-	r.fencingCounter.Store(time.Now().UnixMilli())
+	// Start in-memory floor at 0 so quorum-persisted Redis tokens (`1, 2, 3...`)
+	// naturally survive worker restarts without wall-clock skew regressions.
+	r.fencingCounter.Store(0)
 
 	return r, nil
 }
@@ -416,13 +466,55 @@ func (r *Redlock) Acquire(ctx context.Context, resource string) (*Lock, error) {
 	return r.AcquireWithTTL(ctx, resource, r.config.DefaultTTL)
 }
 
+// nextQuorumFencingToken obtains a strictly monotonic fencing token coordinated across
+// surviving Redis nodes (`redlock:fencing:global`). Unlike pure process-local timestamps,
+// coordinating through Redis ensures a freshly restarted settlement worker NEVER emits a
+// lower or equal fencing token than a crashed predecessor — even under negative clock skew!
+func (r *Redlock) nextQuorumFencingToken(ctx context.Context) int64 {
+	n := len(r.nodes)
+	results := make(chan int64, n)
+
+	for _, node := range r.nodes {
+		go func(engine Engine) {
+			fCtx, cancel := context.WithTimeout(ctx, r.config.NodeTimeout)
+			defer cancel()
+
+			val, err := engine.Increment(fCtx, "redlock:fencing:global")
+			if err != nil {
+				results <- 0
+				return
+			}
+			results <- val
+		}(node)
+	}
+
+	var nodeMax int64
+	for i := 0; i < n; i++ {
+		if v := <-results; v > nodeMax {
+			nodeMax = v
+		}
+	}
+
+	for {
+		cur := r.fencingCounter.Load()
+		next := cur + 1
+		if nodeMax > next {
+			next = nodeMax
+		}
+		if r.fencingCounter.CompareAndSwap(cur, next) {
+			return next
+		}
+	}
+}
+
 // AcquireWithTTL requests exclusive ownership of resource with a custom TTL duration.
-// Implements the full Redlock specification:
-//  1. Generate random token.
+// Implements the full Redlock specification plus Day 30 crash/expiry edge-case hardening:
+//  1. Generate cryptographically random token.
 //  2. Acquire across N nodes with bounded node timeouts.
 //  3. Validate majority quorum: M >= floor(N/2) + 1.
-//  4. Verify remaining validity: validityTime = TTL - elapsed - drift > 0.
-//  5. On failure, execute atomic rollback across all nodes.
+//  4. Mint quorum-monotonic fencing token ONLY on majority consensus.
+//  5. Verify remaining validity: validityTime = TTL - elapsed - drift > 0.
+//  6. On failure, execute atomic rollback across ALL nodes.
 func (r *Redlock) AcquireWithTTL(ctx context.Context, resource string, ttl time.Duration) (*Lock, error) {
 	if strings.TrimSpace(resource) == "" {
 		return nil, ErrEmptyKey
@@ -433,7 +525,6 @@ func (r *Redlock) AcquireWithTTL(ctx context.Context, resource string, ttl time.
 
 	token := generateToken()
 	drift := r.calculateDrift(ttl)
-	fencingToken := r.fencingCounter.Add(1)
 
 	maxAttempts := r.config.RetryCount + 1
 	if maxAttempts < 1 {
@@ -451,35 +542,34 @@ func (r *Redlock) AcquireWithTTL(ctx context.Context, resource string, ttl time.
 
 		startTime := time.Now()
 
-		// Attempt acquisition across all N nodes concurrently or sequentially:
+		// Attempt acquisition across all N nodes concurrently:
 		nodesAcquired, successCount := r.acquireAcrossNodes(ctx, resource, token, ttl)
 
-		elapsed := time.Since(startTime)
-		validityTime := ttl - elapsed - drift
+		if successCount >= r.quorum {
+			fencingToken := r.nextQuorumFencingToken(ctx)
+			elapsed := time.Since(startTime)
+			validityTime := ttl - elapsed - drift
 
-		// Check majority quorum AND positive validity window:
-		if successCount >= r.quorum && validityTime > 0 {
-			// SUCCESS! Lock granted under strict distributed consensus!
-			return &Lock{
-				resource:       resource,
-				token:          token,
-				fencingToken:   fencingToken,
-				validityTime:   validityTime,
-				expiresAt:      time.Now().Add(validityTime),
-				quorumAchieved: successCount,
-				nodesAcquired:  nodesAcquired,
-				manager:        r,
-			}, nil
-		}
-
-		// FAILED to achieve quorum or validity expired:
-		// Step 6: Safe Rollback! Must unlock ALL nodes to prevent deadlocks / orphan locks.
-		r.unlockAcrossNodes(context.Background(), resource, token)
-
-		if successCount < r.quorum {
-			lastErr = ErrLockAcquisitionFailed
-		} else {
+			if validityTime > 0 {
+				// SUCCESS! Lock granted under strict distributed consensus with monotonic fencing!
+				return &Lock{
+					resource:       resource,
+					token:          token,
+					fencingToken:   fencingToken,
+					validityTime:   validityTime,
+					expiresAt:      time.Now().Add(validityTime),
+					quorumAchieved: successCount,
+					nodesAcquired:  nodesAcquired,
+					manager:        r,
+				}, nil
+			}
+			// Acquired quorum too slowly (validity <= 0): roll back immediately!
+			r.unlockAcrossNodes(context.Background(), resource, token)
 			lastErr = ErrLockValidityExpired
+		} else {
+			// FAILED to achieve majority quorum: roll back any partial node locks cleanly!
+			r.unlockAcrossNodes(context.Background(), resource, token)
+			lastErr = ErrLockAcquisitionFailed
 		}
 
 		// Wait jittered retry delay before subsequent attempt (if more attempts remain):
@@ -643,6 +733,91 @@ func (r *Redlock) WithLockTTL(ctx context.Context, resource string, ttl time.Dur
 	return fn(ctx, lock)
 }
 
+// WithLockAutoRenew executes `fn` under a distributed lease whose background watchdog
+// refreshes TTL automatically at `ttl/3`. If quorum is lost or the lock is revoked mid-run,
+// `opCtx` is canceled immediately with `ErrLockLeaseLost` so the worker aborts before writing!
+func (r *Redlock) WithLockAutoRenew(ctx context.Context, resource string, ttl time.Duration, fn func(opCtx context.Context, lock *Lock) error) error {
+	lock, err := r.AcquireWithTTL(ctx, resource, ttl)
+	if err != nil {
+		return fmt.Errorf("redlock: acquisition failed for %s: %w", resource, err)
+	}
+	defer func() {
+		_ = lock.Release(context.Background())
+	}()
+
+	opCtx, cancelCause := context.WithCancelCause(ctx)
+	defer cancelCause(nil)
+
+	lock.mu.Lock()
+	lock.onLeaseLost = func(cause error) {
+		cancelCause(cause)
+	}
+	lock.mu.Unlock()
+
+	renewInterval := ttl / 3
+	if renewInterval < 10*time.Millisecond {
+		renewInterval = 10 * time.Millisecond
+	}
+	if err := lock.StartAutoRenew(opCtx, renewInterval); err != nil {
+		return err
+	}
+
+	err = fn(opCtx, lock)
+	if lock.Revoked() {
+		return fmt.Errorf("%w: %v", ErrLockLeaseLost, context.Cause(opCtx))
+	}
+	return err
+}
+
+// LeaseInspection provides cluster-wide observability across all N Redis instances for
+// verifying surviving lock ownership after settlement worker or Redis node restarts (Day 30).
+type LeaseInspection struct {
+	Resource        string         `json:"resource"`
+	HealthyNodes    int            `json:"healthy_nodes"`
+	QuorumSize      int            `json:"quorum_size"`
+	MinTTLRemaining time.Duration  `json:"min_ttl_remaining"`
+	ActiveTokens    map[string]int `json:"active_tokens"`
+	IsQuorumHeld    bool           `json:"is_quorum_held"`
+}
+
+// InspectLease queries every independent Redis master for `resource`, computing whether
+// an active lease still holds majority quorum (even if the original acquiring worker died!).
+func (r *Redlock) InspectLease(ctx context.Context, resource string) LeaseInspection {
+	insp := LeaseInspection{
+		Resource:     resource,
+		QuorumSize:   r.quorum,
+		ActiveTokens: make(map[string]int),
+	}
+
+	var firstTTLSet bool
+	for _, node := range r.nodes {
+		probeCtx, cancel := context.WithTimeout(ctx, r.config.NodeTimeout)
+		val, err := node.Get(probeCtx, resource)
+		if err != nil {
+			cancel()
+			continue
+		}
+		insp.HealthyNodes++
+		insp.ActiveTokens[val]++
+
+		if remTTL, ttlErr := node.TTL(probeCtx, resource); ttlErr == nil && remTTL > 0 {
+			if !firstTTLSet || remTTL < insp.MinTTLRemaining {
+				insp.MinTTLRemaining = remTTL
+				firstTTLSet = true
+			}
+		}
+		cancel()
+	}
+
+	for _, count := range insp.ActiveTokens {
+		if count >= r.quorum {
+			insp.IsQuorumHeld = true
+			break
+		}
+	}
+	return insp
+}
+
 // ==============================================================================
 // 🏦 FINTECH ACCOUNT-LEVEL MUTEX (LAB L2: ACCOUNT-LEVEL LOCKING PROTOTYPE)
 // ==============================================================================
@@ -683,10 +858,20 @@ func (m *AccountMutex) WithAccountLock(ctx context.Context, accountID string, fn
 // ExecuteGuardedSettlement is the production helper used by settlement workers to clear transactions.
 // It acquires the account lock, runs the financial mutation, and guarantees lock release.
 func (m *AccountMutex) ExecuteGuardedSettlement(ctx context.Context, accountID string, settlementOp func() error) error {
-	return m.WithAccountLock(ctx, accountID, func(ctx context.Context, lock *Lock) error {
-		if lock.IsExpired() {
+	return m.ExecuteGuardedSettlementWithLock(ctx, accountID, func(_ context.Context, _ *Lock) error {
+		return settlementOp()
+	})
+}
+
+// ExecuteGuardedSettlementWithLock executes a critical financial clearing operation under Redlock,
+// keeping the lease alive via watchdog auto-renewal, propagating lease-loss revocation to `opCtx`,
+// and exposing the authentic quorum `lock.FencingToken()` to ledger storage (Day 30 hardening!).
+func (m *AccountMutex) ExecuteGuardedSettlementWithLock(ctx context.Context, accountID string, settlementOp func(opCtx context.Context, lock *Lock) error) error {
+	ttl := m.redlock.Config().DefaultTTL
+	return m.redlock.WithLockAutoRenew(ctx, formatAccountResource(accountID), ttl, func(opCtx context.Context, lock *Lock) error {
+		if lock.IsExpired() || lock.Revoked() {
 			return ErrLockValidityExpired
 		}
-		return settlementOp()
+		return settlementOp(opCtx, lock)
 	})
 }
