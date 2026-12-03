@@ -41,6 +41,9 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
 
+// newDay33GatewayTestServer boots an isolated httptest.Server running the real NOVARIS
+// SetupServerMux perimeter in event-driven mode backed by MockProducer & Redis VelocityTracker.
+// Isolating each test behind `t.Cleanup` guarantees zero cross-test state leakage.
 func newDay33GatewayTestServer(t *testing.T, rlCapacity, rlRefill float64) *httptest.Server {
 	t.Helper()
 
@@ -253,6 +256,8 @@ func BenchmarkDay33_FullTransactionFlowPipeline(b *testing.B) {
 		"currency":     "USD",
 	})
 
+	// Benchmark loop: executes one full authenticated POST /v1/payments + GET /v1/features/velocity pair
+	// serially per iteration using fresh HMAC signatures and unique Idempotency-Keys (`bench-d33-<i>`).
 	i := 0
 	b.ReportAllocs()
 	for b.Loop() {
