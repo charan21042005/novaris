@@ -219,6 +219,11 @@ func TestCircuitBreaker_HalfOpenProbeConcurrencyLimit(t *testing.T) {
 
 	<-probeStarted
 	// Concurrent caller #2 arrives while Probe #1 is in flight -> MUST be throttled (`ErrHalfOpenProbeLimitReached`)!
+	//
+	// CS Beginner Note ("Channel Rendezvous Proof"):
+	// Instead of guessing timings with `time.Sleep(5ms)`, waiting on `<-probeStarted` guarantees Probe #1
+	// is mathematically INSIDE the protected callback BEFORE caller #2 calls `Execute`. Thus `HalfOpenMaxProbes=1`
+	// MUST deterministically reject caller #2 with `ErrHalfOpenProbeLimitReached` every single run!
 	_, secondErr = Execute(cb, ctx, func(context.Context) (int, error) { return 2, nil })
 	close(releaseProbe)
 	wg.Wait()
@@ -233,6 +238,11 @@ func TestCircuitBreaker_HalfOpenProbeConcurrencyLimit(t *testing.T) {
 
 // TestCircuitBreaker_CustomShouldTripIgnoresClientValidationErrors verifies domain validation
 // failures never poison infrastructure breaker health.
+//
+// CS Beginner Note ("Client 4xx Faults vs. Server 5xx Crashes"):
+// Suppose one buggy mobile client sends 10 malformed requests (`400 Invalid Currency`). The server
+// itself is completely healthy! Supplying a `ShouldTrip` filter stops user validation errors from
+// tripping the global breaker OPEN for innocent shoppers.
 func TestCircuitBreaker_CustomShouldTripIgnoresClientValidationErrors(t *testing.T) {
 	ctx := context.Background()
 	errInvalidInput := errors.New("400 invalid currency")
@@ -264,6 +274,8 @@ func TestCircuitBreaker_Concurrent50GoroutineStampede(t *testing.T) {
 
 	var wg sync.WaitGroup
 	var downstream atomic.Int64
+	// Starting-pistol barrier: all 50 goroutines block at `<-gate` until `close(gate)` releases
+	// them on the exact same microsecond, simulating a real Black Friday checkout burst!
 	gate := make(chan struct{})
 
 	for range 50 {
@@ -281,6 +293,8 @@ func TestCircuitBreaker_Concurrent50GoroutineStampede(t *testing.T) {
 	wg.Wait()
 
 	snap := cb.Snapshot()
+	// Verify: (a) breaker ended OPEN, (b) excess traffic rejected cleanly (`TotalRejectedOpen > 0`),
+	// and (c) downstream endpoint took strictly fewer than 50 hits (shielding proved!).
 	if snap.State != StateOpen || snap.TotalRejectedOpen == 0 || downstream.Load() >= 50 {
 		t.Fatalf("Expected breaker to shield downstream during 50-goroutine stampede; snap=%+v hits=%d",
 			snap, downstream.Load())
