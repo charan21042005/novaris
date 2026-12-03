@@ -52,6 +52,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/segmentio/kafka-go"
 
+	"github.com/charan21042005/novaris/services/gateway/internal/occ"
 	"github.com/charan21042005/novaris/services/gateway/internal/redis"
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
@@ -148,26 +149,51 @@ type LedgerRepository interface {
 // MockLedgerRepository provides an in-memory, thread-safe implementation of LedgerRepository
 // for 100% deterministic unit testing and offline verification.
 type MockLedgerRepository struct {
-	mu             sync.RWMutex
-	balances       map[string]int64
-	transactions   map[string]string // txID -> status ("INITIATED", "SETTLED", "REJECTED")
-	highestFencing map[string]int64  // payerID -> highest committed Redlock fencing token (Day 30!)
-	journal        []JournalEntryRecord
-	settleCalls    int64
+	mu                  sync.RWMutex
+	balances            map[string]int64
+	versions            map[string]int64  // accountID -> MVCC monotonic row version (Day 31!)
+	transactions        map[string]string // txID -> status ("INITIATED", "SETTLED", "REJECTED")
+	highestFencing      map[string]int64  // payerID -> highest committed Redlock fencing token (Day 30!)
+	journal             []JournalEntryRecord
+	settleCalls         int64
+	pendingConflicts    atomic.Int64
+	injectedConflictErr error
 }
 
 // NewMockLedgerRepository instantiates an in-memory ledger repository with seed balances.
 func NewMockLedgerRepository(initialBalances map[string]int64) *MockLedgerRepository {
-	balances := make(map[string]int64)
+	balances := make(map[string]int64, len(initialBalances))
+	versions := make(map[string]int64, len(initialBalances))
 	for k, v := range initialBalances {
 		balances[k] = v
+		versions[k] = 1
 	}
 	return &MockLedgerRepository{
 		balances:       balances,
+		versions:       versions,
 		transactions:   make(map[string]string),
 		highestFencing: make(map[string]int64),
 		journal:        make([]JournalEntryRecord, 0),
 	}
+}
+
+// InjectTransientConflicts arms `count` upcoming `ExecuteSettlement` calls to fail immediately
+// with `conflictErr` (default `occ.ErrOptimisticLockConflict`), proving Day 31 worker auto-retry recovery!
+func (m *MockLedgerRepository) InjectTransientConflicts(count int64, conflictErr error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if conflictErr == nil {
+		conflictErr = occ.ErrOptimisticLockConflict
+	}
+	m.injectedConflictErr = conflictErr
+	m.pendingConflicts.Store(count)
+}
+
+// AccountVersion returns the monotonically increasing MVCC row version for `accountID`.
+func (m *MockLedgerRepository) AccountVersion(accountID string) int64 {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.versions[accountID]
 }
 
 // HighestFencingToken returns the highest Redlock fencing token committed for `accountID`.
@@ -190,6 +216,16 @@ func (m *MockLedgerRepository) ExecuteSettlement(ctx context.Context, txID, paye
 	}
 	if payerID == payeeID {
 		return ErrSelfTransferDenied
+	}
+
+	// Simulated transient MVCC/OCC serialization conflict injection (Day 31 testing hook):
+	if m.pendingConflicts.Load() > 0 {
+		m.pendingConflicts.Add(-1)
+		err := m.injectedConflictErr
+		if err == nil {
+			err = occ.ErrOptimisticLockConflict
+		}
+		return err
 	}
 
 	// Idempotency guard:
@@ -216,9 +252,11 @@ func (m *MockLedgerRepository) ExecuteSettlement(ctx context.Context, txID, paye
 		return fmt.Errorf("%w: balance %d < required %d", ErrInsufficientFunds, payerBal, amountCents)
 	}
 
-	// Double-entry balance mutation:
+	// Double-entry balance mutation + MVCC version bump:
 	m.balances[payerID] -= amountCents
 	m.balances[payeeID] += amountCents
+	m.versions[payerID]++
+	m.versions[payeeID]++
 	if fencingToken > 0 {
 		m.highestFencing[payerID] = fencingToken
 	}
@@ -351,18 +389,22 @@ type SettlementWorkerConfig struct {
 
 	// Consumer is the Kafka consumer group feeding `novaris.tx.initiated` events (Day 17):
 	Consumer streaming.EventConsumer
+
+	// OCCPolicy configures automatic full-jitter retries when MVCC/OCC conflicts arise (Day 31):
+	OCCPolicy *occ.RetryPolicy
 }
 
 // SettlementWorkerStats holds thread-safe runtime telemetry for operator observability.
 type SettlementWorkerStats struct {
-	TotalProcessed   int64     `json:"total_processed"`
-	TotalSettled     int64     `json:"total_settled"`
-	TotalDuplicates  int64     `json:"total_duplicates"`
-	TotalFailed      int64     `json:"total_failed"`
-	TotalDLQ         int64     `json:"total_dlq"`
-	LastSettledTxID  string    `json:"last_settled_tx_id"`
-	LastProcessedAt  time.Time `json:"last_processed_at"`
-	DirectCallBypassed bool    `json:"direct_call_bypassed"`
+	TotalProcessed     int64     `json:"total_processed"`
+	TotalSettled       int64     `json:"total_settled"`
+	TotalDuplicates    int64     `json:"total_duplicates"`
+	TotalFailed        int64     `json:"total_failed"`
+	TotalDLQ           int64     `json:"total_dlq"`
+	TotalOCCRetries    int64     `json:"total_occ_retries"`
+	LastSettledTxID    string    `json:"last_settled_tx_id"`
+	LastProcessedAt    time.Time `json:"last_processed_at"`
+	DirectCallBypassed bool      `json:"direct_call_bypassed"`
 }
 
 // SettlementWorker is the Kafka consumer daemon that replaces the synchronous direct-call path.
@@ -468,21 +510,33 @@ func (w *SettlementWorker) HandleMessage(ctx context.Context, msg kafka.Message)
 			fencingToken = lock.FencingToken()
 		}
 
-		// Execute atomic double-entry balance mutation:
-		if err := w.cfg.Ledger.ExecuteSettlement(
-			opCtx,
-			event.TransactionID,
-			event.PayerID,
-			event.PayeeID,
-			event.AmountCents,
-			fencingToken,
-		); err != nil {
-			if errors.Is(err, ErrTransactionExists) {
+		// Resolve transient MVCC/OCC storage version collisions automatically with full jitter (Day 31).
+		policy := occ.DefaultRetryPolicy()
+		if w.cfg.OCCPolicy != nil {
+			policy = *w.cfg.OCCPolicy
+		}
+
+		// Execute atomic double-entry balance mutation guarded by automatic conflict retry:
+		_, retryStats, execErr := occ.ExecuteWithRetry(opCtx, policy, nil, func(_ int) (struct{}, error) {
+			return struct{}{}, w.cfg.Ledger.ExecuteSettlement(
+				opCtx,
+				event.TransactionID,
+				event.PayerID,
+				event.PayeeID,
+				event.AmountCents,
+				fencingToken,
+			)
+		})
+		if retryStats.ConflictsDetected > 0 {
+			w.recordOCCRetries(retryStats.ConflictsDetected)
+		}
+		if execErr != nil {
+			if errors.Is(execErr, ErrTransactionExists) {
 				w.recordDuplicate()
 				return nil
 			}
 			w.recordFailed()
-			return err
+			return execErr
 		}
 
 		w.recordSettled(event.TransactionID)
@@ -589,4 +643,10 @@ func (w *SettlementWorker) recordDLQ() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.stats.TotalDLQ++
+}
+
+func (w *SettlementWorker) recordOCCRetries(count int) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.stats.TotalOCCRetries += int64(count)
 }
