@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Runbook-Phase_3_Concurrency_Safety-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Day_29-VERIFIED_(CAP_%26_Races)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 29 Verified" />
+  <img src="https://img.shields.io/badge/Day_30-VERIFIED_(Redlock_Recovery)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 30 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -89,6 +90,68 @@ go test -race -count=1 ./services/gateway/internal/concurrency/...
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+```
+
+---
+
+## 🔒 Day 30: Redlock Refinement (`Lock Expiry, Crashed Holders & Instance Restarts`)
+
+### 1. Run Official 5-Stage Day 30 Redlock Expiry & Instance Restart CLI (`cmd/verifyredlock_d30`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run 5-stage Day 30 Redlock refinement verifier (`RDL-D30-01`..`05`):
+go run ./services/gateway/cmd/verifyredlock_d30
+
+# 2. Emit structured JSON certification output (`Lock survives instance restarts.`):
+go run ./services/gateway/cmd/verifyredlock_d30 -json
+
+# 3. Run CLI unit regression test:
+go test -v -count=1 ./services/gateway/cmd/verifyredlock_d30
+```
+
+#### Linux / macOS Bash:
+```bash
+go run ./services/gateway/cmd/verifyredlock_d30
+go run ./services/gateway/cmd/verifyredlock_d30 -json
+go test -v -count=1 ./services/gateway/cmd/verifyredlock_d30
+```
+
+---
+
+### 2. Run Day 30 Package Tests, Worker Restart Recovery, Benchmarks & `gopls`
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run Redlock edge-case suite (crashed holder, zombie Release(), quorum fencing, watchdog revocation):
+go test -v -count=1 -run TestDay30 ./services/gateway/internal/redis/...
+
+# 2. Run SettlementWorker instance restart & stale fencing rejection suite:
+go test -v -count=1 -run TestDay30 ./services/gateway/internal/settlement/...
+
+# 3. Run Day 23 + Day 30 Master Integration Suites cleanly:
+go test -v -count=1 -run "TestDay23_RedlockMasterSuite|TestDay30_RedlockRefinementMasterSuite" ./services/gateway
+
+# 4. Run Day 30 Redlock acquire + InspectLease + release microbenchmark:
+go test -bench=BenchmarkDay30_RedlockRestartRecovery -benchmem -run=^$ ./services/gateway
+
+# 5. Run full multi-module regression & static AST type verification:
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+$allGo = Get-ChildItem -Recurse -Filter "*.go" services | ForEach-Object { $_.FullName }
+& gopls check @allGo
+```
+
+#### Linux / macOS Bash:
+```bash
+go test -v -count=1 -run TestDay30 ./services/gateway/internal/redis/... ./services/gateway/internal/settlement/...
+go test -v -count=1 -run TestDay30_RedlockRefinementMasterSuite ./services/gateway
+go test -bench=BenchmarkDay30_RedlockRestartRecovery -benchmem -run=^$ ./services/gateway
+# On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
+go test -race -count=1 -run TestDay30 ./services/gateway/internal/redis/... ./services/gateway/internal/settlement/... ./services/gateway
 ```
 
 ---
