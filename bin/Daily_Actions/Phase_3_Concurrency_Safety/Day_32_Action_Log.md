@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
   <img src="https://img.shields.io/badge/FSM-CLOSED_%7C_OPEN_%7C_HALF--OPEN-7C4DFF?style=flat-square&logo=fastapi&logoColor=white" alt="FSM" />
   <img src="https://img.shields.io/badge/Diagnostic_CLI-verifybreaker_CLI-00ADD8?style=flat-square&logo=go&logoColor=white" alt="verifybreaker CLI" />
-  <img src="https://img.shields.io/badge/Zero_Alloc_Path-101.1_ns%2Fop_(0_allocs)-FF6D00?style=flat-square&logo=speedtest&logoColor=white" alt="Benchmark" />
+  <img src="https://img.shields.io/badge/Zero_Alloc_Path-89.70_ns%2Fop_(0_allocs)-FF6D00?style=flat-square&logo=speedtest&logoColor=white" alt="Benchmark" />
   <img src="https://img.shields.io/badge/Outcome-Breaker_Trips_On_Simulated_Failures-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
 </p>
 
@@ -57,7 +57,7 @@
     - [11H. Queueing Theory Math: Why a 2-Second Downstream Hang Destroys a 5,000 TPS Gateway (Little's Law)](#11h-queueing-theory-math-why-a-2-second-downstream-hang-destroys-a-5000-tps-gateway-littles-law)
     - [11I. Side-by-Side Architecture Comparison: Naive HTTP Retry vs. Day 32 Circuit Breaker Shell](#11i-side-by-side-architecture-comparison-naive-http-retry-vs-day-32-circuit-breaker-shell)
     - [11J. Cumulative Phases 1–3 Trajectory (`Days 01–32`) & Outlook to Week 5 Load Testing (`Day 33`)](#11j-cumulative-phases-13-trajectory-days-0132--outlook-to-week-5-load-testing-day-33)
-    - [11K. Beginner Guide to Decoding `BenchmarkDay32_CircuitBreakerClosedVsOpen` (`108.8 ns/op | 0 allocs`)](#11k-beginner-guide-to-decoding-benchmarkday32_circuitbreakerclosedvsopen-1088-nsop--0-allocs)
+    - [11K. Beginner Guide to Decoding `BenchmarkDay32_CircuitBreakerClosedVsOpen` (`89.70 ns/op | 0 allocs`)](#11k-beginner-guide-to-decoding-benchmarkday32_circuitbreakerclosedvsopen-8970-nsop--0-allocs)
     - [11L. 30-Minute Guided Code-Reading Path Across Day 32 Files](#11l-30-minute-guided-code-reading-path-across-day-32-files)
     - [11M. Full Annotated Trace of One Outage Lifecycle (`t=0s` → Trip → Short-Circuit → Probe Failure → Full Heal)](#11m-full-annotated-trace-of-one-outage-lifecycle-t0s--trip--short-circuit--probe-failure--full-heal)
     - [11N. Configuration Cheat Sheet: Tuning Thresholds, Sliding Windows & Half-Open Probes Without False Alarms](#11n-configuration-cheat-sheet-tuning-thresholds-sliding-windows--half-open-probes-without-false-alarms)
@@ -67,6 +67,7 @@
     - [11R. Beginner Glossary of 20 Core Circuit Breaker & Fault-Tolerance Terms](#11r-beginner-glossary-of-20-core-circuit-breaker--fault-tolerance-terms)
     - [11S. Complete Beginner Checklist: Production-Ready Circuit Breaker Verification Before Shipping](#11s-complete-beginner-checklist-production-ready-circuit-breaker-verification-before-shipping)
     - [11T. End-to-End Concurrency & Zero-Allocation Proof (`50-Goroutine Stampede` & `b.Loop()`)](#11t-end-to-end-concurrency--zero-allocation-proof-50-goroutine-stampede--bloop)
+    - [11U. Complete Line-by-Line Dissection of `cmd/verifybreaker` (`CBR-D32-01`..`05`), `simClock` & CI JSON Contract](#11u-complete-line-by-line-dissection-of-cmdverifybreaker-cbr-d32-0105-simclock--ci-json-contract)
 12. [Step-by-Step Observed Execution Logs, Benchmark & Static Analysis Proofs](#12-step-by-step-observed-execution-logs-benchmark--static-analysis-proofs)
 13. [Copy-Paste Cross-Platform Verification Runbook (PowerShell & Bash)](#13-copy-paste-cross-platform-verification-runbook-powershell--bash)
 14. [Day 32 Verification Matrix, Outlook to Day 33 & Certification Stamp](#14-day-32-verification-matrix-outlook-to-day-33--certification-stamp)
@@ -87,7 +88,7 @@ By **Little's Law** ($L = \lambda \times W$):
 * Worse yet: **naive automatic retries (Day 31 OCC style!) against a dying ML server DOUBLES/TRIPLES traffic (`15,000 req/s`)** onto a struggling dependency—ensuring it can never reboot cleanly (**Retry Storm Self-DoS**)!
 
 **Day 32 (`Circuit Breaker Pattern`)** solves this cleanly **before Phase 4 ML inference even ships**:
-1. Built **[`services/gateway/internal/resilience/circuit_breaker.go`](../../../services/gateway/internal/resilience/circuit_breaker.go)**: Martin Fowler's 3-state machine (`CLOSED` $\to$ `OPEN` $\to$ `HALF_OPEN`) supporting dual triggers (`Consecutive FailureThreshold` AND `SlidingWindowSize` failure percentage + `SlowCallThreshold` latency SLA monitoring), Half-Open stampede protection (`HalfOpenMaxProbes`), custom `ShouldTrip` client-error filters, synchronous lock-free `OnStateChange` transition callbacks, and deterministic virtual-clock testing (`WithClock`) achieving **`108.8 ns/op` (`0` heap allocations!)** on healthy traffic!
+1. Built **[`services/gateway/internal/resilience/circuit_breaker.go`](../../../services/gateway/internal/resilience/circuit_breaker.go)**: Martin Fowler's 3-state machine (`CLOSED` $\to$ `OPEN` $\to$ `HALF_OPEN`) supporting dual triggers (`Consecutive FailureThreshold` AND `SlidingWindowSize` failure percentage + `SlowCallThreshold` latency SLA monitoring), Half-Open stampede protection (`HalfOpenMaxProbes`), custom `ShouldTrip` client-error filters, synchronous lock-free `OnStateChange` transition callbacks, and deterministic virtual-clock testing (`WithClock`) achieving **`89.70 ns/op` (`0` heap allocations!)** on healthy traffic!
 2. Built **[`services/gateway/internal/resilience/fraud_scorer.go`](../../../services/gateway/internal/resilience/fraud_scorer.go)** (`Lab L2`): Production-ready **`ResilientFraudScorer`** wrapping `FraudScoringClient` inside the `CircuitBreaker` + `15ms` SLA timeout + deterministic **Rule-Based Fallback Guard** (`DecisionCleared` for small normal payments vs. `DecisionReview` hold when `Amount >= $5,000` or `Velocity5M >= 10`) alongside `SimulatedFraudClient` fault injection!
 3. Verified all failure & recovery modes cleanly via [`circuit_breaker_test.go`](../../../services/gateway/internal/resilience/circuit_breaker_test.go), [`fraud_scorer_test.go`](../../../services/gateway/internal/resilience/fraud_scorer_test.go), Gateway Suite [`circuitbreaker_day32_test.go`](../../../services/gateway/circuitbreaker_day32_test.go), and 5-Stage Audit CLI **[`cmd/verifybreaker`](../../../services/gateway/cmd/verifybreaker/main.go)** certifying **`Breaker trips on simulated failures.`**!
 
@@ -513,14 +514,14 @@ flowchart LR
 
 ---
 
-### 11K. Beginner Guide to Decoding `BenchmarkDay32_CircuitBreakerClosedVsOpen` (`108.8 ns/op | 0 allocs`)
+### 11K. Beginner Guide to Decoding `BenchmarkDay32_CircuitBreakerClosedVsOpen` (`89.70 ns/op | 0 allocs`)
 
 ```text
-BenchmarkDay32_CircuitBreakerClosedVsOpen/Closed_Healthy-16               11772828      108.8 ns/op      0 B/op      0 allocs/op
-BenchmarkDay32_CircuitBreakerClosedVsOpen/Open_FailFastShortCircuit-16     2506453      457.4 ns/op    208 B/op      5 allocs/op
+BenchmarkDay32_CircuitBreakerClosedVsOpen/Closed_Healthy-16               13231329       89.70 ns/op      0 B/op      0 allocs/op
+BenchmarkDay32_CircuitBreakerClosedVsOpen/Open_FailFastShortCircuit-16     2020213      510.0 ns/op     208 B/op      5 allocs/op
 ```
-1. **`Closed_Healthy-16` (`108.8 ns/op | 0 B/op | 0 allocs/op`):** Over **`9.1 million` executions per second per core** with **ZERO heap allocations**—wrapping Phase 4 Fraud ML inside `CircuitBreaker` adds literally **0.0001 ms** overhead to healthy checkouts!
-2. **`Open_FailFastShortCircuit-16` (`457.4 ns/op`):** Rejects over **2.18 million blocked calls/sec** per core in sub-microsecond time without opening a single TCP connection!
+1. **`Closed_Healthy-16` (`89.70 ns/op | 0 B/op | 0 allocs/op`):** Over **`11.1 million` executions per second per core** with **ZERO heap allocations**—wrapping Phase 4 Fraud ML inside `CircuitBreaker` adds literally **0.00009 ms** overhead to healthy checkouts!
+2. **`Open_FailFastShortCircuit-16` (`510.0 ns/op`):** Rejects nearly **2.0 million blocked calls/sec** per core in sub-microsecond time without opening a single TCP connection!
 
 ---
 
@@ -772,7 +773,7 @@ Before deploying any new external integration (Phase 4 Python ML, external bank 
 2. **Tight Per-Call SLA Timeout Below Upstream Gateway Deadline:**
    Always wrap the inner call (`ScoreStrict`) with `context.WithTimeout` (`15 ms` for ML) so hung TCP connections abort fast instead of occupying sockets for Linux's default `127-second` SYN/read timeout.
 3. **Never Hold `cb.mu.Lock()` Across Network Calls:**
-   Confirm `beforeCall()` unlocks *before* `fn(ctx)` runs, and `afterCall()` re-acquires the lock only for nanosecond counter/ring-buffer writes (`108.8 ns/op` overhead).
+   Confirm `beforeCall()` unlocks *before* `fn(ctx)` runs, and `afterCall()` re-acquires the lock only for nanosecond counter/ring-buffer writes (`89.70 ns/op` overhead).
 4. **Separate Client Input Errors from Server Faults via `ShouldTrip`:**
    Validate that HTTP `400/404/422` validation failures and explicit user disconnects (`context.Canceled`) return `false` from `ShouldTrip` so one buggy client cannot trip the breaker globally.
 5. **Enforce `HalfOpenMaxProbes = 1` (or `<= 2`) Against Fragile Warm-Up Pods:**
@@ -802,10 +803,43 @@ Let us trace **both proofs** step-by-step:
      * **Wave 2 (Cooldown Expiry Race):** Next, our virtual clock advances past `CooldownTimeout` and all **50 goroutines race into `HALF_OPEN` simultaneously**! Thanks to `if cb.halfOpenInFlight >= cb.cfg.HalfOpenMaxProbes { return ..., ErrCircuitOpen }` (where `HalfOpenMaxProbes = 1`), **strictly ONE single probe goroutine** is permitted onto the downstream endpoint (`probeHits == 1`), while the remaining **49 goroutines** fail fast with `ErrCircuitOpen` — mathematically proving **100% thundering-herd immunity**!
 2. **How `BenchmarkDay32_CircuitBreakerClosedVsOpen` Proves Zero-Allocation Fast Paths via Go 1.26 `b.Loop()`:**
    * Modern Go (`go test -bench`) measures both nanosecond latency (`ns/op`) AND exact Go garbage collector pressure (`B/op` + `allocs/op`).
-   * On **`Closed_Healthy-16` (`108.8 ns/op | 0 B/op | 0 allocs/op`)**:
+   * On **`Closed_Healthy-16` (`89.70 ns/op | 0 B/op | 0 allocs/op`)**:
      * Because our circular sliding window (`window []bool`) is **pre-allocated once** inside `NewCircuitBreaker()`, and `Execute[T]` uses compile-time generics instead of `interface{}` boxing, normal healthy payments incur **zero heap allocations**—adding literally zero GC pause risk at 100,000+ TPS!
-   * On **`Open_FailFastShortCircuit-16` (`457.4 ns/op | 208 B/op | 5 allocs/op`)**:
+   * On **`Open_FailFastShortCircuit-16` (`510.0 ns/op | 208 B/op | 5 allocs/op`)**:
      * The `208 B` (`5 allocs`) come purely from `fmt.Errorf("resilience: circuit breaker %q is OPEN (%s): %w", ...)` formatting the diagnostic cooldown timestamp inside the error string for logging—executing in `< 0.5 microseconds` while completely sparing `15–5,000 ms` of stalled TCP socket memory!
+
+---
+
+### 11U. Complete Line-by-Line Dissection of `cmd/verifybreaker` (`CBR-D32-01`..`05`), `simClock` & CI JSON Contract
+
+Why does every Phase 3 day ship a dedicated `cmd/verify*` executable (`verifycap`, `verifyredlock_d30`, `verifyocc`, and today **`verifybreaker`**) in addition to `go test`? Because real distributed engineering teams need **both**:
+* Fast offline `go test` assertions during local TDD loops, AND
+* A standalone **human-readable + machine-parseable audit certificate binary** (`-json` flag) that CI pipelines, Kubernetes pre-deploy hooks, and capstone evaluators can run with one command!
+
+Let us walk line-by-line through [`services/gateway/cmd/verifybreaker/main.go`](../../../services/gateway/cmd/verifybreaker/main.go):
+
+1. **Thread-Safe Deterministic Virtual Clock (`simClock`, Lines 63–85):**
+   ```go
+   type simClock struct {
+       mu sync.Mutex
+       t  time.Time
+   }
+   ```
+   Instead of calling `time.Sleep(11 * time.Second)` twice inside `verifyHalfOpenProbeAndRecovery()` (which would stall CI for 22 real seconds and invite scheduler jitter), `simClock.Advance(11 * time.Second)` jumps simulated UTC time instantaneously in **`0.0001 ms`** under `sync.Mutex`, guaranteeing zero race conditions when `cb.State()` reads `clk.Now()`.
+
+2. **Exact 5-Stage Progressive Proof Matrix (`RunDay32BreakerAudit`):**
+   | Stage ID | Helper Function | Invariant Mathematically Proved |
+   | :--- | :--- | :--- |
+   | **`CBR-D32-01`** | `verifyClosedToOpenTrip` | Configures `FailureThreshold: 3`, injects `3` consecutive `"503"` errors, asserts `snap.State == StateOpen` AND `snap.TripCount == 1`. |
+   | **`CBR-D32-02`** | `verifyOpenFailFastShortCircuit` | Sends **`24` sequential requests** to a failing `SimulatedFraudClient` (`FaultDownstream503`, `FailureThreshold: 4`); asserts downstream `sim.Invocations()` freezes **exactly at `4`** while `snap.TotalRejectedOpen == 20` (**83.3% load shed cleanly!**). |
+   | **`CBR-D32-03`** | `verifyHalfOpenProbeAndRecovery` | Advances `simClock` by `11s` (`> 10s` cooldown), asserts `OPEN -> HALF_OPEN`, injects a failing canary probe confirming instant `HALF_OPEN -> OPEN` re-trip, advances `11s` again, feeds `2` healthy probes (`HalfOpenSuccessTarget: 2`), and asserts `StateClosed` with `RecoveryCount == 1`. |
+   | **`CBR-D32-04`** | `verifyTimeoutLatencyTripping` | Sets simulated downstream latency to `22ms` while setting `ResilientFraudScorer` SLA deadline to `8ms`; fires `2` checkouts confirming deterministic context cancellation + `StateOpen` transition! |
+   | **`CBR-D32-05`** | `verifyFraudScorerFallbackGuard` | Keeps ML in `FaultDownstream503` and invokes `EvaluateWithFallback` for BOTH a low-risk `\$25` payment (`FallbackUsed == true`, `DecisionCleared`) AND an anomalous `\$8,000` / `Velocity5M = 15` burst (`FallbackUsed == true`, `DecisionReview`). |
+
+3. **Dual Terminal & JSON CI Schema (`VerifyBreakerReport`, `-json` Flag):**
+   * Running `go run ./services/gateway/cmd/verifybreaker` prints an ANSI color dashboard for human review and returns OS exit code `0` iff `report.FailedStages == 0` (else `os.Exit(1)`).
+   * Running `go run ./services/gateway/cmd/verifybreaker -json` emits structured `VerifyBreakerReport` JSON (`timestamp_utc`, `outcome_certificate`, `status: "DAY_32_CIRCUIT_BREAKER_CERTIFIED"`, `total_stages`, `passed_stages`, `failed_stages`, and `stages[]`), allowing automated release gates to parse certificates cleanly.
+   * Finally, [`main_test.go`](../../../services/gateway/cmd/verifybreaker/main_test.go) binds the full 5-stage runner directly into `go test ./...`, enforcing a strict 10-second context guard and asserting all 4 CI certificate invariants!
 
 ---
 
@@ -817,18 +851,18 @@ Let us trace **both proofs** step-by-step:
   NOVARIS • PHASE 3 (DAY 32): CIRCUIT BREAKER & FRAUD GUARD VERIFIER          
   Outcome: Breaker trips on simulated failures.                               
 ================================================================================
-  • Timestamp (UTC): 2026-12-03T04:29:33Z
+  • Timestamp (UTC): 2026-12-03T04:50:02Z
 
 [PASS] ── CBR-D32-01: Closed -> Open Threshold Trip on Simulated Failures (0s)
       ✓ Tripped CLOSED -> OPEN cleanly after exact 3 failures (TripCount=1)
 
-[PASS] ── CBR-D32-02: Open Fail-Fast Short-Circuit Shielding Downstream ML (1.21ms)
+[PASS] ── CBR-D32-02: Open Fail-Fast Short-Circuit Shielding Downstream ML (623µs)
       ✓ Blocked 20/24 requests cleanly in OPEN state (ML hits halted at 4; RejectedOpen=20)
 
 [PASS] ── CBR-D32-03: Half-Open Probe Re-Trip & Self-Healing Recovery (0s)
       ✓ Probe re-trip OPEN verified; subsequent 2 healthy probes healed CLOSED (Recoveries=1)
 
-[PASS] ── CBR-D32-04: SLA Timeout (>8ms Latency) Automatic Breaker Trip (17.006ms)
+[PASS] ── CBR-D32-04: SLA Timeout (>8ms Latency) Automatic Breaker Trip (16.979ms)
       ✓ Downstream stalls >8ms cancelled deterministically & tripped breaker OPEN after 2 timeouts
 
 [PASS] ── CBR-D32-05: Future Fraud-Scoring Shell & Safe AP Fallback Guard (Lab L2) (0s)
@@ -851,16 +885,16 @@ Let us trace **both proofs** step-by-step:
 === RUN   TestCircuitBreaker_CustomShouldTripIgnoresClientValidationErrors
 --- PASS: TestCircuitBreaker_CustomShouldTripIgnoresClientValidationErrors (0.00s)
 === RUN   TestCircuitBreaker_Concurrent50GoroutineStampede
---- PASS: TestCircuitBreaker_Concurrent50GoroutineStampede (0.01s)
+--- PASS: TestCircuitBreaker_Concurrent50GoroutineStampede (0.00s)
 === RUN   TestResilientFraudScorer_TripsAndProtectsWithFallback
 --- PASS: TestResilientFraudScorer_TripsAndProtectsWithFallback (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	1.476s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	1.436s
 
 === RUN   TestRunDay32BreakerAudit_All5StagesPass
 --- PASS: TestRunDay32BreakerAudit_All5StagesPass (0.02s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.215s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.286s
 
 === RUN   TestDay32_CircuitBreakerMasterSuite/Subtest1_CircuitBreaker_FSM_TripAndRecovery
     circuitbreaker_day32_test.go:81: ✓ Subtest 1 PASS: Verified FSM trace [CLOSED->OPEN OPEN->HALF_OPEN HALF_OPEN->CLOSED] cleanly
@@ -870,31 +904,31 @@ ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.215s
     circuitbreaker_day32_test.go:142: ✓ Subtest 3 PASS: Downstream SLA timeouts (>8ms) cleanly tripped breaker OPEN
 === RUN   TestDay32_CircuitBreakerMasterSuite/Subtest4_EnrichmentFeatureBridge_FallbackAndRecovery
     circuitbreaker_day32_test.go:199: ✓ Subtest 4 PASS: High-velocity checkout quarantined safely via fallback during outage, auto-healed to ML post-cooldown
-ok  	github.com/charan21042005/novaris/services/gateway	0.456s
+ok  	github.com/charan21042005/novaris/services/gateway	0.440s
 
 goos: windows
 goarch: amd64
 pkg: github.com/charan21042005/novaris/services/gateway
 cpu: 13th Gen Intel(R) Core(TM) i7-1360P
-BenchmarkDay32_CircuitBreakerClosedVsOpen/Closed_Healthy-16               11772828      108.8 ns/op      0 B/op      0 allocs/op
-BenchmarkDay32_CircuitBreakerClosedVsOpen/Open_FailFastShortCircuit-16     2506453      457.4 ns/op    208 B/op      5 allocs/op
+BenchmarkDay32_CircuitBreakerClosedVsOpen/Closed_Healthy-16               13231329       89.70 ns/op      0 B/op      0 allocs/op
+BenchmarkDay32_CircuitBreakerClosedVsOpen/Open_FailFastShortCircuit-16     2020213      510.0 ns/op     208 B/op      5 allocs/op
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	2.798s
+ok  	github.com/charan21042005/novaris/services/gateway	2.616s
 ```
 
 ### 12.3 Multi-Module Regression (`-p 1`) & `gopls check` Across All 134 Go Source Files
 ```text
-ok  	github.com/charan21042005/novaris/services/gateway	5.030s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.076s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifycap	1.341s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	1.078s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredlock_d30	1.250s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	1.226s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/redis	2.898s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	0.587s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	1.776s
-ok  	github.com/charan21042005/novaris/services/settlement	1.561s
-ok  	github.com/charan21042005/novaris/services/enrichment	2.160s
+ok  	github.com/charan21042005/novaris/services/gateway	4.934s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.140s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifycap	1.228s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	2.325s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredlock_d30	2.356s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	1.135s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/redis	2.954s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	1.132s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	2.176s
+ok  	github.com/charan21042005/novaris/services/settlement	1.618s
+ok  	github.com/charan21042005/novaris/services/enrichment	2.065s
 GOPLS_EXIT=0 TOTAL_GO_FILES=134
 ```
 
@@ -941,11 +975,11 @@ go test -race -count=1 ./services/gateway/internal/resilience/...
 
 | Check Target | Scope Certified | Result |
 | :--- | :--- | :---: |
-| **`internal/resilience/...`** | All `6` unit suites (`FSM lifecycle`, slow-call window, Half-Open cap, `ShouldTrip`, 50-goroutine stampede, `ResilientFraudScorer`) | ✅ PASS (`1.476s`) |
-| **`cmd/verifybreaker`** | `5/5` Stages Certified (`DAY_32_CIRCUIT_BREAKER_CERTIFIED`, CLI regression test PASS) | ✅ PASS (`1.215s`) |
-| **`TestDay32_...MasterSuite`** | All `4` subtests (`FSM trace`, ML shielding, `>8ms` latency trip, `streaming.FeatureVector` bridge) | ✅ PASS (`0.456s`) |
-| **`BenchmarkDay32_...`** | `Closed_Healthy`: `108.8 ns/op | 0 allocs/op` \| `Open_FailFast`: `457.4 ns/op` | ✅ PASS (`2.798s`) |
-| **Multi-Module + `gopls check`** | Full `./services/...` test regression (`-p 1`: gateway `5.030s`, settlement `1.561s`, enrichment `2.160s`) + static AST across `134` `.go` files | ✅ `GOPLS_EXIT=0 (134 files)` |
+| **`internal/resilience/...`** | All `6` unit suites (`FSM lifecycle`, slow-call window, Half-Open cap, `ShouldTrip`, 50-goroutine stampede, `ResilientFraudScorer`) | ✅ PASS (`1.436s`) |
+| **`cmd/verifybreaker`** | `5/5` Stages Certified (`DAY_32_CIRCUIT_BREAKER_CERTIFIED`, CLI regression test PASS) | ✅ PASS (`1.286s`) |
+| **`TestDay32_...MasterSuite`** | All `4` subtests (`FSM trace`, ML shielding, `>8ms` latency trip, `streaming.FeatureVector` bridge) | ✅ PASS (`0.440s`) |
+| **`BenchmarkDay32_...`** | `Closed_Healthy`: `89.70 ns/op | 0 allocs/op` \| `Open_FailFast`: `510.0 ns/op` | ✅ PASS (`2.616s`) |
+| **Multi-Module + `gopls check`** | Full `./services/...` test regression (`-p 1`: gateway `4.934s`, settlement `1.618s`, enrichment `2.065s`) + static AST across `134` `.go` files | ✅ `GOPLS_EXIT=0 (134 files)` |
 
 ### Outlook to Day 33 — Load Testing Setup (`Repeatable k6 End-to-End Flows`)
 With **Redlock** (`Day 30`), **OCC Retries** (`Day 31`), and the **Circuit Breaker Guard** (`Day 32`) all hardened, **Day 33** constructs repeatable end-to-end Grafana **k6 load test scripts** hammering the full payment & concurrency pipeline under sustained traffic!
