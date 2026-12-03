@@ -65,6 +65,7 @@ var (
 	ErrWorkerTerminated   = errors.New("settlement: worker is terminated or context canceled")
 	ErrInvalidAmount      = errors.New("settlement: transfer amount must be strictly positive")
 	ErrSelfTransferDenied = errors.New("settlement: sender and recipient account IDs must be distinct")
+	ErrStaleFencingToken  = errors.New("settlement: stale fencing token rejected by ledger (expired lock lease)")
 )
 
 // Canonical topic names matching the NOVARIS streaming topology.
@@ -147,11 +148,12 @@ type LedgerRepository interface {
 // MockLedgerRepository provides an in-memory, thread-safe implementation of LedgerRepository
 // for 100% deterministic unit testing and offline verification.
 type MockLedgerRepository struct {
-	mu           sync.RWMutex
-	balances     map[string]int64
-	transactions map[string]string // txID -> status ("INITIATED", "SETTLED", "REJECTED")
-	journal      []JournalEntryRecord
-	settleCalls  int64
+	mu             sync.RWMutex
+	balances       map[string]int64
+	transactions   map[string]string // txID -> status ("INITIATED", "SETTLED", "REJECTED")
+	highestFencing map[string]int64  // payerID -> highest committed Redlock fencing token (Day 30!)
+	journal        []JournalEntryRecord
+	settleCalls    int64
 }
 
 // NewMockLedgerRepository instantiates an in-memory ledger repository with seed balances.
@@ -161,13 +163,22 @@ func NewMockLedgerRepository(initialBalances map[string]int64) *MockLedgerReposi
 		balances[k] = v
 	}
 	return &MockLedgerRepository{
-		balances:     balances,
-		transactions: make(map[string]string),
-		journal:      make([]JournalEntryRecord, 0),
+		balances:       balances,
+		transactions:   make(map[string]string),
+		highestFencing: make(map[string]int64),
+		journal:        make([]JournalEntryRecord, 0),
 	}
 }
 
-// ExecuteSettlement performs an in-memory double-entry debit and credit.
+// HighestFencingToken returns the highest Redlock fencing token committed for `accountID`.
+func (m *MockLedgerRepository) HighestFencingToken(accountID string) int64 {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.highestFencing[accountID]
+}
+
+// ExecuteSettlement performs an in-memory double-entry debit and credit while enforcing
+// monotonic Redlock fencing tokens against zombie/expired lease holders.
 func (m *MockLedgerRepository) ExecuteSettlement(ctx context.Context, txID, payerID, payeeID string, amountCents int64, fencingToken int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -186,6 +197,15 @@ func (m *MockLedgerRepository) ExecuteSettlement(ctx context.Context, txID, paye
 		return ErrTransactionExists
 	}
 
+	// Kleppmann Fencing Token Guard (Day 30):
+	// Reject stale writes from a paused/crashed worker whose lease already passed to a newer token.
+	if fencingToken > 0 {
+		if prev, hasPrev := m.highestFencing[payerID]; hasPrev && fencingToken <= prev {
+			return fmt.Errorf("%w: account=%s incoming=%d <= highest=%d",
+				ErrStaleFencingToken, payerID, fencingToken, prev)
+		}
+	}
+
 	payerBal, exists := m.balances[payerID]
 	if !exists {
 		return fmt.Errorf("%w: payer %s", ErrAccountNotFound, payerID)
@@ -199,6 +219,9 @@ func (m *MockLedgerRepository) ExecuteSettlement(ctx context.Context, txID, paye
 	// Double-entry balance mutation:
 	m.balances[payerID] -= amountCents
 	m.balances[payeeID] += amountCents
+	if fencingToken > 0 {
+		m.highestFencing[payerID] = fencingToken
+	}
 
 	now := time.Now().UTC()
 
@@ -422,21 +445,32 @@ func (w *SettlementWorker) HandleMessage(ctx context.Context, msg kafka.Message)
 	}
 
 	// --------------------------------------------------------------------------
-	// STEP 4: Distributed Mutex Concurrency Guard (Day 23 Redlock Integration)
+	// STEP 4: Distributed Mutex Concurrency Guard (Day 23 + Day 30 Redlock Hardening)
 	// --------------------------------------------------------------------------
-	settleOperation := func() error {
+	settleOperation := func(opCtx context.Context, lock *redis.Lock) error {
+		if err := opCtx.Err(); err != nil {
+			return err
+		}
+
 		// Re-check idempotency inside the lock to defend against race conditions:
-		settled, checkErr := w.cfg.Ledger.IsTransactionSettled(ctx, event.TransactionID)
+		settled, checkErr := w.cfg.Ledger.IsTransactionSettled(opCtx, event.TransactionID)
 		if checkErr == nil && settled {
 			w.recordDuplicate()
 			return nil
 		}
 
-		var fencingToken int64 = time.Now().UnixMilli()
+		// Use authentic quorum-backed Redlock fencing token when locked; fall back safely in lockless tests.
+		var fencingToken int64
+		if lock != nil {
+			if lock.Revoked() || lock.IsExpired() {
+				return redis.ErrLockLeaseLost
+			}
+			fencingToken = lock.FencingToken()
+		}
 
 		// Execute atomic double-entry balance mutation:
 		if err := w.cfg.Ledger.ExecuteSettlement(
-			ctx,
+			opCtx,
 			event.TransactionID,
 			event.PayerID,
 			event.PayeeID,
@@ -475,22 +509,22 @@ func (w *SettlementWorker) HandleMessage(ctx context.Context, msg kafka.Message)
 			}
 			payload, serErr := json.Marshal(settledEvent)
 			if serErr == nil {
-				_, _ = w.cfg.Producer.Publish(ctx, streaming.TopicTxSettled, event.PayerID, payload)
+				_, _ = w.cfg.Producer.Publish(opCtx, streaming.TopicTxSettled, event.PayerID, payload)
 			}
 		}
 
 		return nil
 	}
 
-	// Guard with Redlock if configured:
+	// Guard with Redlock + auto-renew watchdog + real fencing token if configured:
 	if w.cfg.AccountMutex != nil {
-		if lockErr := w.cfg.AccountMutex.ExecuteGuardedSettlement(ctx, event.PayerID, settleOperation); lockErr != nil {
+		if lockErr := w.cfg.AccountMutex.ExecuteGuardedSettlementWithLock(ctx, event.PayerID, settleOperation); lockErr != nil {
 			w.recordFailed()
 			return fmt.Errorf("settlement: redlock guarded execution failed: %w", lockErr)
 		}
 	} else {
-		// Fallback without Redlock (e.g. single-node local testing):
-		if err := settleOperation(); err != nil {
+		// Fallback without Redlock (e.g. single-node local unit test):
+		if err := settleOperation(ctx, nil); err != nil {
 			return err
 		}
 	}
