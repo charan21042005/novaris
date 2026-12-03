@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_3_Concurrency_Safety-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Day_29-VERIFIED_(CAP_%26_Races)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 29 Verified" />
   <img src="https://img.shields.io/badge/Day_30-VERIFIED_(Redlock_Recovery)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 30 Verified" />
+  <img src="https://img.shields.io/badge/Day_31-VERIFIED_(OCC_AutoRetry)-00C853?style=flat-square&logo=postgresql&logoColor=white" alt="Day 31 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -152,6 +153,71 @@ go test -v -count=1 -run TestDay30_RedlockRefinementMasterSuite ./services/gatew
 go test -bench=BenchmarkDay30_RedlockRestartRecovery -benchmem -run=^$ ./services/gateway
 # On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
 go test -race -count=1 -run TestDay30 ./services/gateway/internal/redis/... ./services/gateway/internal/settlement/... ./services/gateway
+```
+
+---
+
+## 🔄 Day 31: OCC Refinement (`MVCC & Automatic Conflict-Retry Loops`)
+
+### 1. Run Official 5-Stage Day 31 OCC Refinement Verifier (`cmd/verifyocc`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run 5-stage Day 31 OCC Conflict-Retry & MVCC Conservation verifier (`OCC-D31-01`..`05`):
+go run ./services/gateway/cmd/verifyocc
+
+# 2. Emit structured JSON certification output (`Conflicts resolved without data loss.`):
+go run ./services/gateway/cmd/verifyocc -json
+
+# 3. Run CLI unit regression test:
+go test -v -count=1 ./services/gateway/cmd/verifyocc
+```
+
+#### Linux / macOS Bash:
+```bash
+go run ./services/gateway/cmd/verifyocc
+go run ./services/gateway/cmd/verifyocc -json
+go test -v -count=1 ./services/gateway/cmd/verifyocc
+```
+
+---
+
+### 2. Run Day 31 `internal/occ`, Worker MVCC Retries, Master Suite, SQL Probe & `gopls`
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run hermetic MVCC & Full-Jitter retry unit suite (32-worker zero-loss contention):
+go test -v -count=1 ./services/gateway/internal/occ/...
+
+# 2. Run SettlementWorker MVCC 40001 auto-retry & fail-fast tests:
+go test -v -count=1 -run TestDay31 ./services/gateway/internal/settlement/...
+
+# 3. Run Day 09 backwards-compatible OCC tests + Day 31 Master Integration Suite:
+go test -v -count=1 -run "TestOCC|TestDay31_OCCRefinementMasterSuite" ./services/gateway
+
+# 4. Run Day 31 OCC contention microbenchmark:
+go test -bench=BenchmarkDay31_OCCRetryUnderContention -benchmem -run=^$ ./services/gateway
+
+# 5. Optional (Docker Postgres running): Verify PostgreSQL SQL MVCC OCC conflict & retry script:
+# psql "$DATABASE_URL" -f ./migrations/verify_day31_occ_retry.sql
+
+# 6. Run full multi-module regression & static AST type verification:
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+$allGo = Get-ChildItem -Recurse -Filter "*.go" services | ForEach-Object { $_.FullName }
+& gopls check @allGo
+```
+
+#### Linux / macOS Bash:
+```bash
+go test -v -count=1 ./services/gateway/internal/occ/... ./services/gateway/internal/settlement/...
+go test -v -count=1 -run "TestOCC|TestDay31_OCCRefinementMasterSuite" ./services/gateway
+go test -bench=BenchmarkDay31_OCCRetryUnderContention -benchmem -run=^$ ./services/gateway
+# On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
+go test -race -count=1 ./services/gateway/internal/occ/... ./services/gateway/internal/settlement/...
 ```
 
 ---
