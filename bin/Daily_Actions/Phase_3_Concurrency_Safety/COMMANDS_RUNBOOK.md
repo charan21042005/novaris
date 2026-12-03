@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/Day_30-VERIFIED_(Redlock_Recovery)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 30 Verified" />
   <img src="https://img.shields.io/badge/Day_31-VERIFIED_(OCC_AutoRetry)-00C853?style=flat-square&logo=postgresql&logoColor=white" alt="Day 31 Verified" />
   <img src="https://img.shields.io/badge/Day_32-VERIFIED_(Circuit_Breaker)-00C853?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 32 Verified" />
+  <img src="https://img.shields.io/badge/Day_33-VERIFIED_(k6_Baseline)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 33 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -254,6 +255,46 @@ go test -v -count=1 -run "TestDay32_CircuitBreakerMasterSuite" ./services/gatewa
 go test -bench=BenchmarkDay32_CircuitBreakerClosedVsOpen -benchmem -run=^$ ./services/gateway
 # On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
 go test -race -count=1 ./services/gateway/internal/resilience/...
+```
+
+---
+
+## Day 33 — Load Testing Setup (`Repeatable k6 Scripting & Saved Latency/Throughput Baselines`)
+
+> Full beginner walkthrough: [`Day_33_Action_Log.md`](./Day_33_Action_Log.md)
+
+#### Windows PowerShell:
+```powershell
+# 1. Run repeatable Grafana k6 full-transaction-flow baseline runner (boots ephemeral Gateway + saves JSON/MD)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_baseline.ps1 -Profile smoke
+powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_baseline.ps1 -Profile baseline
+powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_baseline.ps1 -Profile stress
+
+# 2. Run internal Go loadbaseline package unit tests (percentile math, drift comparison, persistence)
+go test -v -count=1 ./services/gateway/internal/loadbaseline/...
+
+# 3. Run the 5-stage Day 33 Baseline Verifier CLI (and save Go baseline artifacts cleanly) + CI test
+go run ./services/gateway/cmd/verifybaseline -save-dir ./loadtests/baselines
+go test -v -count=1 ./services/gateway/cmd/verifybaseline/...
+
+# 4. Run Gateway Day 33 Master Suite + Full-Transaction-Flow Benchmark
+go test -v -count=1 -run "TestDay33_LoadTestingSetupMasterSuite" ./services/gateway
+go test -bench=BenchmarkDay33_FullTransactionFlowPipeline -benchmem -run=^$ ./services/gateway
+
+# 5. Run full Phase 1-3 regression and static AST check
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+gopls check ./services/gateway/internal/loadbaseline/baseline.go ./services/gateway/loadbaseline_day33_test.go ./services/gateway/cmd/verifybaseline/main.go
+```
+
+#### Linux / macOS Bash:
+```bash
+./loadtests/run_baseline.sh baseline
+go test -v -count=1 ./services/gateway/internal/loadbaseline/... ./services/gateway/cmd/verifybaseline/...
+go run ./services/gateway/cmd/verifybaseline -save-dir ./loadtests/baselines
+go test -v -count=1 -run "TestDay33_LoadTestingSetupMasterSuite" ./services/gateway
+go test -bench=BenchmarkDay33_FullTransactionFlowPipeline -benchmem -run=^$ ./services/gateway
+# On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
+go test -race -count=1 ./services/gateway/internal/loadbaseline/...
 ```
 
 ---
