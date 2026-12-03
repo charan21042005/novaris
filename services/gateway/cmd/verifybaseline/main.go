@@ -208,6 +208,9 @@ func RunDay33BaselineAudit(ctx context.Context, saveDir string) VerifyBaselineRe
 
 func tmpErrDirOrKeep(p string) string { return p }
 
+// findRepoRoot walks upward from the current working directory until it locates
+// `loadtests/k6_full_transaction_flow.js`, letting `verifybaseline` execute cleanly
+// whether invoked from the repo root, `services/gateway`, or `cmd/verifybaseline`.
 func findRepoRoot() string {
 	wd, _ := os.Getwd()
 	dir := wd
@@ -224,6 +227,8 @@ func findRepoRoot() string {
 	return wd
 }
 
+// verifyK6DeliverablesExist certifies Stage LBT-D33-01: all 4 k6 load suite files
+// exist on disk AND declare the required setup/group/handleSummary lifecycle hooks.
 func verifyK6DeliverablesExist() (bool, string) {
 	root := findRepoRoot()
 	reqFiles := []string{
@@ -287,6 +292,8 @@ func startEmbeddedGatewayServer() (*httptest.Server, func()) {
 		sum := sha256.Sum256(raw)
 		fp := hex.EncodeToString(sum[:])
 
+		// Check SHA-256 request body fingerprint before returning cached idempotency reply:
+		// exact match -> replay cached response with `Idempotent-Replayed: true`; mismatch -> HTTP 422.
 		idempMu.Lock()
 		if entry, exists := idempCache[key]; exists {
 			idempMu.Unlock()
