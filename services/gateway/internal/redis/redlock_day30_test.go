@@ -51,6 +51,8 @@ func shared5NodeCluster() []*MockClient {
 	}
 }
 
+// toEngines widens concrete `*MockClient` slices into abstract `Engine` interface slices
+// required by `NewRedlock()`, preserving mock virtual-clock handles (`mocks[i].FastForward`).
 func toEngines(mocks []*MockClient) []Engine {
 	out := make([]Engine, len(mocks))
 	for i, m := range mocks {

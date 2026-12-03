@@ -33,6 +33,8 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
 
+// build5NodeRedlockMocks constructs 5 isolated Redis mock masters (`quorum = floor(5/2)+1 = 3`)
+// mirroring NOVARIS's production Redlock topology without external Docker sockets.
 func build5NodeRedlockMocks() ([]*redis.MockClient, []redis.Engine) {
 	mocks := make([]*redis.MockClient, 5)
 	engines := make([]redis.Engine, 5)
@@ -241,6 +243,10 @@ func TestDay30_RedlockRefinementMasterSuite(t *testing.T) {
 
 // BenchmarkDay30_RedlockRestartRecovery measures 5-node Redlock acquisition, inspection,
 // fencing token minting, and release throughput across restarts using Go 1.26 b.Loop().
+//
+// ⚙️ Beginner Benchmark Guide:
+// `b.Loop()` automatically calibrates exact iteration count (`b.N`), excludes setup overhead,
+// and reports ns/op + heap allocations (`-benchmem`) across 5 parallel goroutine Redis ops!
 func BenchmarkDay30_RedlockRestartRecovery(b *testing.B) {
 	_, engines := build5NodeRedlockMocks()
 	rl, err := redis.NewRedlock(engines, redis.WithRedlockTTL(5*time.Second))

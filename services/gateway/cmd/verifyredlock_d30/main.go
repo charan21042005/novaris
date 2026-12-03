@@ -83,10 +83,15 @@ type VerifyRedlockDay30Report struct {
 }
 
 // main parses optional CLI flags (`--json`) and renders the Day 30 Redlock verification dashboard.
+//
+// ⚙️ Beginner Education Note:
+// Running without flags renders human-readable colorized verification badges (`[PASS]/[FAIL]`);
+// passing `-json` outputs deterministic JSON for automated GitHub Actions quality gates.
 func main() {
 	jsonFlag := flag.Bool("json", false, "Emit machine-readable JSON certification output")
 	flag.Parse()
 
+	// Execute all 5 deterministic Day 30 lease-expiry and worker-restart stages.
 	report := RunDay30RedlockAudit(context.Background())
 
 	if *jsonFlag {
@@ -97,6 +102,7 @@ func main() {
 		printReport(report)
 	}
 
+	// Non-zero exit code stops CI merges immediately if any Redlock safety invariant regresses.
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}

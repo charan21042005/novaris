@@ -467,13 +467,22 @@ func (r *Redlock) Acquire(ctx context.Context, resource string) (*Lock, error) {
 }
 
 // nextQuorumFencingToken obtains a strictly monotonic fencing token coordinated across
-// surviving Redis nodes (`redlock:fencing:global`). Unlike pure process-local timestamps,
-// coordinating through Redis ensures a freshly restarted settlement worker NEVER emits a
-// lower or equal fencing token than a crashed predecessor — even under negative clock skew!
+// surviving Redis nodes (`redlock:fencing:global`).
+//
+// ⚙️ Beginner CS Explanation (Why Quorum Coordination Defeats Clock Skew):
+// Storing `fencingToken` only inside a worker process variable fails the moment Kubernetes
+// kills Pod A and boots Pod B inside the exact same millisecond (or on a server with `-20ms`
+// NTP clock drift!). By incrementing `"redlock:fencing:global"` across all reachable Redis nodes:
+//  1. Every live Redis master bumps its persistent counter atomically (`INCR -> 1, 2, 3...`).
+//  2. We take `nodeMax` (ignoring unreachable crashed minority nodes cleanly).
+//  3. Even if Pod B restarted with empty RAM, `nodeMax` guarantees `F_new > F_old`!
+//  4. Finally, our local `atomic.Int64` Compare-And-Swap loop merges `max(local+1, nodeMax)`
+//     so concurrent goroutines inside the SAME worker process stay strictly monotonic too.
 func (r *Redlock) nextQuorumFencingToken(ctx context.Context) int64 {
 	n := len(r.nodes)
 	results := make(chan int64, n)
 
+	// Step 1: Fan out non-blocking `Increment` calls across all N independent Redis nodes.
 	for _, node := range r.nodes {
 		go func(engine Engine) {
 			fCtx, cancel := context.WithTimeout(ctx, r.config.NodeTimeout)
@@ -481,6 +490,7 @@ func (r *Redlock) nextQuorumFencingToken(ctx context.Context) int64 {
 
 			val, err := engine.Increment(fCtx, "redlock:fencing:global")
 			if err != nil {
+				// Dead or partitioned Redis nodes yield 0 and are safely ignored.
 				results <- 0
 				return
 			}
@@ -488,6 +498,7 @@ func (r *Redlock) nextQuorumFencingToken(ctx context.Context) int64 {
 		}(node)
 	}
 
+	// Step 2: Select the highest monotonic integer reported across surviving Redis masters.
 	var nodeMax int64
 	for i := 0; i < n; i++ {
 		if v := <-results; v > nodeMax {
@@ -495,6 +506,7 @@ func (r *Redlock) nextQuorumFencingToken(ctx context.Context) int64 {
 		}
 	}
 
+	// Step 3: Lock-free CAS loop guaranteeing both cluster-wide and process-local monotonicity.
 	for {
 		cur := r.fencingCounter.Load()
 		next := cur + 1
@@ -734,17 +746,25 @@ func (r *Redlock) WithLockTTL(ctx context.Context, resource string, ttl time.Dur
 }
 
 // WithLockAutoRenew executes `fn` under a distributed lease whose background watchdog
-// refreshes TTL automatically at `ttl/3`. If quorum is lost or the lock is revoked mid-run,
-// `opCtx` is canceled immediately with `ErrLockLeaseLost` so the worker aborts before writing!
+// refreshes TTL automatically at `ttl/3`.
+//
+// ⚙️ Beginner CS Walkthrough:
+//   - Standard `WithLock` leaves TTL fixed: if work takes 6s on a 5s lock, the lease expires!
+//   - `WithLockAutoRenew` spawns a background goroutine pinging `Extend()` every `ttl/3`.
+//   - Crucially, if quorum drops (`< floor(N/2)+1` Redis nodes reachable), `cancelCause(ErrLockLeaseLost)`
+//     fires IMMEDIATELY down `opCtx`, allowing the settlement worker to abort cleanly BEFORE
+//     touching the PostgreSQL ledger!
 func (r *Redlock) WithLockAutoRenew(ctx context.Context, resource string, ttl time.Duration, fn func(opCtx context.Context, lock *Lock) error) error {
 	lock, err := r.AcquireWithTTL(ctx, resource, ttl)
 	if err != nil {
 		return fmt.Errorf("redlock: acquisition failed for %s: %w", resource, err)
 	}
+	// Guaranteed rollback across all ensemble nodes even if `fn` returns early or panics.
 	defer func() {
 		_ = lock.Release(context.Background())
 	}()
 
+	// Attach a typed cancellation cause (`ErrLockLeaseLost`) distinct from user `context.Canceled`.
 	opCtx, cancelCause := context.WithCancelCause(ctx)
 	defer cancelCause(nil)
 
@@ -754,6 +774,7 @@ func (r *Redlock) WithLockAutoRenew(ctx context.Context, resource string, ttl ti
 	}
 	lock.mu.Unlock()
 
+	// Heartbeat at TTL/3 with a 10ms floor so short-TTL unit tests remain responsive.
 	renewInterval := ttl / 3
 	if renewInterval < 10*time.Millisecond {
 		renewInterval = 10 * time.Millisecond
@@ -763,6 +784,7 @@ func (r *Redlock) WithLockAutoRenew(ctx context.Context, resource string, ttl ti
 	}
 
 	err = fn(opCtx, lock)
+	// Final safety gate: even if `fn` returned right as quorum dropped, never mask lease revocation.
 	if lock.Revoked() {
 		return fmt.Errorf("%w: %v", ErrLockLeaseLost, context.Cause(opCtx))
 	}

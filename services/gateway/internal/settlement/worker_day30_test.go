@@ -41,6 +41,8 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
 
+// buildDay30Cluster provisions 5 completely independent in-memory Redis nodes (`MockClient`)
+// so each node tracks its own TTL map and virtual clock without false shared-memory coupling.
 func buildDay30Cluster() ([]*redis.MockClient, []redis.Engine) {
 	mocks := make([]*redis.MockClient, 5)
 	engines := make([]redis.Engine, 5)
