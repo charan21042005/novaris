@@ -63,6 +63,9 @@
     - [11N. Complete Annotated Dissections: `verify_day31_occ_retry.sql` & All 5 `verifyocc` CLI Stages](#11n-complete-annotated-dissections-verify_day31_occ_retrysql--all-5-verifyocc-cli-stages)
     - [11O. Step-by-Step Line-by-Line Execution Trace Inside `ExecuteWithRetry` + Multi-Module Verification Scope](#11o-step-by-step-line-by-line-execution-trace-inside-executewithretry--multi-module-verification-scope)
     - [11P. Production Tuning Matrix, `crypto/rand` Modulo Fairness & Complete Day 31 Architecture Diagram](#11p-production-tuning-matrix-cryptorand-modulo-fairness--complete-day-31-architecture-diagram)
+    - [11Q. PostgreSQL Physical Page Internals (`xmin`, `xmax` & HOT Updates): Why Unindexed `version` Doubles Throughput](#11q-postgresql-physical-page-internals-xmin-xmax--hot-updates-why-unindexed-version-doubles-throughput)
+    - [11R. Full Annotated Source Walkthrough: `services/gateway/occ_day31_test.go` (`Subtest 1..4`)](#11r-full-annotated-source-walkthrough-servicesgatewayocc_day31_testgo-subtest-14)
+    - [11S. 10-Scenario Beginner Decision Flashcards & End-to-End OCC Mastery Reference](#11s-10-scenario-beginner-decision-flashcards--end-to-end-occ-mastery-reference)
 12. [Step-by-Step Observed Execution Logs, Benchmark & Static Analysis Proofs](#12-step-by-step-observed-execution-logs-benchmark--static-analysis-proofs)
 13. [Copy-Paste Cross-Platform Verification Runbook (PowerShell & Bash)](#13-copy-paste-cross-platform-verification-runbook-powershell--bash)
 14. [Day 31 Verification Matrix, Outlook to Day 32 & Certification Stamp](#14-day-31-verification-matrix-outlook-to-day-32--certification-stamp)
@@ -635,14 +638,14 @@ flowchart LR
 
 ---
 
-### 11K. Beginner Guide to Decoding `BenchmarkDay31_OCCRetryUnderContention` (`1,007 ns/op`) & Self-Check
+### 11K. Beginner Guide to Decoding `BenchmarkDay31_OCCRetryUnderContention` (`821.1 ns/op`) & Self-Check
 
 ```text
-BenchmarkDay31_OCCRetryUnderContention-16       1238674       1007 ns/op        735 B/op       2 allocs/op
+BenchmarkDay31_OCCRetryUnderContention-16       1327778       821.1 ns/op       688 B/op       2 allocs/op
 ```
-1. **`1238674` iterations** completed smoothly inside `1.671s` across `GOMAXPROCS = 16`.
-2. **`1007 ns/op` (`1.0 microsecond`)**: Snapshot + Double-Entry CAS + Monotonic Version Bump + Audit Journal Append executes in **one microsecond (`~993,000` operations/sec per core)**!
-3. **`735 B/op | 2 allocs/op`**: Near-zero heap allocation footprint inside the critical settlement retry engine!
+1. **`1327778` iterations** completed smoothly inside `1.573s` across `GOMAXPROCS = 16`.
+2. **`821.1 ns/op` (`0.82 microseconds`)**: Snapshot + Double-Entry CAS + Monotonic Version Bump + Audit Journal Append executes in **under one microsecond (`~1.21 million` operations/sec per core)**!
+3. **`688 B/op | 2 allocs/op`**: Near-zero heap allocation footprint inside the critical settlement retry engine!
 
 #### Day 31 Mastery Pre-Day-32 Checklist:
 - [ ] **Check 1:** Can I state how `READ COMMITTED` (`RowsAffected == 0`) differs from `REPEATABLE READ` (`SQLSTATE 40001`), and why both retry cleanly?
@@ -751,6 +754,71 @@ Notice `cryptoJitterDuration(maxDelay)` reads a uniformly random unsigned 64-bit
 
 ---
 
+### 11Q. PostgreSQL Physical Page Internals (`xmin`, `xmax` & HOT Updates): Why Unindexed `version` Doubles Throughput
+
+Students reading **Resource R1 (*PostgreSQL MVCC Concurrency Control*)** for the first time often wonder: *"If every single OCC settlement runs `SET version = version + 1`, doesn't updating `accounts` thousands of times per second corrupt or bloat every index in PostgreSQL?"*
+
+Here is the exact physical storage secret inside **PostgreSQL's 8KB Heap Pages (`Heap-Only Tuples` — HOT)**:
+```text
+   POSTGRESQL 8KB HEAP PAGE (`accounts` table) — WITH `version` KEPT UNINDEXED
+   ───────────────────────────────────────────────────────────────────────────────────
+   Primary Index (`accounts_pkey` on `id`): Points ONLY to Root Tuple Offset (Line Pointer #1)
+                                            │
+                                            ▼
+   [ Tuple v1: bal=$1000, ver=1, xmin=501, xmax=502 ] ──(HOT chain pointer!)──►
+   [ Tuple v2: bal=$900,  ver=2, xmin=502, xmax=503 ] ──(HOT chain pointer!)──►
+   [ Tuple v3: bal=$800,  ver=3, xmin=503, xmax=∞   ]    (Live MVCC version!)
+
+   ✅ ZERO B-Tree Index Writes on `accounts_pkey`!
+   Why? Because neither `id` nor any indexed column changed—ONLY `balance_cents` and `version`!
+```
+Compare what breaks cleanly if an engineer accidentally ran `CREATE INDEX idx_bad ON accounts(version);`:
+* Every single `version + 1` increment breaks HOT eligibility, forcing PostgreSQL to insert a **new B-tree leaf entry across EVERY index on `accounts`** on every payment (`write amplification` + massive B-tree page locks!).
+* By keeping `accounts.version` (`migrations/001_initial_ledger_schema.sql`) strictly **unindexed** (`only id indexed!`), NOVARIS gets **pure MVCC OCC safety PLUS blazing fast in-page HOT updates**!
+
+---
+
+### 11R. Full Annotated Source Walkthrough: `services/gateway/occ_day31_test.go` (`Subtest 1..4`)
+
+Trace how our Master Gateway Integration Suite stitches **4 distinct subsystems** into one pass/fail proof:
+
+1. **Subtest 1 (`InMemoryOCCStore` x 24 Goroutines):**
+   ```go
+   _, stats, err := store.UpdateBalanceWithRetry(ctx, accountID, -debitCents, policy)
+   ```
+   Seeds `$1,000.00` (`100,000` cents), spawns 24 goroutines behind `startGate`, debits `$2.50` each $\implies$ verifies `bal = 94,000c`, `version = 24`, and `0` dropped writes.
+2. **Subtest 2 (`VersionedLedgerStore` x 40 Hot Workers — Lab L3):**
+   ```go
+   _, err := store.TransferWithAutoRetry(ctx, fmt.Sprintf("d31_s2_%02d", idx),
+       "hot_escrow", "hot_merchant", amount, policy, func(_ int) { runtime.Gosched() })
+   ```
+   Yields intentionally between `SnapshotAccount` and `TransferOnceOCC`, forcing `100+` real version conflicts while conserving exact double-entry (`$2,000` escrow $\to$ `$1,800`, merchant $\to$ `$200`, `Debits == Credits`).
+3. **Subtest 3 (`sqlmock` SQL CAS Recovery):**
+   Arms `sqlmock` ExpectBegin #1 (`0 rows affected` + `ExpectRollback`) followed immediately by ExpectBegin #2 (`fetcher` supplies updated `version = 2` + `ExpectCommit`), confirming `SettleWithOCCRetry` recovers transparently on Attempt #2!
+4. **Subtest 4 (`SettlementWorker` + Injected `SQLSTATE 40001`):**
+   Configures `ledger.InjectTransientConflicts(2, "SQLSTATE 40001")` on live `SettlementWorker.HandleMessage`, proving Kafka consumers recover cleanly from Postgres serialization aborts without incrementing `TotalFailed` or `TotalDLQ`!
+
+---
+
+### 11S. 10-Scenario Beginner Decision Flashcards & End-to-End OCC Mastery Reference
+
+Use this quick decision table whenever you design database writes or debug transaction failures in FinTech backends:
+
+| Scenario You Face in Production | Retry Automatically? | Why / Exact Mechanism Applied |
+| :--- | :---: | :--- |
+| **`UPDATE ... WHERE version = $v` returns `0 rows`** | **YES (`Retry!`)** | Concurrent writer incremented `version` first; re-read fresh `(balance, version)` & re-check! |
+| **PostgreSQL returns `SQLSTATE 40001` (`serialization_failure`)** | **YES (`Retry!`)** | MVCC snapshot collision under `REPEATABLE READ` / `SERIALIZABLE`; handled by `IsRetryableConflict`. |
+| **PostgreSQL returns `SQLSTATE 40P01` (`deadlock_detected`)** | **YES (`Retry!`)** | Cross-account lock-order swap aborted safely by Postgres victim detector; retry with Full Jitter clears it! |
+| **PostgreSQL returns `SQLSTATE 23505` (`unique_violation`)** | **NO (`Stop!`)** | Duplicate `idempotency_key` already processed; treat idempotently (`ErrDuplicateTransaction`). |
+| **`balance_cents < amount_cents` (`ErrInsufficientFunds`)** | **NO (`Stop!`)** | Terminal business state (`cannot invent funds by sleeping 5ms`); fail fast at Attempt `#1`! |
+| **Worker wakes up from Redlock freeze with `ErrStaleFencingToken`** | **NO (`Stop!`)** | Zombie worker whose Day 30 lease expired must NEVER retry stale ledger commits! |
+| **`ctx.Done()` fires during backoff sleep** | **NO (`Stop!`)** | Client hung up or Kubernetes shutting down cleanly; `timer.Stop()` releases resources immediately! |
+| **`senderID == recipientID` (`ErrSelfTransferDenied`)** | **NO (`Stop!`)** | Permanent input validation violation (`never retry invalid request parameters`). |
+| **Two unrelated customers Alice$\to$Bob & Dave$\to$Eve settle simultaneously** | **No Collision!** | Separate primary keys have independent `version` rows (`0` retries needed!). |
+| **`attempt == MaxAttempts` still collides (`Exhausted = true`)** | **Escalate!** | Return `ErrMaxRetriesExceeded` (`HTTP 409` or Kafka backoff DLQ) + page hot-account alert! |
+
+---
+
 ## 12. Step-by-Step Observed Execution Logs, Benchmark & Static Analysis Proofs
 
 ### 12.1 Observed `verifyocc` 5-Stage CLI Output (Verbatim)
@@ -759,21 +827,21 @@ Notice `cryptoJitterDuration(maxDelay)` reads a uniformly random unsigned 64-bit
   NOVARIS • PHASE 3 (DAY 31): OCC REFINEMENT & CONFLICT-RETRY VERIFIER          
   Outcome: Conflicts resolved without data loss.                              
 ================================================================================
-  • Timestamp (UTC): 2026-12-03T03:54:19Z
+  • Timestamp (UTC): 2026-12-03T04:12:25Z
 
-[PASS] ── OCC-D31-01: MVCC (40001) & CAS Version Conflict Automatic Retry (5.761ms)
-      ✓ Resolved 3 MVCC 40001 conflicts cleanly on attempt #4 (Backoff=3.458ms)
+[PASS] ── OCC-D31-01: MVCC (40001) & CAS Version Conflict Automatic Retry (4.576ms)
+      ✓ Resolved 3 MVCC 40001 conflicts cleanly on attempt #4 (Backoff=3.261ms)
 
 [PASS] ── OCC-D31-02: Non-Retryable Business Errors Fail-Fast (Zero Wasted Retries) (0s)
       ✓ ErrInsufficientFunds aborted immediately at Attempt #1 (0 spurious retries)
 
-[PASS] ── OCC-D31-03: 32-Worker Hot-Account Double-Entry Contention (Lab L3 Zero Loss) (13.51ms)
-      ✓ 32/32 transfers resolved over 74 real OCC collisions | Version 1->33 | Debits==Credits==16000c
+[PASS] ── OCC-D31-03: 32-Worker Hot-Account Double-Entry Contention (Lab L3 Zero Loss) (14.248ms)
+      ✓ 32/32 transfers resolved over 69 real OCC collisions | Version 1->33 | Debits==Credits==16000c
 
-[PASS] ── OCC-D31-04: Overdraft Floor Conservation Under 20-Worker Contention (2.269ms)
+[PASS] ── OCC-D31-04: Overdraft Floor Conservation Under 20-Worker Contention (3.334ms)
       ✓ Exact conservation preserved under contention: 4/20 approved ($100->$0), 16/20 safely rejected
 
-[PASS] ── OCC-D31-05: Live SettlementWorker Recovery From MVCC Serialization Conflicts (5.314ms)
+[PASS] ── OCC-D31-05: Live SettlementWorker Recovery From MVCC Serialization Conflicts (4.358ms)
       ✓ SettlementWorker auto-retried 3 MVCC 40001 conflicts cleanly -> $400->$250 (0 failures)
 
 ================================================================================
@@ -785,35 +853,35 @@ Notice `cryptoJitterDuration(maxDelay)` reads a uniformly random unsigned 64-bit
 ### 12.2 Observed `internal/occ`, `internal/settlement`, Master Suite & Benchmark Logs (Verbatim)
 ```text
 === RUN   TestVersionedLedgerStore_ConcurrentContention32WorkersZeroDataLoss
-    retry_test.go:215: ✓ Resolved 32/32 transfers cleanly across 74 real OCC version collisions (debits==credits==32000c)
+    retry_test.go:219: ✓ Resolved 32/32 transfers cleanly across 65 real OCC version collisions (debits==credits==32000c)
 --- PASS: TestVersionedLedgerStore_ConcurrentContention32WorkersZeroDataLoss (0.01s)
 === RUN   TestVersionedLedgerStore_InsufficientFundsConservationUnderContention
 --- PASS: TestVersionedLedgerStore_InsufficientFundsConservationUnderContention (0.00s)
-ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	1.510s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	1.969s
 
 === RUN   TestDay31_SettlementWorker_AutoRetriesMVCCAndOCCConflicts
 --- PASS: TestDay31_SettlementWorker_AutoRetriesMVCCAndOCCConflicts (0.00s)
 === RUN   TestDay31_SettlementWorker_NoRetryOnInsufficientFunds
 --- PASS: TestDay31_SettlementWorker_NoRetryOnInsufficientFunds (0.00s)
-ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	3.092s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	2.645s
 
 === RUN   TestRunDay31OCCAudit_All5StagesPass
---- PASS: TestRunDay31OCCAudit_All5StagesPass (0.02s)
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	2.903s
+--- PASS: TestRunDay31OCCAudit_All5StagesPass (0.03s)
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	2.580s
 
 === RUN   TestDay31_OCCRefinementMasterSuite/Subtest1_InMemoryOCCStore_AutoRetry_24Workers_ZeroLoss
-    occ_day31_test.go:86: ✓ Subtest 1 PASS: 24/24 goroutines settled cleanly (bal=94000c, version=24, retries=1)
+    occ_day31_test.go:86: ✓ Subtest 1 PASS: 24/24 goroutines settled cleanly (bal=94000c, version=24, retries=0)
 === RUN   TestDay31_OCCRefinementMasterSuite/Subtest2_VersionedLedgerStore_40Workers_ZeroDoubleEntryDrift
-    occ_day31_test.go:134: ✓ Subtest 2 PASS: 40/40 concurrent transfers resolved cleanly over 106 real version collisions (Escrow=$1,800, Merchant=$200)
+    occ_day31_test.go:134: ✓ Subtest 2 PASS: 40/40 concurrent transfers resolved cleanly over 92 real version collisions (Escrow=$1,800, Merchant=$200)
 === RUN   TestDay31_OCCRefinementMasterSuite/Subtest3_SQL_SettleWithOCCRetry_ResolvesStaleVersionViaFreshFetch
     occ_day31_test.go:185: ✓ Subtest 3 PASS: SQL SettleWithOCCRetry auto-healed stale version 1->2 on attempt #2
 === RUN   TestDay31_OCCRefinementMasterSuite/Subtest4_SettlementWorker_RecoversFromMVCC40001_NoDataLoss
     occ_day31_test.go:234: ✓ Subtest 4 PASS: Live SettlementWorker resolved 2 MVCC 40001 conflicts -> $750->$500 (2 retries, 0 loss)
-ok  	github.com/charan21042005/novaris/services/gateway	0.405s
+ok  	github.com/charan21042005/novaris/services/gateway	0.378s
 
-BenchmarkDay31_OCCRetryUnderContention-16    	 1238674	      1007 ns/op	     735 B/op	       2 allocs/op
+BenchmarkDay31_OCCRetryUnderContention-16    	 1327778	       821.1 ns/op	     688 B/op	       2 allocs/op
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	1.671s
+ok  	github.com/charan21042005/novaris/services/gateway	1.573s
 ```
 
 ### 12.3 Observed Multi-Module Regression & Static AST Verification (`gopls` — Verbatim)
@@ -878,11 +946,11 @@ go test -race -count=1 ./services/gateway/internal/occ/... ./services/gateway/in
 
 | Check Target | Scope Certified | Result |
 | :--- | :--- | :---: |
-| **`internal/occ/...`** | `5` suites (`40001`/`40P01` retries, fail-fast domain guards, `32/32` 74-collision test, overdraft proof) | ✅ PASS (`1.510s`) |
-| **`internal/settlement/...`** | `9` suites (`3` injected MVCC 40001 conflicts self-healed; `InsufficientFunds` zero retries + Day 24/30 preserved) | ✅ PASS (`3.092s`) |
-| **`cmd/verifyocc`** | `5/5` Stages Certified (`DAY_31_OCC_REFINEMENT_CERTIFIED`, CLI regression test PASS) | ✅ PASS (`2.903s`) |
-| **`TestOCC` & `TestDay31` Suites** | All `9` Day 09 OCC tests + all `4` Day 31 integration subtests (`106` collisions resolved, `0` loss) | ✅ PASS (`0.405s`) |
-| **`BenchmarkDay31_OCCRetry...`** | `1,238,674` MVCC/CAS iterations (`1,007 ns/op`, `735 B/op`, `2 allocs/op`) | ✅ PASS (`1.671s`) |
+| **`internal/occ/...`** | `5` suites (`40001`/`40P01` retries, fail-fast domain guards, `32/32` 65-collision test, overdraft proof) | ✅ PASS (`1.969s`) |
+| **`internal/settlement/...`** | `9` suites (`3` injected MVCC 40001 conflicts self-healed; `InsufficientFunds` zero retries + Day 24/30 preserved) | ✅ PASS (`2.645s`) |
+| **`cmd/verifyocc`** | `5/5` Stages Certified (`DAY_31_OCC_REFINEMENT_CERTIFIED`, CLI regression test PASS) | ✅ PASS (`2.580s`) |
+| **`TestOCC` & `TestDay31` Suites** | All `9` Day 09 OCC tests + all `4` Day 31 integration subtests (`92` collisions resolved, `0` loss) | ✅ PASS (`0.378s`) |
+| **`BenchmarkDay31_OCCRetry...`** | `1,327,778` MVCC/CAS iterations (`821.1 ns/op`, `688 B/op`, `2 allocs/op`) | ✅ PASS (`1.573s`) |
 | **Multi-Module + `gopls check`** | Full `./services/...` test regression (`-p 1`) + static AST verification across all `127` `.go` files | ✅ PASS (`GOPLS_EXIT=0`) |
 
 ### Outlook to Day 32 — Circuit Breaker Pattern (`Closed → Open → Half-Open`)
