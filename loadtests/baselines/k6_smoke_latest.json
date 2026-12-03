@@ -1,0 +1,72 @@
+{
+  "schema_version": "novaris_day33_k6_baseline_v1",
+  "captured_at_utc": "2026-12-03T07:08:27.949Z",
+  "outcome": "Baseline latency/throughput captured.",
+  "profile": "smoke",
+  "profile_description": "Quick 5-second functional & cryptographic sanity verification (10 req/s)",
+  "target_gateway_url": "http://127.0.0.1:18080",
+  "processing_mode": "event-driven",
+  "hot_wallet_mode": false,
+  "duration_ms": 5005.4,
+  "throughput": {
+    "total_http_requests": 112,
+    "http_requests_per_sec": 22.376,
+    "full_flow_iterations_total": 51,
+    "full_flow_iterations_per_sec": 10.189,
+    "payments_succeeded_total": 51,
+    "idempotent_replays_verified": 9,
+    "velocity_queries_verified": 51,
+    "rate_limited_429_total": 0
+  },
+  "latency_ms": {
+    "http_req_duration": {
+      "min": 0,
+      "avg": 0.702,
+      "p50": 0.583,
+      "p90": 1.19,
+      "p95": 1.277,
+      "p99": 2.112,
+      "max": 2.448
+    },
+    "payment_post_ms": {
+      "avg": 1.01,
+      "p50": 1.053,
+      "p95": 1.889,
+      "p99": 2.286
+    },
+    "velocity_query_ms": {
+      "avg": 0.419,
+      "p50": 0.538,
+      "p95": 0.703,
+      "p99": 1.091
+    },
+    "full_flow_duration_ms": {
+      "avg": 2.059,
+      "p50": 2,
+      "p95": 4,
+      "p99": 4.5
+    }
+  },
+  "quality": {
+    "checks_pass_rate": 1,
+    "thresholds_passed": true,
+    "thresholds": {
+      "novaris_full_flow_duration_ms": {
+        "p(95)<250": true,
+        "p(99)<500": true
+      },
+      "novaris_velocity_queries_verified_total": {
+        "count>=10": true
+      },
+      "novaris_payments_succeeded_total": {
+        "count>=10": true
+      },
+      "checks": {
+        "rate>0.99": true
+      },
+      "novaris_http_5xx_error_rate": {
+        "rate==0": true
+      }
+    }
+  }
+}
