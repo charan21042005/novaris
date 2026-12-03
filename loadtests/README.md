@@ -96,6 +96,9 @@ loadtests/
 ├── k6_full_transaction_flow.js    # Repeatable multi-step flow + handleSummary baselines (Day 33)
 ├── run_baseline.ps1               # Windows automated Gateway + k6 baseline runner (Day 33)
 ├── run_baseline.sh                # Linux/macOS automated Gateway + k6 baseline runner (Day 33)
+├── k6_adversarial_doublespend.js  # Live 4-scenario red-team double-spend attack storm (Day 34)
+├── run_adversarial.ps1            # Windows automated Gateway + k6 adversarial attack runner (Day 34)
+├── run_adversarial.sh             # Linux/macOS automated Gateway + k6 adversarial attack runner (Day 34)
 ├── k6_hotwallet_load.js           # 100-VU phased hot-wallet contention test (Day 13)
 ├── k6_concurrent_settlement.js    # Distributed multi-tenant settlement load test (Day 13)
 ├── k6_streaming_pipeline.js       # Open-loop constant-arrival-rate (>5K msgs/sec) full-flow test (Day 27)
@@ -110,6 +113,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_baseline.ps1
 
 # Or target any already-running Gateway URL across repeatable profiles (`smoke`, `baseline`, `stress`, `soak`):
 k6 run -e PROFILE=baseline -e GATEWAY_URL=http://127.0.0.1:8080 loadtests/k6_full_transaction_flow.js
+```
+
+#### 0b. Live Adversarial Double-Spend Attack Suite (Day 34 — `k6_adversarial_doublespend.js`):
+Simulates 4 simultaneous attack vectors (`identical_key_stampede` at `80/s`, `tampered_payload_hijack` at `25/s`, `forged_hmac_replay` at `25/s`, `self_transfer_exploit` at `25/s`) against a live Gateway, proving `0` double-spend breaches (`HTTP 409/422/401/400` or idempotent cache replay) and writing proof to `loadtests/baselines/k6_adversarial_latest.json`:
+```powershell
+# Automated Windows launcher (boots ephemeral Gateway on :18081, executes 4-vector k6 storm, tears down cleanly):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_adversarial.ps1
+
+# Linux / macOS equivalent:
+bash ./loadtests/run_adversarial.sh
 ```
 
 #### 1. Hot-Wallet Contention Load Test (`k6_hotwallet_load.js`):

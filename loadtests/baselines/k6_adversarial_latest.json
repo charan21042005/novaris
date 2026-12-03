@@ -1,0 +1,16 @@
+{
+  "schema_version": "novaris_day34_k6_adversarial_v1",
+  "captured_at_utc": "2026-12-03T12:26:30.815Z",
+  "outcome": "Double-spend impossible under load.",
+  "target_gateway_url": "http://127.0.0.1:18081",
+  "total_attack_requests": 781,
+  "double_spend_breaches": 0,
+  "blocks_by_vector": {
+    "identical_key_replay_deduplicated": 401,
+    "tampered_payload_422_rejected": 126,
+    "forged_or_stale_hmac_401_rejected": 126,
+    "circular_self_transfer_400_rejected": 126
+  },
+  "checks_pass_rate": 1,
+  "all_thresholds_passed": true
+}
