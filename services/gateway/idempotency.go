@@ -252,20 +252,35 @@ func (s *InMemoryIdempotencyStore) LockOrGet(ctx context.Context, key, accountID
 			ExpiresAt:   time.Now().UTC().Add(24 * time.Hour),
 		}
 		s.records[trimmedKey] = rec
-		return rec, true, nil
+		copyRec := *rec
+		return &copyRec, true, nil
 	}
 
-	// Payload integrity check
+	// Payload integrity check (blocks parameter tampering under identical Idempotency-Key with HTTP 422)
 	if existing.RequestHash != payloadHash {
-		return existing, false, ErrIdempotencyPayloadMismatch
+		copyRec := *existing
+		return &copyRec, false, ErrIdempotencyPayloadMismatch
 	}
 
-	// In-progress check
+	// In-progress check (blocks concurrent duplicate requests while original settlement executes)
 	if existing.Status == StatusInProgress {
-		return existing, false, ErrIdempotencyInProgress
+		copyRec := *existing
+		return &copyRec, false, ErrIdempotencyInProgress
 	}
 
-	return existing, false, nil
+	// Failed-record atomic re-claim guard (Day 34 adversarial hardening):
+	// Previously, if an initial request returned StatusFailed and 2+ concurrent retries raced
+	// afterward, ALL retries saw `Status == StatusFailed` cleanly and entered execution simultaneously!
+	// Transitioning FAILED -> IN_PROGRESS atomically inside the mutex guarantees strictly ONE retry
+	// can reclaim execution while sibling retries immediately receive ErrIdempotencyInProgress (409).
+	if existing.Status == StatusFailed {
+		existing.Status = StatusInProgress
+		copyRec := *existing
+		return &copyRec, true, nil
+	}
+
+	copyRec := *existing
+	return &copyRec, false, nil
 }
 
 func (s *InMemoryIdempotencyStore) SaveResponse(ctx context.Context, key string, statusCode int, responseBody []byte) error {
