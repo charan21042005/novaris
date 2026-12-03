@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Day_31-VERIFIED_(OCC_AutoRetry)-00C853?style=flat-square&logo=postgresql&logoColor=white" alt="Day 31 Verified" />
   <img src="https://img.shields.io/badge/Day_32-VERIFIED_(Circuit_Breaker)-00C853?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 32 Verified" />
   <img src="https://img.shields.io/badge/Day_33-VERIFIED_(k6_Baseline)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 33 Verified" />
+  <img src="https://img.shields.io/badge/Day_34-VERIFIED_(Red--Team_Certified)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 34 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -295,6 +296,39 @@ go test -v -count=1 -run "TestDay33_LoadTestingSetupMasterSuite" ./services/gate
 go test -bench=BenchmarkDay33_FullTransactionFlowPipeline -benchmem -run=^$ ./services/gateway
 # On Linux/macOS with gcc installed, also run ThreadSanitizer -race:
 go test -race -count=1 ./services/gateway/internal/loadbaseline/...
+```
+
+---
+
+## 🛡️ Day 34 — Adversarial Testing (`Double-Spend Attack Defense Simulation`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Verify internal 4-vector double-spend simulator (100-attacker start-gate overdraft, asymmetric split-spend, zombie Redlock fencing bypass, negative/self-transfer exploits)
+go test -v -count=1 ./services/gateway/internal/adversarial/...
+
+# 2. Verify Idempotency-Key StatusFailed atomic re-claim concurrency & HTTP attack integration suite + adversarial benchmark
+go test -v -count=1 -run "TestIdempotency|TestDay34_AdversarialDoubleSpendMasterSuite" ./services/gateway
+go test -run=^$ -bench=BenchmarkDay34_AdversarialDoubleSpendRejection -benchmem ./services/gateway
+
+# 3. Execute 5-Stage Day 34 Adversarial Verifier CLI (Outcome Certificate: "Double-spend impossible under load.")
+go run ./services/gateway/cmd/verifyadversarial
+go test -v -count=1 ./services/gateway/cmd/verifyadversarial/...
+
+# 4. Run live Grafana k6 4-scenario red-team attack storm (identical-key stampede, $99,999 payload hijack, stale/forged HMAC replay, circular self-transfer)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_adversarial.ps1
+```
+
+### Bash (Linux / macOS / WSL)
+
+```bash
+go test -race -v -count=1 ./services/gateway/internal/adversarial/...
+go test -race -v -count=1 -run "TestIdempotency|TestDay34_AdversarialDoubleSpendMasterSuite" ./services/gateway
+go test -run='^$' -bench=BenchmarkDay34_AdversarialDoubleSpendRejection -benchmem ./services/gateway
+go run ./services/gateway/cmd/verifyadversarial
+go test -v -count=1 ./services/gateway/cmd/verifyadversarial/...
+bash ./loadtests/run_adversarial.sh
 ```
 
 ---
