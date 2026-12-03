@@ -42,6 +42,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -804,17 +805,33 @@ func main() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		if err := db.PingContext(ctx); err != nil {
 			log.Printf("[WARN] PostgreSQL database not reachable (%v). Continuing in decoupled mode.", err)
+			// Nullify db after closing so idempotency and outbox cleanly activate their in-memory/mock paths
+			// instead of attempting doomed SQL queries against an unreachable PostgreSQL port.
+			_ = db.Close()
+			db = nil
 		} else {
 			log.Printf(" Connected to PostgreSQL database at %s", dbURL)
 		}
 		cancel()
 	}
 
-	// Initialize the In-Memory Token-Bucket Rate Limiter Store (10 burst, 2/s per merchant)
-	bucketStore := ratelimit.NewBucketStore(
-		ratelimit.DefaultBucketCapacity,
-		ratelimit.DefaultRefillRate,
-	)
+	// Initialize the In-Memory Token-Bucket Rate Limiter Store (default: 10 burst, 2/s per merchant).
+	// Optional NOVARIS_RATE_LIMIT_CAPACITY / NOVARIS_RATE_LIMIT_REFILL env vars allow repeatable
+	// high-TPS load testing scripts (Day 33 k6 baseline runs) to benchmark throughput without edge 429s
+	// while strictly preserving safe defaults in normal production/dev runs.
+	rlCap := ratelimit.DefaultBucketCapacity
+	if raw := os.Getenv("NOVARIS_RATE_LIMIT_CAPACITY"); raw != "" {
+		if parsed, parseErr := strconv.ParseFloat(raw, 64); parseErr == nil && parsed > 0 {
+			rlCap = parsed
+		}
+	}
+	rlRefill := ratelimit.DefaultRefillRate
+	if raw := os.Getenv("NOVARIS_RATE_LIMIT_REFILL"); raw != "" {
+		if parsed, parseErr := strconv.ParseFloat(raw, 64); parseErr == nil && parsed > 0 {
+			rlRefill = parsed
+		}
+	}
+	bucketStore := ratelimit.NewBucketStore(rlCap, rlRefill)
 
 	// Initialize Idempotency Store (PostgreSQL when live DB present, In-Memory fallback)
 	var idempStore IdempotencyStore
