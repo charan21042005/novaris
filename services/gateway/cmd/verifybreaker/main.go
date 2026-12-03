@@ -60,17 +60,25 @@ type VerifyBreakerReport struct {
 	Stages             []StageResult `json:"stages"`
 }
 
+// simClock provides a mutex-protected deterministic virtual clock for the CLI audit.
+//
+// 📚 CS BEGINNER NOTE ("Why Virtual Clocks Beat `time.Sleep()`"):
+// Testing a 10s–30s cooldown window with real `time.Sleep(11 * time.Second)` slows CI down and
+// causes flaky timeouts on overloaded build runners. Injecting `simClock.Now` lets us fast-forward
+// `11 seconds` of breaker cooldown instantaneously in 0.0001 milliseconds with 100% repeatability!
 type simClock struct {
 	mu sync.Mutex
 	t  time.Time
 }
 
+// Now safely reads the current simulated UTC timestamp under the clock mutex.
 func (c *simClock) Now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.t
 }
 
+// Advance jumps virtual time forward by `d` so cooldown expirations trigger immediately.
 func (c *simClock) Advance(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
