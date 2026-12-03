@@ -42,12 +42,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math/rand"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/charan21042005/novaris/services/gateway/internal/occ"
 	"github.com/charan21042005/novaris/services/gateway/internal/outbox"
 )
 
@@ -337,7 +338,8 @@ func SettleTransactionOCC(ctx context.Context, db *sql.DB, sender OCCDebitParams
 type VersionFetcher func(ctx context.Context, senderID, recipientID string) (senderVer, recipientVer int, err error)
 
 // SettleWithOCCRetry executes SettleTransactionOCC with an automated retry loop and exponential backoff.
-// When an OCC collision occurs, it catches ErrOptimisticLockConflict, re-fetches versions, and retries.
+// Day 31 Refinement: delegates cleanly through shared `internal/occ.ExecuteWithRetry` using
+// cryptographic Full Jitter and PostgreSQL MVCC `40001`/`40P01` + `ErrOptimisticLockConflict` detection.
 func SettleWithOCCRetry(
 	ctx context.Context,
 	db *sql.DB,
@@ -347,6 +349,29 @@ func SettleWithOCCRetry(
 	maxRetries int,
 	baseBackoff time.Duration,
 ) (*OCCSettlementResult, int, error) {
+	res, _, attempts, err := runSQLWithOCCRetry(
+		ctx, fetchVersions, senderID, recipientID, maxRetries, baseBackoff,
+		func(sVer, rVer int) (*OCCSettlementResult, *outbox.OutboxRecord, error) {
+			r, err := SettleTransactionOCC(ctx, db,
+				OCCDebitParams{AccountID: senderID, ExpectedVersion: sVer, AmountCents: amountCents},
+				OCCCreditParams{AccountID: recipientID, ExpectedVersion: rVer, AmountCents: amountCents},
+			)
+			return r, nil, err
+		},
+	)
+	return res, attempts, err
+}
+
+// runSQLWithOCCRetry unifies OCC/MVCC conflict backoff and fresh-version re-fetching across both
+// plain OCC settlements and Transactional Outbox OCC settlements (zero duplicated retry loops).
+func runSQLWithOCCRetry(
+	ctx context.Context,
+	fetchVersions VersionFetcher,
+	senderID, recipientID string,
+	maxRetries int,
+	baseBackoff time.Duration,
+	execFn func(sVer, rVer int) (*OCCSettlementResult, *outbox.OutboxRecord, error),
+) (*OCCSettlementResult, *outbox.OutboxRecord, int, error) {
 	if maxRetries <= 0 {
 		maxRetries = 3
 	}
@@ -354,55 +379,39 @@ func SettleWithOCCRetry(
 		baseBackoff = 5 * time.Millisecond
 	}
 
-	attempts := 0
-	for attempts = 1; attempts <= maxRetries; attempts++ {
-		// Fetch fresh expected versions
-		sVer, rVer, err := fetchVersions(ctx, senderID, recipientID)
-		if err != nil {
-			return nil, attempts, fmt.Errorf("retry attempt %d: fetching account versions: %w", attempts, err)
-		}
-
-		senderParams := OCCDebitParams{
-			AccountID:       senderID,
-			ExpectedVersion: sVer,
-			AmountCents:     amountCents,
-		}
-		recipientParams := OCCCreditParams{
-			AccountID:       recipientID,
-			ExpectedVersion: rVer,
-			AmountCents:     amountCents,
-		}
-
-		result, err := SettleTransactionOCC(ctx, db, senderParams, recipientParams)
-		if err == nil {
-			return result, attempts, nil
-		}
-
-		// Check if error is an OCC conflict (stale version)
-		if errors.Is(err, ErrOptimisticLockConflict) {
-			if attempts == maxRetries {
-				return nil, attempts, fmt.Errorf("%w: exhausted %d attempts due to contention: %v",
-					ErrMaxRetriesExceeded, maxRetries, err)
-			}
-
-			// Exponential backoff with full jitter to avoid thundering herd
-			jitter := time.Duration(rand.Int63n(int64(baseBackoff)))
-			sleepDuration := (baseBackoff * time.Duration(1<<uint(attempts-1))) + jitter
-
-			select {
-			case <-ctx.Done():
-				return nil, attempts, ctx.Err()
-			case <-time.After(sleepDuration):
-				// Continue to next retry
-			}
-			continue
-		}
-
-		// Non-retryable error (e.g. database disconnect, foreign key violation)
-		return nil, attempts, err
+	type pair struct {
+		res *OCCSettlementResult
+		rec *outbox.OutboxRecord
 	}
 
-	return nil, attempts, ErrMaxRetriesExceeded
+	policy := occ.RetryPolicy{
+		MaxAttempts: maxRetries,
+		BaseBackoff: baseBackoff,
+		MaxBackoff:  baseBackoff * 16,
+	}
+
+	isMainConflict := func(err error) bool {
+		return errors.Is(err, ErrOptimisticLockConflict)
+	}
+
+	out, metrics, err := occ.ExecuteWithRetry(ctx, policy, isMainConflict, func(attempt int) (pair, error) {
+		sVer, rVer, fetchErr := fetchVersions(ctx, senderID, recipientID)
+		if fetchErr != nil {
+			return pair{}, fmt.Errorf("retry attempt %d: fetching account versions: %w", attempt, fetchErr)
+		}
+		res, rec, execErr := execFn(sVer, rVer)
+		if execErr != nil {
+			return pair{}, execErr
+		}
+		return pair{res: res, rec: rec}, nil
+	})
+	if err != nil {
+		if errors.Is(err, occ.ErrMaxRetriesExceeded) {
+			return nil, nil, metrics.Attempts, fmt.Errorf("%w: %v", ErrMaxRetriesExceeded, err)
+		}
+		return nil, nil, metrics.Attempts, err
+	}
+	return out.res, out.rec, metrics.Attempts, nil
 }
 
 // SettleTransactionOCCWithOutbox executes conditional OCC debit, credit, transaction insertion,
@@ -516,7 +525,8 @@ func SettleTransactionOCCWithOutbox(
 	}, outboxRec, nil
 }
 
-// SettleWithOCCRetryAndOutbox executes SettleTransactionOCCWithOutbox with automated retry backoff.
+// SettleWithOCCRetryAndOutbox executes SettleTransactionOCCWithOutbox with automated retry backoff
+// sharing the unified Day 31 `runSQLWithOCCRetry` Full-Jitter backoff loop.
 func SettleWithOCCRetryAndOutbox(
 	ctx context.Context,
 	db *sql.DB,
@@ -528,57 +538,16 @@ func SettleWithOCCRetryAndOutbox(
 	baseBackoff time.Duration,
 	eventData interface{},
 ) (*OCCSettlementResult, *outbox.OutboxRecord, int, error) {
-	if maxRetries <= 0 {
-		maxRetries = 3
-	}
-	if baseBackoff <= 0 {
-		baseBackoff = 5 * time.Millisecond
-	}
-
-	attempts := 0
-	for attempts = 1; attempts <= maxRetries; attempts++ {
-		sVer, rVer, err := fetchVersions(ctx, senderID, recipientID)
-		if err != nil {
-			return nil, nil, attempts, fmt.Errorf("retry attempt %d: fetching account versions: %w", attempts, err)
-		}
-
-		senderParams := OCCDebitParams{
-			AccountID:       senderID,
-			ExpectedVersion: sVer,
-			AmountCents:     amountCents,
-		}
-		recipientParams := OCCCreditParams{
-			AccountID:       recipientID,
-			ExpectedVersion: rVer,
-			AmountCents:     amountCents,
-		}
-
-		result, outboxRec, err := SettleTransactionOCCWithOutbox(ctx, db, outboxRepo, senderParams, recipientParams, eventData)
-		if err == nil {
-			return result, outboxRec, attempts, nil
-		}
-
-		if errors.Is(err, ErrOptimisticLockConflict) {
-			if attempts == maxRetries {
-				return nil, nil, attempts, fmt.Errorf("%w: exhausted %d attempts due to contention: %v",
-					ErrMaxRetriesExceeded, maxRetries, err)
-			}
-
-			jitter := time.Duration(rand.Int63n(int64(baseBackoff)))
-			sleepDuration := (baseBackoff * time.Duration(1<<uint(attempts-1))) + jitter
-
-			select {
-			case <-ctx.Done():
-				return nil, nil, attempts, ctx.Err()
-			case <-time.After(sleepDuration):
-			}
-			continue
-		}
-
-		return nil, nil, attempts, err
-	}
-
-	return nil, nil, attempts, ErrMaxRetriesExceeded
+	return runSQLWithOCCRetry(
+		ctx, fetchVersions, senderID, recipientID, maxRetries, baseBackoff,
+		func(sVer, rVer int) (*OCCSettlementResult, *outbox.OutboxRecord, error) {
+			return SettleTransactionOCCWithOutbox(ctx, db, outboxRepo,
+				OCCDebitParams{AccountID: senderID, ExpectedVersion: sVer, AmountCents: amountCents},
+				OCCCreditParams{AccountID: recipientID, ExpectedVersion: rVer, AmountCents: amountCents},
+				eventData,
+			)
+		},
+	)
 }
 
 // ------------------------------------------------------------------------------
@@ -657,4 +626,25 @@ func (s *InMemoryOCCStore) UpdateBalanceOCC(id string, expectedVersion int, delt
 	acc.BalanceCents += deltaCents
 	acc.Version++
 	return acc.Version, nil
+}
+
+// UpdateBalanceWithRetry resolves optimistic version conflicts automatically via
+// `internal/occ.ExecuteWithRetry`, re-reading the freshest version on each full-jitter retry
+// so temporary contention resolves cleanly without dropping updates or violating conservation.
+func (s *InMemoryOCCStore) UpdateBalanceWithRetry(
+	ctx context.Context,
+	id string,
+	deltaCents int64,
+	policy occ.RetryPolicy,
+) (int, occ.RetryMetrics, error) {
+	isMainConflict := func(err error) bool {
+		return errors.Is(err, ErrOptimisticLockConflict)
+	}
+	return occ.ExecuteWithRetry(ctx, policy, isMainConflict, func(_ int) (int, error) {
+		acc, err := s.GetAccount(id)
+		if err != nil {
+			return 0, err
+		}
+		return s.UpdateBalanceOCC(id, acc.Version, deltaCents)
+	})
 }
