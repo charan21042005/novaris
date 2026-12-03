@@ -17,8 +17,9 @@
   <img src="https://img.shields.io/badge/Day_29-VERIFIED_(100%25)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 29 Verified" />
   <img src="https://img.shields.io/badge/Day_30-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 30 Verified" />
   <img src="https://img.shields.io/badge/Day_31-VERIFIED_(100%25)-00C853?style=flat-square&logo=postgresql&logoColor=white" alt="Day 31 Verified" />
+  <img src="https://img.shields.io/badge/Day_32-VERIFIED_(100%25)-00C853?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 32 Verified" />
   <img src="https://img.shields.io/badge/Target-Zero_Race_Conditions_@_10x_Load-FF6D00?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(Day_31_Complete)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(Day_32_Complete)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Redlock_%7C_OCC_%7C_Circuit_Breaker_%7C_k6_%7C_Chaos_%7C_pprof-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -86,7 +87,7 @@ Copy-pasteable CLI probes, k6 `10x` concurrent load commands, `-race` verificati
 | **Day 29** | **Distributed Systems Theory** | CAP theorem (`C` vs `A` during partitions), race conditions & documenting concrete NOVARIS CAP trade-offs | [Day 29 Action Log](./Day_29_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 30** | **Redlock Refinement** | Lock timeout & expiry edge cases, crashed holder recovery, proving leases survive worker restarts | [Day 30 Action Log](./Day_30_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 31** | **OCC Refinement** | Automatic retry-on-conflict loops under Postgres MVCC version collisions (`0` data loss) | [Day 31 Action Log](./Day_31_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 32** | **Circuit Breaker Pattern** | `Closed` $\to$ `Open` $\to$ `Half-Open` state machine guarding future Phase 4 fraud scoring calls | [Day 32 Action Log](./Day_32_Action_Log.md) | ⏳ *Planned* |
+| **Day 32** | **Circuit Breaker Pattern** | `Closed` $\to$ `Open` $\to$ `Half-Open` state machine guarding future Phase 4 fraud scoring calls | [Day 32 Action Log](./Day_32_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 33** | **Load Testing Setup** | Repeatable end-to-end Grafana `k6` scripts capturing reproducible latency & throughput baselines | [Day 33 Action Log](./Day_33_Action_Log.md) | ⏳ *Planned* |
 | **Day 34** | **Adversarial Testing** | Deliberate double-spend attack simulation proving simultaneous exploits are blocked cleanly | [Day 34 Action Log](./Day_34_Action_Log.md) | ⏳ *Planned* |
 | **Day 35** | **Buffer & Review (Week 5)** | CAP vs OCC vs Redlock Spaced Recall, re-verifying Days 29–34 & logging concurrency findings | [Day 35 Action Log](./Day_35_Action_Log.md) | ⏳ *Planned* |
