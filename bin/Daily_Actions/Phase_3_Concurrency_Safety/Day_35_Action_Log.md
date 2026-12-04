@@ -72,8 +72,11 @@
     - [11T. 10-Point Week 5 Graduation Checklist Before Unlocking Day 36 Chaos Engineering](#11t-10-point-week-5-graduation-checklist-before-unlocking-day-36-chaos-engineering)
     - [11U. Side-by-Side Regression Ledger: Day 33 Baselines + Day 34 Attacks Audited Programmatically by Day 35](#11u-side-by-side-regression-ledger-day-33-baselines--day-34-attacks-audited-programmatically-by-day-35)
     - [11V. Beginner Line-by-Line Dissection of `week5_day35_test.go` (`Subtest 1..4`)](#11v-beginner-line-by-line-dissection-of-week5_day35_testgo-subtest-14)
-    - [11W. Beginner Line-by-Line Dissection of `verifyDay30RedlockQuorumAndTTL` & `verifyDay31OCCvsRedlockSeparation`](#11w-beginner-line-by-line-dissection-of-verifyday30redlockquorumandttl--verifyday31occvsredlockseparation)
-12. [Step-by-Step Observed Execution Logs: `week5audit`, `TestDay35`, Re-Run of All Days 29–34 CLIs & Suites, and `gopls` (`147 Go Files`)](#12-step-by-step-observed-execution-logs-week5audit-testday35-re-run-of-all-days-2934-clis--suites-and-gopls-147-go-files)
+    - [11W. Beginner Line-by-Line Inspection of `week5_day35_test.go` (`Subtest1..4` & Inter-Layer Synergies)](#11w-beginner-line-by-line-inspection-of-week5_day35_testgo-subtest14--inter-layer-synergies)
+    - [11X. Complete Side-by-Side Week 5 Bug Anatomy Walkthrough (`FIND-W5-01` vs. `FIND-W5-02` vs. `FIND-W5-03`)](#11x-complete-side-by-side-week-5-bug-anatomy-walkthrough-find-w5-01-vs-find-w5-02-vs-find-w5-03)
+    - [11Y. Complete Beginner Mathematics Behind Redlock Validity Margins, OCC Expected Collisions & Breaker Ratios](#11y-complete-beginner-mathematics-behind-redlock-validity-margins-occ-expected-collisions--breaker-ratios)
+    - [11Z. Master Week 5 Cross-Reference Map (`Every File Engineered & Hardened Across Days 29–35`)](#11z-master-week-5-cross-reference-map-every-file-engineered--hardened-across-days-2935)
+12. [Step-by-Step Observed Execution Logs: All 7 Week 5 Verification CLIs, 7 Master Suites, Benchmark & `gopls` (`147` Files)](#12-step-by-step-observed-execution-logs-all-7-week-5-verification-clis-7-master-suites-benchmark--gopls-147-files)
 13. [Copy-Paste Master Week 5 Verification Runbook (PowerShell & Bash)](#13-copy-paste-master-week-5-verification-runbook-powershell--bash)
 14. [Week 5 Consolidated Verification Matrix, Outlook to Day 36 (`Chaos Intro`) & Certification Stamp](#14-week-5-consolidated-verification-matrix-outlook-to-day-36-chaos-intro--certification-stamp)
 
@@ -642,6 +645,76 @@ Inspect [`services/gateway/week5_day35_test.go`](../../../services/gateway/week5
   * **`Subtest3`** pairs `internal/resilience` (`CircuitBreaker OPEN`) right inside `auth.JWTMiddleware`, `ratelimit.RateLimitMiddleware`, `auth.HMACMiddleware`, and `IdempotencyMiddleware` (`FIND-W5-02` hardened store!).
   * **`Subtest4`** pairs `internal/loadbaseline` JSON loading with `loadtests/baselines/k6_adversarial_latest.json` and `docs/adr/0013`.
 * Notice also how clean helper wrap fixes compiled behavior cleanly on Go 1.26: `auth.HMACMiddleware(http.HandlerFunc(idempHandler.ServeHTTP))` converts `http.Handler` explicitly to `http.HandlerFunc`, keeping middleware chain composition strictly type-safe!
+
+---
+
+### 11X. Complete Side-by-Side Week 5 Bug Anatomy Walkthrough (`FIND-W5-01` vs. `FIND-W5-02` vs. `FIND-W5-03`)
+
+To make Week 5's engineering lessons crystal clear even for an absolute beginner in Computer Science, compare the exact **Vulnerable vs. Hardened** patterns discovered across Days 30–34:
+
+#### 1. `FIND-W5-01` — Lazy Database Handle Fallback (`services/gateway/main.go`, Found Live on Day 33)
+* **Why It Fooled Polite Unit Tests:** In Go's standard library (`database/sql`), calling `sql.Open("pgx", dsn)` validates string syntax ONLY—it never opens a TCP socket until the first query runs! When unit tests bypassed `main.go` and injected `nil` directly into `SetupServerMux`, everything passed. When **Grafana `k6 v1.8.3`** bombarded the live compiled binary on Windows outside Docker without Postgres running, `db != nil` falsely routed `POST /v1/payments` into a broken socket causing HTTP 500 crashes!
+* **How NOVARIS Fixed It Permanently:** Calling `db.PingContext(ctx)` immediately during gateway initialization cleanly verifies real TCP liveness; if Postgres is unreachable in local/dev degraded mode, `db` is explicitly zeroed (`db = nil`), activating our safe in-memory/event-driven fallback deterministically (`0` 5xx across `9,195` live stress requests!).
+
+#### 2. `FIND-W5-02` — Failed Idempotency Re-Claim Race & Map Pointer Aliasing (`services/gateway/idempotency.go:234–284`, Fixed Day 34)
+* **Exact Vulnerable Pattern Before Fix:**
+  ```go
+  // ❌ VULNERABLE: Returned raw map pointer without setting StatusInProgress on StatusFailed!
+  existing, exists := s.records[trimmedKey]
+  if existing.Status == StatusFailed {
+      return existing, true, nil // 25 concurrent retries ALL saw StatusFailed == true and ran simultaneously!
+  }
+  ```
+* **Exact Hardened Pattern Applied on Day 34:**
+  ```go
+  // ✅ SAFE: Transitions FAILED -> IN_PROGRESS inside s.mu.Lock() + copies value safely (`copyRec`)!
+  if existing.Status == StatusFailed {
+      existing.Status = StatusInProgress
+      copyRec := *existing
+      return &copyRec, true, nil
+  }
+  copyRec := *existing
+  return &copyRec, false, nil
+  ```
+  Notice both victories in just **7 lines**: (a) strictly **1** recovery caller wins re-execution while **24** simultaneous retries receive `ErrIdempotencyInProgress` (`HTTP 409`); (b) every branch returns a stack-allocated shallow value copy (`&copyRec`) so callers reading fields outside `s.mu.Unlock()` can never data-race against background `MarkCompleted` mutations!
+
+#### 3. `FIND-W5-03` — Determinism Standard (`FastForward` Clocks & `close(startGate)` Barriers)
+* Replacing flaky `time.Sleep(3s)` calls with deterministic `MockClient.FastForward(3s)` + `simClock.Advance(11s)` keeps the entire 7-CLI + 7-Master-Suite Week 5 regression under **~3.5 seconds total**, while `close(startGate)` forces `100` concurrent goroutines onto the exact same nanosecond wave cleanly!
+
+---
+
+### 11Y. Complete Beginner Mathematics Behind Redlock Validity Margins, OCC Expected Collisions & Breaker Ratios
+
+You don't need a PhD to verify distributed math! Memorize these three back-of-the-envelope formulas from Week 5:
+
+1. **Redlock Quorum & Net Lease Validity Time (`Day 30`):**
+   $$\text{Quorum} = \left\lfloor \frac{N}{2} \right\rfloor + 1, \qquad V_{\text{net}} = \text{TTL} - \Delta t_{\text{acquire}} - \epsilon_{\text{clockDrift}}$$
+   * For `N = 5` masters and `TTL = 2,000 ms`, `Quorum = 3`. If acquiring 3+ masters took `8 ms` (`t2 - t1`) with `1%` drift (`20 ms`), the worker holds **`1,972 ms`** of guaranteed exclusive runway before any renewal or expiration!
+   * Why single Redis fails even with `TTL = 2,000 ms`: `Master -> Async Replica` failover violates `N = 1` quorum ($\lfloor 1/2 \rfloor + 1 = 1$), allowing Master & Promoted Replica to grant overlapping locks (`V_net` guarantee shattered!).
+
+2. **OCC Collision Expectation & Bounded Retry Time (`Day 31`):**
+   * Suppose $W = 32$ goroutines release at the *exact* same nanosecond behind `close(startGate)` targeting 1 single balance row (`version = 1`):
+     * Attempt 1: `1` wins, **`31` collide** (`31` `ErrOptimisticLockConflict`s).
+     * Attempt 2: Remaining `31` retry after randomized jitter `U(0, BaseBackoff * 2^k)` (`~51` total collisions observed across `32` completions inside `verifyDay31OCCvsRedlockSeparation` in just **`3.066 ms`**!).
+     * Notice why Redlock + OCC belong together: under steady `459.6 req/s` distributed traffic, Redlock serializes workers *before* SQL so SQL collision rate drops cleanly toward `~0`, while OCC stands guard behind Redis if any zombie slips past TTL!
+
+3. **Circuit Breaker Sliding-Window Error Formula (`Day 32`):**
+   $$\text{Trip OPEN if: } \quad (\text{ConsecutiveErrors} \ge F_{\text{thresh}}) \;\lor\; \left(\text{Samples} \ge W_{\min} \;\land\; \frac{\text{WindowFailures}}{\text{Samples}} \ge R_{\text{thresh}}\right) \;\lor\; (\text{Latency} > T_{\text{SLA}})$$
+   * Even if downstream ML returns `HTTP 200` on every single call, if latency jumps from `8 ms` to `40 ms` (`> SlowCallThreshold`), NOVARIS still counts those sluggish calls as **SLA failures** and trips `OPEN` cleanly before goroutine backlogs exhaust RAM!
+
+---
+
+### 11Z. Master Week 5 Cross-Reference Map (`Every File Engineered & Hardened Across Days 29–35`)
+
+| Day | Core Implementation File(s) | Master Suite & Verifier CLI | Key Architectural Concept Proven |
+| :-: | :--- | :--- | :--- |
+| **29** | [`services/gateway/internal/concurrency/theory.go`](../../../services/gateway/internal/concurrency/theory.go), [`ADR-0012`](../../../docs/adr/0012-cap-theorem-pacelc-and-concurrency-safety-model.md) | `concurrency_day29_test.go`, `cmd/verifycap` | Mixed `CP` (`pg-core-ledger`, `redis-redlock-quorum`, `kafka-kraft`) vs `AP` (`feature-store`, `rate-limiter`) |
+| **30** | [`services/gateway/internal/redis/redlock.go`](../../../services/gateway/internal/redis/redlock.go), `internal/settlement/worker.go` | `redlock_day30_test.go`, `cmd/verifyredlock_d30` | Multi-instance Redlock expiry, Watchdog revocation, Lua safe CAD & worker restarts |
+| **31** | [`services/gateway/internal/occ/retry.go`](../../../services/gateway/internal/occ/retry.go), `occ.go`, `internal/outbox/repository.go` | `occ_day31_test.go`, `cmd/verifyocc` | MVCC `SQLSTATE 40001` & CAS exponential backoff + jitter (`0` lost cents) |
+| **32** | [`services/gateway/internal/resilience/circuit_breaker.go`](../../../services/gateway/internal/resilience/circuit_breaker.go), [`fraud_scorer.go`](../../../services/gateway/internal/resilience/fraud_scorer.go) | `circuitbreaker_day32_test.go`, `cmd/verifybreaker` | Lock-free `Closed -> Open -> Half-Open`, slow-call SLA trip & AP fallback shield |
+| **33** | [`loadtests/k6_full_transaction_flow.js`](../../../loadtests/k6_full_transaction_flow.js), [`internal/loadbaseline/baseline.go`](../../../services/gateway/internal/loadbaseline/baseline.go), `main.go` (`db.Ping`) | `loadbaseline_day33_test.go`, `cmd/verifybaseline`, `k6_*.json` | Open-loop repeatable `k6` profiles, percentile tails & `CompareBaselines` drift gates |
+| **34** | [`services/gateway/idempotency.go`](../../../services/gateway/idempotency.go#L234-L284) (`StatusFailed` fix!), [`internal/adversarial/simulator.go`](../../../services/gateway/internal/adversarial/simulator.go), [`loadtests/k6_adversarial_doublespend.js`](../../../loadtests/k6_adversarial_doublespend.js) | `adversarial_day34_test.go`, `cmd/verifyadversarial`, `k6_adversarial_latest.json` | Blocking 100 overdrafts, 64 split-spends, zombies, tamper (`422`), stale HMAC (`401`) -> `0` breaches |
+| **35** | [`docs/adr/0013-week5-concurrency-safety-review-and-findings.md`](../../../docs/adr/0013-week5-concurrency-safety-review-and-findings.md), [`services/gateway/cmd/week5audit/main.go`](../../../services/gateway/cmd/week5audit/main.go) | **`week5_day35_test.go`**, **`cmd/week5audit`** | Consolidated Spaced Recall, CAP memory proof, Redlock vs OCC clarity & `FIND-W5-01..03` documented |
 
 ---
 
