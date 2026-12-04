@@ -56,6 +56,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0010](./0010-full-flow-streaming-load-testing-and-k6-sla-gates.md)** | **Full-Flow Streaming Load Testing & Open-Loop k6 SLA Gates (>5,000 msgs/sec)** | 2026-12-01 | ✅ **Accepted** | k6 Load Testing, Coordinated Omission, Full-Flow Integration, SLA Certification |
 | **[ADR-0011](./0011-phase2-capstone-signoff-and-phase3-fraud-ml-blueprint.md)** | **Phase 2 Capstone Sign-Off & Weeks 5–6 Adaptive Fraud ML Architecture Blueprint** | 2026-12-02 | ✅ **Accepted** | Phase 2 Capstone, Streaming Core Sign-Off, ONNX Fraud ML Handoff |
 | **[ADR-0012](./0012-cap-theorem-pacelc-and-concurrency-safety-model.md)** | **CAP Theorem, PACELC Trade-Offs & Distributed Concurrency Safety Mental Model** | 2026-12-02 | ✅ **Accepted** | Phase 3 Concurrency Safety, CAP/PACELC Trade-Offs, Race Taxonomy |
+| **[ADR-0013](./0013-week5-concurrency-safety-review-and-findings.md)** | **Week 5 Concurrency Safety Review, CAP/Redlock/OCC/Breaker Synthesis & Findings** | 2026-12-04 | ✅ **Accepted** | Week 5 Retrospective, CAP vs Redlock vs OCC, Empirical Findings |
 
 ---
 
