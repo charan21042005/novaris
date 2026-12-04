@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${REPO_ROOT}"
 
+# Auto-select Docker mode when Docker Desktop / Engine is running; otherwise test compiled Gateway SIGKILL:
 if [[ "${MODE}" == "auto" ]]; then
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     MODE="docker"
@@ -23,6 +24,7 @@ fi
 
 echo "[DAY 36 CHAOS] Running in '${MODE}' mode..."
 
+# Option A (Live Docker Compose Container Kill + Restart Recovery):
 if [[ "${MODE}" == "docker" ]]; then
   echo "[LAB L2] Killing container '${TARGET_CONTAINER}' mid-transaction..."
   docker kill "${TARGET_CONTAINER}" >/dev/null
@@ -34,6 +36,7 @@ if [[ "${MODE}" == "docker" ]]; then
   exit 0
 fi
 
+# Option B (Compiled Go Gateway OS Process kill -9 Mid-Flight + Container #2 Reboot):
 TMP_BIN="/tmp/novaris-gateway-chaos"
 go build -o "${TMP_BIN}" ./services/gateway
 GW_PID=""
@@ -43,6 +46,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Boot Container #1, inject immediate SIGKILL (`kill -9`), then reboot Container #2 and verify:
 PORT="${PORT}" NOVARIS_RATE_LIMIT_CAPACITY=1000 NOVARIS_RATE_LIMIT_REFILL=500 "${TMP_BIN}" >/dev/null 2>&1 &
 GW_PID=$!
 sleep 1
