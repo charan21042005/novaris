@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/Day_32-VERIFIED_(Circuit_Breaker)-00C853?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 32 Verified" />
   <img src="https://img.shields.io/badge/Day_33-VERIFIED_(k6_Baseline)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 33 Verified" />
   <img src="https://img.shields.io/badge/Day_34-VERIFIED_(Red--Team_Certified)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 34 Verified" />
+  <img src="https://img.shields.io/badge/Day_35-VERIFIED_(Week_5_Review)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Day 35 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -329,6 +330,41 @@ go test -run='^$' -bench=BenchmarkDay34_AdversarialDoubleSpendRejection -benchme
 go run ./services/gateway/cmd/verifyadversarial
 go test -v -count=1 ./services/gateway/cmd/verifyadversarial/...
 bash ./loadtests/run_adversarial.sh
+```
+
+---
+
+## 📋 Day 35 — Buffer & Review (`Week 5 Concurrency Safety Retrospective`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Execute consolidated 6-Stage Week 5 Concurrency Review CLI (Outcome: "Concurrency findings documented.")
+go run ./services/gateway/cmd/week5audit
+go run ./services/gateway/cmd/verifycap
+go test -v -count=1 ./services/gateway/cmd/week5audit/...
+
+# 2. Execute Day 35 Consolidated Week 5 Master Suite & Hardened Transaction Micro-Benchmark
+go test -v -count=1 -run "TestDay35_Week5ConcurrencyReviewMasterSuite" ./services/gateway
+go test -run=^$ -bench=BenchmarkDay35_Week5HardenedTransactionCheck -benchmem ./services/gateway
+
+# 3. Re-Run ALL Days 29–34 Verification CLIs & Master Suites ("Do: Re-run Days 29-34's verification steps once more")
+foreach ($cli in @('verifycap','verifyredlock_d30','verifyocc','verifybreaker','verifybaseline','verifyadversarial','week5audit')) {
+    go run "./services/gateway/cmd/$cli"
+}
+go test -v -count=1 -run "TestDay(29|30|31|32|33|34|35)_" ./services/gateway
+
+# 4. Full Multi-Module Regression & Static AST Type Verification
+go test -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+```
+
+### Bash (Linux / macOS / WSL)
+
+```bash
+go run ./services/gateway/cmd/week5audit
+go test -v -count=1 ./services/gateway/cmd/week5audit/...
+go test -race -v -count=1 -run "TestDay(29|30|31|32|33|34|35)_" ./services/gateway
+go test -run='^$' -bench=BenchmarkDay35_Week5HardenedTransactionCheck -benchmem ./services/gateway
 ```
 
 ---
