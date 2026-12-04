@@ -81,6 +81,9 @@
     - [11AE. Chaos Engineering Myths vs. Production Reality (`8 Misconceptions Unpacked for Beginners`)](#11ae-chaos-engineering-myths-vs-production-reality-8-misconceptions-unpacked-for-beginners)
     - [11AF. Deep Code Comparison: Inside `SetPostPublishCrashHook` (`outbox/relay.go`) & Pod #2 Recovery (`CHA-EXP-01`)](#11af-deep-code-comparison-inside-setpostpublishcrashhook-outboxrelaygo--pod-2-recovery-cha-exp-01)
     - [11AG. Unified Storage & Broker State Snapshot Matrix (`Before Crash` -> `Mid-Kill` -> `Post-Heal`)](#11ag-unified-storage--broker-state-snapshot-matrix-before-crash---mid-kill---post-heal)
+    - [11AH. Complete Line-by-Line Walkthrough: How `OutboxRelay` & `SettlementWorker` Recover From Mid-Flight Crashes Together](#11ah-complete-line-by-line-walkthrough-how-outboxrelay--settlementworker-recover-from-mid-flight-crashes-together)
+    - [11AI. Beginner Guide to Container Healthchecks, WAL Replay & Redis AOF Persistence in `docker-compose.yml`](#11ai-beginner-guide-to-container-healthchecks-wal-replay--redis-aof-persistence-in-docker-composeyml)
+    - [11AJ. Complete Self-Check Chaos Study Workbook (Questions & Exercises for Beginner Engineers)](#11aj-complete-self-check-chaos-study-workbook-questions--exercises-for-beginner-engineers)
 12. [Step-by-Step Observed Execution Logs: `internal/chaos`, `verifychaos`, Live `SIGKILL` Master Suite, `chaos_kill_container.ps1` & `gopls`](#12-step-by-step-observed-execution-logs-internalchaos-verifychaos-live-sigkill-master-suite-chaos_kill_containerps1--gopls)
 13. [Copy-Paste Cross-Platform Chaos Verification Runbook (PowerShell & Bash)](#13-copy-paste-cross-platform-chaos-verification-runbook-powershell--bash)
 14. [Day 36 Verification Matrix, Outlook to Day 37 (`Bug Fixing Pass`) & Certification Stamp](#14-day-36-verification-matrix-outlook-to-day-37-bug-fixing-pass--certification-stamp)
@@ -744,6 +747,48 @@ Look at why ordering Steps `1 -> 2 -> 3` cleanly defeats data loss permanently:
 | **`Apache Kafka Event Stream`** | Partition `0` streaming committed tx events | Worker Pod #1 dies before consumer offset `#5` commit | Partition `0` rebalances to Pod #2 -> **`5` repeats deduped, `10/10` settled once!** |
 | **`Redis Feature Store`** | Serving live sliding-window `ZSET` velocity | Redis container unreachable / killed | `FeatureEnricher` degrades **`AP`** (`FallbackUsed=true`) -> **Zero checkout downtime** |
 | **`Compiled Gateway Process`** | Serving signed HTTP `POST /v1/payments` cleanly | OS **`SIGKILL`** (`PID=36752`) cuts active TCP burst cleanly | Container #2 boots up (`~300ms`), passes `/healthz`, settles new signed requests! |
+
+---
+
+### 11AH. Complete Line-by-Line Walkthrough: How `OutboxRelay` & `SettlementWorker` Recover From Mid-Flight Crashes Together
+
+Suppose a catastrophic multi-pod rolling crash hits NOVARIS at the exact same second—killing **BOTH** `OutboxRelay Pod #1` AND `SettlementWorker Pod #1` while payments `$1..$10` are moving through the pipeline. Trace how cleanly our layered design recovers from scratch:
+
+1. **Before Either Worker Runs (`SQL Transaction Boundary`):**
+   Every customer transfer enters `accounts` + `outbox` (`StatusPending`) inside one atomic PostgreSQL transaction. Even if Gateway dies right after `COMMIT`, all `10` intents sit durably on Postgres SSD disks (`pgdata`).
+2. **`OutboxRelay Pod #1` Dies Mid-Batch (`CHA-EXP-01`):**
+   `Pod #1` delivers `#1..#6` to Kafka, marks `#1..#5` `StatusPublished`, and is murdered by `SIGKILL` before `MarkPublished(#6)` executes.
+   * When `Pod #2` starts, `FetchPending` pulls `#6..#10` cleanly -> pushes `#6..#10` to Kafka (total raw broker messages = `11` instead of `10` because `#6` went out twice) -> marks all `10` `StatusPublished`. **Zero lost transactions!**
+3. **`SettlementWorker Pod #1` Dies Mid-Stream (`CHA-EXP-02`):**
+   `Pod #1` consumes `#1..#5`, settles `$50` cleanly into Postgres Ledger (`tx-01..tx-05 = "SETTLED"`), and is murdered by `SIGKILL` *before* committing Kafka consumer offset `#5`!
+   * When Kafka rebalances Partition `0` over to replacement `Pod #2`, Kafka delivers `#1..#10` PLUS the overlapping `#6` copy from Outbox (`11` total deliveries!).
+   * On `#1..#5` and duplicate `#6`, `Pod #2` invokes `ledger.IsTransactionSettled(txID)` cleanly -> returns `true` -> `Pod #2` increments `TotalDuplicates` and **never debits Alice a second time**!
+   * On `#6..#10`, `Pod #2` acquires 5-node Redlock + executes double-entry debit/credit -> final ledger stands at **exact conservation (`10/10` settled, `0` dropped, `0` double-charged)**!
+
+---
+
+### 11AI. Beginner Guide to Container Healthchecks, WAL Replay & Redis AOF Persistence in `docker-compose.yml`
+
+Inspect [`deployments/docker-compose.yml`](../../../deployments/docker-compose.yml) to understand the exact three cloud-native mechanisms that let killed Docker containers restart without amnesia:
+
+1. **`novaris-postgres` (`pg_isready` + `WAL` + `pgdata:/var/lib/postgresql/data`):**
+   * *Why killing `novaris-postgres` via `docker kill` doesn't corrupt tables:* PostgreSQL uses **Write-Ahead Logging (WAL)**—changes append sequentially to `WAL` segment files on persistent named Docker volume `pgdata` before reporting `COMMIT`. On reboot, Postgres automatically replays committed WAL records and rolls back incomplete half-pages before accepting SQL queries!
+   * *Why traffic waits cleanly on reboot:* `healthcheck` polls `pg_isready -U novaris_admin -d novaris_db` every `5s`.
+2. **`novaris-redis` (`--appendonly yes` + `redisdata:/data`):**
+   * *Why naive RAM Redis loses keys on crash:* By default, Redis holds keys strictly in volatile RAM—`docker kill` wipes every key cleanly! Passing `command: ["redis-server", "--appendonly", "yes"]` onto persistent volume `redisdata` replays every recent key (`Redlock` tokens, velocity counters) upon container restart.
+3. **`novaris-kafka` (`kafkadata:/var/lib/kafka/data` + `KRaft`):**
+   * Stores append-only topic log segments (`novaris.tx.initiated`, `.settled`, `.dlq`) and `__consumer_offsets` persistently inside volume `kafkadata`, re-electing partition leadership smoothly on restart via KRaft metadata quorum.
+
+---
+
+### 11AJ. Complete Self-Check Chaos Study Workbook (Questions & Exercises for Beginner Engineers)
+
+Use these 5 hands-on engineering self-checks to cement Day 36 mastery cleanly:
+1. **Exercise 1 (`Observing Real Crash Windows`):** Look inside [`services/gateway/internal/chaos/injector.go`](../../../services/gateway/internal/chaos/injector.go#L113-L119). Try changing `killAt` from `6` to `1` (`Exp1`) — predict how many `PENDING` records survive right after `pod1` dies (`12`!) and how many Kafka messages transmit (`13`!). Run `go test -v ./services/gateway/internal/chaos/...` to verify!
+2. **Exercise 2 (`Inspecting Quarantine Boundaries`):** In `CHA-EXP-03`, explain in plain English why `alive = 3/5` stays online while `alive = 2/5` refuses lock acquisitions immediately (`quorum = floor(5/2) + 1 = 3`).
+3. **Exercise 3 (`Watching Live Kernel TCP Resets`):** Run `go test -v -count=1 -run Subtest4 ./services/gateway` and notice `killed_inflight=10` when `proc1.Process.Kill()` fires — trace why Container #2 still settles `chaos-post-heal-01` cleanly in milliseconds.
+4. **Exercise 4 (`Full Stack Container Kill`):** Boot `docker compose -f deployments/docker-compose.yml up -d`, fire `.\scripts\chaos\chaos_kill_container.ps1 -Mode docker -TargetContainer novaris-redis`, and confirm zero failures!
+5. **Exercise 5 (`Tracing End-to-End Flow`):** Trace from memory how **Day 18 (`Outbox`) + Day 24 (`Settlement`) + Day 30 (`Redlock TTL`) + Day 31 (`OCC`) + Day 36 (`Chaos Kill`)** harmonize into one unbreakable financial pipeline!
 
 ---
 
