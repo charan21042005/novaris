@@ -23,6 +23,8 @@ import (
 func TestChaos_AllMidTransactionContainerKillExperiments(t *testing.T) {
 	ctx := context.Background()
 
+	// Experiment 1: Kill Outbox Relay worker container right after emitting event #6 to Kafka
+	// (before PostgreSQL MarkPublished commits) -> replacement pod drains all 12 without drops.
 	t.Run("Exp1_OutboxRelayMidBatchKill", func(t *testing.T) {
 		res := ExperimentOutboxRelayMidBatchKill(ctx, 12, 6)
 		if !res.ZeroDataLoss || !res.SteadyStateHeld {
@@ -31,6 +33,8 @@ func TestChaos_AllMidTransactionContainerKillExperiments(t *testing.T) {
 		t.Logf("✓ %s PASS: %s", res.ExperimentID, res.Summary)
 	})
 
+	// Experiment 2: Kill Settlement Worker pod #1 right after settling 5 of 10 Kafka payments
+	// before offset commit -> replacement pod #2 receives all 10 redeliveries and blocks 5 repeats.
 	t.Run("Exp2_SettlementPodKillMidStream", func(t *testing.T) {
 		res := ExperimentSettlementPodKillMidTransaction(ctx, 10, 5)
 		if !res.ZeroDataLoss || !res.ZeroDoubleSpends || !res.SteadyStateHeld {
@@ -39,6 +43,8 @@ func TestChaos_AllMidTransactionContainerKillExperiments(t *testing.T) {
 		t.Logf("✓ %s PASS: %s", res.ExperimentID, res.Summary)
 	})
 
+	// Experiment 3: Cascade-kill 2 Redis Redlock containers (3/5 survives), kill 3rd (2/5 enters
+	// safe CP refusal), then spawn replacement container (3/5 quorum heals cleanly).
 	t.Run("Exp3_RedisQuorumCascadeKillAndHeal", func(t *testing.T) {
 		res := ExperimentRedisQuorumNodeKillsAndRecovery(ctx)
 		if !res.SteadyStateHeld || !res.ZeroDataLoss {
@@ -47,6 +53,8 @@ func TestChaos_AllMidTransactionContainerKillExperiments(t *testing.T) {
 		t.Logf("✓ %s PASS: %s", res.ExperimentID, res.Summary)
 	})
 
+	// Experiment 4: Kill Kafka broker + Feature Store Redis simultaneously -> Outbox preserves rows
+	// in PENDING until broker heals while FeatureEnricher stays online via AP fallback baseline.
 	t.Run("Exp4_KafkaAndFeatureBlackoutRecovery", func(t *testing.T) {
 		res := ExperimentKafkaAndFeatureContainerBlackout(ctx)
 		if !res.SteadyStateHeld || !res.ZeroDataLoss {
