@@ -19,6 +19,7 @@
   <img src="https://img.shields.io/badge/Day_33-VERIFIED_(k6_Baseline)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 33 Verified" />
   <img src="https://img.shields.io/badge/Day_34-VERIFIED_(Red--Team_Certified)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 34 Verified" />
   <img src="https://img.shields.io/badge/Day_35-VERIFIED_(Week_5_Review)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Day 35 Verified" />
+  <img src="https://img.shields.io/badge/Day_36-VERIFIED_(Chaos_Recovery)-00C853?style=flat-square&logo=lightning&logoColor=white" alt="Day 36 Verified" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -365,6 +366,40 @@ go run ./services/gateway/cmd/week5audit
 go test -v -count=1 ./services/gateway/cmd/week5audit/...
 go test -race -v -count=1 -run "TestDay(29|30|31|32|33|34|35)_" ./services/gateway
 go test -run='^$' -bench=BenchmarkDay35_Week5HardenedTransactionCheck -benchmem ./services/gateway
+```
+
+---
+
+## ⚡ Day 36 — Chaos Engineering Intro (`Failure Injection & Mid-Transaction Container Kill Recovery`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Verify internal 4-experiment Chaos Engineering suite (`Outbox SIGKILL`, `Settlement Pod Kill`, `Redis Quorum Cascade`, `Kafka+Feature Blackout`)
+go test -v -count=1 ./services/gateway/internal/chaos/...
+
+# 2. Execute 5-Stage Day 36 Chaos Certification CLI (`Outcome: System recovers without data loss.`)
+go run ./services/gateway/cmd/verifychaos
+go run ./services/gateway/cmd/verifychaos -json
+go test -v -count=1 ./services/gateway/cmd/verifychaos/...
+
+# 3. Run Day 36 Master Suite (includes real compiled Gateway OS Process.Kill() mid-flight & reboot recovery!) + Benchmark
+go test -v -count=1 -run "TestDay36_ChaosEngineeringMasterSuite" ./services/gateway
+go test -run=^$ -bench=BenchmarkDay36_ChaosOutboxRecoveryLatency -benchmem ./services/gateway
+
+# 4. Run manual/automated live container kill & recovery harness (auto-detects Docker Compose OR live Gateway OS subprocess SIGKILL)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\chaos\chaos_kill_container.ps1 -Mode auto
+```
+
+### Bash (Linux / macOS / WSL)
+
+```bash
+go test -race -v -count=1 ./services/gateway/internal/chaos/...
+go run ./services/gateway/cmd/verifychaos
+go test -v -count=1 ./services/gateway/cmd/verifychaos/...
+go test -race -v -count=1 -run "TestDay36_ChaosEngineeringMasterSuite" ./services/gateway
+go test -run='^$' -bench=BenchmarkDay36_ChaosOutboxRecoveryLatency -benchmem ./services/gateway
+bash ./scripts/chaos/chaos_kill_container.sh
 ```
 
 ---
