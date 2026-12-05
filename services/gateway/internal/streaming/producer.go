@@ -509,19 +509,21 @@ func (m *MockProducer) Publish(ctx context.Context, topic string, key string, pa
 	offset := m.partitionOffsets[offsetKey]
 	m.partitionOffsets[offsetKey] = offset + 1
 
+	// Defensive slice clone prevents callers reusing byte buffers from mutating recorded Kafka payloads!
+	payloadCopy := append([]byte(nil), payload...)
 	msg := kafka.Message{
 		Topic:     topic,
 		Partition: partition,
 		Offset:    offset,
 		Key:       []byte(key),
-		Value:     payload,
+		Value:     payloadCopy,
 		Time:      time.Now().UTC(),
 	}
 	m.RawMessages = append(m.RawMessages, msg)
 
 	// If the payload is a TransactionInitiatedEvent, decode and record it:
 	var evt TransactionInitiatedEvent
-	if err := json.Unmarshal(payload, &evt); err == nil {
+	if err := json.Unmarshal(payloadCopy, &evt); err == nil {
 		m.Events = append(m.Events, &evt)
 	}
 
@@ -563,11 +565,24 @@ func (m *MockProducer) GetEvents() []*TransactionInitiatedEvent {
 	return copied
 }
 
-// Clear resets recorded events between test iterations.
+// GetRawMessages returns a deep-copied, thread-safe snapshot of all published raw Kafka messages.
+func (m *MockProducer) GetRawMessages() []kafka.Message {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	copied := make([]kafka.Message, len(m.RawMessages))
+	for i, msg := range m.RawMessages {
+		msg.Key = append([]byte(nil), msg.Key...)
+		msg.Value = append([]byte(nil), msg.Value...)
+		copied[i] = msg
+	}
+	return copied
+}
+
+// Clear resets recorded events cleanly without aliasing active snapshot backing arrays.
 func (m *MockProducer) Clear() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.Events = m.Events[:0]
-	m.RawMessages = m.RawMessages[:0]
+	m.Events = make([]*TransactionInitiatedEvent, 0)
+	m.RawMessages = make([]kafka.Message, 0)
 	m.partitionOffsets = make(map[string]int64)
 }
