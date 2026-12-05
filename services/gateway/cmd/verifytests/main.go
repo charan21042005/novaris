@@ -89,6 +89,7 @@ func main() {
 // RunDay38TestSuiteAudit executes all 5 Day 38 certification gates proving >= 100 concurrent tests.
 // Beginner Note: Instead of counting assertions loosely, Gate 1 verifies every unique test ID
 // `D38-001` through `D38-100` directly in source alongside real runtime stress probes!
+// Gate 2 guarantees genuine parallel execution (`t.Parallel`) with zero skipped assertions.
 func RunDay38TestSuiteAudit(ctx context.Context) VerifyTestsReport {
 	report := VerifyTestsReport{
 		TimestampUTC:       time.Now().UTC().Format(time.RFC3339),
@@ -96,6 +97,7 @@ func RunDay38TestSuiteAudit(ctx context.Context) VerifyTestsReport {
 		TotalStages:        5,
 	}
 
+	// Uniform helper tracks pass/fail tallies and microsecond latency cleanly per verification gate.
 	addStage := func(id, title string, passed bool, start time.Time, details string) {
 		if passed {
 			report.PassedStages++
@@ -215,7 +217,8 @@ func verify100ConcurrentCatalog(root string) (bool, int, int, int, string) {
 		}
 	}
 
-	// Count total *_test.go files and func Test* across services/
+	// Count total *_test.go files and func Test* across services/ to verify holistic repo test growth.
+	// WalkDir traverses nested modules (`gateway`, `settlement`, `enrichment`) deterministically.
 	fileCnt, fnCnt := 0, 0
 	_ = filepath.WalkDir(filepath.Join(root, "services"), func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), "_test.go") {
