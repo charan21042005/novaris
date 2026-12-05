@@ -439,6 +439,36 @@ bash ./scripts/debug/delve_debug_race.sh
 
 ---
 
+## 🧪 Day 38 — Expanded Test Suite (`100 Concurrent Unit Tests Passing With -race`)
+
+### PowerShell (Windows + Automatic WSL2 `-race` Bridge)
+
+```powershell
+# 1. Execute 5-Stage Day 38 Test Expansion Verifier CLI (`Outcome: Full suite passes with -race.`)
+go run ./services/gateway/cmd/verifytests
+go run ./services/gateway/cmd/verifytests -json
+go test -v -count=1 ./services/gateway/cmd/verifytests/...
+
+# 2. Run all 100 Day 38 concurrent unit tests + benchmark natively or under WSL2 `-race`
+go test -v -count=1 -run "TestDay38_" ./services/gateway
+go test -run="^$" -bench=BenchmarkDay38_100TestConcurrentPipeline -benchmem ./services/gateway
+
+# 3. Full multi-module `-race` verification via automated WSL2 ThreadSanitizer bridge
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tests\run_day38_race_suite.ps1
+```
+
+### Bash (Linux / macOS / WSL2 — Native 64-bit `-race`)
+
+```bash
+go run ./services/gateway/cmd/verifytests
+go test -race -v -count=1 -run "TestDay38_" ./services/gateway
+go test -race -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+go test -run='^$' -bench=BenchmarkDay38_100TestConcurrentPipeline -benchmem ./services/gateway
+bash ./scripts/tests/run_day38_race_suite.sh
+```
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->
