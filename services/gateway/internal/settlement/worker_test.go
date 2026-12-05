@@ -83,7 +83,11 @@ func TestSettlementWorker_NormalSettlement(t *testing.T) {
 
 	// 3. Setup mock Redlock mutex
 	redisClient := redis.NewMockClient()
-	redlock, err := redis.NewRedlock([]redis.Engine{redisClient})
+	// Day 38 `-race` hardening: 10 workers contending simultaneously on 1 account require
+	// adequate retry headroom under ThreadSanitizer 3x-5x execution instrumentation.
+	redlock, err := redis.NewRedlock([]redis.Engine{redisClient},
+		redis.WithRedlockRetry(25, 8*time.Millisecond, 10*time.Millisecond),
+	)
 	if err != nil {
 		t.Fatalf("Failed to initialize Redlock: %v", err)
 	}
@@ -369,7 +373,11 @@ func TestSettlementWorker_RedlockMutualExclusion(t *testing.T) {
 	})
 
 	redisClient := redis.NewMockClient()
-	redlock, err := redis.NewRedlock([]redis.Engine{redisClient})
+	// Day 38 `-race` hardening: 10 workers contending simultaneously on 1 account require
+	// adequate retry headroom under ThreadSanitizer 3x-5x execution instrumentation.
+	redlock, err := redis.NewRedlock([]redis.Engine{redisClient},
+		redis.WithRedlockRetry(25, 8*time.Millisecond, 10*time.Millisecond),
+	)
 	if err != nil {
 		t.Fatalf("Failed to initialize Redlock: %v", err)
 	}
