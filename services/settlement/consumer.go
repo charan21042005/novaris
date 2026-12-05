@@ -80,6 +80,11 @@ func NewSettlementProcessor() *SettlementProcessor {
 // Invariant: Returning nil triggers the consumer group to commit the offset to Kafka.
 // Returning an error aborts the commit, allowing Kafka to redeliver the event.
 func (p *SettlementProcessor) HandleMessage(ctx context.Context, msg kafka.Message) error {
+	// Abort immediately if the worker context was canceled/killed mid-chaos before touching ledger state!
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	// 1. Deserialize message value into canonical TransactionInitiatedEvent:
 	var evt TransactionInitiatedEvent
 	if err := json.Unmarshal(msg.Value, &evt); err != nil {
