@@ -218,7 +218,7 @@ func verifyHTTPIdempotencyAndK6Deliverable(ctx context.Context) (bool, string) {
 			return
 		}
 
-		time.Sleep(4 * time.Millisecond)
+		time.Sleep(15 * time.Millisecond)
 		n := settledCount.Add(1)
 		respBytes := fmt.Appendf(nil, `{"status":"settled","tx_num":%d}`, n)
 
@@ -243,6 +243,7 @@ func verifyHTTPIdempotencyAndK6Deliverable(ctx context.Context) (bool, string) {
 
 	var wg sync.WaitGroup
 	var blocked409 atomic.Int64
+	var replayed200 atomic.Int64
 	gate := make(chan struct{})
 	for range 30 {
 		wg.Add(1)
@@ -263,6 +264,8 @@ func verifyHTTPIdempotencyAndK6Deliverable(ctx context.Context) (bool, string) {
 				resp.Body.Close()
 				if resp.StatusCode == http.StatusConflict {
 					blocked409.Add(1)
+				} else if resp.StatusCode == http.StatusOK && resp.Header.Get("Idempotent-Replayed") == "true" {
+					replayed200.Add(1)
 				}
 			}
 		}()
@@ -290,9 +293,9 @@ func verifyHTTPIdempotencyAndK6Deliverable(ctx context.Context) (bool, string) {
 	k6Raw, k6Err := os.ReadFile(filepath.Join(root, "loadtests", "k6_adversarial_doublespend.js"))
 	hasK6 := k6Err == nil && strings.Contains(string(k6Raw), "identical_key_stampede") && strings.Contains(string(k6Raw), "tampered_payload_hijack")
 
-	ok := settledCount.Load() == 1 && blocked409.Load() >= 1 && tamperBlocked && hasK6
-	return ok, fmt.Sprintf("30-worker stampede settled=%d (blocked_409=%d) | tamper_422=%v | k6_adversarial=%v",
-		settledCount.Load(), blocked409.Load(), tamperBlocked, hasK6)
+	ok := settledCount.Load() == 1 && (blocked409.Load()+replayed200.Load() == 29) && tamperBlocked && hasK6
+	return ok, fmt.Sprintf("30-worker stampede settled=%d (blocked_409=%d replayed_200=%d) | tamper_422=%v | k6_adversarial=%v",
+		settledCount.Load(), blocked409.Load(), replayed200.Load(), tamperBlocked, hasK6)
 }
 
 func printReport(r VerifyAdversarialReport) {
