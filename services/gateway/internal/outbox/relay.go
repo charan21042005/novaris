@@ -127,12 +127,12 @@ func NewOutboxRelay(repo Repository, publisher EventPublisher, cfg RelayConfig) 
 		cfg.DefaultTopic = "novaris.tx.initiated"
 	}
 
+	// Note Day 37 race fix: close(stopCh) pre-seeded inside constructor must be closed safely OR left nil
+	// until first Start(), so initialize nil channels cleanly!
 	return &OutboxRelay{
 		repo:      repo,
 		publisher: publisher,
 		config:    cfg,
-		stopChan:  make(chan struct{}),
-		doneChan:  make(chan struct{}),
 	}, nil
 }
 
@@ -146,32 +146,61 @@ func (r *OutboxRelay) SetPostPublishCrashHook(hook CrashHookFunc) {
 }
 
 // Start begins the asynchronous polling worker loop in a dedicated goroutine.
+// Synchronized cleanly against concurrent Stop/Restart cycles (Day 37 race hardening).
 func (r *OutboxRelay) Start(ctx context.Context) {
 	r.mu.Lock()
 	if r.running {
 		r.mu.Unlock()
 		return
 	}
-	r.running = true
-	r.stopChan = make(chan struct{})
-	r.doneChan = make(chan struct{})
+	prevDone := r.doneChan
 	r.mu.Unlock()
 
-	go r.run(ctx)
+	// Ensure any previously running worker goroutine completely exited before re-allocating doneChan!
+	if prevDone != nil {
+		select {
+		case <-prevDone:
+		default:
+			<-prevDone
+		}
+	}
+
+	r.mu.Lock()
+	if r.running {
+		r.mu.Unlock()
+		return
+	}
+	r.running = true
+	stopCh := make(chan struct{})
+	doneCh := make(chan struct{})
+	r.stopChan = stopCh
+	r.doneChan = doneCh
+	r.mu.Unlock()
+
+	go r.run(ctx, stopCh, doneCh)
 }
 
 // Stop gracefully shuts down the outbox relay, waiting for the in-flight batch to drain.
 func (r *OutboxRelay) Stop() {
 	r.mu.Lock()
 	if !r.running {
+		done := r.doneChan
 		r.mu.Unlock()
+		if done != nil {
+			select {
+			case <-done:
+			default:
+			}
+		}
 		return
 	}
 	r.running = false
 	close(r.stopChan)
+	// Capture doneChan reference strictly inside lock before unlocking to eliminate Start/Stop races!
+	done := r.doneChan
 	r.mu.Unlock()
 
-	<-r.doneChan
+	<-done
 }
 
 // Stats returns a thread-safe snapshot of the relay's current telemetry counters.
@@ -190,8 +219,8 @@ func (r *OutboxRelay) Stats() RelayStats {
 }
 
 // run is the internal polling loop executed by the background goroutine.
-func (r *OutboxRelay) run(ctx context.Context) {
-	defer close(r.doneChan)
+func (r *OutboxRelay) run(ctx context.Context, stopCh <-chan struct{}, doneCh chan struct{}) {
+	defer close(doneCh)
 
 	ticker := time.NewTicker(r.config.PollInterval)
 	defer ticker.Stop()
@@ -201,7 +230,7 @@ func (r *OutboxRelay) run(ctx context.Context) {
 		case <-ctx.Done():
 			log.Printf("[OUTBOX_RELAY] Shutdown signaled via context. Exiting relay worker.")
 			return
-		case <-r.stopChan:
+		case <-stopCh:
 			log.Printf("[OUTBOX_RELAY] Stop requested. Exiting relay worker.")
 			return
 		case <-ticker.C:
@@ -216,7 +245,7 @@ func (r *OutboxRelay) run(ctx context.Context) {
 					select {
 					case <-ctx.Done():
 						return
-					case <-r.stopChan:
+					case <-stopCh:
 						return
 					default:
 						count, _ = r.ProcessBatch(ctx)
