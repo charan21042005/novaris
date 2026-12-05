@@ -176,3 +176,31 @@ func TestSettlementProcessor_InvalidInvariantsReturnsError(t *testing.T) {
 		t.Fatal("expected error for zero amount cents, got nil")
 	}
 }
+
+// TestSettlementProcessor_CancelledContextAbortsCleanly proves our Day 37 crash fix:
+// a cancelled worker context aborts immediately without mutating ledger volumes.
+func TestSettlementProcessor_CancelledContextAbortsCleanly(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	proc := NewSettlementProcessor()
+	event := &TransactionInitiatedEvent{
+		EventID:       uuid.New().String(),
+		EventType:     EventTypeTxInitiated,
+		TransactionID: uuid.New().String(),
+		PayerID:       "acc_001",
+		PayeeID:       "acc_002",
+		AmountCents:   5000,
+		Currency:      "USD",
+		Timestamp:     time.Now().UTC(),
+	}
+	payload, _ := event.ToJSON()
+	err := proc.HandleMessage(ctx, kafka.Message{Topic: "novaris.tx.initiated", Value: payload})
+	if err == nil {
+		t.Fatal("expected cancelled context error, got nil")
+	}
+	debits, credits := proc.TotalVolumes()
+	if debits != 0 || credits != 0 || proc.GetProcessedCount() != 0 {
+		t.Fatalf("cancelled zombie committed ledger state: debits=%d credits=%d processed=%d", debits, credits, proc.GetProcessedCount())
+	}
+}
