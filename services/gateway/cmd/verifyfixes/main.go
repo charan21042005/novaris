@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -271,12 +272,16 @@ func verifyDelveAndDebugScripts() (bool, string, string) {
 	_, err1 := os.Stat(psPath)
 	_, err2 := os.Stat(shPath)
 
-	// Prefer `dlv` on system PATH; fall back to `$(go env GOPATH)/bin/dlv.exe` if GOPATH isn't exported.
+	// Prefer `dlv` on system PATH; fall back to `$(go env GOPATH)/bin/dlv[.exe]` if GOPATH/bin isn't exported.
 	dlvExe := "dlv"
 	if p, lookErr := exec.LookPath("dlv"); lookErr == nil {
 		dlvExe = p
 	} else if gp, gErr := exec.Command("go", "env", "GOPATH").Output(); gErr == nil {
-		cand := filepath.Join(strings.TrimSpace(string(gp)), "bin", "dlv.exe")
+		binName := "dlv"
+		if runtime.GOOS == "windows" {
+			binName = "dlv.exe"
+		}
+		cand := filepath.Join(strings.TrimSpace(string(gp)), "bin", binName)
 		if _, stErr := os.Stat(cand); stErr == nil {
 			dlvExe = cand
 		}
