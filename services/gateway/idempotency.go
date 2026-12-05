@@ -231,6 +231,17 @@ func NewInMemoryIdempotencyStore() *InMemoryIdempotencyStore {
 	}
 }
 
+func cloneIdempotencyRecord(src *IdempotencyRecord) *IdempotencyRecord {
+	if src == nil {
+		return nil
+	}
+	copyRec := *src
+	if src.ResponseBody != nil {
+		copyRec.ResponseBody = append(json.RawMessage(nil), src.ResponseBody...)
+	}
+	return &copyRec
+}
+
 func (s *InMemoryIdempotencyStore) LockOrGet(ctx context.Context, key, accountID, path, payloadHash string) (*IdempotencyRecord, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -240,7 +251,13 @@ func (s *InMemoryIdempotencyStore) LockOrGet(ctx context.Context, key, accountID
 		return nil, false, ErrIdempotencyKeyMissing
 	}
 
+	now := time.Now().UTC()
 	existing, exists := s.records[trimmedKey]
+	if exists && !existing.ExpiresAt.IsZero() && now.After(existing.ExpiresAt) {
+		delete(s.records, trimmedKey)
+		exists = false
+	}
+
 	if !exists {
 		rec := &IdempotencyRecord{
 			Key:         trimmedKey,
@@ -248,24 +265,21 @@ func (s *InMemoryIdempotencyStore) LockOrGet(ctx context.Context, key, accountID
 			RequestPath: path,
 			RequestHash: payloadHash,
 			Status:      StatusInProgress,
-			CreatedAt:   time.Now().UTC(),
-			ExpiresAt:   time.Now().UTC().Add(24 * time.Hour),
+			CreatedAt:   now,
+			ExpiresAt:   now.Add(24 * time.Hour),
 		}
 		s.records[trimmedKey] = rec
-		copyRec := *rec
-		return &copyRec, true, nil
+		return cloneIdempotencyRecord(rec), true, nil
 	}
 
 	// Payload integrity check (blocks parameter tampering under identical Idempotency-Key with HTTP 422)
 	if existing.RequestHash != payloadHash {
-		copyRec := *existing
-		return &copyRec, false, ErrIdempotencyPayloadMismatch
+		return cloneIdempotencyRecord(existing), false, ErrIdempotencyPayloadMismatch
 	}
 
 	// In-progress check (blocks concurrent duplicate requests while original settlement executes)
 	if existing.Status == StatusInProgress {
-		copyRec := *existing
-		return &copyRec, false, ErrIdempotencyInProgress
+		return cloneIdempotencyRecord(existing), false, ErrIdempotencyInProgress
 	}
 
 	// Failed-record atomic re-claim guard (Day 34 adversarial hardening):
@@ -275,26 +289,27 @@ func (s *InMemoryIdempotencyStore) LockOrGet(ctx context.Context, key, accountID
 	// can reclaim execution while sibling retries immediately receive ErrIdempotencyInProgress (409).
 	if existing.Status == StatusFailed {
 		existing.Status = StatusInProgress
-		copyRec := *existing
-		return &copyRec, true, nil
+		return cloneIdempotencyRecord(existing), true, nil
 	}
 
-	copyRec := *existing
-	return &copyRec, false, nil
+	return cloneIdempotencyRecord(existing), false, nil
 }
 
 func (s *InMemoryIdempotencyStore) SaveResponse(ctx context.Context, key string, statusCode int, responseBody []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	rec, exists := s.records[key]
+	// Normalize key identically to LockOrGet so whitespace-padded keys never strand StatusInProgress records.
+	trimmedKey := strings.TrimSpace(key)
+	rec, exists := s.records[trimmedKey]
 	if !exists {
 		return ErrIdempotencyRecordNotFound
 	}
 
 	rec.Status = StatusCompleted
 	rec.ResponseCode = statusCode
-	rec.ResponseBody = json.RawMessage(responseBody)
+	// Defensive byte clone prevents HTTP responseCapture buffer mutations from aliasing cached JSON.
+	rec.ResponseBody = append(json.RawMessage(nil), responseBody...)
 	return nil
 }
 
@@ -302,7 +317,8 @@ func (s *InMemoryIdempotencyStore) MarkFailed(ctx context.Context, key string) e
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	rec, exists := s.records[key]
+	trimmedKey := strings.TrimSpace(key)
+	rec, exists := s.records[trimmedKey]
 	if !exists {
 		return ErrIdempotencyRecordNotFound
 	}
