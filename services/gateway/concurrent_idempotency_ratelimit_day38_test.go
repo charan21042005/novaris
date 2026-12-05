@@ -84,6 +84,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-002: Whitespace variants ("  k  ", "\tk\n", "k") normalize symmetrically across Save & LockOrGet.
+	// Beginner CS Note: Fixed Day 37 bug `RACE-D37-01` — if HTTP headers contain leading/trailing
+	// spaces or tabs, storing with one normalization rule and reading with another silently drops cache hits.
 	t.Run("D38-002_WhitespaceNormalizationParityUnderContention", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -153,6 +155,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-004: Reusing a key concurrently with tampered payload hashes rejects safely with ErrIdempotencyPayloadMismatch.
+	// Beginner CS Note: Prevents key-hijacking attacks where a retry carries the same `Idempotency-Key`
+	// as a settled $10 payment while modifying the JSON payload amount to $90+.
 	t.Run("D38-004_ConcurrentPayloadMismatchRejection", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -181,6 +185,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-005: Concurrent MarkFailed CAS storm guarantees strictly 1 retry re-claims StatusFailed -> StatusInProgress.
+	// Beginner CS Note: When an upstream call fails transiently, retries must race safely to take
+	// ownership using Compare-And-Swap semantics under `s.mu` so only ONE retry executes downstream!
 	t.Run("D38-005_StatusFailedCompareAndSwapRecoveryStorm", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -250,6 +256,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-007: Blank/whitespace-only keys reject safely with ErrIdempotencyKeyMissing concurrently.
+	// Beginner CS Note: Calling `TrimSpace("")` vs `TrimSpace("\t\n")` protects against client bugs
+	// sending whitespace placeholders that would otherwise collide inside the map under `""`.
 	t.Run("D38-007_EmptyKeysRejectedConcurrently", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -277,6 +285,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-008: SaveResponse on nonexistent key returns ErrIdempotencyRecordNotFound concurrently.
+	// Beginner CS Note: Enforces strict state-machine ordering—you cannot persist an HTTP response
+	// or mark a key FAILED before `LockOrGet` has first initialized the record entry.
 	t.Run("D38-008_SaveAndFailMissingKeySentinels", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -303,6 +313,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-009: Concurrent LockOrGet across 64 distinct keys stores zero cross-key interference.
+	// Beginner CS Note: Validates Go map concurrent access protection (`fatal error: concurrent map read
+	// and map write` would crash immediately here without mutex synchronization inside `s.mu`).
 	t.Run("D38-009_Disjoint64KeysParallelIsolation", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -328,6 +340,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-010: Parallel SHA-256 ComputePayloadHash produces bit-identical hashes across 32 workers.
+	// Beginner CS Note: `sha256.Sum256` computes digests cleanly over defensive slices with zero shared
+	// mutable state across goroutines, making payload fingerprinting horizontally scalable across cores.
 	t.Run("D38-010_ParallelComputePayloadHashDeterminism", func(t *testing.T) {
 		t.Parallel()
 		input := []byte(`{"payer":"u1","payee":"u2","amount_cents":50000,"currency":"USD"}`)
@@ -391,6 +405,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-012: HTTP IdempotencyMiddleware concurrently rejects mismatched body with 422 Unprocessable Entity.
+	// Beginner CS Note: Status 422 signals a semantic client contract violation without disturbing
+	// the original settled transaction's cached result inside the idempotency store.
 	t.Run("D38-012_MiddlewareConcurrent422Mismatch", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -426,6 +442,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-013: HTTP IdempotencyMiddleware GET/HEAD read requests bypass idempotency lock completely.
+	// Beginner CS Note: HTTP read verbs are naturally idempotent per RFC 9110, so skipping mutex
+	// locking preserves zero-overhead scalability on `/healthz` and read endpoints under burst load.
 	t.Run("D38-013_MiddlewareReadOnlyMethodsBypassParallel", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -455,6 +473,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-014: HTTP IdempotencyMiddleware marks 5xx downstream failures as StatusFailed enabling clean retry.
+	// Beginner CS Note: Caching an HTTP 500 permanently would trap the customer forever! Marking
+	// `StatusFailed` allows subsequent retries to clear safely once downstream stabilizes.
 	t.Run("D38-014_Middleware5xxMarksFailedEnablingRetry", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -487,6 +507,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-015: Concurrent SaveResponse + LockOrGet contention on separate keys never deadlocks.
+	// Beginner CS Note: Interleaving write completions (`SaveResponse`) and aborts (`MarkFailed`)
+	// across 32 threads proves consistent lock acquisition ordering inside `InMemoryIdempotencyStore`.
 	t.Run("D38-015_MixedLockSaveFailAcross32Workers", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -513,6 +535,7 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-016: Nil record defensive clone returns nil safely without panicking.
+	// Beginner CS Note: Boundary nil-safety guarantees `cloneIdempotencyRecord` never dereferences nil pointers.
 	t.Run("D38-016_CloneNilRecordSafety", func(t *testing.T) {
 		t.Parallel()
 		if cloneIdempotencyRecord(nil) != nil {
@@ -521,6 +544,7 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-017: Middleware preserves authenticated account claims inside IdempotencyRecord concurrently.
+	// Beginner CS Note: Confirms request context propagation via typed package keys remains race-free.
 	t.Run("D38-017_MiddlewareExtractsJWTMerchantIDConcurrently", func(t *testing.T) {
 		t.Parallel()
 		store := NewInMemoryIdempotencyStore()
@@ -650,6 +674,8 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-021: Exhausting one tenant's bucket leaves sibling tenants 100% unthrottled in parallel.
+	// Beginner CS Note: Per-merchant isolation in `BucketStore` blocks DoS noisy-neighbor starvation
+	// so one runaway caller hitting HTTP 429 never slows legitimate peer payment merchants.
 	t.Run("D38-021_NoisyNeighborMultiTenantIsolation", func(t *testing.T) {
 		t.Parallel()
 		store := ratelimit.NewBucketStore(10, 0)
@@ -686,6 +712,7 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-022: Parallel AvailableTokens readers racing against TryConsume writers report valid non-negative bounds.
+	// Beginner CS Note: Both getters and consumers acquire `b.mu`, preventing torn reads of float64 token counts.
 	t.Run("D38-022_ConcurrentAvailableTokensAndTryConsume", func(t *testing.T) {
 		t.Parallel()
 		bucket := ratelimit.NewTokenBucket(50, 5)
@@ -713,6 +740,7 @@ func TestDay38_IdempotencyAndRateLimiter_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-023: RateLimitMiddleware returns 429 Too Many Requests with Retry-After once burst drains under concurrency.
+	// Beginner CS Note: Validates Stripe-style headers (`X-RateLimit-Limit`, `Retry-After`) remain exact under bursts.
 	t.Run("D38-023_RateLimitMiddleware429UnderConcurrency", func(t *testing.T) {
 		t.Parallel()
 		store := ratelimit.NewBucketStore(5, 0)

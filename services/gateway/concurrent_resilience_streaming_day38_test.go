@@ -84,6 +84,8 @@ func TestDay38_ResilienceOutboxStreaming_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-067: Open circuit breaker rejects all 32 parallel callers fail-fast without invoking downstream fn!
+	// Beginner CS Note: Fail-fast rejection protects payment worker pools from thread starvation when the
+	// downstream Python ML fraud service goes offline—zero downstream network calls fire while OPEN.
 	t.Run("D38-067_OpenBreakerFailFastBlocks32ConcurrentCalls", func(t *testing.T) {
 		t.Parallel()
 		cfg := resilience.DefaultConfig("d38-failfast")
@@ -174,6 +176,8 @@ func TestDay38_ResilienceOutboxStreaming_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-069: Concurrent telemetry Snapshot/Reset/Execute calls preserve consistent state without races.
+	// Beginner CS Note: Prometheus/health scrapers read `Snapshot()` asynchronously while live traffic calls
+	// `Execute()`; mutex-guarded snapshots ensure counters and timestamps stay coherent under `-race`.
 	t.Run("D38-069_CircuitBreakerTelemetrySnapshotConcurrency", func(t *testing.T) {
 		t.Parallel()
 		cb, _ := resilience.NewCircuitBreaker(resilience.DefaultConfig("d38-telemetry"))
@@ -193,6 +197,8 @@ func TestDay38_ResilienceOutboxStreaming_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-070..D38-077: Parallel JWT token minting/validation & HMAC-SHA256 verification storms.
+	// Beginner CS Note: HMAC-SHA256 compares digests with constant-time `hmac.Equal` to defeat timing
+	// side-channel attacks, while HS256 JWT validation rejects tampered claims across all worker goroutines.
 	for i := range 8 {
 		i := i
 		t.Run(fmt.Sprintf("D38-%03d_ParallelAuthCryptoVerification_%d", 70+i, i), func(t *testing.T) {
@@ -273,6 +279,8 @@ func TestDay38_ResilienceOutboxStreaming_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-079: Concurrent InsertDirect writers + live running OutboxRelay drains 100% of records with 0 loss!
+	// Beginner CS Note: Proves CDC polling threads safely fetch PENDING batches while API ingestion
+	// goroutines simultaneously insert new outbox rows without missing a single financial event.
 	t.Run("D38-079_OutboxConcurrentWritersAndLiveRelayDrain", func(t *testing.T) {
 		t.Parallel()
 		repo := outbox.NewMockRepository(5)

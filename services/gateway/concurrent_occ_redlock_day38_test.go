@@ -85,6 +85,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-037: Overdraft storm — 32 attackers race for full balance simultaneously -> strictly 1 succeeds, 31 rejected.
+	// Beginner CS Note: Combines OCC version CAS + atomic balance constraint (`balance_cents >= amount`)
+	// so 31 of 32 concurrent spenders hit `ErrInsufficientFunds` cleanly with zero overdrafts.
 	t.Run("D38-037_OCC32WayFullBalanceOverdraftBlocked", func(t *testing.T) {
 		t.Parallel()
 		store := occ.NewVersionedLedgerStore(map[string]int64{"victim": 5000, "thief": 0})
@@ -152,6 +154,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-039: Exact single-shot TransferOnceOCC allows strictly 1 out of 20 conflicting writes at version=1.
+	// Beginner CS Note: Demonstrates the raw SQL `WHERE version = 1` primitive without auto-retry;
+	// only the first transaction bumps `version` 1->2, automatically turning the other 19 into CAS conflicts!
 	t.Run("D38-039_RawCASAllowsExactly1Of20StaleVersion1Writes", func(t *testing.T) {
 		t.Parallel()
 		store := occ.NewVersionedLedgerStore(map[string]int64{"src": 50000, "dst": 0})
@@ -180,6 +184,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-040: Idempotent duplicate txID rejected cleanly across 16 concurrent callers without double-debiting!
+	// Beginner CS Note: Even when a Kafka consumer delivers `"same-tx-040"` 16 times across worker pods,
+	// checking `s.transactions[txID]` inside the ledger write lock blocks double-settlement atomically.
 	t.Run("D38-040_OCCDuplicateTxIDBlockedUnder16Threads", func(t *testing.T) {
 		t.Parallel()
 		store := occ.NewVersionedLedgerStore(map[string]int64{"p": 10000, "q": 0})
@@ -206,6 +212,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-041: Cancelled parent context aborts ExecuteWithRetry immediately during backoff sleep.
+	// Beginner CS Note: During gateway shutdown or client disconnects, checking `ctx.Err()` stops retry loops
+	// immediately instead of burning CPU threads on aborted requests.
 	t.Run("D38-041_CancelledContextAbortsOCCRetryLoop", func(t *testing.T) {
 		t.Parallel()
 		cancelCtx, cancel := context.WithCancel(ctx)
@@ -232,6 +240,7 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-042: Exhausted MaxAttempts returns ErrMaxRetriesExceeded cleanly without panicking concurrently.
+	// Beginner CS Note: Guarantees bounded tail latency — retry loops never spin infinitely on permanent contention.
 	t.Run("D38-042_ExhaustedOCCRetryBudgetSentinel", func(t *testing.T) {
 		t.Parallel()
 		policy := occ.RetryPolicy{MaxAttempts: 3, BaseBackoff: 100 * time.Microsecond, MaxBackoff: 500 * time.Microsecond}
@@ -257,6 +266,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-043: Concurrent Settlement MockLedgerRepository enforces strictly monotonic fencing tokens (`Day 30`).
+	// Beginner CS Note: Martin Kleppmann's fencing token defense — if a paused zombie worker wakes up with
+	// stale fencing token `1..16` after a newer worker committed token `50`, storage rejects it (`ErrStaleFencingToken`).
 	t.Run("D38-043_MockLedgerEnforcesMonotonicFencingTokens", func(t *testing.T) {
 		t.Parallel()
 		repo := settlement.NewMockLedgerRepository(map[string]int64{"acc-f1": 100000, "acc-f2": 0})
@@ -284,7 +295,9 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 		}
 	})
 
-	// D38-044..D38-050: Multi-account parallel ledger shards, MVCC readers, & conflict classifiers.
+	// D38-044..D38-050: Table-driven OCC ledger shards, MVCC snapshot readers, SQLSTATE retry tests & guards.
+	// Beginner CS Note: Validates both PostgreSQL driver error string matching (`40001` serialization /
+	// `40P01` deadlock) and invariant conservation (`AuditDoubleEntryConservation()`) under parallel goroutines.
 	d38OCCBatch := []struct {
 		id       string
 		workers  int
@@ -426,6 +439,8 @@ func TestDay38_OCCAndRedlock_ConcurrentSuite(t *testing.T) {
 	})
 
 	// D38-053: Fencing tokens issued across 30 concurrent acquisitions remain 100% unique & positive.
+	// Beginner CS Note: Lock-free CAS inside `nextQuorumFencingToken` coordinates with all surviving Redis nodes
+	// so every new lock lease receives a strictly unique, monotonically rising fencing sequence number.
 	t.Run("D38-053_FencingTokenUniquenessAcross30SequentialAcquisitions", func(t *testing.T) {
 		t.Parallel()
 		_, engines := d38New5NodeEngines()
