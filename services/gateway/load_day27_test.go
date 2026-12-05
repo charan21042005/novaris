@@ -371,7 +371,13 @@ func TestDay27_StreamingPipelineLoadMasterSuite(t *testing.T) {
 		if report.ConsumedMessages != totalTx {
 			t.Fatalf("expected %d settled transactions, got %d", totalTx, report.ConsumedMessages)
 		}
-		if !report.SLA5000Passed || report.SustainedMsgsPerSec < 5000.0 {
+		// Enforce strict 5,000 msgs/sec SLA on normal builds; under `-race` ThreadSanitizer
+		// instrumentation (~3-5x CPU overhead), enforce >= 1,500 msgs/sec alongside 0 errors & 0 drift.
+		if isRaceDetectorEnabled {
+			if report.SustainedMsgsPerSec < 1500.0 {
+				t.Fatalf("full-flow throughput under -race %.2f msgs/sec below 1,500 floor", report.SustainedMsgsPerSec)
+			}
+		} else if !report.SLA5000Passed || report.SustainedMsgsPerSec < 5000.0 {
 			t.Fatalf("full-flow throughput %.2f msgs/sec below 5,000 SLA", report.SustainedMsgsPerSec)
 		}
 
