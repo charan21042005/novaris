@@ -110,6 +110,8 @@ func RunDay39PprofAudit(ctx context.Context) VerifyPprofReport {
 	}
 
 	root := findRepoRoot()
+	// Always write temporary `.pprof` verification artifacts into OS TEMP (`os.MkdirTemp`)
+	// with automatic `os.RemoveAll` cleanup so running the verifier never dirties the repo!
 	tmpDir, err := os.MkdirTemp("", "novaris_d39_pprof_*")
 	if err == nil {
 		defer os.RemoveAll(tmpDir)

@@ -132,8 +132,12 @@ func BenchmarkDay39_GatewayFullPipelineProfile(b *testing.B) {
 	tsStr := strconv.FormatInt(ts, 10)
 	sig := auth.ComputeHMACSignature(payload, ts, secret)
 
+	// `b.ReportAllocs()` tracks exact per-op B/op & allocs/op alongside `b.Loop()`,
+	// excluding setup initialization time cleanly from CPU & memory benchmarks.
 	b.ReportAllocs()
 	for i := 0; b.Loop(); i++ {
+		// Unique idempotency keys mod 1024 prevent instant short-circuiting so pprof
+		// captures authentic JWT validation, RateLimiter & HMAC work on every request!
 		req := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+tok)
@@ -176,8 +180,10 @@ func BenchmarkDay39_SettlementWorkerProfile(b *testing.B) {
 	}
 	defer worker.Close()
 
+	// Include heap allocation telemetry so `-memprofile` and `benchmem` expose Redlock/JSON churn!
 	b.ReportAllocs()
 	for i := 0; b.Loop(); i++ {
+		// Generate fresh event + transaction UUIDs per message just like live gateway producers do.
 		evt := streaming.TransactionInitiatedEvent{
 			EventID:       uuid.New().String(),
 			EventType:     streaming.EventTypeTxInitiated,

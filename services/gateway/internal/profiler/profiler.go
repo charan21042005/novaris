@@ -126,10 +126,14 @@ func ProfileGatewayCPUAndHeap(ctx context.Context, cfg ProfileConfig) (ProfileAr
 	rawBody := []byte(`{"amount_cents":12500,"recipient":"c0000000-0000-0000-0000-000000000002","currency":"USD"}`)
 
 	// Capture MemStats deltas across worker pool execution to measure heap pressure in KB.
+	// `TotalAlloc` monotonically sums ALL heap bytes allocated (even short-lived GC churn),
+	// unlike `HeapInuse` which only tracks surviving pointers after GC sweeps!
 	var memBefore, memAfter runtime.MemStats
 	runtime.ReadMemStats(&memBefore)
 
 	// Begin 100 Hz SIGPROF/OS timer stack sampling cleanly onto `gateway_cpu.pprof`.
+	// NOTE: Only ONE process-wide CPU profiler can be active at a time in Go; StopCPUProfile
+	// MUST finish before opening a second capture (e.g., Settlement Worker).
 	if err := pprof.StartCPUProfile(cpuFile); err != nil {
 		_ = cpuFile.Close()
 		return ProfileArtifact{}, ProfileArtifact{}, err
@@ -186,6 +190,8 @@ func ProfileGatewayCPUAndHeap(ctx context.Context, cfg ProfileConfig) (ProfileAr
 
 	// Write live heap allocation profile immediately after workload finishes.
 	// Force deterministic GC sweep immediately before sampling so WriteHeapProfile isolates active allocs.
+	// Trigger deterministic GC sweep immediately before WriteHeapProfile so uncollected
+	// mock setup garbage does not artificially inflate active settlement heap telemetry.
 	heapFile, err := os.Create(heapPath)
 	if err != nil {
 		return ProfileArtifact{}, ProfileArtifact{}, err
@@ -289,10 +295,11 @@ func ProfileSettlementWorkerCPUAndHeap(ctx context.Context, cfg ProfileConfig) (
 	defer worker.Close()
 
 	// Capture MemStats deltas across worker pool execution to measure heap pressure in KB.
+	// Recording both `cpu.pprof` and `mem.pprof` lets engineers cross-reference CPU stalls against GC churn.
 	var memBefore, memAfter runtime.MemStats
 	runtime.ReadMemStats(&memBefore)
 
-	// Begin 100 Hz SIGPROF/OS timer stack sampling cleanly onto `gateway_cpu.pprof`.
+	// Begin 100 Hz SIGPROF/OS timer stack sampling cleanly onto `settlement_cpu.pprof`.
 	if err := pprof.StartCPUProfile(cpuFile); err != nil {
 		_ = cpuFile.Close()
 		return ProfileArtifact{}, ProfileArtifact{}, err
@@ -342,6 +349,8 @@ func ProfileSettlementWorkerCPUAndHeap(ctx context.Context, cfg ProfileConfig) (
 	pprof.StopCPUProfile()
 	_ = cpuFile.Close()
 
+	// Trigger deterministic GC sweep immediately before WriteHeapProfile so uncollected
+	// mock setup garbage does not artificially inflate active settlement heap telemetry.
 	heapFile, err := os.Create(heapPath)
 	if err != nil {
 		return ProfileArtifact{}, ProfileArtifact{}, err
