@@ -58,6 +58,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0012](./0012-cap-theorem-pacelc-and-concurrency-safety-model.md)** | **CAP Theorem, PACELC Trade-Offs & Distributed Concurrency Safety Mental Model** | 2026-12-02 | ✅ **Accepted** | Phase 3 Concurrency Safety, CAP/PACELC Trade-Offs, Race Taxonomy |
 | **[ADR-0013](./0013-week5-concurrency-safety-review-and-findings.md)** | **Week 5 Concurrency Safety Review, CAP/Redlock/OCC/Breaker Synthesis & Findings** | 2026-12-04 | ✅ **Accepted** | Week 5 Retrospective, CAP vs Redlock vs OCC, Empirical Findings |
 | **[ADR-0014](./0014-pprof-cpu-memory-bottlenecks-and-findings.md)** | **Go `pprof` CPU & Memory Profiling Bottlenecks & Optimization Blueprint (`Day 39`)** | 2026-12-06 | ✅ **Accepted** | Performance Profiling (`go tool pprof`), Gateway & Settlement Bottlenecks |
+| **[ADR-0015 (`ADR-002`)](./0015-concurrency-design-decisions-adr002.md)** | **Phase 3 Concurrency Design Decisions & Safety Invariants ([`docs/ADR-002`](../ADR-002-concurrency-design-decisions.md))** | 2026-12-06 | ✅ **Accepted** | Phase 3 Concurrency Architecture (`CAP`, `Redlock`, `OCC`, `CircuitBreaker`, `Idempotency`, `pprof`) |
 
 ---
 
