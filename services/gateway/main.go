@@ -918,6 +918,9 @@ func main() {
 	// Build the HTTP router with full layered middleware pipeline
 	router := SetupServerMux(cfg, db, bucketStore, idempStore)
 
+	// Day 39: Start optional isolated localhost pprof server when NOVARIS_PPROF_ADDR is configured.
+	pprofServer := StartPprofDebugServer(os.Getenv("NOVARIS_PPROF_ADDR"))
+
 	// Configure server with production timeouts to prevent Slowloris attacks
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.Port),
@@ -957,6 +960,10 @@ func main() {
 
 	if err := server.Shutdown(ctx); err != nil {
 		log.Fatalf("FATAL: Forced shutdown: %v", err)
+	}
+	if pprofServer != nil {
+		_ = pprofServer.Shutdown(ctx)
+		log.Println("[SHUTDOWN] Gateway pprof diagnostic server stopped.")
 	}
 
 	if db != nil {
