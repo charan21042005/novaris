@@ -38,6 +38,7 @@ const (
 )
 
 // StageReport captures execution timing, verdict, and diagnostic telemetry for one check.
+// Every field serializes cleanly to JSON so automated CI pipelines can fail builds on regressions.
 type StageReport struct {
 	StageID  string `json:"stage_id"`
 	Title    string `json:"title"`
@@ -47,6 +48,7 @@ type StageReport struct {
 }
 
 // VerifyADRReport summarizes all 5 Day 40 Concurrency Documentation verification gates.
+// OutcomeCertificate echoes the exact Day 40 curriculum deliverable ("ADR-002 published.").
 type VerifyADRReport struct {
 	TimestampUTC       string        `json:"timestamp_utc"`
 	OutcomeCertificate string        `json:"outcome_certificate"`
@@ -62,6 +64,7 @@ type VerifyADRReport struct {
 }
 
 func main() {
+	// Support `-json` mode so PowerShell/CI scripts parse structured telemetry cleanly without ANSI codes.
 	jsonFlag := flag.Bool("json", false, "Emit machine-readable JSON Day 40 ADR verification output")
 	flag.Parse()
 
@@ -74,6 +77,7 @@ func main() {
 		printReport(report)
 	}
 
+	// Non-zero exit enforces Day 40 documentation parity as a hard pre-merge CI gate.
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}
@@ -168,6 +172,7 @@ func verifyADRVaultContinuity(root string) (bool, string) {
 		filepath.Join(root, "docs", "adr", "0015-concurrency-design-decisions-adr002.md"),
 		filepath.Join(root, "docs", "ADR-002-concurrency-design-decisions.md"),
 	}
+	// Require `> 200` bytes so empty stub/placeholder ADRs never accidentally pass continuity checks.
 	present := 0
 	for _, p := range required {
 		if st, err := os.Stat(p); err == nil && st.Size() > 200 {
@@ -178,6 +183,7 @@ func verifyADRVaultContinuity(root string) (bool, string) {
 }
 
 // verifyADRAutomationScripts ensures PowerShell & Bash ADR verification helpers exist on disk.
+// Keeping both shells verified guarantees identical local Windows, macOS, and Linux CI runs.
 func verifyADRAutomationScripts(root string) (bool, string) {
 	scripts := []string{
 		filepath.Join(root, "scripts", "docs", "verify_day40_adr.ps1"),
@@ -193,6 +199,7 @@ func verifyADRAutomationScripts(root string) (bool, string) {
 }
 
 // printReport formats an executive ANSI terminal scorecard summarizing Day 40 certification.
+// Mirrors `verifypprof` / `verifytests` output styling for consistent daily engineering reports.
 func printReport(r VerifyADRReport) {
 	fmt.Println()
 	fmt.Printf("%s%s================================================================================%s\n", ansiBold, ansiCyan, ansiReset)
@@ -204,6 +211,7 @@ func printReport(r VerifyADRReport) {
 	fmt.Printf("  • Codebase Cross-Links:  %d verified paths | CAP Subsystems: %d CP / %d AP\n\n",
 		r.ReferencedFiles, r.CPSubsystems, r.APSubsystems)
 
+	// Render uniform [PASS]/[FAIL] status rows with measured microsecond stage timings.
 	for _, st := range r.Stages {
 		badge := fmt.Sprintf("%s[PASS]%s", ansiGreen, ansiReset)
 		if !st.Passed {
