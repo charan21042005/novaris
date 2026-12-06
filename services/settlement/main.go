@@ -60,6 +60,7 @@ func main() {
 	brokersFlag := flag.String("brokers", "localhost:9092", "Comma-separated list of Kafka broker endpoints")
 	groupFlag := flag.String("group", "novaris-settlement-workers", "Kafka Consumer Group ID")
 	topicFlag := flag.String("topic", TopicTxInitiated, "Kafka topic to subscribe to")
+	pprofFlag := flag.String("pprof", "", "Optional isolated loopback pprof address (e.g. 127.0.0.1:6061)")
 	flag.Parse()
 
 	printBanner(*brokersFlag, *groupFlag, *topicFlag)
@@ -70,6 +71,9 @@ func main() {
 	}
 	if envGroup := os.Getenv("KAFKA_CONSUMER_GROUP"); envGroup != "" {
 		*groupFlag = envGroup
+	}
+	if envPprof := os.Getenv("NOVARIS_SETTLEMENT_PPROF_ADDR"); envPprof != "" && *pprofFlag == "" {
+		*pprofFlag = envPprof
 	}
 
 	brokerList := strings.Split(*brokersFlag, ",")
@@ -104,6 +108,9 @@ func main() {
 	defer reader.Close()
 
 	log.Printf("[INIT] ✓ Consumer Group %q successfully initialized on topic %q", *groupFlag, *topicFlag)
+
+	// Day 39: Optional isolated loopback HTTP pprof endpoint for live CPU & heap profiling.
+	pprofSrv := StartSettlementPprofServer(*pprofFlag)
 
 	// --------------------------------------------------------------------------
 	// 4. GRACEFUL SHUTDOWN SIGNAL LISTENER (SIGINT / SIGTERM)
@@ -168,6 +175,11 @@ func main() {
 	}
 
 shutdown:
+	if pprofSrv != nil {
+		shutCtx, shutCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		_ = pprofSrv.Shutdown(shutCtx)
+		shutCancel()
+	}
 	// --------------------------------------------------------------------------
 	// 6. FINAL SHUTDOWN AUDIT TELEMETRY
 	// --------------------------------------------------------------------------
