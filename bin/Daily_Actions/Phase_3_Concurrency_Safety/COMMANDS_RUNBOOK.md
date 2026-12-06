@@ -527,6 +527,32 @@ bash ./scripts/docs/verify_day40_adr.sh
 
 ---
 
+## 🔄 Day 41 — Full Integrated Regression (`Phases 1–3 Together + Live k6`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Run complete end-to-end Phases 1–3 Integrated Regression (Live Gateway + k6 + ALL 3 Go modules + verifyregression)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\regression\run_day41_full_regression.ps1
+
+# 2. Execute 6-Stage Master verifyregression CLI (+ JSON telemetry & unit test)
+go run ./services/gateway/cmd/verifyregression
+go run ./services/gateway/cmd/verifyregression -json
+go test -v -count=1 ./services/gateway/cmd/verifyregression/...
+
+# 3. Run Integrated Phases 1–3 Pipeline Go Suite independently
+go test -v -count=1 -run "TestDay41_Phases1To3IntegratedRegressionSuite" ./services/gateway
+```
+
+### Bash (Linux / macOS / WSL2 — Full 3-Module `-race` Regression)
+
+```bash
+bash ./scripts/regression/run_day41_full_regression.sh
+go run ./services/gateway/cmd/verifyregression
+```
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->
