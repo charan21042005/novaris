@@ -444,7 +444,7 @@ Each run executes all 5 independent Day 39 gates cleanly and exits with status `
 Notice three subtle flags inside our PowerShell/Bash runners that save beginners hours of confusion:
 - **`-run="^$"`**: Tells `go test` to match ZERO unit tests (`^$` matches only an empty test name!) so ONLY our targeted `BenchmarkDay39_*` executes — keeping unit-test setup logs out of `.pprof` profiles!
 - **`-benchtime=2s` (or `3s` for deep sweeps)**: Ensures multi-core CPU sampling runs long enough (`200+` ticks per core) so short microsecond initialization frames don't drown out true hot paths!
-- **Separate output files (`gateway_cpu.pprof`, `gateway_mem.pprof`, `settlement_cpu.pprof`, `settlement_mem.pprof`)**: Writes cleanly into `$env:TEMP\novaris_pprof_day39` (Windows) or `/tmp/novaris_pprof_day39` (Linux/WSL2) — **outside the Git repo** so binary `.pprof` artifacts never accidentally get committed!
+- **Separate output files (`gateway.test.exe`, `gateway_cpu.pprof`, `gateway_mem.pprof`, `settlement_cpu.pprof`, `settlement_mem.pprof`)**: Passing **`-o="$TestBin"`** (`$env:TEMP\novaris_pprof_day39\gateway.test.exe` on Windows, `/tmp/novaris_pprof_day39/gateway.test` on Linux/WSL2) compiles the symbol-table test binary **outside the Git repository** so running benchmarks NEVER leaves an untracked/ignored `gateway.test.exe` cluttering the repository root while still giving `go tool pprof` full symbol tables (`go tool pprof -top $TestBin $GwCPU`)!
 - **Optional `-WebUI` (`go tool pprof -http=127.0.0.1:8089`)**: Launches Go's local embedded web viewer for interactive Flame Graph zooming, Top tables, and Peek views.
 
 ### C. Why `cmd/verifypprof` Walks Upward for `go.work` & Audits Both Binaries and `ADR-0014`
@@ -483,7 +483,7 @@ If you've profiled Python/ML training pipelines before, every Go `pprof` concept
 | **`inuse_space` looks tiny (`2 MB`) even though Garbage Collector burns 15% CPU** | Looking at `inuse_space` hides short-lived heap garbage that gets allocated and immediately collected every microsecond! | Switch `pprof` mode to **`-alloc_space`** and **`-alloc_objects`** (immediately caught `1,382 MB` & `2.45M` timer/context allocations!). |
 | **Exposing `/debug/pprof/` accidentally leaks memory onto public port `:8080`** | Importing `_ "net/http/pprof"` registers handlers onto global `http.DefaultServeMux`, or registering routes on public `SetupServerMux`. | Always construct an isolated `NewPprofMux()` bound strictly to loopback (`127.0.0.1:6060`), verified returning `404` on `:8080`. |
 | **`go tool pprof` says `file not found` or strips source lines during `-list`** | Compiling `go test` without saving or pointing `-list` at a moved repo directory / running stripped `-ldflags="-s -w"` builds. | Keep DWARF/pclntab symbols intact for staging/profiling builds (never pass `-s -w` when running live `/debug/pprof/profile`) and run `pprof` from repo root! |
-| **Leftover `.pprof` or `.test.exe` binaries clutter `git status`** | Writing `-cpuprofile=cpu.pprof` into the repository root instead of `$env:TEMP` / `/tmp`. | Always direct outputs into `$env:TEMP\novaris_pprof_day39` (Windows) or `/tmp/novaris_pprof_day39` (Linux), as enforced inside `scripts/pprof/` and `verifypprof`! |
+| **Leftover `gateway.test.exe` or `.pprof` files appear in repo root (`novaris/`)** | Running `go test -cpuprofile=... ./services/gateway` without `-o` makes Go write `gateway.test.exe` into CWD so `pprof` can read symbol tables (though `.gitignore` ignores `*.exe`). | Do NOT commit `gateway.test.exe` to repo root — pass **`-o="$OutDir\gateway.test.exe"`** (now baked into `scripts/pprof/profile_gateway_settlement.ps1` & `.sh`!) so compiled test binaries and `.pprof` files stay strictly inside `$env:TEMP\novaris_pprof_day39`! |
 | **`pprof` Web UI fails saying `Could not execute dot. Is Graphviz installed?`** | Interactive Call Graph view (`Graph` tab) invokes Graphviz `dot`, whereas the **`Flame Graph`** (`-http=127.0.0.1:8089` -> `View -> Flame Graph`) and CLI `-top` work 100% natively! | Use CLI `go tool pprof -top -cum` cleanly or select **Flame Graph** view inside `-http` browser UI with zero Graphviz needed! |
 
 ---
@@ -993,24 +993,24 @@ ok  	github.com/charan21042005/novaris/services/gateway	2.539s
 PASS
 ok  	github.com/charan21042005/novaris/services/settlement	2.515s
 
-=== WSL2 64-bit -race on Day 39 Suites ===
-ok  	github.com/charan21042005/novaris/services/gateway/internal/profiler	9.007s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifypprof	8.907s
-ok  	github.com/charan21042005/novaris/services/settlement	1.046s
-ok  	github.com/charan21042005/novaris/services/gateway	2.437s
+=== WSL2 64-bit -race on Day 39 Suites (Post-Final-Edit) ===
+ok  	github.com/charan21042005/novaris/services/gateway/internal/profiler	2.552s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifypprof	2.019s
+ok  	github.com/charan21042005/novaris/services/settlement	1.029s
+ok  	github.com/charan21042005/novaris/services/gateway	2.185s
 
 gopls_exit=0
 
-=== Day 39 Comment Density Audit ===
+=== Day 39 Comment Density Audit (Post-Final-Edit) ===
 services/gateway/pprof.go : 26 / 68 lines (38.2%)
 services/settlement/pprof.go : 17 / 59 lines (28.8%)
-services/gateway/internal/profiler/profiler.go : 55 / 447 lines (12.3%)
-services/gateway/internal/profiler/profiler_test.go : 8 / 40 lines (20%)
-services/gateway/pprof_day39_test.go : 30 / 198 lines (15.2%)
-services/gateway/cmd/verifypprof/main.go : 35 / 273 lines (12.8%)
+services/gateway/internal/profiler/profiler.go : 64 / 456 lines (14.0%)
+services/gateway/internal/profiler/profiler_test.go : 8 / 40 lines (20.0%)
+services/gateway/pprof_day39_test.go : 36 / 204 lines (17.6%)
+services/gateway/cmd/verifypprof/main.go : 37 / 275 lines (13.5%)
 services/gateway/cmd/verifypprof/main_test.go : 7 / 27 lines (25.9%)
-scripts/pprof/profile_gateway_settlement.ps1 : 10 / 52 lines (19.2%)
-scripts/pprof/profile_gateway_settlement.sh : 10 / 35 lines (28.6%)
+scripts/pprof/profile_gateway_settlement.ps1 : 19 / 62 lines (30.6%)
+scripts/pprof/profile_gateway_settlement.sh : 12 / 38 lines (31.6%)
 ```
 
 ---
