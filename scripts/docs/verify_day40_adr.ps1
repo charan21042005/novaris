@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # DAY 40 LAB L2 + L3: Concurrency ADR-002 Publication & Code-Parity Verifier
 # FILE: scripts/docs/verify_day40_adr.ps1
