@@ -500,6 +500,33 @@ bash ./scripts/pprof/profile_gateway_settlement.sh
 
 ---
 
+## 📜 Day 40 — Concurrency Documentation (`ADR-002 Published & Verified`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Execute 5-Stage Day 40 ADR Publication Verifier CLI (`Outcome: ADR-002 published.`)
+go run ./services/gateway/cmd/verifyadr
+go run ./services/gateway/cmd/verifyadr -json
+go test -v -count=1 ./services/gateway/cmd/verifyadr/...
+
+# 2. Run Programmatic `internal/concurrency` ADR-002 Publication & Spaced-Recall Parity Tests
+go test -v -count=1 -run "TestDay40_" ./services/gateway/internal/concurrency/...
+
+# 3. Execute automated cross-platform Day 40 ADR verification harness
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\docs\verify_day40_adr.ps1
+```
+
+### Bash (Linux / macOS / WSL2)
+
+```bash
+go run ./services/gateway/cmd/verifyadr
+go test -race -v -count=1 ./services/gateway/internal/concurrency/... ./services/gateway/cmd/verifyadr/...
+bash ./scripts/docs/verify_day40_adr.sh
+```
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->
