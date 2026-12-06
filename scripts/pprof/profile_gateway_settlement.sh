@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# NOVARIS: Day 39 Automated Gateway & Settlement Worker `go tool pprof` Runner
+# FILE: scripts/pprof/profile_gateway_settlement.sh
+# ==============================================================================
+# Beginner Note:
+#   Captures CPU + Heap protobuf profiles (`cpu.pprof`, `mem.pprof`) for both
+#   Gateway & Settlement Worker, prints Top-12 cumulative bottlenecks via
+#   `go tool pprof -top`, and certifies Day 39 via `cmd/verifypprof`.
+# ==============================================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+cd "${REPO_ROOT}"
+
+OUT_DIR="${TMPDIR:-/tmp}/novaris_pprof_day39"
+mkdir -p "${OUT_DIR}"
+
+echo "[DAY 39 PPROF] 1/3 Capturing Gateway CPU & Heap profiles..."
+go test -run='^$' -bench='BenchmarkDay39_GatewayFullPipelineProfile' -benchtime=2s -benchmem \
+  "-cpuprofile=${OUT_DIR}/gateway_cpu.pprof" "-memprofile=${OUT_DIR}/gateway_mem.pprof" ./services/gateway
+
+echo "[DAY 39 PPROF] Gateway CPU Top-12 (-cum):"
+go tool pprof -top -cum -nodecount=12 "${OUT_DIR}/gateway_cpu.pprof"
+
+echo "[DAY 39 PPROF] 2/3 Capturing Settlement Worker CPU & Heap profiles..."
+go test -run='^$' -bench='BenchmarkDay39_SettlementWorkerProfile' -benchtime=2s -benchmem \
+  "-cpuprofile=${OUT_DIR}/settlement_cpu.pprof" "-memprofile=${OUT_DIR}/settlement_mem.pprof" ./services/gateway
+
+echo "[DAY 39 PPROF] Settlement Alloc Objects Top-12:"
+go tool pprof -top -alloc_objects -nodecount=12 "${OUT_DIR}/settlement_mem.pprof"
+
+echo "[DAY 39 PPROF] 3/3 Running verifypprof CLI certification..."
+go run ./services/gateway/cmd/verifypprof
