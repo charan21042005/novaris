@@ -371,7 +371,13 @@ func TestPhase2_CapstoneMasterCertification(t *testing.T) {
 		cfg.NumAccounts = numAccounts
 		cfg.NumProducers = 12
 		cfg.NumConsumers = 12
-		cfg.TargetMinMsgsPerSec = 5000.0
+		targetTPS := 5000.0
+		if isRaceDetectorEnabled {
+			// ThreadSanitizer `-race` adds 2x-5x instrumentation checks; adjust wall-clock threshold
+			// while still strictly enforcing 0 errors, 0 ordering splits, and full ledger conservation.
+			targetTPS = 1500.0
+		}
+		cfg.TargetMinMsgsPerSec = targetTPS
 		cfg.PayloadBuilder = func(accountID string, seq int64, globalIdx int) ([]byte, error) {
 			return json.Marshal(streaming.TransactionInitiatedEvent{
 				EventID:       uuid.New().String(),
@@ -401,8 +407,9 @@ func TestPhase2_CapstoneMasterCertification(t *testing.T) {
 		if err != nil {
 			t.Fatalf("RunStreamingPipelineLoad failed: %v", err)
 		}
-		if !report.SLA5000Passed || report.SustainedMsgsPerSec < 5000.0 {
-			t.Fatalf("Phase 2 >5,000 msgs/sec milestone regressed: got %.2f msgs/sec", report.SustainedMsgsPerSec)
+		if !report.SLA5000Passed || report.SustainedMsgsPerSec < targetTPS {
+			t.Fatalf("Phase 2 >%.0f msgs/sec milestone regressed (race=%v): got %.2f msgs/sec",
+				targetTPS, isRaceDetectorEnabled, report.SustainedMsgsPerSec)
 		}
 
 		payeeBal, _ := ledger.GetAccountBalance(ctx, payeeID)
