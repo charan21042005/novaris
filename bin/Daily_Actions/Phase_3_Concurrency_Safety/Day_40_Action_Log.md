@@ -435,7 +435,7 @@ Notice why `filepath.FromSlash(rel)` is critical: on Windows hosts `/` turns cle
 
 ## 8. Line-by-Line Code Masterclass: `services/gateway/cmd/verifyadr/main.go`, `main_test.go` & `scripts/docs/`
 
-### A. Inside `services/gateway/cmd/verifyadr/main.go` (`224` lines) & `main_test.go` (`29` lines)
+### A. Inside `services/gateway/cmd/verifyadr/main.go` (`232` lines) & `main_test.go` (`29` lines)
 
 ```go
 type VerifyADRReport struct {
@@ -878,6 +878,15 @@ If a brand-new engineer joins the NOVARIS payments or ML team tomorrow, reading 
 3. **`Minute 8–12` — [`docs/adr/0014-pprof-cpu-memory-bottlenecks-and-findings.md`](../../../docs/adr/0014-pprof-cpu-memory-bottlenecks-and-findings.md):** See exact `go tool pprof` empirical hotspots (`GW-B1`..`GW-B5` & `STL-B1`..`STL-B3`) before ever tuning performance blindly!
 4. **`Minute 12–15` — Run `go run ./services/gateway/cmd/verifyadr`:** Watch live Go code verify all `10` documented paths and run the real CircuitBreaker FSM probe cleanly!
 
+### 11P. Reading `ADR-002` Like a Staff Engineer: 5 Critical Audit Questions for Any Distributed Design Doc
+
+Whenever you review future Phase 4 (`Fraud ML`) or Phase 5 (`Kubernetes`) design proposals inside NOVARIS, verify each new ADR answers these exact five questions:
+1. **What happens during a 50/50 Network Partition (`CP` vs `AP`)?** Every state store must pick **refuse-split (`CP`)** or **degrade-safely (`AP`)** explicitly (Decision `D1`).
+2. **What happens if a worker thread pauses for `5x` Lock TTL during GC (`Zombie Worker`)?** Every lease layer must pair RAM serialization (`D2` Redlock) with storage-layer `FencingToken` / MVCC `version` CAS (`D3`).
+3. **What stops retry storms or stale map pointers under 100 overlapping calls?** Idempotency state claims (`D4`) + Full-Jitter exponential backoff (`D3`) prevent thundering herds cleanly.
+4. **Can a hung downstream dependency exhaust Gateway goroutines?** Wrapping external RPCs in a 3-state lock-free-I/O `CircuitBreaker` (`D5`) turns `30s` socket stalls into nanosecond `ErrCircuitOpen` fail-fast rejections!
+5. **Can a machine verify the documentation doesn't lie tomorrow?** Pairing Markdown ADRs (`docs/ADR-002`) with executable parity tests (`internal/concurrency/adr002.go` + `cmd/verifyadr`) locks architecture and source code together!
+
 ---
 
 ## 12. Complete Verbatim Executed Command Outputs & Certified Proof
@@ -981,30 +990,30 @@ Every terminal readout below was captured verbatim from actual tool executions o
 === RUN   TestSimulateNetworkPartition_CAPBehavior
 --- PASS: TestSimulateNetworkPartition_CAPBehavior (0.00s)
 === RUN   TestSimulateRaceVsSerialized_ConservationProof
-    theory_test.go:175: Empirical TOCTOU Double-Spend Reproduced: Succeeded=15 (allowed=1) Final=0c
+    theory_test.go:175: Empirical TOCTOU Double-Spend Reproduced: Succeeded=32 (allowed=1) Final=0c
 --- PASS: TestSimulateRaceVsSerialized_ConservationProof (0.00s)
 === CONT  TestDay40_ADR002PublicationAndArchitectureParity
     adr002_test.go:35: ✓ ADR-002 published & cross-verified across 10 repo files cleanly!
     adr002_test.go:45: ✓ Spaced Recall verified: CAP(CP=3, AP=2) + CircuitBreaker transitions=[CLOSED->OPEN OPEN->HALF_OPEN HALF_OPEN->CLOSED]
 --- PASS: TestDay40_ADR002PublicationAndArchitectureParity (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	1.204s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	0.805s
 === RUN   TestRunDay40ADRAudit_All5StagesPass
 --- PASS: TestRunDay40ADRAudit_All5StagesPass (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	1.201s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	0.766s
 
 === WSL2 64-BIT -RACE (scripts/docs/verify_day40_adr.sh) ===
 === CONT  TestDay40_ADR002PublicationAndArchitectureParity
     adr002_test.go:35: ✓ ADR-002 published & cross-verified across 10 repo files cleanly!
     adr002_test.go:45: ✓ Spaced Recall verified: CAP(CP=3, AP=2) + CircuitBreaker transitions=[CLOSED->OPEN OPEN->HALF_OPEN HALF_OPEN->CLOSED]
---- PASS: TestDay40_ADR002PublicationAndArchitectureParity (0.03s)
+--- PASS: TestDay40_ADR002PublicationAndArchitectureParity (0.02s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	1.052s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	1.036s
 === RUN   TestRunDay40ADRAudit_All5StagesPass
---- PASS: TestRunDay40ADRAudit_All5StagesPass (0.04s)
+--- PASS: TestRunDay40ADRAudit_All5StagesPass (0.03s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	1.061s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	1.047s
 [DAY 40 ADR] 3/3 Running 5-stage verifyadr certification CLI...
 🏆 STATUS: DAY_40_ADR_CERTIFIED (5/5 Stages Certified)
 
@@ -1013,7 +1022,7 @@ gopls_exit=0
 
 services/gateway/internal/concurrency/adr002.go : 54 / 271 lines (19.9%)
 services/gateway/internal/concurrency/adr002_test.go : 12 / 47 lines (25.5%)
-services/gateway/cmd/verifyadr/main.go : 28 / 224 lines (12.5%)
+services/gateway/cmd/verifyadr/main.go : 36 / 232 lines (15.5%)
 services/gateway/cmd/verifyadr/main_test.go : 9 / 29 lines (31.0%)
 scripts/docs/verify_day40_adr.ps1 : 14 / 33 lines (42.4%)
 scripts/docs/verify_day40_adr.sh : 11 / 27 lines (40.7%)
@@ -1063,8 +1072,8 @@ go test -race -v -count=1 ./services/gateway/internal/concurrency/... ./services
 | :--- | :--- | :---: |
 | **[`docs/ADR-002-concurrency-design-decisions.md`](../../../docs/ADR-002-concurrency-design-decisions.md)** | Michael Nygard ADR (`Status: Accepted`, Decisions `D1`–`D8`, Alternatives Rejected, Consequences, `INV-D40-1..5`, Spaced Recall) | ✅ **PASS (`20,309` B Published)** |
 | **[`docs/adr/0015-...`](../../../docs/adr/0015-concurrency-design-decisions-adr002.md) & [`docs/adr/README.md`](../../../docs/adr/README.md)** | Sequential Vault twin + Master Index entry + `6/6` immutable ADRs intact | ✅ **PASS (`Indexed & Immutable`)** |
-| **[`internal/concurrency/adr002.go`](../../../services/gateway/internal/concurrency/adr002.go) + [`adr002_test.go`](../../../services/gateway/internal/concurrency/adr002_test.go)** | `10/10` repo cross-links verified + live `CAP` (`3 CP / 2 AP`) & `CircuitBreaker` (`CLOSED->OPEN->HALF_OPEN->CLOSED`) parity | ✅ **PASS (`1.204s` / `-race 1.052s`)** |
-| **[`cmd/verifyadr`](../../../services/gateway/cmd/verifyadr/main.go) + [`main_test.go`](../../../services/gateway/cmd/verifyadr/main_test.go)** | `5/5` certification stages (`ADR-D40-01..05`), `-json` telemetry, unit test `TestRunDay40ADRAudit_All5StagesPass` | ✅ **PASS (`DAY_40_ADR_CERTIFIED`)** |
+| **[`internal/concurrency/adr002.go`](../../../services/gateway/internal/concurrency/adr002.go) + [`adr002_test.go`](../../../services/gateway/internal/concurrency/adr002_test.go)** | `10/10` repo cross-links verified + live `CAP` (`3 CP / 2 AP`) & `CircuitBreaker` (`CLOSED->OPEN->HALF_OPEN->CLOSED`) parity | ✅ **PASS (`0.805s` / `-race 1.036s`)** |
+| **[`cmd/verifyadr`](../../../services/gateway/cmd/verifyadr/main.go) + [`main_test.go`](../../../services/gateway/cmd/verifyadr/main_test.go)** | `5/5` certification stages (`ADR-D40-01..05`), `-json` telemetry, unit test `TestRunDay40ADRAudit_All5StagesPass` | ✅ **PASS (`0.766s` / `-race 1.047s`)** |
 | **[`scripts/docs/verify_day40_adr.{ps1,sh}`](../../../scripts/docs/verify_day40_adr.ps1)** | Automated end-to-end Windows PowerShell & WSL2/Linux `-race` runners | ✅ **PASS (`Exit Code 0`)** |
 | **`gopls check`** | Clean static verification across all new Day 40 `.go` files | ✅ **`gopls_exit=0`** |
 
