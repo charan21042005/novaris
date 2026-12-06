@@ -1,0 +1,49 @@
+{
+  "schema_version": "novaris_day41_k6_regression_v1",
+  "captured_at_utc": "2026-12-06T11:19:49.487Z",
+  "outcome": "No regressions found.",
+  "target_gateway_url": "http://127.0.0.1:18082",
+  "duration_ms": 6009.61,
+  "throughput": {
+    "total_http_requests": 38843,
+    "http_requests_per_sec": 6463.485,
+    "payments_ok_total": 270,
+    "replays_verified_total": 78,
+    "velocity_reads_total": 270,
+    "security_rejections_verified": 19112
+  },
+  "latency_ms": {
+    "http_req_duration_avg": 0.208,
+    "http_req_duration_p95": 0.542,
+    "http_req_duration_p99": 0.714,
+    "full_flow_p95": 3.55,
+    "full_flow_p99": 9,
+    "payment_post_p95": 1.082
+  },
+  "quality": {
+    "checks_pass_rate": 1,
+    "server_5xx_rate": 0,
+    "thresholds_passed": true,
+    "thresholds": {
+      "novaris_regression_security_rejections_total": {
+        "count>=20": true
+      },
+      "novaris_regression_5xx_rate": {
+        "rate==0": true
+      },
+      "novaris_regression_full_flow_ms": {
+        "p(95)<250": true,
+        "p(99)<500": true
+      },
+      "novaris_regression_payments_ok_total": {
+        "count>=100": true
+      },
+      "checks": {
+        "rate>0.99": true
+      },
+      "novaris_regression_velocity_ok_total": {
+        "count>=100": true
+      }
+    }
+  }
+}
