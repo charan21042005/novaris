@@ -469,6 +469,37 @@ bash ./scripts/tests/run_day38_race_suite.sh
 
 ---
 
+## 🔥 Day 39 — Performance Profiling (`Go pprof CPU & Heap Diagnostics`)
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Run 5-Stage Day 39 Performance Profiling Verifier CLI (`Outcome: Bottlenecks identified and logged.`)
+go run ./services/gateway/cmd/verifypprof
+go run ./services/gateway/cmd/verifypprof -json
+go test -v -count=1 ./services/gateway/cmd/verifypprof/...
+
+# 2. Run Programmatic `internal/profiler` + `TestDay39_PprofDiagnosticsMasterSuite`
+go test -v -count=1 ./services/gateway/internal/profiler/...
+go test -v -count=1 -run "TestDay39_PprofDiagnosticsMasterSuite" ./services/gateway
+
+# 3. Capture & analyze real CPU + Heap profiles via `go tool pprof` for Gateway & Settlement Worker
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\pprof\profile_gateway_settlement.ps1
+# Optional interactive flame-graph browser UI:
+# .\scripts\pprof\profile_gateway_settlement.ps1 -WebUI
+```
+
+### Bash (Linux / macOS / WSL2)
+
+```bash
+go run ./services/gateway/cmd/verifypprof
+go test -race -v -count=1 ./services/gateway/internal/profiler/...
+go test -race -v -count=1 -run "TestDay39_PprofDiagnosticsMasterSuite" ./services/gateway
+bash ./scripts/pprof/profile_gateway_settlement.sh
+```
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->
