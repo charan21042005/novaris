@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_43_FastAPI_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 43" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_44_EDA_Verified-00E5FF?style=flat-square&logo=kaggle&logoColor=white" alt="Phase 4 Day 44" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -48,6 +48,8 @@ flowchart LR
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
+| **`eda.py`** | Day 44 Kaggle fraud dataset loader, `< 1%` imbalance proof, Accuracy Paradox evaluation (`Dummy` vs `LogisticRegression`), & feature separation profiler | `load_fraud_dataset`, `generate_synthetic_kaggle_sample`, `validate_kaggle_schema`, `analyze_class_imbalance`, `analyze_amount_and_time`, `rank_discriminating_features`, `prove_accuracy_paradox`, `run_full_eda`, `write_eda_artifacts` | [`eda.py`](./eda.py) |
+| **`cli_eda.py`** | Command-line runner executing full Day 44 EDA & emitting JSON/Markdown artifacts | `build_arg_parser()`, `main()` (`python -m app.cli_eda [--csv ...] [--json]`) | [`cli_eda.py`](./cli_eda.py) |
 
 ---
 

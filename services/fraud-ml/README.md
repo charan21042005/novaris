@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Ready_for_ML)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_43_FastAPI_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 43" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_44_EDA_%26_Imbalance_Verified-00E5FF?style=flat-square&logo=kaggle&logoColor=white" alt="Phase 4 Day 44" />
   <img src="https://img.shields.io/badge/Language-Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Framework-FastStream_+_AsyncIO-00ADD8?style=flat-square&logo=fastapi&logoColor=white" alt="FastStream" />
   <img src="https://img.shields.io/badge/ML_Engine-XGBoost_•_LightGBM-FF6D00?style=flat-square&logo=scikitlearn&logoColor=white" alt="ML" />
@@ -62,22 +62,29 @@ flowchart LR
 
 ```text
 services/fraud-ml/
-├── app/                 # Core FastAPI runtime (see app/README.md)
+├── app/                 # Core FastAPI runtime & Day 44 EDA pipeline (see app/README.md)
 │   ├── __init__.py      # Package metadata
 │   ├── config.py        # Pydantic BaseSettings (`NOVARIS_FRAUD_ML_*` env bindings)
 │   ├── schemas.py       # Strict Pydantic v2 contracts (`FraudScoreRequest`/`Response` matching Go)
 │   ├── main.py          # FastAPI `create_app()`, `_lifespan` hook, telemetry headers & routes
+│   ├── eda.py           # Day 44 Kaggle schema loader, <1% imbalance proof, PR-AUC & feature separation
+│   ├── cli_eda.py       # CLI runner (`python -m app.cli_eda`) exporting JSON & Markdown EDA reports
 │   └── README.md        # Package index & architecture documentation
+├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
+│   ├── day44_eda_summary.json
+│   ├── day44_eda_report.md
+│   └── README.md        # Telemetry & analysis reports directory index
 ├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
 │   ├── test_day43_app.py # Automated pytest + TestClient route, lifespan & 422 validation checks
+│   ├── test_day44_eda.py # Kaggle schema, <1% imbalance, Accuracy Paradox & artifact checks
 │   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata
-└── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest
+└── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest, numpy, pandas, scikit-learn
 ```
 
-> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Config, Schemas & Routes) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
+> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas & EDA) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
 
 ### Exposed Endpoints (`Day 43`)
 | Method & Path | Purpose | Expected Response |

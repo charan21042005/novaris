@@ -25,7 +25,7 @@ Every operational workflow across **Phase 3 (`Days 29–42`)** ships both a disp
 
 | Subfolder | Curriculum Day | Scripts Included | Purpose |
 | :--- | :---: | :--- | :--- |
-| **[`fraud_ml/`](./fraud_ml/README.md)** | **Day 43+** | `verify_day43_fastapi.{ps1,sh}` | Boots FastAPI + Uvicorn live, runs `pytest`, and certifies Day 43 HTTP/Pydantic routes |
+| **[`fraud_ml/`](./fraud_ml/README.md)** | **Days 43–44+** | `verify_day43_fastapi.{ps1,sh}`, `verify_day44_eda.{ps1,sh}` | Boots FastAPI + Uvicorn live (`Day 43`), runs `pytest`, & generates/verifies Day 44 Fraud EDA artifacts |
 | **[`capstone/`](./capstone/README.md)** | **Day 42** | `run_day42_phase3_capstone.{ps1,sh}` | Complete live `10x` `k6`, full regression re-run, 3-module Go `-race`, & `cmd/phase3audit` |
 | **[`regression/`](./regression/README.md)** | **Day 41** | `run_day41_full_regression.{ps1,sh}` | Live multi-scenario `k6` + all-3-module `-p 1`/`-race` + `cmd/verifyregression` |
 | **[`docs/`](./docs/README.md)** | **Day 40** | `verify_day40_adr.{ps1,sh}` | Machine-validates `docs/ADR-002` + `ADR-0015` links & FSM parity (`cmd/verifyadr`) |
