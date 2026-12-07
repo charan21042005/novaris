@@ -28,7 +28,7 @@ This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** mirroring
 
 | Notebook | Curriculum Day | What It Walks Through Step-by-Step | Link |
 | :--- | :---: | :--- | :---: |
-| **`day44_fraud_eda.ipynb`** | **Day 44** | Clean human-style Python walkthrough of loading `creditcard.csv` (`284,807` rows), missing/duplicate checks (`1,081` duplicates), `< 1%` class imbalance (`577.9:1`), `Amount`/`Time` skew, Cohen's $d$ feature separation, and the Accuracy Paradox proof (`DummyClassifier` vs. balanced `LogisticRegression`) with executed cell outputs | [`day44_fraud_eda.ipynb`](./day44_fraud_eda.ipynb) |
+| **`day44_fraud_eda.ipynb`** | **Day 44** | Clean human-style Python textbook walkthrough (`17` cells / `8` code cells) covering `creditcard.csv` (`284,807` rows), missing/duplicate checks (`1,081` duplicates), `< 1%` class imbalance (`577.9:1`), `Amount`/`Time` skew, parametric vs. rank statistics (`Cohen's d`, `Welch's t`, `Pearson r`, `Spearman rho`, `Single-Feature ROC-AUC`, `Cliff's delta`, `KS`), and the Accuracy Paradox proof (`DummyClassifier` vs. balanced `LogisticRegression`) with executed outputs | [`day44_fraud_eda.ipynb`](./day44_fraud_eda.ipynb) |
 
 ```powershell
 # Open directly in VS Code or Jupyter / run headless via python inside services/fraud-ml
