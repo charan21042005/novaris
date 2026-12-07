@@ -28,10 +28,13 @@ try {
     }
 
     Write-Host "`n[2/4] Executing Day 44 production EDA CLI (`python -m app.cli_eda`)..." -ForegroundColor Yellow
+    $LocalCsv = Join-Path $ServiceDir "data\creditcard.csv"
     if ($env:NOVARIS_FRAUD_DATASET_PATH -and (Test-Path $env:NOVARIS_FRAUD_DATASET_PATH)) {
         Write-Host "  Detected live Kaggle CSV via NOVARIS_FRAUD_DATASET_PATH: $($env:NOVARIS_FRAUD_DATASET_PATH)" -ForegroundColor Green
+    } elseif (Test-Path $LocalCsv) {
+        Write-Host "  Detected genuine Kaggle CSV dataset: $LocalCsv" -ForegroundColor Green
     }
-    & $PyCmd -m app.cli_eda --rows 28480
+    & $PyCmd -m app.cli_eda
     if ($LASTEXITCODE -ne 0) {
         throw "cli_eda exited with code $LASTEXITCODE"
     }

@@ -26,6 +26,6 @@ echo "[1/3] Running Days 43+44 pytest verification suite..."
 "$PY_CMD" -m pytest
 
 echo "[2/3] Generating Day 44 EDA artifacts (day44_eda_summary.json & report.md)..."
-"$PY_CMD" -m app.cli_eda --rows 28480
+"$PY_CMD" -m app.cli_eda
 
 echo "[3/3] STATUS: DAY_44_EDA_AND_IMBALANCE_VERIFIED"
