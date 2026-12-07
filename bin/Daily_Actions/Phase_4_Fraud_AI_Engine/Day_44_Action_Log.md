@@ -59,8 +59,10 @@
    - [6.6 Production EDA CLI (`services/fraud-ml/app/cli_eda.py`) & Persisted Reports (`services/fraud-ml/reports/`)](#66-production-eda-cli-servicesfraud-mlappcli_edapy--persisted-reports-servicesfraud-mlreports)
    - [6.7 Automated Pytest Suite (`tests/test_day44_eda.py`) & Cross-Platform Verifiers (`scripts/fraud_ml/verify_day44_eda.*`)](#67-automated-pytest-suite-teststest_day44_edapy--cross-platform-verifiers-scriptsfraud_mlverify_day44_eda)
    - [6.8 Annotated Generator Vectorization (`generate_synthetic_kaggle_sample`) & Chronological Ordering](#68-annotated-generator-vectorization-generate_synthetic_kaggle_sample--chronological-ordering)
+   - [6.9 CLI Exit-Code Gates (`cli_eda.py`) & Styled Markdown Report Emission (`render_markdown`)](#69-cli-exit-code-gates-cli_edapy--styled-markdown-report-emission-render_markdown)
 7. [Empirical Findings Analysis: Dissecting Every Metric Measured in `day44_eda_summary.json`](#7-empirical-findings-analysis-dissecting-every-metric-measured-in-day44_eda_summaryjson)
    - [7.2 Complete Generated `day44_eda_report.md` & `509x` PR-AUC Lift Breakdown](#72-complete-generated-day44_eda_reportmd--509x-pr-auc-lift-breakdown)
+   - [7.3 Complete `Amount` Percentile Ladder & Diurnal Clock Visualization](#73-complete-amount-percentile-ladder--diurnal-clock-visualization)
 8. [Jupyter Notebook EDA $\rightarrow$ Production Automated Data Pipeline Rosetta Stone](#8-jupyter-notebook-eda--production-automated-data-pipeline-rosetta-stone)
 9. [Architectural Trade-Off Analysis ("Dual-Mode Schema Generator vs. Committing 150MB Raw CSV / Static Notebook")](#9-architectural-trade-off-analysis-dual-mode-schema-generator-vs-committing-150mb-raw-csv--static-notebook)
 10. [Step-by-Step Hands-On Beginner Laboratories (`Labs A–F`, Including Real Kaggle CSV Drop-In)](#10-step-by-step-hands-on-beginner-laboratories-labs-af-including-real-kaggle-csv-drop-in)
@@ -422,6 +424,30 @@ Walk line-by-line through [`generate_synthetic_kaggle_sample`](../../../services
 
 ---
 
+### 6.9 CLI Exit-Code Gates (`cli_eda.py`) & Styled Markdown Report Emission (`render_markdown`)
+
+Look at why [`services/fraud-ml/app/cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py) (`110` lines) never just prints numbers and blindly exits `0`:
+
+```python
+    report = run_full_eda(csv_path=args.csv, synthetic_rows=args.rows, seed=args.seed)
+    json_path, md_path = write_eda_artifacts(report, output_dir=args.out_dir)
+
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_console_summary(report, json_path, md_path)
+
+    if not report.imbalance.is_severely_imbalanced_under_1pct:
+        return 1
+    if not report.accuracy_paradox.accuracy_paradox_confirmed:
+        return 1
+    return 0
+```
+
+And inspect [`EdaReport.render_markdown()`](../../../services/fraud-ml/app/eda.py#L189-L315) — instead of dumping bare Markdown tables without context, `cli_eda` automatically wraps [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md) (`105` lines) inside the exact **NOVARIS top SVG banner (`../../../assets/banner.svg`), dynamic Phase 1–4 `shields.io` badges (including live `Fraud_Prevalence` and `PR-AUC_Lift`), inline Mermaid split flowchart, 4 structured tables, and bottom SVG footer banner (`../../../assets/footer.svg`)**, verified by [`test_day44_eda_cli_and_artifact_export`](../../../services/fraud-ml/tests/test_day44_eda.py#L112-L137)!
+
+---
+
 ## 7. Empirical Findings Analysis: Dissecting Every Metric Measured in `day44_eda_summary.json`
 
 Every value below was observed directly from [`services/fraud-ml/reports/day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json):
@@ -444,6 +470,27 @@ Look directly at the `509x` jump achieved immediately once naive guessing (`PR-A
 - **DummyClassifier Precision-Recall Lift:** `0.0018 / 0.001721` $\approx \mathbf{1.0\times}$ (*no better than flipping a biased coin!*)
 - **Balanced LogisticRegression Lift:** `0.9169 / 0.0018` $\approx \mathbf{509.4\times}$ improvement in precision-recall ranking power!
 - Notice all **10 top features** ranked deterministically inside [`services/fraud-ml/reports/day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md): `V14` (`|d|=3.981`), `V17` (`3.060`), `V12` (`2.484`), `V10` (`2.470`), `V11` (`2.433`), `V4` (`2.412`), `V16` (`2.019`), `V3` (`1.792`), `Amount` (`1.394`), and `V22` (`0.274`).
+
+---
+
+### 7.3 Complete `Amount` Percentile Ladder & Diurnal Clock Visualization
+
+Visualize why naive linear thresholds break across monetary amounts & time-of-day unless Day 45 engineers proper non-linear/cyclic representations:
+
+```text
+  MONETARY SKEW LADDER (`Amount`, ALL 28,480 TRANSACTIONS)
+  $0.14 (Min) ──► $22.64 (Median) ──► $56.11 (Mean) ──► $206.70 (P95) ──► $530.99 (P99) ──► $7,872.30 (Max)
+                       ▲                   ▲
+                       └─ 50% of swipes    └─ Pulled 2.48x right by tail outliers!
+
+  DIURNAL FRAUD PREVALENCE GAP (`Time % 86400`)
+  Daytime Shopping Hours (06:00–22:59):  [█                                   ] 0.0847% Fraud Rate
+  Quiet Night Hours      (23:00–05:59):  [███████████████████████             ] 1.9697% Fraud Rate (~23.3x!)
+```
+
+Look how cleanly **every Day 44 statistic translates directly into tomorrow's Day 45 code**:
+1. Heavy `$0.14 .. $7,872.30` tail $\implies$ compute `log1p(amount)` + account-relative amount ratio!
+2. `23.3x` night prevalence spike $\implies$ encode cyclic hour-of-day ($\sin(2\pi \cdot h / 24)$, $\cos(2\pi \cdot h / 24)$) so midnight `23:59` sits right next to `00:01` numerically!
 
 ---
 
@@ -614,7 +661,7 @@ tests/test_day44_eda.py::test_day44_eda_cli_and_artifact_export PASSED   [100%]
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 12 passed, 2 warnings in 32.31s =======================
+======================= 12 passed, 2 warnings in 4.65s =======================
 
 [2/4] Executing Day 44 production EDA CLI (python -m app.cli_eda)...
 ========================================================================
@@ -695,8 +742,8 @@ bash ./scripts/fraud_ml/verify_day44_eda.sh
 | Check Target | Scope Verified | Exact Result |
 | :--- | :--- | :---: |
 | **Production EDA Engine ([`app/eda.py`](../../../services/fraud-ml/app/eda.py) & [`cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py))** | Dual-mode CSV / synthetic ULB schema (`31` cols), imbalance ratio (`580.2:1`, `0.1721%`), `Amount`/`Time` distributions, `|Cohen's d|`, Accuracy Paradox | ✅ **COMPLETE (`0` Missing / `0` Duplicates)** |
-| **Combined `pytest` Suite ([`test_day43_app.py`](../../../services/fraud-ml/tests/test_day43_app.py) + [`test_day44_eda.py`](../../../services/fraud-ml/tests/test_day44_eda.py))** | `12/12` automated unit, ASGI, schema guard, CSV ingestion, Paradox math, and artifact checks | ✅ **PASS (`12 passed in 32.31s`)** |
-| **Persisted EDA Evidence ([`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) & [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md))** | Automated cross-check confirming `Dummy` `99.82%` / `0.0` Recall vs `LR` `0.9169` PR-AUC + top signals | ✅ **PASS (`DAY_44_EDA_AND_IMBALANCE_VERIFIED`)** |
+| **Combined `pytest` Suite ([`test_day43_app.py`](../../../services/fraud-ml/tests/test_day43_app.py) + [`test_day44_eda.py`](../../../services/fraud-ml/tests/test_day44_eda.py))** | `12/12` automated unit, ASGI, schema guard, CSV ingestion, Paradox math, and styled report checks | ✅ **PASS (`12 passed in 4.65s`)** |
+| **Persisted EDA Evidence ([`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) & styled [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md))** | Automated cross-check confirming `Dummy` `99.82%` / `0.0` Recall vs `LR` `0.9169` PR-AUC + top signals + top/bottom banners | ✅ **PASS (`DAY_44_EDA_AND_IMBALANCE_VERIFIED`)** |
 | **Repo Folder Documentation Sync** | Styled `reports/README.md` + updated `fraud-ml/`, `app/`, `tests/`, `scripts/`, `COMMANDS_RUNBOOK.md`, & Action Index | ✅ **VERIFIED (`100%`)** |
 
 ### Outlook to Day 45 — Production Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`)
