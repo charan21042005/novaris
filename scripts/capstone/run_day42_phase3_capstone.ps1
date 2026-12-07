@@ -88,5 +88,5 @@ if ($LASTEXITCODE -ne 0) { Pop-Location; throw "verifyregression failed" }
 go run ./services/gateway/cmd/phase3audit
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "phase3audit failed" }
 
-Write-Host "`n[DAY 42 CAPSTONE] PHASE_3_CAPSTONE_COMPLETED — CONCURRENCY SAFETY COMPLETE!" -ForegroundColor Green
+Write-Host "`n[DAY 42 CAPSTONE] PHASE_3_CAPSTONE_COMPLETED -- CONCURRENCY SAFETY COMPLETE!" -ForegroundColor Green
 Pop-Location
