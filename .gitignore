@@ -46,6 +46,11 @@ ENV/
 .coverage
 htmlcov/
 
+# Kaggle / Raw ML Datasets (>100MB GitHub limit — kept locally in services/fraud-ml/data/)
+services/fraud-ml/data/*.csv
+services/fraud-ml/data/*.zip
+creditcard.csv
+
 # Node & Frontend
 node_modules/
 npm-debug.log*
