@@ -243,7 +243,9 @@ func auditPillar1RedlockAndOCC(ctx context.Context) (bool, string) {
 }
 
 // auditPillar2FraudBreakerShell exercises CLOSED -> OPEN (0 leaked RPCs + fallback) -> CLOSED transitions.
+// Beginner Note: Think of this as the electrical fuse box sitting in front of Phase 4's Python ONNX engine.
 func auditPillar2FraudBreakerShell(ctx context.Context) (bool, string) {
+	// Configure ultra-short 20ms cooldown window so test executes real timer expiry cleanly offline:
 	cb, err := resilience.NewCircuitBreaker(resilience.Config{
 		Name:                  "audit-p3-fraud-breaker",
 		FailureThreshold:      2,
@@ -253,23 +255,26 @@ func auditPillar2FraudBreakerShell(ctx context.Context) (bool, string) {
 	if err != nil {
 		return false, err.Error()
 	}
+	// SimulatedFraudClient counts exact RPC calls that traverse the wire (`Invocations()`):
 	sim := resilience.NewSimulatedFraudClient()
 	scorer, err := resilience.NewResilientFraudScorer(sim, cb, 15*time.Millisecond)
 	if err != nil {
 		return false, err.Error()
 	}
 	// Inject HTTP 503 outage in simulated Phase 4 ML client until FailureThreshold trips CircuitBreaker OPEN.
+	// Expects 2 invocations cleanly tripping FSM from CLOSED -> OPEN:
 	sim.SetMode(resilience.FaultDownstream503, 0)
 	_, _ = scorer.ScoreStrict(ctx, resilience.FraudScoreRequest{TransactionID: "t1"})
 	_, _ = scorer.ScoreStrict(ctx, resilience.FraudScoreRequest{TransactionID: "t2"})
 	inv := sim.Invocations()
-	// Confirm OPEN breaker returns deterministic AP fallback (`REVIEW`) while making 0 downstream ML calls:
+	// Confirm OPEN breaker returns deterministic AP fallback (`REVIEW` for >= $5k) while making 0 downstream ML calls:
 	fb := scorer.EvaluateWithFallback(ctx, resilience.FraudScoreRequest{TransactionID: "t3", AmountCents: 600_000})
 	leaked := sim.Invocations() - inv
 	// Restore ML health, let CooldownTimeout expire into HALF_OPEN, and verify automatic CLOSED recovery:
 	sim.SetMode(resilience.FaultHealthy, 0)
 	time.Sleep(30 * time.Millisecond)
 	_, recErr := scorer.ScoreStrict(ctx, resilience.FraudScoreRequest{TransactionID: "t4", AmountCents: 1000})
+	// Success requires CLOSED recovery + 0 leaked OPEN calls + FallbackUsed=true:
 	ok := cb.State() == resilience.StateClosed && leaked == 0 && fb.FallbackUsed && fb.Decision == resilience.DecisionReview && recErr == nil
 	return ok, fmt.Sprintf("breaker_state=%s | open_leaked_rpcs=%d | fallback_decision=%s (FallbackUsed=%v)",
 		cb.State(), leaked, fb.Decision, fb.FallbackUsed)
@@ -279,6 +284,7 @@ func auditPillar2FraudBreakerShell(ctx context.Context) (bool, string) {
 // Beginner Note: Real defenses MUST return hard rejections (`Blocked=true`, `FinalBalance>=0`)
 // rather than merely slowing attackers down with sleeps.
 func auditPillar3DoubleSpendDefense(ctx context.Context) (bool, string) {
+	// Execute 4 orthogonal attack scenarios concurrently against shared seeded balances:
 	res := []adversarial.AttackResult{
 		adversarial.SimulateOverdraftRace(ctx, 100, 10_000, 10_000),
 		adversarial.SimulateAsymmetricSplitSpend(ctx, 40, 10_000),
@@ -287,6 +293,7 @@ func auditPillar3DoubleSpendDefense(ctx context.Context) (bool, string) {
 	}
 	blockedCnt := 0
 	for _, r := range res {
+		// Financial safety holds only when ZERO exploits succeed AND account stays >= 0 cents:
 		if r.Blocked && !r.DoubleSpendFound && r.FinalBalanceCents >= 0 {
 			blockedCnt++
 		}
@@ -297,6 +304,7 @@ func auditPillar3DoubleSpendDefense(ctx context.Context) (bool, string) {
 // auditPillar4ChaosCrashRecovery validates mid-transaction crash recovery invariants across 4 chaos drills.
 // Proves Outbox crashes, Settlement kills, Redlock quorum disruption, and Kafka blackouts lose 0 cents.
 func auditPillar4ChaosCrashRecovery(ctx context.Context) (bool, string) {
+	// Following principlesofchaos.org: define steady state -> inject crash -> verify 0 loss recovery:
 	exps := []chaos.ChaosExperimentResult{
 		chaos.ExperimentOutboxRelayMidBatchKill(ctx, 16, 7),
 		chaos.ExperimentSettlementPodKillMidTransaction(ctx, 20, 9),
@@ -305,6 +313,7 @@ func auditPillar4ChaosCrashRecovery(ctx context.Context) (bool, string) {
 	}
 	healthy := 0
 	for _, ex := range exps {
+		// All three steady-state assertions must hold after replacement container pods replay pending work:
 		if ex.SteadyStateHeld && ex.ZeroDataLoss && ex.ZeroDoubleSpends {
 			healthy++
 		}
@@ -315,8 +324,10 @@ func auditPillar4ChaosCrashRecovery(ctx context.Context) (bool, string) {
 // auditPillar5TestsADRsAndFullRegression runs cmd/verifytests, ADR-002/ADR-0016 presence, and cmd/verifyregression.
 // Ensures 100+ Day 38 `-race` tests, Day 40 ADRs, Day 41 cross-phase regression, and ADR-0016 stay synced.
 func auditPillar5TestsADRsAndFullRegression(ctx context.Context, root string) (bool, string) {
+	// Invoke sibling Day 38 (100-test catalog) & Day 41 (6-stage regression) CLIs in isolated processes:
 	p1, o1 := runSub(ctx, root, "go", "run", "./services/gateway/cmd/verifytests", "-json")
 	p2, o2 := runSub(ctx, root, "go", "run", "./services/gateway/cmd/verifyregression", "-json")
+	// Confirm Phase 3 Capstone sign-off & Phase 4 blueprint ADR physically exists inside docs/adr/:
 	adr16 := filepath.Join(root, "docs", "adr", "0016-phase3-capstone-signoff-and-phase4-fraud-ai-blueprint.md")
 	_, adrErr := os.Stat(adr16)
 	ok := p1 && p2 && adrErr == nil
