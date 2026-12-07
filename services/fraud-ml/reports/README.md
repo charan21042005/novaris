@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_44_EDA_Artifacts-00E5FF?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_45_Feature_Artifacts-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Day 45" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -30,11 +30,14 @@ This folder archives structured, reproducible verification artifacts generated b
 | :--- | :---: | :--- | :---: |
 | **`day44_eda_summary.json`** | **Day 44** | Machine-readable JSON capturing class imbalance (`< 1%`), confusion matrix Accuracy Paradox proof (`Dummy` vs `LogisticRegression`), `Amount`/`Time` skew, and top `|Cohen's d|` features | [`day44_eda_summary.json`](./day44_eda_summary.json) |
 | **`day44_eda_report.md`** | **Day 44** | Formatted human-readable Markdown summary documenting dataset hygiene, Accuracy Paradox metrics, and distribution findings | [`day44_eda_report.md`](./day44_eda_report.md) |
+| **`day45_feature_manifest.json`** | **Day 45** | Machine-readable JSON manifest sealing Feast-style Feature Views, SHA-256 `schema_sha256`, `37` Kaggle + `12` online feature vectors, skew reduction (`16.98 -> 0.16`), and Redis velocity/geo-hop verification | [`day45_feature_manifest.json`](./day45_feature_manifest.json) |
+| **`day45_feature_report.md`** | **Day 45** | Styled Markdown audit detailing offline=online zero-skew parity (`max_abs_diff = 0.0`) and Redis ZSET + Haversine geo-hop proof | [`day45_feature_report.md`](./day45_feature_report.md) |
 
 ```powershell
-# Regenerate Day 44 reports cleanly anytime
+# Regenerate Day 44 EDA & Day 45 Feature Manifest reports cleanly anytime
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day44_eda.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
 ```
 
 ---

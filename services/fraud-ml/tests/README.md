@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Pytest_12%2F12_PASSED_(Days_43--44)-00E5FF?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 12/12" />
+  <img src="https://img.shields.io/badge/Phase_4-Pytest_18%2F18_PASSED_(Days_43--45)-00E5FF?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 18/18" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Ftests-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tests Package" />
   <img src="https://img.shields.io/badge/Harness-FastAPI_TestClient_%2B_httpx-7C4DFF?style=flat-square&logo=fastapi&logoColor=white" alt="TestClient" />
 </p>
@@ -44,6 +44,7 @@ flowchart LR
 | **`__init__.py`** | Pytest test package marker | Clean test discovery root (`pythonpath = ["."]`) | [`__init__.py`](./__init__.py) |
 | **`test_day43_app.py`** | Day 43 FastAPI scaffold, routes, `_lifespan` state transitions, Pydantic `422` guards, trace correlation & OpenAPI spec | `test_day43_root_discovery_route_responds`, `test_day43_healthz_liveness_probe`, `test_day43_ready_lifespan_state_transitions`, `test_day43_score_stub_returns_cleared_review_and_declined_tiers`, `test_day43_score_pydantic_validation_blocks_invalid_inputs`, `test_day43_request_id_correlation_and_openapi_schema` (`6/6 PASSED`) | [`test_day43_app.py`](./test_day43_app.py) |
 | **`test_day44_eda.py`** | Day 44 Kaggle 31-col schema, CSV ingestion, `< 1%` class imbalance, Accuracy Paradox (`Dummy` vs `Logistic`), feature separation, & report export | `test_day44_kaggle_schema_completeness_and_guard`, `test_day44_csv_ingestion_path_and_missing_explicit_file`, `test_day44_severe_class_imbalance_under_one_percent`, `test_day44_accuracy_paradox_dummy_high_accuracy_zero_recall`, `test_day44_feature_distributions_skew_and_effect_size_ranking`, `test_day44_eda_cli_and_artifact_export` (`6/6 PASSED`) | [`test_day44_eda.py`](./test_day44_eda.py) |
+| **`test_day45_features.py`** | Day 45 Feast contract SHA-256 fingerprint, batch-vs-row parity (`<= 1e-12`), cyclical midnight continuity, Go ZSET parser & expiry, Haversine geo-hop physics, & Redis outage fallback | `test_day45_feature_schema_is_finalized_and_reproducible`, `test_day45_offline_online_tabular_feature_parity`, `test_day45_cyclical_time_and_amount_log1p_compression`, `test_day45_go_phase2_zset_member_wire_parity_and_virtual_clock_eviction`, `test_day45_haversine_geo_hop_physics_and_device_composite`, `test_day45_graceful_fallback_on_redis_outage_and_fastapi_routes` (`6/6 PASSED`) | [`test_day45_features.py`](./test_day45_features.py) |
 
 ---
 
