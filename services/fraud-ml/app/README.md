@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_45_Features_%26_Redis_Verified-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Phase 4 Day 45" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_46_XGBoost_Verified-00E5FF?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Day 46" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -53,6 +53,8 @@ flowchart LR
 | **`features.py`** | Day 45 finalized Feast-parity feature definitions (`37` Kaggle + `12` Redis signals), SHA-256 `schema_fingerprint()`, Haversine geo-hop math, Go ZSET parser, & offline=online transforms | `FEATURE_STORE_VERSION`, `FINALIZED_FEAST_VIEWS`, `haversine_distance_km`, `compute_geo_hop_signals`, `engineer_tabular_features_batch`, `engineer_tabular_feature_row`, `verify_offline_online_parity`, `compute_online_feature_vector` | [`features.py`](./features.py) |
 | **`feature_store.py`** | Phase 2 <-> Phase 4 Redis Online Feature Store wiring (`novaris:velocity:*`, `novaris:entity:*`, `novaris:geo:*`), virtual-clock `InMemoryRedisBackend`, `LiveRedisBackend`, & fallback safety | `NovarisOnlineFeatureStore`, `InMemoryRedisBackend`, `LiveRedisBackend`, `create_redis_backend`, `OnlineEntityKeys`, `VelocityWindowSummary` | [`feature_store.py`](./feature_store.py) |
 | **`cli_features.py`** | CLI verifying Training-Serving parity (`max_abs_diff = 0.0`) & exporting Day 45 feature manifest + report | `run_feature_pipeline()`, `main()` (`python -m app.cli_features [--csv ...] [--json]`) | [`cli_features.py`](./cli_features.py) |
+| **`train_baseline.py`** | Day 46 non-linear `XGBClassifier` (`spw=1.0` & `spw=599.0`), threshold sweep (`0.20..0.90`), gain ranking & `.json` model serialization | `train_and_evaluate_xgb_baseline`, `evaluate_threshold_sweep`, `save_xgb_baseline_model`, `load_xgb_baseline_model`, `XGBoostBaselineReport` | [`train_baseline.py`](./train_baseline.py) |
+| **`cli_train.py`** | CLI runner training Day 46 XGBoost baseline & exporting JSON/Markdown benchmark artifacts | `build_arg_parser()`, `write_baseline_artifacts`, `render_baseline_report_markdown`, `main()` (`python -m app.cli_train`) | [`cli_train.py`](./cli_train.py) |
 
 ---
 

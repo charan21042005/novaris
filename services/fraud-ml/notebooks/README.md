@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_45_Notebooks_Executed-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 45 Notebook" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_46_Notebooks_Executed-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 46 Notebook" />
   <img src="https://img.shields.io/badge/Dataset-Kaggle_creditcard.csv_(284%2C807_Txns)-FF6D00?style=flat-square&logo=kaggle&logoColor=white" alt="Kaggle Dataset" />
 </p>
 
@@ -30,6 +30,7 @@ This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** mirroring
 | :--- | :---: | :--- | :---: |
 | **`day44_fraud_eda.ipynb`** | **Day 44** | Clean human-style Python textbook walkthrough (`17` cells / `8` code cells) covering `creditcard.csv` (`284,807` rows), missing/duplicate checks (`1,081` duplicates), `< 1%` class imbalance (`577.9:1`), `Amount`/`Time` skew, parametric vs. rank statistics (`Cohen's d`, `Welch's t`, `Pearson r`, `Spearman rho`, `Single-Feature ROC-AUC`, `Cliff's delta`, `KS`), and the Accuracy Paradox proof (`DummyClassifier` vs. balanced `LogisticRegression`) with executed outputs | [`day44_fraud_eda.ipynb`](./day44_fraud_eda.ipynb) |
 | **`day45_feature_engineering.ipynb`** | **Day 45** | Human-readable walkthrough of Kaggle deduplication (`283,726` rows), `amount_log1p` skew compression (`16.98 -> 0.16`), cyclical `23:59 <-> 00:01` cosine continuity (`0.9999`), zero training-serving skew parity (`max_abs_diff = 0.0`), Haversine NYC $\to$ Tokyo geo-hops, and Phase 2 Redis ZSET velocity windows | [`day45_feature_engineering.ipynb`](./day45_feature_engineering.ipynb) |
+| **`day46_xgboost_baseline.ipynb`** | **Day 46** | End-to-end XGBoost baseline notebook benchmarking `Dummy`, `Balanced Logistic`, `XGBoost Default` (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`), & `XGBoost Weighted`, `ADR-0011` threshold sweeps, and Top-10 Split Gain features | [`day46_xgboost_baseline.ipynb`](./day46_xgboost_baseline.ipynb) |
 
 ```powershell
 # Open directly in VS Code or Jupyter / run headless via python inside services/fraud-ml

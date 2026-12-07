@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Ready_for_ML)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_45_Features_%26_Redis_Verified-00E5FF?style=flat-square&logo=redis&logoColor=white" alt="Phase 4 Day 45" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_46_XGBoost_Verified-00E5FF?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Day 46" />
   <img src="https://img.shields.io/badge/Language-Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Framework-FastStream_+_AsyncIO-00ADD8?style=flat-square&logo=fastapi&logoColor=white" alt="FastStream" />
   <img src="https://img.shields.io/badge/ML_Engine-XGBoost_•_LightGBM-FF6D00?style=flat-square&logo=scikitlearn&logoColor=white" alt="ML" />
@@ -72,29 +72,39 @@ services/fraud-ml/
 │   ├── features.py      # Day 45 Feast contract, Haversine geo-hop & offline=online transforms
 │   ├── feature_store.py # Phase 2 <-> Phase 4 Redis ZSET velocity, entity & geo anchor wiring
 │   ├── cli_features.py  # CLI verifying Training-Serving parity & exporting Day 45 feature manifest
+│   ├── train_baseline.py# Day 46 XGBoost baseline training, threshold sweep & `.json` serializer
+│   ├── cli_train.py     # CLI runner (`python -m app.cli_train`) recording Day 46 PR-AUC/Recall/FP
 │   └── README.md        # Package index & architecture documentation
+├── models/              # Serialized XGBoost / ONNX model binaries & schema sidecars (see models/README.md)
+│   ├── xgb_fraud_baseline_v1.json
+│   ├── xgb_fraud_baseline_v1.meta.json
+│   └── README.md
 ├── notebooks/           # Clean human-style Jupyter walkthroughs (see notebooks/README.md)
 │   ├── day44_fraud_eda.ipynb
 │   ├── day45_feature_engineering.ipynb
+│   ├── day46_xgboost_baseline.ipynb
 │   └── README.md
 ├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
 │   ├── day44_eda_summary.json
 │   ├── day44_eda_report.md
 │   ├── day45_feature_manifest.json
 │   ├── day45_feature_report.md
+│   ├── day46_xgb_baseline_metrics.json
+│   ├── day46_xgb_baseline_report.md
 │   └── README.md        # Telemetry & analysis reports directory index
 ├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
-│   ├── test_day43_app.py      # Automated pytest + TestClient route, lifespan & 422 validation checks
-│   ├── test_day44_eda.py      # Kaggle schema, <1% imbalance, Accuracy Paradox & artifact checks
-│   ├── test_day45_features.py # Feast SHA-256 parity, Redis ZSET eviction, Haversine & fallback checks
+│   ├── test_day43_app.py        # Automated pytest + TestClient route, lifespan & 422 validation checks
+│   ├── test_day44_eda.py        # Kaggle schema, <1% imbalance, Accuracy Paradox & artifact checks
+│   ├── test_day45_features.py   # Feast SHA-256 parity, Redis ZSET eviction, Haversine & fallback checks
+│   ├── test_day46_xgb_baseline.py # XGBClassifier baseline metrics, weight parity & JSON/MD export checks
 │   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata
-└── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest, numpy, pandas, scikit-learn, redis
+└── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest, numpy, pandas, scikit-learn, redis, xgboost
 ```
 
-> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas & EDA) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
+> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas, EDA, Features & Training) • [`models/README.md`](./models/README.md) (Serialized Models) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
 
 ### Exposed Endpoints (`Day 43`)
 | Method & Path | Purpose | Expected Response |
