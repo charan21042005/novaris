@@ -398,7 +398,7 @@ def train_and_evaluate_xgb_baseline(
         "schema_sha256": schema_fingerprint(),
         "feature_names": list(KAGGLE_MODEL_FEATURE_ORDER),
         "hyperparameters": {**xgb_params, "scale_pos_weight": 1.0},
-        "holdout_metrics": xgb_def_metrics.to_dict(),
+        "holdout_metrics": asdict(xgb_def_metrics),
     }
     model_size = save_xgb_baseline_model(
         xgb_default,
