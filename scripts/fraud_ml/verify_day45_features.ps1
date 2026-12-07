@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 4: FRAUD AI ENGINE (Phase 4, Day 45: Feature Engineering & Redis Parity)
 # FILE: scripts/fraud_ml/verify_day45_features.ps1
