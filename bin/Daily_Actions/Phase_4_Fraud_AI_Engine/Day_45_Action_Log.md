@@ -59,6 +59,8 @@
    - [4.9 Redis RAM Capacity Sizing Math (`O(1)` Eviction) & Point-in-Time Leakage Boundaries](#49-redis-ram-capacity-sizing-math-o1-eviction--point-in-time-leakage-boundaries)
    - [4.10 Redis Sorted Set SkipList Memory Topology & Sliding-Window Boundary Diagrams](#410-redis-sorted-set-skiplist-memory-topology--sliding-window-boundary-diagrams)
    - [4.11 Complete Data Science Theory: Monotonic Invariance, Collinearity, Tumbling vs. Sliding Window Spoofing & Algorithm Sensitivity](#411-complete-data-science-theory-monotonic-invariance-collinearity-tumbling-vs-sliding-window-spoofing--algorithm-sensitivity)
+   - [4.12 Distributed Clock Engineering: Point-in-Time (`ASOF`) Joins, IEEE-754 `53-Bit` Mantissa Physics & Watermarks](#412-distributed-clock-engineering-point-in-time-asof-joins-ieee-754-53-bit-mantissa-physics--watermarks)
+   - [4.13 Production ML Bridges: XGBoost Split Gain Math, Feature Interactions, Target Encoding & Real `PSI` Drift (`creditcard.csv`)](#413-production-ml-bridges-xgboost-split-gain-math-feature-interactions-target-encoding--real-psi-drift-creditcardcsv)
 5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-45-file-from-scratch)
    - [5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)](#51-layered-dependency--12-factor-redis-configuration-requirementstxt--appconfigpy)
    - [5.2 Canonical Feature Registry, Parity Verifier & Haversine Physics (`services/fraud-ml/app/features.py`)](#52-canonical-feature-registry-parity-verifier--haversine-physics-servicesfraud-mlappfeaturespy)
@@ -68,11 +70,13 @@
    - [5.6 Detailed Code Walkthrough: `app/config.py`, `app/schemas.py` & `app/main.py` Day 45 Bindings](#56-detailed-code-walkthrough-appconfigpy-appschemaspy--appmainpy-day-45-bindings)
    - [5.7 Detailed Code Walkthrough: `app/cli_features.py`, `tests/test_day45_features.py` & `verify_day45_features.ps1`](#57-detailed-code-walkthrough-appcli_featurespy-teststest_day45_featurespy--verify_day45_featuresps1)
    - [5.8 Deep Line-by-Line Dissection: Vectorized `engineer_tabular_features_batch()` & Thread-Safe Redis ZSET Range Engine](#58-deep-line-by-line-dissection-vectorized-engineer_tabular_features_batch--thread-safe-redis-zset-range-engine)
+   - [5.9 Complete End-to-End Function Dissection: `compute_online_feature_vector()`, `get_velocity_snapshot()` & `get_online_features()`](#59-complete-end-to-end-function-dissection-compute_online_feature_vector-get_velocity_snapshot--get_online_features)
 6. [Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations](#6-empirical-findings-from-real-creditcardcsv-284807---283726-rows--redis-burst-simulations)
    - [6.2 Complete Observed Moments Audit Across All `7` Day 45 Engineered Columns (`Median, IQR, P95, Skew, Kurtosis, Cohen's d, KS`)](#62-complete-observed-moments-audit-across-all-7-day-45-engineered-columns-median-iqr-p95-skew-kurtosis-cohens-d-ks)
 7. [Interactive Jupyter Companion (`day45_feature_engineering.ipynb`) & Subfolder Docs Sync](#7-interactive-jupyter-companion-day45_feature_engineeringipynb--subfolder-docs-sync)
 8. [Architectural Trade-Off Analysis ("Unified Shared Python Registry + Redis ZSET Wire Parity vs. Heavy Managed Feast Daemon or Separate SQL Lookups")](#8-architectural-trade-off-analysis-unified-shared-python-registry--redis-zset-wire-parity-vs-heavy-managed-feast-daemon-or-separate-sql-lookups)
 9. [Hands-On Beginner Laboratories (`Labs A–E`): Live Parity, Time-Travel Expiry, Supersonic Geo-Hops & HTTP Feature Probing](#9-hands-on-beginner-laboratories-labs-ae-live-parity-time-travel-expiry-supersonic-geo-hops--http-feature-probing)
+   - [9.2 Data Science Feature Engineering & Production `PSI` Drift Terminal Cookbook](#92-data-science-feature-engineering--production-psi-drift-terminal-cookbook)
 10. [Common Feature Engineering Pitfalls in Production FinTech (`Symptom -> Cause -> Fix`)](#10-common-feature-engineering-pitfalls-in-production-fintech-symptom---cause---fix)
     - [10.2 Beginner Feature Engineering Formula & Architecture Quick-Reference Cheat Sheet](#102-beginner-feature-engineering-formula--architecture-quick-reference-cheat-sheet)
 11. [Senior MLOps, Feast & Fraud Feature Engineering Interview Prep (`25` Deep Q&As)](#11-senior-mlops-feast--fraud-feature-engineering-interview-prep-25-deep-qs)
@@ -519,6 +523,67 @@ Notice we keep **`37` ordered tabular columns** (adding 7 lean engineered column
 
 ---
 
+### 4.12 Distributed Clock Engineering: Point-in-Time (`ASOF`) Joins, IEEE-754 `53-Bit` Mantissa Physics & Watermarks
+
+#### 1. Point-in-Time (`ASOF`) Join Semantics Across Offline & Online Stores
+When building an offline training table by joining historical `transactions` against `feature_snapshots` (`Day 5` PostgreSQL table), a classic rookie SQL bug causes **future data leakage**:
+* **Broken SQL Join:** `JOIN feature_snapshots s ON t.account_id = s.account_id` -> joins **future snapshots computed weeks later**, letting a fraud model peek into whether the account was locked *after* the theft!
+* **Correct Point-in-Time (`ASOF`) Join:** Always pick the most recent snapshot **strictly at or before transaction execution**:
+  $$s^*(t) = \arg\max_{s.\text{computed\_at}} \bigl\{ s \mid s.\text{account\_id} = t.\text{account\_id} \;\land\; s.\text{computed\_at} \le t.\text{created\_at} \bigr\}$$
+  In our online `NovarisOnlineFeatureStore`, the exact same invariant holds: `ZRANGEBYSCORE key <cutoff> +inf` evaluates `ref_ms` **before** inserting the incoming payment!
+
+#### 2. Computer Hardware Physics: Why Redis ZSET Scores Use **Milliseconds** While Members Keep **Nanoseconds** (`<tx>:<cents>:<ns>`)!
+Notice a subtle CS detail uniting Phase 2 Go (`velocity.go`) and Day 45 Python (`features.py`):
+- Redis Sorted Set scores are stored internally as **64-bit IEEE-754 floating-point numbers (`double` / `float64`)**.
+- An IEEE-754 `float64` has only **`53` bits of exact integer significand** ($2^{53} \approx \mathbf{9.007 \times 10^{15}}$)!
+- Compare two Unix epoch scales today (~year 2026):
+  1. **Nanoseconds:** $1.79 \times 10^{18} > 9.007 \times 10^{15}$! Storing raw nanoseconds as a `float64` ZSET score **silently truncates the bottom ~8–9 bits (`~256 ns` rounding error)**!
+  2. **Milliseconds:** $1.79 \times 10^{12} \ll 9.007 \times 10^{15}$ (**41 bits**, remaining 100% exact as an integer all the way past the **year 287,000 AD**!!).
+- **NOVARIS Design:** ZSET `score` = exact `epoch_ms` (zero rounding error in `ZREMRANGEBYSCORE`!), while the string member preserves full `int64` `timestamp_nano` (`1_700_000_000_123_000_000`) for collision-free uniqueness when multiple payments hit within the exact same millisecond!
+
+#### 3. Out-of-Order Event Arrivals & Explicit `ts_ms` Propagation
+In distributed systems across multiple availability zones, Kafka retry lag can occasionally deliver Payment A (`event_time = 14:00:00.100`) slightly *after* Payment B (`14:00:00.250`). Because `record_transaction_event(..., ts_ms=...)` scores ZSET entries by **event timestamp (`ts_ms`)** rather than blind wall clock `time.time()`, replay workers backfilling historical logs insert cleanly into exact chronological SkipList position!
+
+---
+
+### 4.13 Production ML Bridges: XGBoost Split Gain Math, Feature Interactions, Target Encoding & Real `PSI` Drift (`creditcard.csv`)
+
+#### 1. How Day 45 Features Drive **Day 46 `XGBoost`** Split Gain
+When Day 46 runs `XGBClassifier`, every decision tree tests candidate split thresholds $s$ across all `37` features by maximizing **second-order Gradient/Hessian Gain**:
+
+$$\text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma$$
+
+Where $G = \sum g_i$ sums first-order loss gradients (prediction errors $\hat{p}_i - y_i$) and $H = \sum h_i = \sum \hat{p}_i(1 - \hat{p}_i)$ sums curvature weights! Look at why clean Day 45 signals light up this equation:
+* Binary domain splits (`is_zero_amount == 1.0`, `is_night_window == 1.0`) concentrate high fraud probability fractions cleanly into $G_L$, soaring Gain with zero noisy multi-threshold searching!
+* Bounded smooth densities (`amount_log1p`, `hour_sin`, `hour_cos`) prevent histogram quantile bin-packing inside `tree_method="hist"` from jamming 95% of all data into Bin #1 while 50 `$25k` outliers hog 20 empty bins!
+
+#### 2. Non-Linear Feature Interactions & Why Trees Capture Them Automatically
+Can an additive linear classifier (`w1*velocity_spike + w2*is_night`) distinguish between:
+- Benign **daytime** flash-sale merchant spikes (`velocity_spike=1, is_night=0`), vs.
+- Catastrophic **03:00 AM** automated carding attacks (`velocity_spike=1, is_night=1`)?
+Only weakly! Adding explicit ratios (`amount_to_avg_24h_ratio`) and non-linear AND intersections inside trees (`depth >= 2` splits `velocity_spike == 1 -> is_night == 1 -> geo_hop_risk == 1`) unlocks **precision spikes** from `6.5%` toward production viability!
+
+#### 3. Categorical Target Encoding Trap (`M-Estimate` Smoothing) — Ready for Future `merchant_id` Extensions
+If later Phase 4 iterations encode high-cardinality categorical columns like `merchant_id`, never compute naive global `df.groupby('merchant_id')['Class'].mean()` before splitting (severe target leakage!). Always apply **Out-of-Fold Bayesian $m$-estimate smoothing** regularized toward global fraud base rate $\bar{y} = 0.001727$:
+
+$$\text{Score}_c = \frac{n_c \cdot \bar{y}_c + m \cdot \bar{y}_{\text{global}}}{n_c + m}$$
+
+Setting prior strength $m = 50$ shrinks a rare merchant with `1/1` fluke fraud down smoothly toward the global rate instead of hallucinating `100%` fraud risk!
+
+#### 4. Monitoring Feature Drift Over Time via Population Stability Index (`PSI`) on Real `creditcard.csv`
+Once Day 45's finalized feature set ships to production (`Day 48`), how do operators detect when consumer behavior shifts before model recall collapses? Compare baseline validation quantile bins (**Expected**) against live production traffic (**Actual**) via **Population Stability Index (`PSI`)**:
+
+$$\text{PSI} = \sum_{b=1}^{B} \bigl(\text{Actual}_b - \text{Expected}_b\bigr) \cdot \ln\left(\frac{\text{Actual}_b}{\text{Expected}_b}\right)$$
+
+* **Industry Governance Rules:** `PSI < 0.10` = rock-solid stability; `0.10 <= PSI < 0.25` = moderate drift (schedule review); `PSI >= 0.25` = severe covariate shift (trigger retraining!).
+* **Live Measured Kaggle Proof (Day 1 `144,237` Txns vs. Day 2 `139,489` Txns across 48 Hours):**
+  - **`PSI(amount_log1p) = 0.002295`** (`43x` under alert threshold — rock-solid spend distribution across days!)
+  - **`PSI(hour_sin) = 0.004293`** (`< 0.01` — consistent 24h shopping clock!)
+  - **`PSI(V17) = 0.041229`** (`< 0.10` — healthy)
+  - **`PSI(V14) = 0.082302`** (`< 0.10` — still safe, yet our highest-watch PCA feature heading into multi-week production!)
+
+---
+
 ## 5. Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch
 
 ### 5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)
@@ -736,6 +801,67 @@ def _parse_score_bound(bound: str) -> Tuple[float, bool]:
 
 ---
 
+### 5.9 Complete End-to-End Function Dissection: `compute_online_feature_vector()`, `get_velocity_snapshot()` & `get_online_features()`
+
+Trace every line executing during a live sub-millisecond transaction feature lookup:
+
+#### 1. Canonical 12-Float Vector Assembly (`services/fraud-ml/app/features.py#L516-L567`)
+```python
+def compute_online_feature_vector(
+    *,
+    amount_cents: int,
+    tx_count_5m: int,
+    volume_cents_5m: int,
+    max_amount_5m_cents: int,
+    tx_count_1h: int,
+    avg_amount_24h_cents: int = 10_000,
+    velocity_spike_threshold: int = 10,
+    device_trust_score: float = 0.80,
+    device_match: bool = True,
+    geo_signals: Optional[GeoHopSignals] = None,
+    retrieval_latency_us: int = 0,
+    fallback_used: bool = False,
+    store_backend: str = "in-memory",
+) -> OnlineFeatureVector:
+    avg_5m = float(volume_cents_5m) / float(tx_count_5m) if tx_count_5m > 0 else 0.0
+    amount_dollars = float(amount_cents) / 100.0
+    amount_log = float(math.log1p(amount_dollars))
+
+    baseline_24h = avg_amount_24h_cents if avg_amount_24h_cents > 0 else 10_000
+    ratio_24h = round(float(amount_cents) / float(baseline_24h), 4)
+
+    clamped_trust = min(1.0, max(0.0, float(device_trust_score)))
+    mismatch_penalty = 0.0 if device_match else 0.35
+    device_risk = round(min(1.0, (1.0 - clamped_trust) + mismatch_penalty), 4)
+```
+* **Zero-Division Guards Everywhere:** Both `tx_count_5m > 0` and `avg_amount_24h_cents > 0` are checked cleanly before dividing so brand-new cold-start shoppers (`0` prior swipes) emit finite zeros (`0.0`) and neutral ratio baseline (`10,000` cents = `$100.00`) without `ZeroDivisionError` or `NaN`!
+* **Exact Ordered Output (`as_ordered_vector()`):** Iterates strictly over `ONLINE_BEHAVIORAL_FEATURES` so downstream `.onnx` array inputs never depend on Python dict insertion order!
+
+#### 2. Dual-Window Redis ZSET Extraction (`services/fraud-ml/app/feature_store.py#L426-L462`)
+```python
+    def get_velocity_snapshot(self, payer_id: str, *, now_ms: Optional[int] = None) -> VelocityWindowSummary:
+        ref_ms = int(now_ms) if now_ms is not None else self._backend.now_ms()
+        key = self.velocity_key(payer_id)
+
+        cutoff_1h_ms = ref_ms - self._window_1h_ms
+        cutoff_5m_ms = ref_ms - self._window_5m_ms
+
+        self._backend.zremrangebyscore(key, "-inf", f"({cutoff_1h_ms}")
+        members_1h = self._backend.zrangebyscore(key, str(cutoff_1h_ms), "+inf")
+        members_5m = self._backend.zrangebyscore(key, str(cutoff_5m_ms), "+inf")
+```
+* **Notice Active Pruning Before Querying:** Calling `zremrangebyscore(key, "-inf", f"({cutoff_1h_ms}")` **first** purges any stale historical events older than 1 hour before computing `len(members_1h)` and `members_5m`, guaranteeing mathematical freshness even if the account sat dormant for hours before its TTL expired!
+
+#### 3. Multi-Entity Orchestration Under `10ms` Circuit Protection (`feature_store.py`)
+Inside `NovarisOnlineFeatureStore.get_online_features()`:
+1. Fetches sliding velocity from `novaris:velocity:<payer_id>`.
+2. Fetches 24h average spend profile from `novaris:entity:payer:<payer_id>`.
+3. Fetches device trust & owner check from `novaris:entity:device:<device_id>`.
+4. Fetches previous `(lat, lon, ts_ms)` anchor from `novaris:geo:payer:<payer_id>` and computes spherical Haversine velocity.
+5. Stamps exact elapsed extraction runtime (`(time.perf_counter_ns() - start_ns) // 1000` microseconds) OR falls back silently on timeout with `fallback_used=True`!
+
+---
+
 ## 6. Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations
 
 Captured directly from [`day45_feature_manifest.json`](../../../services/fraud-ml/reports/day45_feature_manifest.json) and [`day45_feature_report.md`](../../../services/fraud-ml/reports/day45_feature_report.md):
@@ -828,6 +954,45 @@ $req = '{"transaction_id":"tx-lab-1","account_id":"acct-lab","amount_cents":4500
 Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/features/extract" -Method Post -ContentType "application/json" -Body $req | ConvertTo-Json
 Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/features/acct-lab" | ConvertTo-Json
 ```
+
+---
+
+### 9.2 Data Science Feature Engineering & Production `PSI` Drift Terminal Cookbook
+
+Execute any of these real-data probes inside `services/fraud-ml` to verify Day 45 concepts interactively:
+
+1. **Compute Live Day 1 vs. Day 2 Population Stability Index (`PSI`) Across Real Kaggle Features:**
+   ```powershell
+   @'
+   import numpy as np, pandas as pd
+   from app.features import engineer_tabular_features_batch
+   df = engineer_tabular_features_batch(pd.read_csv('data/creditcard.csv'), deduplicate=True)
+   d1, d2 = df[df['Time'] <= 86400.0], df[df['Time'] > 86400.0]
+   for col in ['amount_log1p', 'hour_sin', 'V17', 'V14']:
+       edges = np.unique(np.percentile(d1[col], np.linspace(0, 100, 11)))
+       edges[0], edges[-1] = -np.inf, np.inf
+       e = np.clip(np.histogram(d1[col], bins=edges)[0] / len(d1), 1e-6, None)
+       a = np.clip(np.histogram(d2[col], bins=edges)[0] / len(d2), 1e-6, None)
+       print(f"PSI({col:12s}) = {float(np.sum((a - e) * np.log(a / e))):.6f}")
+   '@ | .\.venv\Scripts\python.exe -
+   ```
+   *(Expected: `amount_log1p = 0.002295`, `hour_sin = 0.004293`, `V17 = 0.041229`, `V14 = 0.082302`!)*
+
+2. **Prove IEEE-754 `53-bit` Millisecond vs. Nanosecond Precision:**
+   ```powershell
+   .\.venv\Scripts\python.exe -c "ns = 1_790_000_000_123_456_789; ms = 1_790_000_000_123; print('ns float round-trip loss:', int(float(ns)) - ns); print('ms float exact:', int(float(ms)) - ms)"
+   ```
+   *(Watch nanosecond floats lose bottom precision bits while millisecond floats return exact `0` error!)*
+
+3. **Test Haversine Antipodal Clamp Safety & Equator vs. Arctic Meridian Distances:**
+   ```powershell
+   .\.venv\Scripts\python.exe -c "from app.features import haversine_distance_km; print('Half Earth Circumference km:', round(haversine_distance_km(0.0, 0.0, 0.0, 180.0), 2)); print('Zero-distance same point:', haversine_distance_km(17.385, 78.4867, 17.385, 78.4867))"
+   ```
+
+4. **Test Colon-Containing Merchant ID Parsing Parity With Go:**
+   ```powershell
+   .\.venv\Scripts\python.exe -c "from app.features import format_go_velocity_member, parse_go_velocity_member; m = format_go_velocity_member('urn:novaris:tx:777', 9950, 1_700_000_000_000); print('Wire:', m); print('Parsed:', parse_go_velocity_member(m))"
+   ```
 
 ---
 
