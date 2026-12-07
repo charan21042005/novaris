@@ -61,6 +61,13 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 1.8 Day 43 Troubleshooting & Quick Recovery Probes
 2. [Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & Feature Separation) ✅](#2-day-44--dataset--eda--1-fraud-imbalance-accuracy-paradox--feature-separation-)
 3. [Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) ✅](#3-day-45--feature-engineering-redis--feast-velocity--geo-hop-parity-)
+   - 3.1 Install `redis-py` & Inspect `NOVARIS_FRAUD_ML_REDIS_*` Config Overrides
+   - 3.2 Execute Automated Pytest Suite (`18/18 PASSED` Across Days 43–45 & Keyword Filters)
+   - 3.3 Execute Day 45 Feature CLI (`app.cli_features`), Audit Reports & Open Notebook
+   - 3.4 Live Docker Redis 7 Integration & `redis-cli` ZSET Inspection (`novaris:*`)
+   - 3.5 Interactive Python REPL Verification (`Haversine`, `log1p Skew`, `Midnight Cos`, `Virtual Clock`, `Offline=Online`)
+   - 3.6 Live FastAPI Feature Endpoints (`/v1/features/*`) & Cross-Language Go Phase 2 Parity Checks
+   - 3.7 Full End-to-End Automated Day 45 Certification Runner (`verify_day45_features.ps1` / `.sh`) & Troubleshooting
 4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-pending)
 5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`](#5-day-47--deterministic-onnx-serialization--parity-proof-pending)
 6. [Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`](#6-day-48--onnx-runtime-http-scoring--12ms-local-latency-sla-pending)
@@ -446,41 +453,74 @@ bash ./scripts/fraud_ml/verify_day44_eda.sh
 
 ## 3. Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) ✅
 
-### 3.1 Install `redis-py` & Verify Combined Phase 4 Pytest Suite (`18/18 PASSED`)
+### 3.1 Install `redis-py` & Inspect `NOVARIS_FRAUD_ML_REDIS_*` Config Overrides
 
 #### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# 1. Install Day 45 Redis Online Feature Store dependency
+# 1. Install Day 45 Redis Online Feature Store dependency (`redis>=5.0.0,<6.0.0`)
 .\.venv\Scripts\pip.exe install -r requirements.txt
 
-# 2. Run ALL Days 43-45 pytest checks (18/18 PASSED) or Day 45 alone
-.\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\python.exe -m pytest -k "day45" -v
+# 2. Verify active Redis / Feast / Velocity / Geo-Hop settings & dynamic ENV override
+.\.venv\Scripts\python.exe -c "from app.config import Settings; print(Settings().model_dump())"
+$env:NOVARIS_FRAUD_ML_VELOCITY_SPIKE_THRESHOLD = "15"
+.\.venv\Scripts\python.exe -c "from app.config import Settings; print('Spike Threshold:', Settings().velocity_spike_threshold)"
+Remove-Item Env:NOVARIS_FRAUD_ML_VELOCITY_SPIKE_THRESHOLD -ErrorAction SilentlyContinue
 ```
 
 #### Linux / macOS / WSL2 Bash:
 ```bash
 cd services/fraud-ml
 ./.venv/bin/pip install -r requirements.txt
+NOVARIS_FRAUD_ML_VELOCITY_SPIKE_THRESHOLD=15 ./.venv/bin/python -c "from app.config import Settings; print(Settings().model_dump())"
+```
+
+---
+
+### 3.2 Execute Automated Pytest Suite (`18/18 PASSED` Across Days 43–45 & Keyword Filters)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run ALL Phase 4 tests cleanly (6 Day 43 + 6 Day 44 + 6 Day 45 = 18/18 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Run Day 45 feature engineering & Redis ZSET tests only (6/6 PASSED in < 4s)
+.\.venv\Scripts\python.exe -m pytest -k "day45" -v
+
+# 3. Inspect single scenario verbosely (`-s` shows stdout print traces)
+.\.venv\Scripts\python.exe -m pytest -k "haversine or fallback" -s -v
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
 ./.venv/bin/python -m pytest -v
 ./.venv/bin/python -m pytest -k "day45" -v
 ```
 
 ---
 
-### 3.2 Run Day 45 Feature Pipeline CLI & Open Notebook Walkthrough
+### 3.3 Execute Day 45 Feature CLI (`app.cli_features`), Audit Reports & Open Notebook
 
 #### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# 1. Generate Day 45 JSON manifest & Markdown audit report (`reports/day45_feature_*`)
+# 1. Execute Day 45 pipeline on real Kaggle CSV (`284,807 -> 283,726` dedup) + Redis simulations
 .\.venv\Scripts\python.exe -m app.cli_features
+
+# 2. Emit full machine-readable JSON manifest (`schema_sha256`, Feast views, skew & Redis metrics)
 .\.venv\Scripts\python.exe -m app.cli_features --json
 
-# 2. Open the interactive executed Jupyter notebook walkthrough
+# 3. Inspect exported Markdown & JSON artifacts in PowerShell
+Get-Content .\reports\day45_feature_report.md
+(Get-Content .\reports\day45_feature_manifest.json -Raw | ConvertFrom-Json).kaggle_feature_engineering
+(Get-Content .\reports\day45_feature_manifest.json -Raw | ConvertFrom-Json).offline_online_parity
+
+# 4. Open interactive Jupyter companion notebook (`services\fraud-ml\notebooks\day45_feature_engineering.ipynb`)
 code .\notebooks\day45_feature_engineering.ipynb
 ```
 
@@ -488,35 +528,99 @@ code .\notebooks\day45_feature_engineering.ipynb
 ```bash
 cd services/fraud-ml
 ./.venv/bin/python -m app.cli_features
-./.venv/bin/python -m app.cli_features --json
+./.venv/bin/python -m app.cli_features --json | head -n 50
+cat ./reports/day45_feature_report.md
 ```
 
 ---
 
-### 3.3 Live FastAPI Feature Extraction & Go Phase 2 Parity Probes
+### 3.4 Live Docker Redis 7 Integration & `redis-cli` ZSET Inspection (`novaris:*`)
+
+When Docker Desktop / Docker Engine is running (`deployments/docker-compose.yml`), test Python & Go reading the **exact same live Redis ZSET key**:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Start Redis 7 container cleanly on localhost:6379
+docker compose -f .\deployments\docker-compose.yml up -d redis
+docker exec novaris-redis redis-cli PING
+
+# 2. Seed a Go-format ZSET transaction directly from Python into live Redis
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "from app.feature_store import create_redis_backend, NovarisOnlineFeatureStore, OnlineEntityKeys; b = create_redis_backend(prefer_live=True); s = NovarisOnlineFeatureStore(b); print('Backend:', b.backend_name); s.record_transaction_event('acct-live-cli', 'tx-cli-01', 4900, lat=40.7128, lon=-74.0060); print('5m count:', s.get_online_features(OnlineEntityKeys('acct-live-cli'), 5000).tx_count_5m)"
+
+# 3. Inspect exact Go/Python shared Sorted Set & TTL natively inside Redis container
+docker exec novaris-redis redis-cli ZRANGE "novaris:velocity:acct-live-cli" 0 -1 WITHSCORES
+docker exec novaris-redis redis-cli TTL "novaris:velocity:acct-live-cli"
+docker exec novaris-redis redis-cli DEL "novaris:velocity:acct-live-cli" "novaris:geo:payer:acct-live-cli"
+```
+
+---
+
+### 3.5 Interactive Python REPL Verification (`Haversine`, `log1p Skew`, `Midnight Cos`, `Virtual Clock`, `Offline=Online`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Print canonical SHA-256 feature contract digest & 4 Feast Feature Views
+.\.venv\Scripts\python.exe -c "from app.features import schema_fingerprint, FINALIZED_FEAST_VIEWS; print('SHA256:', schema_fingerprint()); [print(v.name, '->', v.redis_key_pattern) for v in FINALIZED_FEAST_VIEWS]"
+
+# 2. Prove bit-exact Offline Batch == Online Single-Row equality (`max_abs_diff = 0.0`) on real Kaggle rows
+.\.venv\Scripts\python.exe -c "import pandas as pd; from app.features import verify_offline_online_parity; df = pd.read_csv('data/creditcard.csv').head(2000); print(verify_offline_online_parity(df))"
+
+# 3. Verify NYC -> London Haversine distance (~5,570.23 km) & impossible travel trigger
+.\.venv\Scripts\python.exe -c "from app.features import haversine_distance_km, compute_geo_hop_signals; print('km:', round(haversine_distance_km(40.7128, -74.0060, 51.5074, -0.1278), 2)); print(compute_geo_hop_signals(40.7128, -74.0060, 0, 51.5074, -0.1278, 600_000))"
+
+# 4. Simulate 10 burst swipes -> +301s virtual clock expiry (`5m -> 0`, `1h -> 10`) in < 1ms
+.\.venv\Scripts\python.exe -c "from app.feature_store import InMemoryRedisBackend, NovarisOnlineFeatureStore, OnlineEntityKeys; r = InMemoryRedisBackend(1_700_000_000_000); s = NovarisOnlineFeatureStore(r); [s.record_transaction_event('a', f'p{i}', 1000) for i in range(10)]; print('Burst 5m:', s.get_online_features(OnlineEntityKeys('a'), 1000).tx_count_5m); r.advance_ms(301_000); v = s.get_online_features(OnlineEntityKeys('a'), 1000); print('After +301s 5m/1h:', v.tx_count_5m, v.tx_count_1h)"
+```
+
+---
+
+### 3.6 Live FastAPI Feature Endpoints (`/v1/features/*`) & Cross-Language Go Phase 2 Parity Checks
 
 #### Windows PowerShell:
 ```powershell
-# 1. Inspect immutable Feast schema & SHA-256 contract (`schema_sha256`) over live HTTP
-Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/schema" | ConvertTo-Json -Depth 4
+# Terminal 1: Start live FastAPI Uvicorn server on port 8090
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
 
-# 2. Extract real-time Redis velocity & Haversine geo-hop features for a payment event
+# Terminal 2: Probe Day 45 Feature HTTP Contracts + Write-Through ZSET Observation
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/schema" | ConvertTo-Json -Depth 4
 $featReq = '{"transaction_id":"tx-d45-1","account_id":"acct-alice","amount_cents":25000,"ip_latitude":40.7128,"ip_longitude":-74.0060}'
 Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/extract" -Method Post -ContentType "application/json" -Body $featReq | ConvertTo-Json
 Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/acct-alice" | ConvertTo-Json
 
-# 3. Verify Go Phase 2 Feature Enrichment parity stays 100% green alongside Python Phase 4
+# Cross-check Go Phase 2 Feature Enrichment & Velocity Contracts remain 100% green
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 go run ./services/gateway/cmd/verifyenrichment
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
+go run ./services/gateway/cmd/verifyvelocity
 ```
 
 #### Linux / macOS / WSL2 Bash:
 ```bash
 curl -s http://127.0.0.1:8090/v1/features/schema | jq .
+curl -s -X POST http://127.0.0.1:8090/v1/features/extract -H "Content-Type: application/json" -d '{"transaction_id":"tx-d45-1","account_id":"acct-alice","amount_cents":25000}' | jq .
 go run ./services/gateway/cmd/verifyenrichment
+```
+
+---
+
+### 3.7 Full End-to-End Automated Day 45 Certification Runner (`verify_day45_features.ps1` / `.sh`) & Troubleshooting
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
 bash ./scripts/fraud_ml/verify_day45_features.sh
 ```
+
+> [!TIP]
+> **Quick Troubleshooting:** If `LiveRedisBackend` returns `in-memory` when running CLI probes locally, ensure Redis 7 is running (`docker compose -f deployments/docker-compose.yml up -d redis`) or pass explicit `NOVARIS_FRAUD_ML_REDIS_URL="redis://localhost:6379/0"`. The `ADR-0008` fallback keeps all FastAPI & test endpoints operational even when Redis is offline!
 
 ---
 

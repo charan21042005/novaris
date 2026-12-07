@@ -44,6 +44,7 @@
 3. [Absolute Beginner's CS, MLOps & Feature Store Lexicon (`24` Essential Terms Explained From Scratch)](#3-absolute-beginners-cs-mlops--feature-store-lexicon-24-essential-terms-explained-from-scratch)
    - [3.5 Complete Day 45 Code & Verification Artifacts Inventory](#35-complete-day-45-code--verification-artifacts-inventory)
    - [3.6 Cross-Language Go $\leftrightarrow$ Python Redis Feature Store Architecture Diagram (Mermaid)](#36-cross-language-go--python-redis-feature-store-architecture-diagram-mermaid)
+   - [3.7 Runtime Execution Sequence: Read-Before-Write & Redis Fallback Diagram (Mermaid)](#37-runtime-execution-sequence-read-before-write--redis-fallback-diagram-mermaid)
 4. [First-Principles Mathematics & Distributed Systems Theory of Day 45](#4-first-principles-mathematics--distributed-systems-theory-of-day-45)
    - [4.1 Training-Serving Skew: The #1 Silent Killer in Production ML & How NOVARIS Eliminates It (`0.0` Diff)](#41-training-serving-skew-the-1-silent-killer-in-production-ml--how-novaris-eliminates-it-00-diff)
    - [4.2 Feast Feature Store Anatomy: Entities, Feature Views, TTLs & Online vs. Offline Parity (`ADR-0008`)](#42-feast-feature-store-anatomy-entities-feature-views-ttls--online-vs-offline-parity-adr-0008)
@@ -54,18 +55,23 @@
    - [4.7 Virtual Clocks, Point-in-Time Correctness & Graceful Degradation Under Redis Timeouts (`fallback_used=True`)](#47-virtual-clocks-point-in-time-correctness--graceful-degradation-under-redis-timeouts-fallback_usedtrue)
    - [4.8 Complete Finalized Feature Catalog (`12` Online Redis Signals + `7` Kaggle Transforms = `37`-Column Schema Sealed by SHA-256)](#48-complete-finalized-feature-catalog-12-online-redis-signals--7-kaggle-transforms--37-column-schema-sealed-by-sha-256)
    - [4.9 Redis RAM Capacity Sizing Math (`O(1)` Eviction) & Point-in-Time Leakage Boundaries](#49-redis-ram-capacity-sizing-math-o1-eviction--point-in-time-leakage-boundaries)
+   - [4.10 Redis Sorted Set SkipList Memory Topology & Sliding-Window Boundary Diagrams](#410-redis-sorted-set-skiplist-memory-topology--sliding-window-boundary-diagrams)
 5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-45-file-from-scratch)
    - [5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)](#51-layered-dependency--12-factor-redis-configuration-requirementstxt--appconfigpy)
    - [5.2 Canonical Feature Registry, Parity Verifier & Haversine Physics (`services/fraud-ml/app/features.py`)](#52-canonical-feature-registry-parity-verifier--haversine-physics-servicesfraud-mlappfeaturespy)
    - [5.3 Cross-Language Redis Backend & Virtual-Clock Store (`services/fraud-ml/app/feature_store.py`)](#53-cross-language-redis-backend--virtual-clock-store-servicesfraud-mlappfeature_storepy)
    - [5.4 Pydantic v2 Contracts & FastAPI Extraction Routes (`app/schemas.py` & `app/main.py`)](#54-pydantic-v2-contracts--fastapi-extraction-routes-appschemaspy--appmainpy)
    - [5.5 Automated Manifest CLI (`app/cli_features.py`), Pytest Suite (`test_day45_features.py`) & Cross-Platform Verifiers](#55-automated-manifest-cli-appcli_featurespy-pytest-suite-test_day45_featurespy--cross-platform-verifiers)
+   - [5.6 Detailed Code Walkthrough: `app/config.py`, `app/schemas.py` & `app/main.py` Day 45 Bindings](#56-detailed-code-walkthrough-appconfigpy-appschemaspy--appmainpy-day-45-bindings)
+   - [5.7 Detailed Code Walkthrough: `app/cli_features.py`, `tests/test_day45_features.py` & `verify_day45_features.ps1`](#57-detailed-code-walkthrough-appcli_featurespy-teststest_day45_featurespy--verify_day45_featuresps1)
 6. [Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations](#6-empirical-findings-from-real-creditcardcsv-284807---283726-rows--redis-burst-simulations)
 7. [Interactive Jupyter Companion (`day45_feature_engineering.ipynb`) & Subfolder Docs Sync](#7-interactive-jupyter-companion-day45_feature_engineeringipynb--subfolder-docs-sync)
 8. [Architectural Trade-Off Analysis ("Unified Shared Python Registry + Redis ZSET Wire Parity vs. Heavy Managed Feast Daemon or Separate SQL Lookups")](#8-architectural-trade-off-analysis-unified-shared-python-registry--redis-zset-wire-parity-vs-heavy-managed-feast-daemon-or-separate-sql-lookups)
 9. [Hands-On Beginner Laboratories (`Labs A–E`): Live Parity, Time-Travel Expiry, Supersonic Geo-Hops & HTTP Feature Probing](#9-hands-on-beginner-laboratories-labs-ae-live-parity-time-travel-expiry-supersonic-geo-hops--http-feature-probing)
 10. [Common Feature Engineering Pitfalls in Production FinTech (`Symptom -> Cause -> Fix`)](#10-common-feature-engineering-pitfalls-in-production-fintech-symptom---cause---fix)
+    - [10.2 Beginner Feature Engineering Formula & Architecture Quick-Reference Cheat Sheet](#102-beginner-feature-engineering-formula--architecture-quick-reference-cheat-sheet)
 11. [Senior MLOps, Feast & Fraud Feature Engineering Interview Prep (`25` Deep Q&As)](#11-senior-mlops-feast--fraud-feature-engineering-interview-prep-25-deep-qs)
+    - [11.2 Complete 45-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Day 43 -> Day 44 -> Day 45`)](#112-complete-45-day-cross-phase-continuity-matrix-phases-1---2---3---day-43---day-44---day-45)
 12. [Complete Verbatim Executed Command Outputs & Certified Cross-Language Proof](#12-complete-verbatim-executed-command-outputs--certified-cross-language-proof)
 13. [Step-by-Step Beginner Reproduction Commands (PowerShell, Bash, HTTP & Python Probes)](#13-step-by-step-beginner-reproduction-commands-powershell-bash-http--python-probes)
 14. [Day 45 Verification Matrix, Outlook to Day 46 (`XGBoost Classifier Training`) & Certification Stamp](#14-day-45-verification-matrix-outlook-to-day-46-xgboost-classifier-training--certification-stamp)
@@ -207,6 +213,35 @@ flowchart TB
     end
 
     Parity --> Day46["Day 46 XGBoost Training & Serving"]
+```
+
+---
+
+### 3.7 Runtime Execution Sequence: Read-Before-Write & Redis Fallback Diagram (Mermaid)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Client as Go Gateway / API Caller
+    participant API as FastAPI (/v1/features/extract)
+    participant Store as NovarisOnlineFeatureStore
+    participant Redis as Redis 7 (novaris:*)
+
+    Client->>API: POST JSON (tx_id, account_id, amount_cents, lat, lon)
+    API->>Store: get_online_features(OnlineEntityKeys, lat, lon)
+    Store->>Redis: ZREMRANGEBYSCORE + ZRANGEBYSCORE (5m & 1h ZSET)
+    Store->>Redis: GET novaris:entity:payer / entity:device / geo:payer
+
+    alt Redis Answers Within 10ms Socket SLA
+        Redis-->>Store: ZSET members + Entity JSON + Prev Coordinates
+        Store-->>API: OnlineFeatureVector (12 floats, fallback_used=false)
+        API->>Store: record_transaction_event() (Write-Through ZADD + EXPIRE 3660s)
+        API-->>Client: HTTP 200 (tx_count_5m, geo_hop_speed_kmh, schema_sha256)
+    else Redis Socket Timeout (> 10ms) or ConnectionError
+        Redis--xStore: TimeoutError Caught Safely
+        Store-->>API: Fallback Vector (tx_count_5m=0, trust=0.70, fallback_used=true)
+        API-->>Client: HTTP 200 SAFE DEGRADED (Zero Checkout Outage!)
+    end
 ```
 
 ---
@@ -378,6 +413,28 @@ Flipping Step 1 and Step 2 creates **self-inclusion target leakage** if training
 
 ---
 
+### 4.10 Redis Sorted Set SkipList Memory Topology & Sliding-Window Boundary Diagrams
+
+Look inside RAM at how ONE key (`novaris:velocity:acct-day45-carding-burst`) answers **four features simultaneously** (`tx_count_5m`, `volume_cents_5m`, `max_amount_5m_cents`, `tx_count_1h`) without slow SQL scans:
+
+```text
+  REDIS ZSET KEY: "novaris:velocity:acct-day45-carding-burst"   (TTL = 3660s)
+  ┌────────────────────────┬────────────────────────────────────────────────────┐
+  │ Score (Epoch Millis)   │ Wire Member ("<payment_id>:<amount_cents>:<ts_ns>")│
+  ├────────────────────────┼────────────────────────────────────────────────────┤
+  │  1700000000000.0  ────►│ "pay-old:1200:1700000000000000000"  ◄── PRUNED (>1h)│
+  │  1700003350000.0  ────►│ "pay-01:500:1700003350000000000"    ◄── In 1h ONLY  │
+  │  1700003500000.0  ────►│ "pay-burst-00:500:..."              ◄── IN 5m & 1h! │
+  │       ...              │       ... (12 rapid carding swipes)               │
+  │  1700003577000.0  ────►│ "pay-burst-11:1600:..."             ◄── IN 5m & 1h! │
+  └────────────────────────┴────────────────────────────────────────────────────┘
+     ▲ Cutoff 1h = now_ms - 3,600,000     ▲ Cutoff 5m = now_ms - 300,000
+     └─ ZREMRANGEBYSCORE -inf (<cutoff_1h) sweeps stale history automatically!
+```
+* **Exclusive Left Bound Syntax (`(<cutoff`):** Notice Python builds `f"({cutoff_1h_ms}"` cleanly (identical to Go's `fmt.Sprintf("(%f", cutoffMs)` in `velocity.go#L230`). In Redis syntax, prefixing `(` means *"strictly less than `cutoff`"*, keeping boundary-timestamp items deterministic!
+
+---
+
 ## 5. Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch
 
 ### 5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)
@@ -474,6 +531,88 @@ Every step mirrors Day 44's `verify_day44_eda.{ps1,sh}` architecture cleanly for
 
 ---
 
+### 5.6 Detailed Code Walkthrough: `app/config.py`, `app/schemas.py` & `app/main.py` Day 45 Bindings
+
+Beginners often ask how typed configuration, Pydantic boundary validation, and FastAPI dependency injection work together without fragile global state. Trace the exact 3-file chain line by line:
+
+#### 1. Environment-Driven Feature Store Settings (`services/fraud-ml/app/config.py#L115-L154`)
+```python
+    redis_url: str = Field(default="redis://localhost:6379/0", ...)
+    redis_key_prefix: str = Field(default="novaris:", ...)
+    redis_socket_timeout_ms: float = Field(default=10.0, gt=0.0, ...)
+    feature_store_version: str = Field(default="feast-novaris-v1.0", ...)
+    velocity_window_seconds: int = Field(default=300, ge=1, ...)
+    velocity_spike_threshold: int = Field(default=10, ge=1, ...)
+    geo_hop_min_distance_km: float = Field(default=100.0, ge=0.0, ...)
+    geo_hop_max_speed_kmh: float = Field(default=800.0, gt=0.0, ...)
+```
+* **Why put thresholds inside `Settings` instead of constants?** When deploying to staging vs. production peak holiday traffic (e.g. Black Friday), operations can raise `NOVARIS_FRAUD_ML_VELOCITY_SPIKE_THRESHOLD=20` via Kubernetes ConfigMap without editing or re-building Python images!
+* **Why `redis_socket_timeout_ms = 10.0`?** Our total Phase 4 ML inference SLA is **`< 12ms` (`Day 56`)**. Allowing Redis to stall for `30 seconds` (default TCP hang) would starve the entire gateway circuit breaker! Capping sockets at `10ms` triggers fast degradation safely.
+
+#### 2. Boundary Contracts Preserving Day 43 Backward Compatibility (`services/fraud-ml/app/schemas.py`)
+```python
+class FeatureExtractionRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    transaction_id: str = Field(..., min_length=1, max_length=128)
+    account_id: str = Field(..., min_length=1, max_length=128)
+    amount_cents: int = Field(..., gt=0)
+    device_id: Optional[str] = Field(default=None, max_length=128)
+    ip_latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    ip_longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    record_observation: bool = Field(default=True)
+```
+* **Notice Three Defensive Guards:**
+  1. `str_strip_whitespace=True` strips `"  acct-1  "` cleanly into `"acct-1"` so Redis keys never fork silently (`novaris:velocity: acct-1` vs `novaris:velocity:acct-1`)!
+  2. `amount_cents: int = Field(..., gt=0)` rejects negative money (`-500`) or float cents (`12.34`) automatically with `HTTP 422`.
+  3. `ip_latitude` / `ip_longitude` validate exact WGS-84 GPS bounds (`[-90, 90]`, `[-180, 180]`) right at HTTP ingestion before trigonometry ever executes!
+
+#### 3. Isolated App State Injection & Read-Before-Write Lifecycle (`services/fraud-ml/app/main.py`)
+```python
+def create_app(
+    custom_settings: Optional[Settings] = None,
+    feature_store: Optional[NovarisOnlineFeatureStore] = None,
+) -> FastAPI:
+    settings = custom_settings or get_settings()
+    if feature_store is not None:
+        resolved_store = feature_store
+    elif settings.environment.lower() == "test":
+        resolved_store = NovarisOnlineFeatureStore(InMemoryRedisBackend(), settings=settings)
+    else:
+        resolved_store = NovarisOnlineFeatureStore(
+            create_redis_backend(settings, prefer_live=True), settings=settings
+        )
+```
+* Every HTTP worker carries its store cleanly inside `application.state.feature_store` — NEVER module-level globals! That mirrors Go's dependency injection constructor pattern cleanly.
+
+---
+
+### 5.7 Detailed Code Walkthrough: `app/cli_features.py`, `tests/test_day45_features.py` & `verify_day45_features.ps1`
+
+Let's examine how Day 45's automation harness turns every design rule into an unbreakable verification gate:
+
+#### 1. CLI Manifest & Quantitative Kaggle Proof (`services/fraud-ml/app/cli_features.py`)
+* `_compute_kaggle_transform_stats(df)` runs `engineer_tabular_features_batch(df, deduplicate=True)` across real **`284,807`** Kaggle transactions -> automatically verifies **`1,081` duplicates removed (`283,726` remain)** and compares exact SciPy moments before/after: `raw_amount_skewness = 16.9787` vs **`log1p_amount_skewness = 0.1614`**.
+* `_run_redis_feature_simulations()` executes three live behavioral traces back-to-back:
+  1. **Normal Commute (`acct-day45-normal`):** Seeds `$50.00` 24h average, swipes `$18.00` Downtown NYC, commutes `11.23 km` over 45m $\implies$ `geo_hop_speed_kmh = 14.98`, `geo_hop_risk_flag = 0.0`.
+  2. **Burst + Impossible Travel (`acct-day45-carding-burst`):** Injects `12` rapid swipes across 84s, waits 120s (`197s < 300s` rolling window!), then fires `$1,500.00` from Tokyo $\implies$ simultaneously trips `tx_count_5m = 12` (`velocity_spike_flag = 1.0`), `amount_to_avg_24h_ratio = 60.0`, AND `geo_hop_distance_km = 10,851.75 km` (`325,552.44 km/h`, `geo_hop_risk_flag = 1.0`).
+  3. **Live Redis Namespace Cleanup:** Whenever executed against a live Redis server (`backend_kind == "redis-live"`), `backend.delete(...)` wipes every test key cleanly after measurement so production/dev keyspaces stay spotless!
+
+#### 2. Six-Test Pytest Guard (`services/fraud-ml/tests/test_day45_features.py`)
+| Test Case | Exact Bug / Vulnerability It Blocks Forever |
+| :--- | :--- |
+| **`test_day45_feature_schema_is_finalized_and_reproducible`** | Accidental column rename or reorder shifting Day 46 XGBoost / Day 48 ONNX vector positions |
+| **`test_day45_offline_online_tabular_feature_parity`** | Units mismatch (`dollars` vs `cents`) or math drift between Pandas batch & dict scoring (`> 1e-12`) |
+| **`test_day45_cyclical_time_and_amount_log1p_compression`** | Linear hour wrap-around breakage at midnight (`23:59` <-> `00:01`) or broken `log1p` transform |
+| **`test_day45_go_phase2_zset_member_wire_parity_and_virtual_clock_eviction`** | Broken `<tx>:<cents>:<ns>` Go wire parser or leaked ZSET windows failing to expire after `300s` |
+| **`test_day45_haversine_geo_hop_physics_and_device_composite`** | Missing great-circle trigonometry, noisy false positives on commutes, or ignored device ownership mismatch |
+| **`test_day45_graceful_fallback_on_redis_outage_and_fastapi_routes`** | Unhandled Redis `TimeoutError` crashing FastAPI `/v1/features/*` with HTTP 500 instead of safe fallback |
+
+#### 3. Cross-Platform Certification Runner (`scripts/fraud_ml/verify_day45_features.ps1` & `.sh`)
+Both scripts enforce `$ErrorActionPreference = "Stop"` / `set -euo pipefail`, parse `day45_feature_manifest.json` programmatically to confirm `offline_online_parity.parity_verified == true` AND `outage_fallback_scenario.fallback_used == true`, and halt non-zero on ANY regression!
+
+---
+
 ## 6. Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations
 
 Captured directly from [`day45_feature_manifest.json`](../../../services/fraud-ml/reports/day45_feature_manifest.json) and [`day45_feature_report.md`](../../../services/fraud-ml/reports/day45_feature_report.md):
@@ -560,6 +699,23 @@ Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/features/acct-lab" | ConvertTo
 
 ---
 
+### 10.2 Beginner Feature Engineering Formula & Architecture Quick-Reference Cheat Sheet
+
+Keep this pocket table handy whenever reviewing Phase 4 code or preparing for ML interviews:
+
+| Concept | Exact Mathematical Formula / Contract | Real Kaggle / Redis Value Observed |
+| :--- | :--- | :--- |
+| **Log-Spend Compression** | $x_{\text{log}} = \ln(1 + \max(0, \text{Amount}))$ | Skew **`16.9787 -> 0.1614`**, Kurtosis **`844.46 -> -0.64`** |
+| **Cyclical Clock Circle** | $\theta = \frac{2\pi (\text{Time} \bmod 86400)}{86400},\quad (\sin\theta, \cos\theta)$ | `23:59 <-> 00:01` cosine similarity = **`0.9999+`** |
+| **Haversine Distance** | $d = 2 R \arcsin\bigl(\min(1, \sqrt{\sin^2\frac{\Delta\phi}{2} + \cos\phi_1\cos\phi_2\sin^2\frac{\Delta\lambda}{2}})\bigr)$ | NYC $\to$ London = **`5,570.23 km`**; NYC $\to$ Tokyo = **`10,851.75 km`** |
+| **Impossible Travel Gate** | `(distance_km >= 100.0) AND (speed_kmh >= 800.0)` | Commute `14.98 km/h -> False`; Tokyo jump `325,552 km/h -> True` |
+| **Device Risk Composite** | $\min\bigl(1.0,\ (1.0 - \text{trust}) + 0.35 \cdot \mathbb{I}[\text{mismatch}]\bigr)$ | Safe matched dev = **`0.06`**; Mismatched dev = **`0.45`** |
+| **Go ZSET Member Layout** | `<payment_id>:<amount_cents>:<timestamp_nano>` | Key `novaris:velocity:<payer_id>`, TTL `3660s` |
+| **Training-Serving Parity** | $\max_{i, j} |X^{\text{batch}}_{i,j} - x^{\text{online}}_{i,j}| \le 10^{-12}$ | Verified **`max_abs_diff = 0.0`** across `37` columns |
+| **Schema Immutability Hash** | `SHA-256(canonical_json(feast-novaris-v1.0))` | **`e4daf4861c024f1d...`** (`64` hex characters) |
+
+---
+
 ## 11. Senior MLOps, Feast & Fraud Feature Engineering Interview Prep (`25` Deep Q&As)
 
 1. **Q: What is Training-Serving Skew, and how did you prove zero skew in Day 45?**
@@ -612,6 +768,21 @@ Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/features/acct-lab" | ConvertTo
     *A:* Day 46 trains cleanly on the locked `37`-column schema (`schema_sha256`) and Day 51 explains exact top contributors like `amount_log1p`, `is_night_window`, `V14`, and `V17`.
 25. **Q: How do we switch seamlessly from `in-memory` verification to live Docker Redis?**
     *A:* Boot `docker compose -f deployments/docker-compose.yml up -d redis` (`localhost:6379`); `create_redis_backend(prefer_live=True)` auto-detects `PING -> PONG` with zero code changes!
+
+---
+
+### 11.2 Complete 45-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Day 43 -> Day 44 -> Day 45`)
+
+Notice how every engineering layer inside NOVARIS builds directly upon earlier verified phases — zero wasted throwaway scripts:
+
+| NOVARIS Milestone | Core Infrastructure Deliverable Built | Direct Dependency & Role on Day 45 & Upcoming Days 46–56 |
+| :--- | :--- | :--- |
+| **Phase 1 (`Days 01–14`)** | PostgreSQL Double-Entry Ledger + Day 5 `feature_snapshots` (`JSONB`) & `fraud_reviews` schema | `feature_snapshots` archives Day 45's computed feature vectors permanently at scoring time! |
+| **Phase 2 (`Days 19–25`)** | Redis 7 ZSET Velocity (`velocity:<id>`), `FeatureEnricher` (`feast-novaris-v1.0`) & Kafka `novaris.tx.enriched` | Python `NovarisOnlineFeatureStore` directly reads/writes these EXACT Go Phase 2 Redis keys! |
+| **Phase 3 (`Days 29–42`)** | Redlock 5-Node Consensus, OCC Retries, & `ResilientFraudScorer` Circuit Breaker | Guards HTTP scoring calls between Go Gateway (`:8080`) and Python Fraud ML (`:8090`)! |
+| **Day 43** | `services/fraud-ml/` FastAPI ASGI shell, Pydantic v2 contracts & `/healthz`, `/ready`, `/v1/score` | Hosted Day 45's new `/v1/features/schema`, `/v1/features/extract` & `/v1/features/{account_id}` routes! |
+| **Day 44** | Real Kaggle `creditcard.csv` (`284,807` rows) EDA proving `0.1727%` skew, `1,081` dupes & `0.7437` PR-AUC | Pinpointed exact transformations engineered on Day 45 (`log1p`, `$0`/probe flags, night `sin/cos`, dedup)! |
+| **Day 45 (TODAY)** | Finalized `feast-novaris-v1.0` contract (`37 + 12` signals), `max_abs_diff = 0.0`, & live Redis parity | Feeds clean, zero-skew, leakage-free matrix straight into **Day 46 XGBoost Training & Day 47–48 ONNX (`<12ms`)**! |
 
 ---
 
@@ -696,6 +867,30 @@ tests/test_day45_features.py::test_day45_graceful_fallback_on_redis_outage_and_f
 ================================================================================
   🏆 NOVARIS PHASE 2 (DAY 25) CERTIFICATION: ALL 5 STAGES PASSED! 
 ================================================================================
+```
+
+### 4. Sample Exported Machine Manifest (`reports/day45_feature_manifest.json`)
+```json
+{
+  "day": 45,
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "offline_online_parity": {
+    "rows_checked": 5,
+    "feature_count": 37,
+    "max_abs_diff": 0.0,
+    "parity_verified": true
+  },
+  "kaggle_feature_engineering": {
+    "raw_rows": 284807,
+    "deduplicated_rows": 283726,
+    "duplicates_removed": 1081,
+    "raw_amount_skewness": 16.9787,
+    "log1p_amount_skewness": 0.1614
+  },
+  "outcome_certified": "Feature set finalized, wired to Redis."
+}
 ```
 
 ---
