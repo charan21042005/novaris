@@ -219,41 +219,35 @@ If the Machine Learning inference pod experiences an unexpected crash or network
 
 ```text
 novaris/
-├── .github/
-│   └── workflows/              # GitHub Actions CI/CD (Lint, Test, Docker Build)
+├── api/                              # OpenAPI 3.0 specifications (openapi.yaml, openapi.json)
+├── assets/                           # SVG header/footer banners & visual documentation assets
+├── bin/Daily_Actions/                # Phase 1–4 Daily Engineering Action Logs & Runbooks
 ├── deployments/
-│   ├── docker-compose.yml      # Local dev mesh (Postgres 16, Redis 7, Kafka KRaft)
-│   ├── helm/                   # Kubernetes production Helm charts
-│   └── k8s/                    # Core k8s manifests (Deployments, Services, ConfigMaps)
-├── frontend/                   # Analyst & Operations Dashboard (React 19 + Vite)
-│   ├── src/
-│   │   ├── components/         # Shadcn UI, ECharts SHAP waterfall components
-│   │   ├── hooks/              # WebSocket & real-time live event listeners
-│   │   └── pages/              # Real-time triage queue, audit trail, metrics
-│   └── package.json
+│   ├── docker-compose.yml            # Local dev mesh (Postgres 16, Redis 7, Kafka KRaft)
+│   └── postman/                      # End-to-end Postman gateway verification collections
+├── docs/
+│   ├── adr/                          # Architecture Decision Records (ADR-0001 .. ADR-0015)
+│   └── ADR-002-concurrency-design-decisions.md
+├── frontend/                         # [Phase 5 Upcoming] Analyst Dashboard (React 19 + Vite)
+├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
+├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
+├── scripts/                          # PowerShell & Bash runners (fraud_ml, chaos, pprof, regression)
 ├── services/
-│   ├── gateway/                # Ingestion API (Go 1.22+, HMAC, Token-Bucket, Redis)
-│   │   ├── cmd/server/         # Main entry point
-│   │   ├── internal/auth/      # HMAC-SHA256 signature verification
-│   │   ├── internal/ratelimit/ # Token-bucket distributed algorithm
-│   │   └── internal/outbox/    # Transactional outbox writer
-│   ├── settlement/             # Ledger & Bookkeeping Engine (Go 1.22+)
-│   │   ├── cmd/worker/         # Kafka consumer entry point
-│   │   ├── internal/ledger/    # Double-entry balance & journal engine
-│   │   └── internal/lock/      # Redis Redlock distributed mutex
-│   ├── enrichment/             # Feature Enrichment Service (Go 1.22+, Feast Online Store)
-│   │   ├── Dockerfile          # Minimal Alpine daemon container
-│   │   ├── consumer.go         # Streaming Kafka consumer & feature enricher
-│   │   └── main.go             # Microservice daemon entry point
-│   └── fraud-ml/               # Adaptive ML Risk Engine (Python 3.11+)
-│       ├── app/                # FastAPI / ONNX Runtime scoring server
-│       ├── models/             # XGBoost & PyTorch Geometric ONNX weights
-│       ├── explainability/     # TreeSHAP factor extraction
-│       └── pipelines/          # Airflow DAGs for automated nightly retraining
-├── tests/
-│   ├── concurrency/            # 100+ goroutine race-condition stress harness
-│   ├── k6/                     # Sustained 3,500 TPS load test scripts
-│   └── chaos/                  # Litmus Chaos network delay & pod-kill scenarios
+│   ├── gateway/                      # Ingestion API & Core Ledger (Go 1.22+, HTTP 8080)
+│   │   ├── cmd/                      # 35+ audit, verifier, token & benchmark CLI entrypoints
+│   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming
+│   ├── settlement/                   # Async Kafka Settlement Worker (main.go, consumer.go, pprof.go)
+│   ├── enrichment/                   # Real-Time Kafka -> Redis Feast Feature Enricher (Dockerfile, consumer.go)
+│   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, XGBoost)
+│       ├── app/                      # FastAPI server, Pydantic v2, EDA, Feast features & XGBoost trainer
+│       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
+│       ├── models/                   # Serialized xgb_fraud_baseline_v1.json + SHA-256 .meta.json
+│       ├── notebooks/                # Executed notebooks (Day 44 EDA, Day 45 Features, Day 46 XGBoost)
+│       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML benchmark reports
+│       ├── tests/                    # Automated pytest suite (22/22 tests across Days 43–46)
+│       ├── Dockerfile                # Container image definition for services/fraud-ml
+│       └── requirements.txt          # Pinned Python ML & FastAPI dependencies
+├── go.work                           # Multi-module Go workspace across gateway, settlement & enrichment
 └── README.md
 ```
 
