@@ -27,6 +27,7 @@
   <img src="https://img.shields.io/badge/Day_26-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 26 Verified" />
   <img src="https://img.shields.io/badge/Day_27-VERIFIED_(%3E5K_TPS)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Verified" />
   <img src="https://img.shields.io/badge/Day_28-PHASE_2_CAPSTONE_COMPLETED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Day 28 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Status-COMPLETED_VAULT-00C853?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Apache_Kafka_%7C_Redis_7.2_%7C_CDC-FFA000?style=flat-square&logo=redis&logoColor=white" alt="Tech Stack" />
 </p>
