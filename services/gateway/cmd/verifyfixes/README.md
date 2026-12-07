@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifyfixes` — Day 37 Bug Fixing & Race Resolution Verifier
 
 <p align="center">
@@ -11,6 +18,8 @@
 
 Verifies every race condition & concurrency fix uncovered in Days 34–37 (`idempotency.go` trim/slice/TTL hygiene, `MockProducer` buffer aliasing immunity, `OutboxRelay` `Start`/`Stop` `doneChan` safety, Days 34+36 regression checks, and Delve `dlv` readiness).
 
+</div>
+
 ## Usage
 
 ```powershell
@@ -23,3 +32,17 @@ go run ./services/gateway/cmd/verifyfixes -json
 # Run CI regression check
 go test -v -count=1 ./services/gateway/cmd/verifyfixes/...
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

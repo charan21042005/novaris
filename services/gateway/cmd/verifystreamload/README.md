@@ -40,3 +40,17 @@ go run ./services/gateway/cmd/verifystreamload -messages 50000 -partitions 12 -w
 # Emit structured JSON report for CI/CD automated gates:
 go run ./services/gateway/cmd/verifystreamload -json
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

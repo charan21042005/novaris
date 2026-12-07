@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # ⚡ NOVARIS Redis Diagnostic Verifier (`cmd/verifyredis`)
 ### Automated 5-Stage Infrastructure & In-Memory Layer Prober • Phase 2 Day 19
 
@@ -11,6 +18,8 @@
 </p>
 
 ---
+
+</div>
 
 ## 📌 Tool Overview
 
@@ -66,3 +75,17 @@ go run cmd/verifyredis/main.go -offline -json
 ```powershell
 go run cmd/verifyredis/main.go -addr="localhost:6379"
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

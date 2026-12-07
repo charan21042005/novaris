@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 🛡️ `verifyocc` — Day 31 OCC Conflict-Retry & MVCC Conservation Verifier
 
 <p align="center">
@@ -7,6 +14,8 @@
 </p>
 
 **Phase 3, Week 5, Day 31 (`OCC Refinement`)** automated verification harness for **NOVARIS**.
+
+</div>
 
 ## What It Audits (`5/5` Stages)
 1. **`OCC-D31-01` — MVCC (`SQLSTATE 40001`) & CAS Conflict Automatic Retry:** Proves `internal/occ.ExecuteWithRetry` resolves injected version/MVCC collisions seamlessly with Full-Jitter exponential backoff.
@@ -21,3 +30,17 @@ go run ./services/gateway/cmd/verifyocc
 go run ./services/gateway/cmd/verifyocc -json
 go test -v -count=1 ./services/gateway/cmd/verifyocc
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

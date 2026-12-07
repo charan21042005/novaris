@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # NOVARIS Phase 3 Capstone Audit CLI (`cmd/phase3audit`)
 
 <p align="center">
@@ -5,6 +12,8 @@
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
 </p>
+
+</div>
 
 Certifies all 5 Phase 3 Project Requirements and the **Day 42 Milestone Target (`Zero race conditions under a 10x concurrent load test.`)**:
 
@@ -19,3 +28,17 @@ Certifies all 5 Phase 3 Project Requirements and the **Day 42 Milestone Target (
 go run ./services/gateway/cmd/phase3audit
 go run ./services/gateway/cmd/phase3audit -json
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

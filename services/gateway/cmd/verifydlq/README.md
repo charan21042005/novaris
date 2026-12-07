@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifydlq` — Day 22 Dead Letter Queue & Backoff Verification CLI
 
 <p align="center">
@@ -9,6 +16,8 @@
 `verifydlq` is the official diagnostic audit and verification tool for **Day 22 (DLQ & Backoff)** in the **NOVARIS** distributed streaming architecture.
 
 ---
+
+</div>
 
 ## 🎯 Verification Objectives
 
@@ -75,3 +84,17 @@ go run ./cmd/verifydlq/main.go --offline --verbose
 3. **Stage 3: Poison-Pill Immediate Isolation (Lab L3):** Proves malformed records skip retry topics and land straight in `novaris.tx.dlq`.
 4. **Stage 4: Head-of-Line Blocking Prevention:** Ingests a mixed stream of healthy and bad transactions; verifies healthy transactions complete without starvation.
 5. **Stage 5: Forensic DLQ Envelope Integrity:** Verifies 100% preservation of metadata, stack traces, headers, and unaltered payloads.
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

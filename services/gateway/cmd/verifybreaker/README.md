@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 🛡️ `verifybreaker` — Day 32 Circuit Breaker & Fraud Scoring Guard CLI
 
 <p align="center">
@@ -7,6 +14,8 @@
 </p>
 
 **Phase 3, Week 5, Day 32 (`Circuit Breaker Pattern`)** automated verification harness for **NOVARIS**.
+
+</div>
 
 ## What It Audits (`5/5` Stages)
 1. **`CBR-D32-01` — Closed $\to$ Open Threshold Tripping:** Verifies consecutive downstream failures cross `FailureThreshold` and trip into `StateOpen` cleanly.
@@ -21,3 +30,17 @@ go run ./services/gateway/cmd/verifybreaker
 go run ./services/gateway/cmd/verifybreaker -json
 go test -v -count=1 ./services/gateway/cmd/verifybreaker
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

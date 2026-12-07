@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # ⚡ NOVARIS: verifyvelocity Diagnostic CLI Tool
 
 <p align="center">
@@ -11,6 +18,8 @@
 **Standard Execution Mode:** `go run ./cmd/verifyvelocity/main.go [flags]`
 
 ---
+
+</div>
 
 ## 📌 Architectural Purpose
 
@@ -62,3 +71,17 @@ go run ./cmd/verifyvelocity/main.go -addr localhost:6379 -account acc_merchant_0
 ```bash
 go run ./cmd/verifyvelocity/main.go --offline --json > velocity_report.json
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

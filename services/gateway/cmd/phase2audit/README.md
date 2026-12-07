@@ -1,5 +1,11 @@
 <div align="center">
 
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+
 # 🏆 `phase2audit` — Phase 2 Capstone Automated Certifier CLI (Day 28)
 ### Programmatic Sign-Off Across All 5 Event-Driven Backbone Deliverables (`>5,000 msgs/sec` Certified)
 
@@ -40,3 +46,17 @@ go run ./services/gateway/cmd/phase2audit -messages 30000 -json
 # Run unit tests for phase2audit:
 go test -v -count=1 ./services/gateway/cmd/phase2audit
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

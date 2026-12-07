@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifysettlement`: Kafka-Driven Settlement Verification Diagnostic CLI
 
 <p align="center">
@@ -5,6 +12,8 @@
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_24-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24" />
 </p>
+
+</div>
 
 ## Overview
 
@@ -78,3 +87,17 @@ When all invariants hold, the CLI certifies:
  Outcome Certified:  Direct-call path fully replaced.
 =================================================================
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

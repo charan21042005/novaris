@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifychaos` — Day 36 Chaos Engineering & Crash Recovery Verifier
 
 <p align="center">
@@ -11,6 +18,8 @@
 
 Executes 5 automated mid-transaction failure-injection experiments (`OutboxRelay SIGKILL mid-batch`, `SettlementWorker pod crash + Kafka redelivery`, `5-node Redis Redlock container kill cascade`, `Kafka + Redis feature blackout drain`, and `scripts/chaos/` integrity audit).
 
+</div>
+
 ## Usage
 
 ```powershell
@@ -23,3 +32,17 @@ go run ./services/gateway/cmd/verifychaos -json
 # Execute CI regression check
 go test -v -count=1 ./services/gateway/cmd/verifychaos/...
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

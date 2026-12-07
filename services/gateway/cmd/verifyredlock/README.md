@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifyredlock` — Day 23 Redis Redlock Distributed Mutex Verification CLI
 
 <p align="center">
@@ -9,6 +16,8 @@
 `verifyredlock` is the official diagnostic audit and verification tool for **Day 23 (Redis Redlock)** in the **NOVARIS** distributed streaming and settlement architecture.
 
 ---
+
+</div>
 
 ## 🎯 Verification Objectives
 
@@ -85,3 +94,17 @@ go run ./cmd/verifyredlock/main.go --live --redis "localhost:6379,localhost:6380
 3. **Stage 3: Clock Drift & Validity Window Bound:** Enforces $\text{ValidityTime} = \text{TTL} - \Delta t - \text{Drift} > 0$.
 4. **Stage 4: High-Concurrency Account Contention (Lab L2 & L3 Proof):** Spawns 20 parallel workers contending for the same account; proves $|ActiveWriters| \le 1$ at all times and balance conservation.
 5. **Stage 5: Watchdog Heartbeat Auto-Renewal:** Verifies background lease extension keeps long-running tasks safe.
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

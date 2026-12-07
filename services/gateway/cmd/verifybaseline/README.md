@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifybaseline` — Day 33 Load Testing & Baseline Capture Verifier
 
 <p align="center">
@@ -8,6 +15,8 @@
 
 > **Phase 3 — Concurrency Safety, Day 33:** `Load Testing Setup`  
 > **Outcome:** *`Baseline latency/throughput captured.`*
+
+</div>
 
 ## Usage
 
@@ -24,3 +33,17 @@ go run ./services/gateway/cmd/verifybaseline -json
 # Run CI regression test suite
 go test -v -count=1 ./services/gateway/cmd/verifybaseline/...
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # `verifyenrichment`: Feature Enrichment Service Verification Diagnostic CLI
 
 <p align="center">
@@ -5,6 +12,8 @@
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_25-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 25" />
 </p>
+
+</div>
 
 ## Overview
 
@@ -77,5 +86,19 @@ go run ./services/gateway/cmd/verifyenrichment -live -kafka localhost:9092 -redi
 
 **NOVARIS Platform Engineering • Distributed Core Architecture Team**  
 *Certified Production-Ready for Phase 2 Milestone*
+
+</div>
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
 
 </div>

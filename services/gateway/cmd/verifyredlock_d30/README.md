@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 🛡️ `verifyredlock_d30` — Day 30 Redlock Expiry & Instance Restart Audit CLI
 
 <p align="center">
@@ -7,6 +14,8 @@
 </p>
 
 **Phase 3, Week 5, Day 30 (`Redlock Refinement`)** automated verification harness for **NOVARIS**.
+
+</div>
 
 ## What It Audits (`5/5` Stages)
 1. **`RDL-D30-01` — Expired Lock Protection & Zombie Release Immunity:** Simulates a frozen worker waking past TTL and calling `Release()`, proving Lua `CompareAndDelete` preserves the new owner's active lease across all `5/5` nodes.
@@ -26,3 +35,17 @@ go run ./services/gateway/cmd/verifyredlock_d30 -json
 # CLI unit regression test:
 go test -v -count=1 ./services/gateway/cmd/verifyredlock_d30
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

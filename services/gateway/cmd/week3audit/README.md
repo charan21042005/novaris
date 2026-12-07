@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 🎖️ NOVARIS Week 3 Master Milestone & Retrospective Audit CLI (`week3audit`)
 
 <p align="center">
@@ -5,6 +12,8 @@
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Week_3_(Days_15--21)_COMPLETE-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Week 3" />
 </p>
+
+</div>
 
 ## 📌 Executive Summary
 
@@ -129,3 +138,17 @@ go run ./cmd/week3audit/main.go --kafka-brokers="localhost:9092" --redis-addr="l
   ]
 }
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
