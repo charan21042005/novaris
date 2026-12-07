@@ -1,0 +1,193 @@
+{
+  "day": 46,
+  "generated_at_utc": "2026-12-07T12:31:03Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "feature_count": 37,
+  "raw_rows": 284807,
+  "deduplicated_rows": 283726,
+  "train_rows": 198608,
+  "test_rows": 85118,
+  "train_frauds": 331,
+  "test_frauds": 142,
+  "computed_scale_pos_weight": 599.02,
+  "hyperparameters": {
+    "n_estimators": 100,
+    "max_depth": 5,
+    "learning_rate": 0.1,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "tree_method": "hist",
+    "eval_metric": "aucpr",
+    "random_state": 46,
+    "n_jobs": 4,
+    "eval_threshold": 0.5
+  },
+  "xgb_train_time_ms": 8917.18,
+  "xgb_batch_infer_ms": 300.15,
+  "xgb_per_tx_infer_ms": 0.003526,
+  "dummy_baseline": {
+    "model_name": "DummyClassifier (Always Not Fraud)",
+    "accuracy": 0.998332,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "roc_auc": 0.5,
+    "pr_auc": 0.0017,
+    "true_negatives": 84976,
+    "false_positives": 0,
+    "false_negatives": 142,
+    "true_positives": 0
+  },
+  "logistic_baseline": {
+    "model_name": "LogisticRegression (class_weight=balanced)",
+    "accuracy": 0.973366,
+    "precision": 0.0545,
+    "recall": 0.9155,
+    "f1": 0.1029,
+    "roc_auc": 0.9768,
+    "pr_auc": 0.7054,
+    "true_negatives": 82721,
+    "false_positives": 2255,
+    "false_negatives": 12,
+    "true_positives": 130
+  },
+  "xgb_default_baseline": {
+    "model_name": "XGBoost Baseline (n=100, depth=5, spw=1.0)",
+    "accuracy": 0.999565,
+    "precision": 0.9339,
+    "recall": 0.7958,
+    "f1": 0.8593,
+    "roc_auc": 0.9825,
+    "pr_auc": 0.8452,
+    "true_negatives": 84968,
+    "false_positives": 8,
+    "false_negatives": 29,
+    "true_positives": 113
+  },
+  "xgb_weighted_baseline": {
+    "model_name": "XGBoost Weighted (scale_pos_weight=599.0)",
+    "accuracy": 0.999037,
+    "precision": 0.6596,
+    "recall": 0.8732,
+    "f1": 0.7515,
+    "roc_auc": 0.9808,
+    "pr_auc": 0.8374,
+    "true_negatives": 84912,
+    "false_positives": 64,
+    "false_negatives": 18,
+    "true_positives": 124
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.2,
+      "novaris_action_band": "Aggressive Capture (Low Cutoff)",
+      "precision": 0.9023,
+      "recall": 0.8451,
+      "f1": 0.8727,
+      "false_positives": 13,
+      "false_negatives": 22,
+      "true_positives": 120,
+      "alert_volume": 133
+    },
+    {
+      "threshold": 0.5,
+      "novaris_action_band": "Standard Classifier Cutoff",
+      "precision": 0.9339,
+      "recall": 0.7958,
+      "f1": 0.8593,
+      "false_positives": 8,
+      "false_negatives": 29,
+      "true_positives": 113,
+      "alert_volume": 121
+    },
+    {
+      "threshold": 0.7,
+      "novaris_action_band": "NOVARIS Human Review Gate (`>= 70`)",
+      "precision": 0.9407,
+      "recall": 0.7817,
+      "f1": 0.8538,
+      "false_positives": 7,
+      "false_negatives": 31,
+      "true_positives": 111,
+      "alert_volume": 118
+    },
+    {
+      "threshold": 0.9,
+      "novaris_action_band": "NOVARIS Auto-Decline Gate (`>= 90`)",
+      "precision": 0.9712,
+      "recall": 0.7113,
+      "f1": 0.8211,
+      "false_positives": 3,
+      "false_negatives": 41,
+      "true_positives": 101,
+      "alert_volume": 104
+    }
+  ],
+  "top_gain_features": [
+    {
+      "rank": 1,
+      "feature": "V14",
+      "gain_importance": 50.4847,
+      "weight_splits": 116.0
+    },
+    {
+      "rank": 2,
+      "feature": "V7",
+      "gain_importance": 18.9442,
+      "weight_splits": 87.0
+    },
+    {
+      "rank": 3,
+      "feature": "V10",
+      "gain_importance": 14.9102,
+      "weight_splits": 83.0
+    },
+    {
+      "rank": 4,
+      "feature": "V12",
+      "gain_importance": 11.2776,
+      "weight_splits": 80.0
+    },
+    {
+      "rank": 5,
+      "feature": "V17",
+      "gain_importance": 10.6323,
+      "weight_splits": 80.0
+    },
+    {
+      "rank": 6,
+      "feature": "V4",
+      "gain_importance": 6.5183,
+      "weight_splits": 117.0
+    },
+    {
+      "rank": 7,
+      "feature": "amount_to_day44_median_ratio",
+      "gain_importance": 5.8201,
+      "weight_splits": 1.0
+    },
+    {
+      "rank": 8,
+      "feature": "V1",
+      "gain_importance": 5.3783,
+      "weight_splits": 39.0
+    },
+    {
+      "rank": 9,
+      "feature": "V16",
+      "gain_importance": 4.3458,
+      "weight_splits": 70.0
+    },
+    {
+      "rank": 10,
+      "feature": "V8",
+      "gain_importance": 3.9879,
+      "weight_splits": 52.0
+    }
+  ],
+  "model_artifact_path": "xgb_fraud_baseline_v1.json",
+  "model_size_bytes": 259998,
+  "outcome_certified": "Precision/recall/AUC baseline recorded."
+}
