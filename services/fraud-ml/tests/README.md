@@ -1,0 +1,77 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🧪 NOVARIS Fraud AI Test Suite (`/services/fraud-ml/tests`)
+### Automated Pytest & FastAPI `TestClient` Verification Harness Covering ASGI Routes, Lifespan Gates, Pydantic `422` Guards & OpenAPI Contracts
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_43_Pytest_6%2F6_PASSED-00E5FF?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 6/6" />
+  <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Ftests-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tests Package" />
+  <img src="https://img.shields.io/badge/Harness-FastAPI_TestClient_%2B_httpx-7C4DFF?style=flat-square&logo=fastapi&logoColor=white" alt="TestClient" />
+</p>
+
+---
+
+</div>
+
+## 📌 Package Overview
+
+The [`services/fraud-ml/tests`](../README.md) package enforces deterministic correctness across every endpoint, Pydantic validation guard, middleware header, and ASGI lifecycle transition of NOVARIS's **Phase 4 Fraud AI Engine**. Tests execute hermetic app instances constructed via `create_app(Settings(environment="test"))` in [`app/main.py`](../app/main.py) so sibling tests never inherit mutated state.
+
+```mermaid
+flowchart LR
+    Pytest["pytest 8.4.2\n(pyproject.toml testpaths=['tests'])"] --> Factory["_build_test_client()\ncreate_app(Settings(environment='test'))"]
+    Factory --> ASGI["FastAPI TestClient\n(httpx + Starlette ASGI Transport)"]
+    ASGI --> T1["Discovery & Telemetry\nGET / , X-Request-ID, X-Process-Time-Ms"]
+    ASGI --> T2["Kubernetes Probes\nGET /healthz + /ready (503 -> 200)"]
+    ASGI --> T3["Scoring & Guards\nPOST /v1/score (CLEARED / REVIEW / DECLINED / 422)"]
+    ASGI --> T4["Contract Audit\nGET /openapi.json"]
+```
+
+---
+
+## 📂 Test Files & Coverage Index
+
+| File | Coverage Scope | Key Test Cases Verified | Link |
+| :--- | :--- | :--- | :---: |
+| **`__init__.py`** | Pytest test package marker | Clean test discovery root (`pythonpath = ["."]`) | [`__init__.py`](./__init__.py) |
+| **`test_day43_app.py`** | Day 43 FastAPI scaffold, routes, `_lifespan` state transitions, Pydantic `422` guards, trace correlation & OpenAPI spec | `test_day43_root_discovery_route_responds`, `test_day43_healthz_liveness_probe`, `test_day43_ready_lifespan_state_transitions`, `test_day43_score_stub_returns_cleared_review_and_declined_tiers`, `test_day43_score_pydantic_validation_blocks_invalid_inputs`, `test_day43_request_id_correlation_and_openapi_schema` (`6/6 PASSED`) | [`test_day43_app.py`](./test_day43_app.py) |
+
+---
+
+## 🚀 Running the Test Suite
+
+```powershell
+# Run full pytest suite inside services/fraud-ml
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m pytest
+
+# Run a single targeted scenario by keyword
+.\.venv\Scripts\python.exe -m pytest -k "lifespan"
+
+# Or execute pytest + live TCP Uvicorn HTTP probes together from repo root
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
+```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Fraud AI Test Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
