@@ -1,5 +1,11 @@
 # NOVARIS Phase 3 Capstone Audit CLI (`cmd/phase3audit`)
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+</p>
+
 Certifies all 5 Phase 3 Project Requirements and the **Day 42 Milestone Target (`Zero race conditions under a 10x concurrent load test.`)**:
 
 1. **`P3-CAP-01`**: Redlock 3/5 quorum crash survival, Lua stale release guard, Kleppmann fencing & OCC conflict auto-retry

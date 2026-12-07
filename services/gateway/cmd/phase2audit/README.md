@@ -5,6 +5,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Criteria-5%2F5_Passed-00C853?style=flat-square&logo=target&logoColor=white" alt="5/5 Criteria" />
   <img src="https://img.shields.io/badge/Throughput-%3E5%2C000_msgs%2Fsec-FF6D00?style=flat-square&logo=apachekafka&logoColor=white" alt="Throughput" />
 </p>

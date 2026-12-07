@@ -11,6 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_2-Day_24_Milestone-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24 Milestone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Language-Go_1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/Consumer_Group-novaris--settlement--workers-7C4DFF?style=flat-square&logo=apachekafka&logoColor=white" alt="Consumer Group" />
   <img src="https://img.shields.io/badge/Concurrency-Redis_Redlock_Mutex-FF5722?style=flat-square&logo=redis&logoColor=white" alt="Redis Redlock" />

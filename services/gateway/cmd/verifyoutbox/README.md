@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Milestone-Phase_2_Day_18_COMPLETED_(100%25_Certified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Milestone" />
   <img src="https://img.shields.io/badge/Diagnostic-5--Stage_Pipeline-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Diagnostic" />
   <img src="https://img.shields.io/badge/Fault_Injection-Crash_Recovery-FF6D00?style=flat-square&logo=lightning&logoColor=white" alt="Fault Injection" />
