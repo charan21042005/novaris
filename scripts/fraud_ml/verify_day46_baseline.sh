@@ -5,6 +5,14 @@
 # FILE: scripts/fraud_ml/verify_day46_baseline.sh
 # PURPOSE: Cross-Platform Linux/macOS/WSL2 Day 46 XGBoost Baseline Verifier
 # ==============================================================================
+#
+# 📚 VERIFICATION ARCHITECTURE FOR BEGINNERS:
+#   Executes 4 deterministic certification gates cleanly from repo root:
+#     [1/4] FastAPI + XGBoost Baseline pytest suite (`test_day43_app.py` + `test_day46_xgb_baseline.py`)
+#     [2/4] Train XGBoost Baseline (`python -m app.cli_train`) on genuine Kaggle `creditcard.csv`
+#     [3/4] Verify serialized booster JSON, metrics JSON & styled Markdown report exist on disk
+#     [4/4] Official outcome gate stamp (`DAY_46_XGB_BASELINE_VERIFIED`)
+# ==============================================================================
 
 set -euo pipefail
 

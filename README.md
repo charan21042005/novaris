@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4_ML_Baseline-Day_46_XGBoost_(PR--AUC_0.8452)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Day 46 XGBoost" />
   <img src="https://img.shields.io/badge/Day_28_Streaming_Core-COMPLETE_(5%2F5_Criteria)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 28 Complete" />
   <img src="https://img.shields.io/badge/Day_22_DLQ-VERIFIED_(100%25)-00C853?style=flat-square&logo=confluent&logoColor=white" alt="Day 22 DLQ Verified" />
   <img src="https://img.shields.io/badge/Day_23_Redlock-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 23 Redlock Verified" />
@@ -308,7 +309,7 @@ Every milestone across the 84-day curriculum is documented with textbook-grade d
 | **Phase 1** | Days 01–14 | PostgreSQL 16 Double-Entry Ledger, Go API Gateway, HMAC, Rate Limiting, OCC, Idempotency & Capstone Audit | [Phase 1 Vault](bin/Daily_Actions/Phase_1_Design_and_Ledger/README.md) • [Runbook](bin/Daily_Actions/Phase_1_Design_and_Ledger/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 2** | Days 15–28 | Distributed Streaming Core, Apache Kafka KRaft, Transactional Outbox Relay, DLQ Routing, Redlock & Event-Driven Settlement | [Phase 2 Vault](bin/Daily_Actions/Phase_2_Streaming_Core/README.md) • [Runbook](bin/Daily_Actions/Phase_2_Streaming_Core/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 3** | Days 29–42 | Concurrency Safety (`CAP`, 5-Node Redlock, MVCC OCC, Circuit Breaker, Live `k6` 10x Load, Red-Team Double-Spend Block, Chaos Recovery, `pprof`, `ADR-002`) | [Phase 3 Vault](bin/Daily_Actions/Phase_3_Concurrency_Safety/README.md) • [Runbook](bin/Daily_Actions/Phase_3_Concurrency_Safety/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
-| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *Ready (Day 43)* |
+| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *In Progress (Day 46: XGBoost PR-AUC 0.8452)* |
 | **Phase 5** | Days 57–70 | Merchant Dashboard, Live Fraud Triage Portal & End-to-End MLOps Observability | `bin/Daily_Actions/Phase_5_Observability/` | 📅 *Upcoming* |
 | **Phase 6** | Days 71–84 | Production Cloud Infrastructure, Chaos Engineering, Failure Injections & Production Capstone | `bin/Daily_Actions/Phase_6_Capstone/` | 📅 *Upcoming* |
 

@@ -158,13 +158,18 @@ def evaluate_predictions(
     y_prob: np.ndarray,
 ) -> ModelEvaluationMetrics:
     """Evaluate binary fraud predictions cleanly using imbalanced-aware ML metrics."""
+    # Always pass `labels=[0, 1]` so even all-zero predictions (e.g. DummyClassifier)
+    # return a guaranteed 2x2 matrix `[TN, FP, FN, TP]` instead of shrinking to 1x1!
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     return ModelEvaluationMetrics(
         model_name=model_name,
+        # Note: Accuracy (`99.83%+`) is logged only for reference — PR-AUC & Precision rule <1% fraud!
         accuracy=round(float(accuracy_score(y_true, y_pred)), 6),
+        # `zero_division=0` prevents sklearn warnings when a blind baseline flags zero positives.
         precision=round(float(precision_score(y_true, y_pred, zero_division=0)), 4),
         recall=round(float(recall_score(y_true, y_pred, zero_division=0)), 4),
         f1=round(float(f1_score(y_true, y_pred, zero_division=0)), 4),
+        # Both AUCs consume continuous probability estimates (`y_prob`), evaluating ALL cutoffs at once!
         roc_auc=round(float(roc_auc_score(y_true, y_prob)), 4),
         pr_auc=round(float(average_precision_score(y_true, y_prob)), 4),
         true_negatives=int(tn),
@@ -180,6 +185,7 @@ def evaluate_threshold_sweep(
     thresholds: Tuple[float, ...] = (0.20, 0.50, 0.70, 0.90),
 ) -> List[ThresholdOperatingPoint]:
     """Sweep decision boundaries cleanly matching NOVARIS CLEARED / REVIEW / DECLINED tiers."""
+    # Maps numeric probability cutoffs (`0.0..1.0`) to NOVARIS risk policy tiers (`ADR-0011`, `0..100` scale).
     band_labels = {
         0.20: "Aggressive Capture (Low Cutoff)",
         0.50: "Standard Classifier Cutoff",
@@ -188,6 +194,7 @@ def evaluate_threshold_sweep(
     }
     points: List[ThresholdOperatingPoint] = []
     for thr in thresholds:
+        # Vectorized cutoff: convert continuous risk probabilities into binary hard decisions `{0, 1}`.
         preds = (y_prob >= thr).astype(np.int64)
         _, fp, fn, tp = confusion_matrix(y_true, preds, labels=[0, 1]).ravel()
         points.append(
@@ -200,6 +207,7 @@ def evaluate_threshold_sweep(
                 false_positives=int(fp),
                 false_negatives=int(fn),
                 true_positives=int(tp),
+                # Total alerts (`TP + FP`) directly measures compliance analyst workload queue volume!
                 alert_volume=int(fp + tp),
             )
         )
@@ -212,11 +220,15 @@ def _extract_top_gain_features(
     top_k: int = 10,
 ) -> List[FeatureGainEntry]:
     """Extract learned split gain & frequency directly from the trained XGBoost Booster."""
+    # Drop down to native C++ `xgb.Booster` handle to inspect internal split statistics:
+    #   - `gain`:   mean log-loss reduction per split (TRUE predictive signal contribution)
+    #   - `weight`: number of times a feature was selected across all 100 trees (split count)
     booster = model.get_booster()
     gain_scores = booster.get_score(importance_type="gain")
     weight_scores = booster.get_score(importance_type="weight")
 
     # Map both raw feature names AND fallback `f0..f36` keys safely
+    # (XGBoost uses column names for DataFrames, or `f{idx}` when trained on raw NumPy arrays / ONNX!)
     ranked_raw: List[Tuple[str, float, float]] = []
     for idx, feat in enumerate(feature_names):
         fallback_key = f"f{idx}"
@@ -224,6 +236,7 @@ def _extract_top_gain_features(
         w_val = float(weight_scores.get(feat, weight_scores.get(fallback_key, 0.0)))
         ranked_raw.append((feat, g_val, w_val))
 
+    # Sort descending by average `gain` so the strongest split anchors sit at Rank #1 (`V14`)!
     ranked_raw.sort(key=lambda item: item[1], reverse=True)
     return [
         FeatureGainEntry(
@@ -244,10 +257,12 @@ def save_xgb_baseline_model(
 ) -> int:
     """Persist XGBoost booster deterministically in native JSON + schema sidecar metadata."""
     model_path.parent.mkdir(parents=True, exist_ok=True)
-    # Save native JSON representation (`get_booster().save_model`) consumed by Day 47 ONNX & Day 51 SHAP
+    # Save native JSON representation (`get_booster().save_model`) consumed by Day 47 ONNX & Day 51 SHAP.
+    # NEVER use Python `pickle` here: pickle opens CWE-502 code-execution risks & breaks across upgrades!
     model.get_booster().save_model(str(model_path))
 
     if report_metadata is not None:
+        # Pair the weights with an adjacent `.meta.json` locking the exact 37-column SHA-256 fingerprint.
         meta_path = model_path.with_suffix(".meta.json")
         meta_path.write_text(json.dumps(report_metadata, indent=2) + "\n", encoding="utf-8")
 
@@ -289,6 +304,7 @@ def train_and_evaluate_xgb_baseline(
       4. Benchmarks ALL 4 tiers side-by-side (`Dummy`, `Balanced Logistic`, `XGB Default`,
          `XGB Weighted`) on the exact same holdout set!
     """
+    # Step 1: Load genuine Kaggle `creditcard.csv` (or clean synthetic schema if CSV omitted in tests)
     raw_df, source_label = load_fraud_dataset(
         csv_path=csv_path,
         synthetic_rows=synthetic_rows,
@@ -296,14 +312,18 @@ def train_and_evaluate_xgb_baseline(
     )
     raw_rows = len(raw_df)
 
-    # Apply Day 45 finalized feature pipeline cleanly (`deduplicate=True`) -> 37 ordered columns
+    # Step 2: Apply Day 45 finalized feature pipeline CLEANLY (`deduplicate=True`) -> 37 ordered columns.
+    # CRITICAL LEAKAGE BARRIER: Deduplicating BEFORE `train_test_split` drops 1,081 duplicate swipes
+    # so identical transactions NEVER sit in both Train & Test splits!
     feat_df = engineer_tabular_features_batch(raw_df, deduplicate=True)
     dedup_rows = len(feat_df)
 
+    # Lock exact canonical column ordering (`Time, V1..V28, Amount, 7 engineered`) + float64 matrix
     feature_cols = list(KAGGLE_MODEL_FEATURE_ORDER)
     X = feat_df[feature_cols].astype(np.float64)
     y = feat_df[TARGET_COLUMN].to_numpy(dtype=np.int64)
 
+    # Step 3: Stratified 70/30 split preserves identical ~0.1667% fraud prevalence across train & holdout.
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.30, random_state=seed, stratify=y
     )
@@ -311,10 +331,13 @@ def train_and_evaluate_xgb_baseline(
     train_frauds = int(y_train.sum())
     train_legits = int(len(y_train) - train_frauds)
     test_frauds = int(y_test.sum())
-    # Cost-sensitive ratio derived strictly on training partition (zero test snooping!)
+    # Step 4: Cost-sensitive ratio derived STRICTLY on training partition (`~599.02`) — zero test snooping!
     scale_pos_weight = float(train_legits) / float(max(train_frauds, 1))
 
-    # 1. Naive Blind Majority Baseline
+    # --------------------------------------------------------------------------
+    # BENCHMARK TIER 1: Naive Blind Majority Baseline ("Always Predict 0 Legit")
+    # --------------------------------------------------------------------------
+    # Proves visually why raw 99.83% Accuracy is worthless when Recall = 0.0000!
     dummy = DummyClassifier(strategy="most_frequent")
     dummy.fit(X_train, y_train)
     dummy_metrics = evaluate_predictions(
@@ -324,7 +347,10 @@ def train_and_evaluate_xgb_baseline(
         dummy.predict_proba(X_test)[:, 1],
     )
 
-    # 2. Day 44 Linear Reference Baseline (Pipeline keeps StandardScaler leak-free!)
+    # --------------------------------------------------------------------------
+    # BENCHMARK TIER 2: Day 44 Linear Reference (`Pipeline` Prevents Scaling Leakage)
+    # --------------------------------------------------------------------------
+    # StandardScaler computes mean/std inside `X_train` ONLY; LogisticRegression draws ONE linear plane.
     logistic_pipe = Pipeline(
         [
             ("scaler", StandardScaler()),
@@ -339,7 +365,12 @@ def train_and_evaluate_xgb_baseline(
         logistic_pipe.predict_proba(X_test)[:, 1],
     )
 
-    # 3. Day 46 Primary Baseline: XGBoost Default (`scale_pos_weight=1.0`, `hist` binning)
+    # --------------------------------------------------------------------------
+    # BENCHMARK TIER 3: Day 46 Primary Baseline (`XGBoost Default`, `spw=1.0`, `hist`)
+    # --------------------------------------------------------------------------
+    # - `tree_method="hist"`: buckets 37 numeric columns into 256 bins once up front (~8.9s train!).
+    # - `subsample=0.8 / colsample_bytree=0.8`: reduces tree correlation & stabilizes generalization.
+    # - `eval_metric="aucpr"`: tracks Precision-Recall AUC directly matched to <1% fraud.
     xgb_params: Dict[str, Any] = {
         "n_estimators": int(n_estimators),
         "max_depth": int(max_depth),
@@ -353,6 +384,7 @@ def train_and_evaluate_xgb_baseline(
     }
     xgb_default = XGBClassifier(**xgb_params, scale_pos_weight=1.0)
 
+    # Measure high-resolution monotonic wall latency (`perf_counter_ns`) for reproducible MLOps tracking
     train_start_ns = time.perf_counter_ns()
     xgb_default.fit(X_train, y_train)
     xgb_train_ms = (time.perf_counter_ns() - train_start_ns) / 1_000_000.0
@@ -370,7 +402,10 @@ def train_and_evaluate_xgb_baseline(
         xgb_def_prob,
     )
 
-    # 4. Day 46 Cost-Sensitive Benchmark: XGBoost with `scale_pos_weight = neg/pos`
+    # --------------------------------------------------------------------------
+    # BENCHMARK TIER 4: Cost-Sensitive `XGBoost Weighted` (`scale_pos_weight = neg/pos`)
+    # --------------------------------------------------------------------------
+    # Multiplies positive gradients & Hessians by `599.02` so rare frauds weigh as heavily as 599 legits!
     xgb_weighted = XGBClassifier(**xgb_params, scale_pos_weight=round(scale_pos_weight, 4))
     xgb_weighted.fit(X_train, y_train)
     xgb_w_prob = xgb_weighted.predict_proba(X_test)[:, 1]
@@ -382,7 +417,7 @@ def train_and_evaluate_xgb_baseline(
         xgb_w_prob,
     )
 
-    # Threshold trade-off profiling on primary XGBoost baseline probabilities
+    # Evaluate calibrated primary XGBoost across 4 NOVARIS operating thresholds & inspect Gain leaders
     sweep = evaluate_threshold_sweep(y_test, xgb_def_prob)
     top_gains = _extract_top_gain_features(xgb_default, KAGGLE_MODEL_FEATURE_ORDER, top_k=10)
 

@@ -35,15 +35,18 @@ def _service_root() -> Path:
 
 def render_baseline_report_markdown(report: XGBoostBaselineReport) -> str:
     """Render richly styled NOVARIS Day 46 Benchmark Markdown matching Days 44-45."""
+    # Unpack the 4 model benchmarks cleanly for concise table interpolation below
     d = report.dummy_baseline
     lr = report.logistic_baseline
     xgb_def = report.xgb_default_baseline
     xgb_w = report.xgb_weighted_baseline
 
+    # Build Markdown table rows dynamically across every evaluated cutoff (0.20, 0.50, 0.70, 0.90)
     threshold_rows = "\n".join(
         f"| **`{t.threshold:.2f}`** | {t.novaris_action_band} | `{t.precision:.4f}` | `{t.recall:.4f}` | `{t.f1:.4f}` | `{t.true_positives}` | `{t.false_positives}` | `{t.false_negatives}` | `{t.alert_volume}` |"
         for t in report.threshold_sweep
     )
+    # Format Top-10 split Gain rankings (`Gain` = average log-loss drop, `Weight` = split frequency)
     gain_rows = "\n".join(
         f"| **#{g.rank}** | `{g.feature}` | `{g.gain_importance:.4f}` | `{g.weight_splits:.0f}` |"
         for g in report.top_gain_features
@@ -147,12 +150,14 @@ def write_baseline_artifacts(
     json_path = out_dir / "day46_xgb_baseline_metrics.json"
     md_path = out_dir / "day46_xgb_baseline_report.md"
 
+    # Emit machine-readable JSON for CI/verifier gates + visual Markdown summary for GitHub UI
     json_path.write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_baseline_report_markdown(report), encoding="utf-8")
     return json_path, md_path
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
+    """Configure CLI flags allowing CI tests to swap CSV inputs or output directories cleanly."""
     parser = argparse.ArgumentParser(
         description="NOVARIS Day 46 XGBoost Baseline Training & Evaluation Runner"
     )
@@ -176,7 +181,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Orchestrate Day 46 training from CLI: load settings, fit models, save weights & report."""
     args = build_arg_parser().parse_args(argv)
+    # Pull reproducible Group E XGBoost baseline hyperparameters from centralized Pydantic Settings
     settings = get_settings()
 
     report, _ = train_and_evaluate_xgb_baseline(
@@ -191,6 +198,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     json_path, md_path = write_baseline_artifacts(report, Path(args.out_dir))
 
+    # Optional `--json` mode lets shell/CI pipelines pipe structured telemetry cleanly via jq/PowerShell
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
         return 0

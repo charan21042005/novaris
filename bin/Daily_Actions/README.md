@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Streaming_Core)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4_Progress-Day_46_XGBoost_(PR--AUC_0.8452)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Progress" />
   <img src="https://img.shields.io/badge/Progress-Day_1_to_84-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Progress" />
   <img src="https://img.shields.io/badge/Target-Zero_to_Production-00C853?style=flat-square&logo=target&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Architecture-Modular_Phase_Vaults-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Architecture" />
@@ -98,11 +99,13 @@ bin/Daily_Actions/
 │   ├── Day_41_Action_Log.md                    # Day 41: Full Integrated Phases 1–3 Regression Testing (`verifyregression`)
 │   ├── Day_42_Action_Log.md                    # Day 42: Phase 3 Capstone Review & Sign-Off (`10x` Zero-Race Complete)
 │   └── README.md                               # Phase 3 master index, Redlock/OCC hardening, Chaos & 10x capstone hub
-├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [IN PROGRESS — DAY 44 COMPLETE]
+├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [IN PROGRESS — DAY 46 COMPLETE]
 │   ├── README.md                               # Phase 4 master index, FastAPI/XGBoost/ONNX/SHAP & Days 43–56 roadmap
-│   ├── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, EDA, ONNX latency & Fraud AI verification runbook
+│   ├── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, EDA, XGBoost, ONNX latency & verification runbook
 │   ├── Day_43_Action_Log.md                    # Day 43: FastAPI Service Setup, Pydantic v2 Contracts, Lifespan & Live Probes
-│   └── Day_44_Action_Log.md                    # Day 44: Kaggle Fraud EDA, <1% Imbalance, Accuracy Paradox & Feature Separation
+│   ├── Day_44_Action_Log.md                    # Day 44: Kaggle Fraud EDA, <1% Imbalance, Accuracy Paradox & Feature Separation
+│   ├── Day_45_Action_Log.md                    # Day 45: Feature Engineering, Redis/Feast Parity (`37`-Col Schema) & Geo-Hop
+│   └── Day_46_Action_Log.md                    # Day 46: XGBoost Baseline Model (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`)
 ├── Phase_5_Observability/                      # 📊 Phase 5: Weeks 9-10 (Days 57–70) — [UPCOMING]
 └── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
 ```
@@ -157,7 +160,9 @@ bin/Daily_Actions/
 | **Phase 3** | **Day 42** | **Phase 3 Capstone Sign-Off (`10x` Zero-Race Complete & Weeks 7–8 Plan)** | [Day_42_Action_Log.md](./Phase_3_Concurrency_Safety/Day_42_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 43** | **Python Service Setup (`services/fraud-ml` FastAPI, Pydantic v2 & Probes)** | [Day_43_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_43_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 44** | **Dataset & EDA (Real Kaggle `284,807` Txns, `0.1727%` Skew & `0.7437` PR-AUC)** | [Day 44 Action Log](./Phase_4_Fraud_AI_Engine/Day_44_Action_Log.md) | ✅ *COMPLETED* |
-| ... | ... | *(Next Milestone: Day 45 Feature Engineering — Redis/Feast Velocity & Geo-Hop Parity)* | ... | 📅 *UPCOMING* |
+| **Phase 4** | **Day 45** | **Feature Engineering (Velocity/Geo-Hop, Feast Parity & `37`-Col SHA-256 Lock)** | [Day 45 Action Log](./Phase_4_Fraud_AI_Engine/Day_45_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 4** | **Day 46** | **Baseline XGBoost Model (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`, `FP=8`)** | [Day 46 Action Log](./Phase_4_Fraud_AI_Engine/Day_46_Action_Log.md) | ✅ *COMPLETED* |
+| ... | ... | *(Next Milestone: Day 47 ONNX Serialization — `xgb_fraud_baseline_v1.json` -> `.onnx`)* | ... | 📅 *UPCOMING* |
 
 ---
 

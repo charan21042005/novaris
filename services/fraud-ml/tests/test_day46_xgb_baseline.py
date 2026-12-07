@@ -55,7 +55,8 @@ def test_day46_xgb_baseline_trains_and_beats_dummy_on_metrics(tmp_path: Path) ->
     assert report.schema_sha256 == schema_fingerprint()
     assert report.outcome_certified == "Precision/recall/AUC baseline recorded."
 
-    # Default XGBoost cleanly crushes Dummy PR-AUC & achieves strong ROC-AUC & Precision
+    # Gate 1: Default XGBoost MUST crush blind Dummy guessing on PR-AUC & sustain solid ROC/Precision.
+    # Weighted XGBoost (`scale_pos_weight`) emphasizes Recall capture (`>= 80%`).
     xd = report.xgb_default_baseline
     xw = report.xgb_weighted_baseline
     dummy = report.dummy_baseline
@@ -67,7 +68,7 @@ def test_day46_xgb_baseline_trains_and_beats_dummy_on_metrics(tmp_path: Path) ->
     assert model_file.exists()
     assert model_file.with_suffix(".meta.json").exists()
 
-    # Verify save/reload prediction parity (`<= 1e-6`) critical for Day 47 `.onnx` export
+    # Gate 2: Verify JSON save/reload prediction parity (`<= 1e-6`), essential for Day 47 `.onnx` export!
     reloaded = load_xgb_baseline_model(model_file)
     feat_X = engineer_tabular_features_batch(sample_df.head(50), deduplicate=False)[
         list(KAGGLE_MODEL_FEATURE_ORDER)
@@ -79,6 +80,7 @@ def test_day46_xgb_baseline_trains_and_beats_dummy_on_metrics(tmp_path: Path) ->
 
 def test_day46_threshold_sweep_and_report_artifacts_export(tmp_path: Path) -> None:
     """Verify threshold trade-offs (Precision rises at high cutoffs) & JSON/MD export."""
+    # Isolated synthetic dataset in `tmp_path` keeps production `models/` & `reports/` untouched during CI
     sample_df = generate_synthetic_kaggle_sample(num_rows=4000, fraud_rate=0.008, seed=99)
     csv_path = tmp_path / "credit_sample.csv"
     sample_df.to_csv(csv_path, index=False)
@@ -95,6 +97,7 @@ def test_day46_threshold_sweep_and_report_artifacts_export(tmp_path: Path) -> No
     # Higher risk cutoffs produce strictly fewer or equal alert volumes (`FP + TP`)
     assert sweep[0].alert_volume >= sweep[-1].alert_volume
 
+    # Verify both structured JSON telemetry & bannered Markdown audit reports serialize cleanly
     json_path, md_path = write_baseline_artifacts(report, tmp_path / "reports")
     assert json_path.exists()
     assert md_path.exists()
@@ -106,12 +109,14 @@ def test_day46_threshold_sweep_and_report_artifacts_export(tmp_path: Path) -> No
 
 def test_day46_missing_model_artifact_fails_clearly(tmp_path: Path) -> None:
     """Confirm loading an absent model artifact raises FileNotFoundError explicitly."""
+    # Fail-fast guarantee so serving startup crashes noisily instead of falling back silently
     with pytest.raises(FileNotFoundError):
         load_xgb_baseline_model(tmp_path / "missing_model.json")
 
 
 def test_day46_threshold_sweep_unit_behavior() -> None:
     """Verify exact TP/FP/FN algebra across custom probability arrays cleanly."""
+    # Deterministic hand-checkable 4-row array verifying `>= thr` boundary classification math
     y_true = np.array([0, 0, 1, 1], dtype=np.int64)
     y_prob = np.array([0.10, 0.65, 0.75, 0.95], dtype=np.float64)
     pts = evaluate_threshold_sweep(y_true, y_prob, thresholds=(0.50, 0.90))
