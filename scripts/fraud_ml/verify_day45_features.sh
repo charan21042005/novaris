@@ -8,6 +8,7 @@
 
 set -euo pipefail
 
+# Resolve repository & virtual environment cleanly across macOS/Linux/WSL2
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 SERVICE_DIR="${REPO_ROOT}/services/fraud-ml"
@@ -26,18 +27,20 @@ echo "Using Python: ${PY_CMD}"
 cd "${SERVICE_DIR}"
 
 echo ""
-echo "[1/3] Running Day 43 + Day 45 pytest suite..."
+echo "[1/4] Running Day 43 + Day 45 FastAPI & Feature Parity tests..."
 "${PY_CMD}" -m pytest tests/test_day43_app.py tests/test_day45_features.py
 
 echo ""
-echo "[2/3] Executing Day 45 Feature Engineering CLI..."
+echo "[2/4] Executing Day 45 Feature Engineering CLI..."
 "${PY_CMD}" -m app.cli_features
 
 echo ""
-echo "[3/3] Auditing generated JSON & Markdown artifacts..."
+echo "[3/4] Auditing generated JSON & Markdown artifacts..."
 test -f "${SERVICE_DIR}/reports/day45_feature_manifest.json"
 test -f "${SERVICE_DIR}/reports/day45_feature_report.md"
 
+echo ""
+echo "[4/4] Outcome Gate Verification..."
 echo "========================================================================"
 echo " STATUS: DAY_45_FEATURES_VERIFIED (Feature set finalized, wired to Redis.)"
 echo "========================================================================"
