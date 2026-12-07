@@ -1,0 +1,15 @@
+# NOVARIS Phase 3 Capstone Audit CLI (`cmd/phase3audit`)
+
+Certifies all 5 Phase 3 Project Requirements and the **Day 42 Milestone Target (`Zero race conditions under a 10x concurrent load test.`)**:
+
+1. **`P3-CAP-01`**: Redlock 3/5 quorum crash survival, Lua stale release guard, Kleppmann fencing & OCC conflict auto-retry
+2. **`P3-CAP-02`**: Fraud-scoring Circuit Breaker shell (`CLOSED -> OPEN -> HALF_OPEN -> CLOSED`, 0 leaked RPCs, AP fallback)
+3. **`P3-CAP-03`**: Deliberate double-spend & overdraft exploit blocking (`100` concurrent goroutines, split, zombie, negative)
+4. **`P3-CAP-04`**: Chaos engineering mid-transaction container crash & zero-loss recovery verification
+5. **`P3-CAP-05`**: `100` concurrent `-race` test catalog (`cmd/verifytests`), `ADR-002` + `ADR-0016`, & Full Regression (`cmd/verifyregression`)
+6. **`P3-CAP-06`**: `10x` concurrent load gate (`k6_day42_phase3_capstone_10x_latest.json` + `TestPhase3_CapstoneMasterCertification`)
+
+```bash
+go run ./services/gateway/cmd/phase3audit
+go run ./services/gateway/cmd/phase3audit -json
+```
