@@ -553,6 +553,36 @@ go run ./services/gateway/cmd/verifyregression
 
 ---
 
+## 🏆 Day 42 — Phase 3 Capstone Review, `10x` Zero-Race Certification & Weeks 7–8 Handoff
+
+### PowerShell (Windows)
+
+```powershell
+# 1. Execute COMPLETE Phase 3 Capstone Pipeline (Live k6 10x Load + k6 Full Regression Re-Run + ALL 3 Go Modules + verifyregression + phase3audit)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\capstone\run_day42_phase3_capstone.ps1
+
+# 2. Execute 6-Criterion Phase 3 Capstone Auditor CLI (+ JSON CI report + unit test)
+go run ./services/gateway/cmd/phase3audit
+go run ./services/gateway/cmd/phase3audit -json
+go test -v -count=1 ./services/gateway/cmd/phase3audit/...
+
+# 3. Execute all 5 Phase 3 Capstone Pillars in Go (`TestPhase3_CapstoneMasterCertification`)
+go test -v -count=1 -run "TestPhase3_CapstoneMasterCertification" ./services/gateway
+```
+
+### Bash (Linux / macOS / WSL2 — Full 3-Module 64-Bit `-race` Capstone Verification)
+
+```bash
+# 1. Run full 3-module 64-bit `-race` verification + 10x Capstone + Phase 3 Auditor
+bash ./scripts/capstone/run_day42_phase3_capstone.sh
+
+# 2. Direct `-race` commands across 10x Capstone, Day 41 regression, Day 38 100-test suite, and companion modules
+go test -race -p 1 -count=1 ./services/gateway/... ./services/settlement/... ./services/enrichment/...
+go run ./services/gateway/cmd/phase3audit
+```
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->

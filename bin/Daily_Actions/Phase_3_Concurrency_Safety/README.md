@@ -27,8 +27,9 @@
   <img src="https://img.shields.io/badge/Day_39-VERIFIED_(pprof_CPU_%2B_Heap_Bottlenecks)-00C853?style=flat-square&logo=go&logoColor=white" alt="Day 39 Verified" />
   <img src="https://img.shields.io/badge/Day_40-VERIFIED_(ADR--002_Published)-00C853?style=flat-square&logo=gitbook&logoColor=white" alt="Day 40 Verified" />
   <img src="https://img.shields.io/badge/Day_41-VERIFIED_(0_Regressions_+_k6)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 41 Verified" />
-  <img src="https://img.shields.io/badge/Target-Zero_Race_Conditions_@_10x_Load-FF6D00?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(Day_41_Complete)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Day_42-PHASE_3_CAPSTONE_COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Day 42 Verified" />
+  <img src="https://img.shields.io/badge/Target-Zero_Race_Conditions_@_10x_Load-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
+  <img src="https://img.shields.io/badge/Status-PHASE_3_CAPSTONE_COMPLETED-00E676?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-Redlock_%7C_OCC_%7C_Circuit_Breaker_%7C_k6_%7C_Chaos_%7C_pprof-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -106,7 +107,7 @@ Copy-pasteable CLI probes, k6 `10x` concurrent load commands, `-race` verificati
 | **Day 39** | **Performance Profiling** | `go tool pprof` CPU & heap flame-graph sampling across Gateway & Settlement workers | [Day 39 Action Log](./Day_39_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 40** | **Concurrency Documentation** | Authoring permanent Architecture Decision Record (`docs/ADR-002` + `ADR-0015`) capturing concurrency trade-offs | [Day 40 Action Log](./Day_40_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 41** | **Full Integrated Regression Day** | End-to-end Phases 1–3 regression testing (`k6` multi-scenario + `41` pkgs + `verifyregression`) confirming zero regressions | [Day 41 Action Log](./Day_41_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 42** | **Phase 3 Review & Capstone Sign-Off** | Chaos/profiling retro, `10x` zero-race certification (`Concurrency Safety Complete`) & Phase 4 Fraud AI blueprint | [Day 42 Action Log](./Day_42_Action_Log.md) | ⏳ *Planned* |
+| **Day 42** | **Phase 3 Review & Capstone Sign-Off** | Chaos/profiling retro, `10x` zero-race certification (`Concurrency Safety Complete`), `cmd/phase3audit`, & Weeks 7–8 Fraud AI blueprint (`ADR-0016`) | [Day 42 Action Log](./Day_42_Action_Log.md) | ✅ *Completed (100% Certified)* |
 
 ---
 
