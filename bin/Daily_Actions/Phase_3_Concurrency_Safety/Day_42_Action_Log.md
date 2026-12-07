@@ -40,8 +40,13 @@
 ## 📑 Master Table of Contents
 
 1. [Executive Summary & Phase 3 Milestone Sign-Off ("Concurrency Safety Complete")](#1-executive-summary--phase-3-milestone-sign-off-concurrency-safety-complete)
-   - [1.2 Complete 42-Day Concentric Safety Blueprint (Phases 1 + 2 + 3 + Upcoming Phase 4 Bridge)](#12-complete-42-day-concentric-safety-blueprint-phases-1--2--3--upcoming-phase-4-bridge)
-2. [The Phase 3 Hero's Journey (`Days 29 -> 42`): From Unproven Theory to Verified 10x Zero-Race Scale](#2-the-phase-3-heros-journey-days-29---42-from-unproven-theory-to-verified-10x-zero-race-scale)
+   - [1.2 Complete 42-Day Visual Architecture Blueprints (Blueprints A, B, C & D — Topology, Hostile Sequence, Defense FSM & Evolution)](#12-complete-42-day-visual-architecture-blueprints-blueprints-a-b-c--d--topology-hostile-sequence-defense-fsm--evolution)
+2. [The Complete 42-Day Hero's Journey: From Empty Folder (Day 01) -> Bank Vault (Day 14) -> Streaming Core (Day 28) -> 10x Concurrency Shield (Day 42)](#2-the-complete-42-day-heros-journey-from-empty-folder-day-01---bank-vault-day-14---streaming-core-day-28---10x-concurrency-shield-day-42)
+   - [2.1 Prologue: The Nine Real-World Disasters That Destroy Naive Startup Payment Apps](#21-prologue-the-nine-real-world-disasters-that-destroy-naive-startup-payment-apps)
+   - [2.2 Act I — Phase 1 Complete Beginner Story (`Days 01–14`: "Forging the Impenetrable Bank Vault")](#22-act-i--phase-1-complete-beginner-story-days-0114-forging-the-impenetrable-bank-vault)
+   - [2.3 Act II — Phase 2 Complete Beginner Story (`Days 15–28`: "Building the Event-Driven Superhighway")](#23-act-ii--phase-2-complete-beginner-story-days-1528-building-the-event-driven-superhighway)
+   - [2.4 Act III — Phase 3 Complete Beginner Story (`Days 29–42`: "Proving It Cannot Break Under 10x Fire, Crashes & Red-Team Attacks")](#24-act-iii--phase-3-complete-beginner-story-days-2942-proving-it-cannot-break-under-10x-fire-crashes--red-team-attacks)
+   - [2.5 Epilogue & End-to-End Repository GPS (`Days 01–42`: Mapping Maya's Payment Across Every Real Go & SQL File)](#25-epilogue--end-to-end-repository-gps-days-0142-mapping-mayas-payment-across-every-real-go--sql-file)
 3. [Absolute Beginner's Master Phase 3 Computer Science Lexicon (`20` Essential Terms Unified)](#3-absolute-beginners-master-phase-3-computer-science-lexicon-20-essential-terms-unified)
 4. [Curriculum Revision: "From Memory" (Chaos Experiment Without Notes) & "Explain" (`pprof` Empirical Surprises) + 10x Queuing Math](#4-curriculum-revision-from-memory-chaos-experiment-without-notes--explain-pprof-empirical-surprises--10x-queuing-math)
    - [4.1 From Memory (Without Notes): Chaos Engineering Outbox Mid-Batch Kill & Recovery Proof](#41-from-memory-without-notes-chaos-engineering-outbox-mid-batch-kill--recovery-proof)
@@ -63,6 +68,7 @@
 10. [Real-World Phase 3 Capstone & `10x` Concurrency Troubleshooting Playbook (`Symptom -> Cause -> Fix`)](#10-real-world-phase-3-capstone--10x-concurrency-troubleshooting-playbook-symptom---cause---fix)
 11. [Planning Weeks 7–8 (`Days 43–56`): Phase 4 — Fraud AI Engine Complete Architectural Roadmap](#11-planning-weeks-78-days-4356-phase-4--fraud-ai-engine-complete-architectural-roadmap)
     - [11.2 First-Principles CS & MLOps Primer for Weeks 7–8 (`FastAPI`, `XGBoost`, `ONNX <12ms`, `TreeSHAP`)](#112-first-principles-cs--mlops-primer-for-weeks-78-fastapi-xgboost-onnx-12ms-treeshap)
+    - [11.3 The Absolute Beginner's End-to-End CS Foundations Guide (`Threads, Races, Mutexes, Redlock, OCC & Queues From Zero`)](#113-the-absolute-beginners-end-to-end-cs-foundations-guide-threads-races-mutexes-redlock-occ--queues-from-zero)
 12. [Senior FinTech Distributed Systems & Capstone Interview Prep (25 Deep Questions)](#12-senior-fintech-distributed-systems--capstone-interview-prep-25-deep-questions)
     - [12B. Complete `k6` Scaling Trajectory (`Day 33 Baseline` -> `Day 33 Stress` -> `Day 41 Regression` -> `Day 42 10x Capstone`)](#12b-complete-k6-scaling-trajectory-day-33-baseline---day-33-stress---day-41-regression---day-42-10x-capstone)
     - [12C. Architectural Trade-Off Analysis ("Why Real 10x Load + Chaos + -race Beats Paper Audits Alone")](#12c-architectural-trade-off-analysis-why-real-10x-load--chaos---race-beats-paper-audits-alone)
@@ -98,9 +104,11 @@ In addition, fulfilling **Day 42's "Do"** prompt cleanly right before entering P
 
 ---
 
-### 1.2 Complete 42-Day Concentric Safety Blueprint (Phases 1 + 2 + 3 + Upcoming Phase 4 Bridge)
+### 1.2 Complete 42-Day Visual Architecture Blueprints (Blueprints A, B, C & D — Topology, Hostile Sequence, Defense FSM & Evolution)
 
-Notice how **Phases 1, 2, and 3 form three concentric safety rings** around every cent before **Phase 4's Machine Learning engine** ever scores a transaction:
+Before diving into code or story, take 60 seconds to study **all four complementary architectural diagrams** uniting every component built from Day 01 through Day 42:
+
+#### Blueprint A: Full 42-Day Concentric Safety Topology (`Phases 1 + 2 + 3 -> Phase 4 Bridge`)
 
 ```mermaid
 flowchart TB
@@ -138,26 +146,215 @@ flowchart TB
     FASTAPI -.-> SHAP
 ```
 
+#### Blueprint B: Live Sequence Diagram Under Simultaneous Attack, Crash & 10x Contention (`Day 42`)
+
+Trace what happens at the exact same millisecond when **Maya pays Liam $5.00 cleanly**, **Attacker X launches 100 concurrent overdraft calls + forged HMAC**, and **Worker 1 hits an expired lock / GC pause**:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Maya as 📱 Maya (Valid Checkout)
+    actor Atk as 😈 100-Worker Red-Team Swarm
+    participant GW as 🛡️ Go API Gateway (Phases 1 + 3 Guards)
+    participant K_INIT as 📨 Kafka + MockProducer (Day 16/37 Immutable Clone)
+    participant ENR as ⚡ FeatureEnricher + CircuitBreaker (Day 25/32)
+    participant RL as 🔐 5-Node Redlock Quorum (Days 23/30)
+    participant PG as 🗄️ Double-Entry MVCC OCC Ledger (Days 05/09/31)
+
+    par Normal 10x Authenticated Checkout
+        Maya->>GW: POST /v1/payments + Retry Duplicate (Same Idempotency-Key)
+        GW->>GW: JWT OK -> TokenBucket OK -> HMAC OK -> Layer-4 Dedupe (2 Calls -> 1 Event!)
+        GW->>K_INIT: Emit 1 Unique Event (Partition = Murmur2(Maya))
+        GW-->>Maya: HTTP 200 OK (+ Idempotent-Replayed: true on duplicate)
+    and Simultaneous Hostile Swarm
+        Atk->>GW: Forged HMAC + GET /debug/pprof/ + Overdraft x100
+        GW-->>Atk: 401 Unauthorized + 404 Not Found (<0.3ms, 0 5xx!)
+    end
+
+    K_INIT->>ENR: FeatureEnricher.Enrich() inside Resilience CircuitBreaker
+    alt Phase 4 ML Healthy
+        ENR-->>RL: Enriched Vector Passed (<15ms SLA)
+    else ML 503 Outage / Breaker OPEN
+        ENR->>ENR: EvaluateWithFallback() -> Safe AP Rule (CLEARED / REVIEW >=$5k, 0 Leaked RPCs!)
+    end
+
+    K_INIT->>RL: Worker 1 & Zombie Worker race shared account
+    RL-->>RL: Lua Compare-And-Delete blocks Zombie Unlock + Fencing Token F2 > F1 Issued!
+    RL->>PG: Execute Settlement Commit WHERE version = expected
+    PG-->>PG: Conflict? -> OCC Cryptographic Full-Jitter Retry; Balance < Amount? -> Reject!
+    PG-->>RL: Committed Zero-Sum Ledger (Debits == Credits, 0 Lost Cents!)
+```
+
+#### Blueprint C: Unified Phase 3 Fault-Defense Finite State Machines (`Redlock` + `OCC` + `CircuitBreaker` + `Outbox`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> EdgeValidated: Phase 1 JWT + HMAC + RateLimit + Idempotency
+
+    state "Circuit Breaker Shell (Phase 4 ML Guard)" as CB {
+        [*] --> CB_Closed
+        CB_Closed --> CB_Open: Consecutive Failures >= Threshold (503 / >15ms Timeout)
+        CB_Open --> CB_HalfOpen: CooldownTimeout Expires
+        CB_Open --> CB_Open: Fail-Fast <1us -> EvaluateWithFallback() (0 Leaked RPCs)
+        CB_HalfOpen --> CB_Closed: Probes Succeed (ML Recovered)
+        CB_HalfOpen --> CB_Open: Probe Fails -> Reset Cooldown
+    }
+
+    state "Redlock + MVCC OCC Settlement Guard" as LOCK {
+        [*] --> AcquireQuorum: Acquire >= 3/5 Redis Nodes
+        AcquireQuorum --> LeaseActive: Granted (Token T + Monotonic Fence F)
+        LeaseActive --> ExpiredLease: Worker GC Stall > TTL -> Refused by Lua CAS & Fence
+        LeaseActive --> OCC_Commit: SELECT (balance, version V)
+        OCC_Commit --> OCC_Retry: RowsAffected == 0 (Concurrent Version Bump)
+        OCC_Retry --> OCC_Commit: Cryptographic Full-Jitter Backoff
+        OCC_Commit --> Conserved: WHERE version = V & balance >= amt -> Balance Conserved!
+    }
+
+    EdgeValidated --> CB
+    CB --> LOCK
+    LOCK --> [*]: Event Committed (`ZeroDataLoss & Debits == Credits`)
+```
+
+#### Blueprint D: Three-Act 42-Day Evolution Timeline (`Scratch Folder -> Vault -> Spine -> 10x Shield -> Fraud AI`)
+
+```mermaid
+flowchart LR
+    subgraph ACT1["ACT I: PHASE 1 — IMPENETRABLE BANK VAULT (DAYS 01–14)"]
+        A1["Days 01–04\nInteger Cents, JWT,\nHMAC, RateLimit"] --> A2["Days 05–06\n5 SQL Tables,\nDouble-Entry ACID"] --> A3["Days 07–10\nMocks, 100-Race Gate,\nOCC, Idempotency"] --> A4["Days 11–14\n5-Layer Ingress,\nSwagger, phase1audit"]
+    end
+
+    W1["🧱 WALL #1 (End Day 14)\nBlocking SQL Locks Cap TPS"]
+
+    subgraph ACT2["ACT II: PHASE 2 — EVENT-DRIVEN SPINE (DAYS 15–28)"]
+        B1["Days 15–18\nKafka KRaft, Groups,\nTransactional Outbox"] --> B2["Days 19–21\nRedis SETNX, ZSET\nVelocity, week3audit"] --> B3["Days 22–24\nRetry+DLQ, 5-Node Redlock,\nAsync Settlement"] --> B4["Days 25–28\nFeatureEnricher, FIFO,\n>5k msgs/s, phase2audit"]
+    end
+
+    W2["⚡ HAZARD #2 (End Day 28)\nClean Streaming Breaks Under Chaos,\nStale Locks, Attacks & Races"]
+
+    subgraph ACT3["ACT III: PHASE 3 — CONCURRENCY SAFETY (DAYS 29–42 COMPLETE)"]
+        C1["Days 29–32\nCAP/PACELC, Redlock Expiry,\nOCC Jitter, CircuitBreaker"] --> C2["Days 33–35\nk6 Baselines, 100x Attack\nBlocks, week5audit"] --> C3["Days 36–38\nChaos Kills, Delve,\n100 -race Unit Tests"] --> C4["Days 39–42\npprof Flame Graphs, ADR-002/16,\nRegression, 10x Capstone"]
+    end
+
+    subgraph ACT4["ACT IV: WEEKS 7–8 NEXT — FRAUD AI ENGINE (DAYS 43–56)"]
+        D1["Days 43–48\nFastAPI, Kaggle PR-AUC,\nFeast, XGBoost -> ONNX"] --> D2["Days 49–56\nWire CircuitBreaker,\nTreeSHAP, <12ms SLA"]
+    end
+
+    ACT1 ==> W1 ==> ACT2 ==> W2 ==> ACT3 ==> ACT4
+```
+
 ---
 
-## 2. The Phase 3 Hero's Journey (`Days 29 -> 42`): From Unproven Theory to Verified 10x Zero-Race Scale
+## 2. The Complete 42-Day Hero's Journey: From Empty Folder (Day 01) -> Bank Vault (Day 14) -> Streaming Core (Day 28) -> 10x Concurrency Shield (Day 42)
 
-To understand *why* every single Day 42 capstone gate exists, trace how the team systematically hardened NOVARIS one layer per day across Weeks 5 and 6:
+Most engineering logs read like disconnected daily grocery lists. To **truly master systems engineering from scratch**, you must see how **NOVARIS grew as one continuous engineering rescue story**: every pattern added on Day $N+1$ exists because a real catastrophe broke the simpler system on Day $N$!
 
-1. **Week 5 — Building the Theoretical & Fault-Isolation Shields (`Days 29–35`):**
-   - On **Day 29**, we mapped Brewer's CAP theorem & Abadi's PACELC tradeoffs across every subsystem: **CP (`PC/EC`)** for Core SQL Ledger (`version` CAS) and 5-node Redlock leases where consistency outweighs availability, paired with **AP (`PA/EL`)** for Redis sliding-window velocity & Token Bucket limiters where graceful fallback preserves checkout uptime (`ADR-0012`).
-   - On **Day 30**, we tortured **Redlock** with crashed minority nodes (`3/5` quorum), virtual-clock expired TTL leases, and stalled GC workers calling `.Release()` late — proving Lua `CompareAndDelete` + strictly monotonic Kleppmann **Fencing Tokens** reject zombie releases mathematically.
-   - On **Day 31**, we clarified the division of labor cleanly: **Redlock serializes concurrent workers in RAM**, while **PostgreSQL MVCC OCC** (`UPDATE ... WHERE version = $expected` + cryptographic Full-Jitter retries) guarantees **zero corrupted cents at rest** even if Redlock were paused past expiry!
-   - On **Day 32**, we forged the generic **3-state Martin Fowler Circuit Breaker** (`CLOSED -> OPEN -> HALF_OPEN -> CLOSED`) wrapping `ResilientFraudScorer` cleanly BEFORE Phase 4 Python ML exists!
-   - On **Days 33–35**, we codified reproducible Grafana `k6` baselines, launched **100 concurrent red-team overdraft attacks (`0` breaches)**, and locked Week 5 findings cleanly in `cmd/week5audit` + `ADR-0013`.
-2. **Week 6 — Chaos, Delve, 100 `-race` Tests, Profiling, ADRs & 10x Capstone (`Days 36–42`):**
-   - On **Day 36 (`Chaos Engineering`)**, we stopped trusting happy paths and fired `SIGKILL` mid-batch inside `OutboxRelay` and `SettlementWorker` — proving zero transactions dropped and zero double debits occurred.
-   - On **Day 37 (`Delve Debugging Pass`)**, we attached interactive Delve source debugging, exposed subtle slice aliasing in `MockProducer` & lock-window edge cases under `-race`, and squashed every race permanently.
-   - On **Day 38 (`100 Concurrent Unit Tests`)**, we scaled test concurrency cleanly to **`D38-001..D38-100`** (`t.Parallel()`, zero `t.Skip()`) verified via WSL2 64-bit `-race` (`verifytests`).
-   - On **Day 39 (`Performance Profiling`)**, we ran `go tool pprof` across compiled Gateway & Settlement CPU/heap flame graphs (`ADR-0014`), surfacing surprising real bottlenecks (`log.Printf` stdout mutex + `context.WithDeadlineCause` timer allocs) and isolating `/debug/pprof/` safely (`404` on public ingress).
-   - On **Day 40 (`Concurrency Documentation`)**, we authored permanent immutable Architecture Decision Records ([`docs/ADR-002`](../../../docs/ADR-002-concurrency-design-decisions.md) + `ADR-0015`) verified programmatically by `cmd/verifyadr`.
-   - On **Day 41 (`Full Regression Day`)**, we bolted **Phases 1 + 2 + 3 together** under live dual-scenario `k6` and 41+ workspace packages (`cmd/verifyregression`), catching and eliminating shared global `velocityTracker` test leakage (`REG-FIX-01`), canonical UUID handoff assumptions (`REG-FIX-02`), and `-race` capstone timing (`REG-FIX-03`).
-   - Today (**Day 42 — Phase 3 Capstone Sign-Off**), we executed our **10x Concurrent Zero-Race Stress Sweep (`k6_phase3_capstone_10x.js` + `TestPhase3_CapstoneMasterCertification`)**, re-ran full Phases 1–3 regression cleanly, passed full 3-module WSL2 64-bit `-race` with **zero data races**, certified `6/6` via **`cmd/phase3audit`**, and locked the **Weeks 7–8 Phase 4 Fraud AI Engine** blueprint in **`ADR-0016`**!
+---
+
+### 2.1 Prologue: The Nine Real-World Disasters That Destroy Naive Startup Payment Apps
+
+Picture two friends launching a weekend payment app with 20 lines of naive code:
+```sql
+UPDATE accounts SET balance = balance - 50.00 WHERE id = 'maya';
+UPDATE accounts SET balance = balance + 50.00 WHERE id = 'liam';
+```
+It works for three test clicks—then hits production and suffers **nine classic distributed systems catastrophes**:
+
+1. **Floating-Point Bleed (`float64`):** In IEEE-754 binary, `0.1 + 0.2 == 0.30000000000000004`. Across 10 million payments, phantom fractional cents drift away until regulators shut down the bank.
+2. **Packet Tampering:** Anyone on coffee-shop Wi-Fi edits JSON `"amount": 5` to `"amount": 5000` cleanly in transit without cryptographic body signatures.
+3. **TOCTOU Double-Click Overdraft:** Maya owns `$100` and fires two simultaneous requests (`Withdraw $100`). Both read `balance = $100` before either commits, leaving her holding `$200` cash from a `$100` account!
+4. **Mobile Tunnel Retry Double-Charge:** Maya drops LTE right as `200 OK` travels back; her phone app automatically retries 3 times, billing her card `$300` instead of `$100`.
+5. **The Synchronous Lock Traffic Jam:** A flash-sale merchant takes 5,000 checkouts/second; blocking PostgreSQL row locks queue HTTP goroutines until the server hangs.
+6. **The Dual-Write Outbox Split:** Server updates Postgres successfully, then crashes 1 millisecond *before* telling Kafka — leaving settled payments completely invisible to downstream analytics & fraud ML!
+7. **Garbage Collector Zombie Lease Overwrite:** Settlement Pod #1 freezes 12 seconds for GC while holding a 5s distributed lock, wakes up believing it still owns the lock, and overwrites Settlement Pod #2's fresh write!
+8. **Poison-Pill Head-of-Line Stalling:** One malformed corrupt message lands in a Kafka partition; a naive consumer retries it forever while millions of healthy checkouts rot queued behind it!
+9. **Cascading Downstream AI Meltdown:** When an ML Fraud microservice slows from `10ms` to `3s`, unbounded waiting connections exhaust every thread on the API Gateway — crashing *every* customer checkout nationwide!
+
+**Every single day across Phases 1, 2, and 3 (`Days 01–42`) systematically killed one of these nine disasters permanently.**
+
+---
+
+### 2.2 Act I — Phase 1 Complete Beginner Story (`Days 01–14`: "Forging the Impenetrable Bank Vault")
+
+*Think of Phase 1 as building an uncrackable steel vault before worrying about expressways:*
+
+1. **Day 01 — *Never Store Money as Floats* (`BIGINT balance_cents`):** Initialized clean Go modules (`services/gateway`) + PostgreSQL 16 Docker setup storing `$10.50` strictly as `1050` integer cents (`int64`), eliminating binary rounding drift mathematically.
+2. **Day 02 — *The Cryptographic Passport* (`JWT HS256`):** Layer 1 middleware validates RFC 7519 Bearer tokens, rejecting `"alg": "none"` exploits (`HTTP 401`) and injecting verified merchant claims cleanly into Go `context.Context`.
+3. **Day 03 — *The Tamper-Proof Wax Seal* (`HMAC-SHA256 + 300s Replay Window`):** Layer 3 signs `timestamp + method + path + rawBody` validated via constant-time `hmac.Equal`, killing both packet tampering and delayed packet replay attacks.
+4. **Day 04 — *The Lazy-Refill Velvet Rope* (`O(1) Token Bucket Rate Limiter`):** Layer 2 sheds runaway runaway client loops with `HTTP 429 Too Many Requests` via timestamp math without background timer goroutine leaks.
+5. **Day 05 — *Stone Tablets That Never Use Erasers* (`Double-Entry Relational Ledger`):** Created our 5 core PostgreSQL tables (`accounts`, `transactions`, `journal_entries`, `idempotency_keys`, `fraud_reviews`). Instead of erasing balances blindly, every transfer appends balanced `DEBIT` and `CREDIT` legs ($\sum \text{Debits} \equiv \sum \text{Credits}$).
+6. **Day 06 — *The All-or-Nothing ACID Oath* (`BEGIN ... COMMIT + defer tx.Rollback()`):** Wrapped ledger balance updates and journal legs inside one atomic Postgres transaction so power pulls mid-flight roll back 100% cleanly.
+7. **Day 07 — *Simulating Disk Disasters* (`Table-Driven Tests + go-sqlmock`):** Built deterministic fault injection proving rollbacks trigger reliably even on intermittent DB errors.
+8. **Day 08 — *The Microsecond Collision Gate* (`100 Goroutines + close(startGate)`):** Built nanosecond channel barriers releasing 100 workers simultaneously against one balance — surfacing hidden concurrency bugs immediately.
+9. **Day 09 — *Compare-and-Swap Without Giant Locks* (`PostgreSQL MVCC OCC`):** Added monotonic `version` columns (`UPDATE ... WHERE id=$1 AND version=$old`) so losers get `RowsAffected == 0`, retry cleanly with jitter, or reject overdrafts immediately.
+10. **Day 10 — *Curing Mobile Tunnel Amnesia* (`IETF Idempotency-Keys + SHA-256 Hash`):** Duplicate retries return the exact cached HTTP 200 payload without double-billing, while mutated payloads with the same key reject with `HTTP 422`.
+11. **Day 11 — *Assembling the 5-Layer Security Fortress* (`SetupServerMux + e2eprobe`):** Wired Layers 1–5 together cleanly and proved black-box request integrity end-to-end.
+12. **Day 12 — *Self-Documenting Binaries* (`OpenAPI 3.0.3 + Swagger + ADR-0001..0002`):** Embedded live Swagger UI directly inside Go (`/docs`) and documented our first architectural choices permanently.
+13. **Day 13 — *The 100-Worker Hot-Wallet Fire Test* (`cmd/loadtest`):** Tuned connection pooling (`MaxIdleConnsPerHost=100`) and hammered hot accounts with zero penny drift.
+14. **Day 14 — *The Phase 1 Summit* (`cmd/phase1audit` + `verify_phase1_capstone.sql`):** Certified 5/5 core ledger & perimeter gates cleanly!  
+    **➡️ Plot Twist I (`Day 14 -> Day 15`):** *Why wasn't Phase 1 enough?* Every incoming HTTP call still blocked waiting for PostgreSQL disk fsyncs (`10–50ms`), capping scalability and offering no real-time event stream for ML fraud scoring!
+
+---
+
+### 2.3 Act II — Phase 2 Complete Beginner Story (`Days 15–28`: "Building the Event-Driven Superhighway")
+
+*Phase 2 transformed the synchronous monolith into a `>5,000 msgs/sec` non-blocking streaming spine:*
+
+15. **Day 15 — *The Unstoppable Event Spine* (`Kafka KRaft`):** Launched ZooKeeper-free Apache Kafka KRaft across 8 canonical topics partitioned cleanly across 12 Murmur2 lanes (`cmd/verifykafka`).
+16. **Day 16 — *Typed Shipping Envelopes* (`TransactionInitiatedEvent`):** Built structured Go Kafka producers (`internal/streaming/producer.go`) with leader durability ACKs (`cmd/verifyproducer`).
+17. **Day 17 — *Division of Labor Without Dropped Boxes* (`Consumer Groups + Manual Commit`):** Disabled dangerous auto-commits so worker pods only commit Kafka offsets *after* SQL durability succeeds (`cmd/verifyconsumer`).
+18. **Day 18 — *Defeating the Dual-Write Split Crash* (`Transactional Outbox Pattern`):** Placed an `outbox` table inside the *same* SQL `BEGIN...COMMIT` as ledger debits, swept by horizontally scalable `FOR UPDATE SKIP LOCKED` relays (`cmd/verifyoutbox`).
+19. **Day 19 — *Microsecond Cluster Memory* (`Redis 7 + SETNX + TTL`):** Added in-memory leases & atomic counters running orders of magnitude faster than disk queries (`cmd/verifyredis`).
+20. **Day 20 — *Defeating Boundary-Reset Burst Exploits* (`Redis ZSET Sliding Windows`):** Built true rolling `5m`/`1h`/`24h` velocity windows (`ZREMRANGEBYSCORE`) eliminating `12:59 -> 1:01` threshold bypasses (`cmd/verifyvelocity`).
+21. **Day 21 — *Halftime Triad Inspection* (`cmd/week3audit`):** Certified Postgres + Kafka + Redis harmonizing across 7 automated verification stages.
+22. **Day 22 — *The Poison-Pill Quarantine Ambulance* (`Tiered retry.1..3 -> dlq`):** Isolated malformed corrupt payloads immediately in `novaris.tx.dlq` (`0` retries) while giving transient DB glitches exponential retries (`cmd/verifydlq`).
+23. **Day 23 — *5-Node Redlock Consensus Mutex* (`internal/redis/redlock.go`):** Built distributed quorum locking (`>= 3/5` masters) with Lua unlock guards and monotonic fencing tokens (`cmd/verifyredlock`).
+24. **Day 24 — *Cutting the Synchronous Cord* (`Event-Driven Gateway Refactor`):** Decoupled HTTP acceptance (`direct_call_bypassed: true` in microseconds) cleanly from asynchronous `SettlementWorker` persistence (`cmd/verifysettlement`).
+25. **Day 25 — *The Pre-Plated Feature Waiter* (`FeatureEnricher` + AP Fallback):** Computed 10 online Feast-compatible Redis features into `novaris.tx.enriched` before scoring pods even execute (`cmd/verifyenrichment`).
+26. **Day 26 — *Single-File Express Lanes* (`account_id` Partition Keys):** Proved Murmur2(`account_id`) hashing preserves strict chronological FIFO per user while scaling 12x horizontally (`cmd/verifyordering`).
+27. **Day 27 — *Breaking the 5,000 msgs/sec Barrier* (`k6_streaming_pipeline.js` + `loadgen.go`):** Benchmarked end-to-end streaming cleanly above `5,000 msgs/sec` with zero lost pennies (`cmd/verifystreamload`).
+28. **Day 28 — *The Streaming Core Summit* (`cmd/phase2audit` + `phase2_capstone_test.go` + `ADR-0011`):** Certified 5/5 streaming milestones complete!  
+    **➡️ Plot Twist II (`Day 28 -> Day 29`):** *Why couldn't we attach AI immediately on Day 29?* Because clean-weather streaming still hides lethal concurrency hazards: expired Redlock leases colliding with OCC retries, cascading downstream timeouts, deliberate double-spend race storms, mid-batch container `SIGKILL`s, subtle heap/CPU bottlenecks, and undetected `-race` memory aliasing!
+
+---
+
+### 2.4 Act III — Phase 3 Complete Beginner Story (`Days 29–42`: "Proving It Cannot Break Under 10x Fire, Crashes & Red-Team Attacks")
+
+Now trace how every single day of **Phase 3 (`Weeks 5 & 6`)** forged the final unbreakable armor completed today:
+
+29. **Day 29 — *The Laws of Distributed Physics* (`CAP / PACELC Theory`, `ADR-0012`):** Classified Ledger/Redlock strictly **`CP` (`PC/EC`)** (zero double-spends even under network partition!) and Velocity/RateLimit/ML-Fallback strictly **`AP` (`PA/EL`)** (`cmd/verifycap`).
+30. **Day 30 — *Torturing Redlock With Crashes & GC Pauses* (`verifyredlock_d30`):** Closed 2 of 5 Redis masters, fast-forwarded virtual clocks past lock TTL, and proved restarted workers advance monotonic fencing `F2 > F1` while Lua `CompareAndDelete` rejects zombie Worker 1 releases!
+31. **Day 31 — *Redlock In RAM vs. OCC At Rest* (`occ/retry.go` + `verifyocc`):** Combined cryptographic Full-Jitter backoff with `VersionedLedgerStore` MVCC `version` CAS, resolving dozens of conflicting updates simultaneously with zero lost cents.
+32. **Day 32 — *The Circuit Breaker Fuse Box for Phase 4 AI* (`resilience/fraud_scorer.go` + `verifybreaker`):** Built `CLOSED -> OPEN -> HALF_OPEN -> CLOSED` guarding `FraudScoringClient` (`<15ms` SLA), shedding `100%` of dead RPCs while `OPEN` via deterministic AP fallback rules (`CLEARED` vs `REVIEW >= $5k`).
+33. **Day 33 — *Eliminating Coordinated Omission* (`k6` Baselines + `verifybaseline`):** Modularized `loadtests/lib/novaris_auth.js` and replaced naive client sleeps with open-loop `constant-arrival-rate` generators (`174.4/s -> 459.6/s` captured cleanly).
+34. **Day 34 — *Hiring Red-Team Attackers Against Ourselves* (`internal/adversarial` + `verifyadversarial`):** Released `100` concurrent goroutines behind a microsecond barrier trying overdrafts, asymmetric splits, zombie fencing steals, and negative amounts — blocking 100% deterministically (`0` breaches)!
+35. **Day 35 — *Week 5 Concurrency Safety Review* (`cmd/week5audit` + `ADR-0013`):** Synthesized all Week 5 lessons & spaced-recall proofs into one 6-stage automated verifier (`WEEK_5_CONCURRENCY_CERTIFIED`).
+36. **Day 36 — *Chaos Engineering — Killing Containers Mid-Transaction* (`internal/chaos` + `verifychaos`):** Injected hard `SIGKILL` crashes right after `OutboxRelay` Kafka publish (before Postgres `MarkPublished`), mid-flight `SettlementWorker` crashes, Redis master kills, and Kafka blackouts — recovering `100%` of funds cleanly!
+37. **Day 37 — *Interactive Delve Distributed Debugging* (`race_bugfix_day37_test.go` + `verifyfixes`):** Fixed slice aliasing (`append([]byte(nil), payload...)` in `MockProducer`) and lock-window races surfaced under source debugging & `-race`.
+38. **Day 38 — *The 100-Test Concurrent `-race` Wall* (`D38-001..100` + `cmd/verifytests`):** Authored 100 distinct parallel concurrent unit tests (`t.Parallel()`, 0 `t.Skip()`) passing dynamic WSL2 64-bit `-race` ThreadSanitizer cleanly!
+39. **Day 39 — *Seeing Reality Through `go tool pprof` Flame Graphs* (`profiler` + `verifypprof` + `ADR-0014`):** Replaced intuition with empirical CPU/heap samples (`log.Printf` = `63.17%` CPU surprise; Redlock `WithDeadlineCause` = `56.37%` heap surprise) and isolated `/debug/pprof/` (`404` on public ingress).
+40. **Day 40 — *Carving Engineering Decisions Into Stone* (`docs/ADR-002` + `ADR-0015` + `verifyadr`):** Documented all 8 Phase 3 concurrency decisions permanently with machine-verified link & FSM parity.
+41. **Day 41 — *Bolting Phases 1, 2 & 3 Together Under Live Fire* (`k6_integrated_regression.js` + `regression_day41_test.go` + `verifyregression`):** Caught & eliminated global `velocityTracker` leakage (`SetVelocityTracker(nil)`), UUID normalization contracts, and `-race` capstone timing (`6,463 req/s` live, `No regressions found.`).
+42. **Day 42 — *The Phase 3 Grand Finale & `10x` Zero-Race Certification (`TODAY`)*:** Scaled live `k6` and end-to-end Go settlement by **10x** (`31,027` reqs @ `5,153.5 req/s`, `640` concurrent HTTP -> `320` conserved settlements), passed full 3-module WSL2 64-bit `-race` with **0 races**, certified 6/6 pillars in **`cmd/phase3audit` (`PHASE_3_CAPSTONE_COMPLETED`)**, and published our Weeks 7–8 Fraud AI Blueprint (**`ADR-0016`**)!
+
+**➡️ Epilogue (`Day 42 -> Day 43`):** With our vault, streaming spine, and 10x zero-race concurrency armor verified together mathematically, NOVARIS is now 100% cleared to enter **Act IV (`Weeks 7–8, Days 43–56`): Phase 4 — Adaptive Fraud AI Engine (`FastAPI + XGBoost + ONNX <12ms + TreeSHAP`)!**
+
+### 2.5 Epilogue & End-to-End Repository GPS (`Days 01–42`: Mapping Maya's Payment Across Every Real Go & SQL File)
+
+Every beginner asks: *"Where does each line of this 42-day story physically execute inside NOVARIS when Maya taps Pay?"* Follow this exact hop-by-hop file map linking Phases 1, 2, and 3 into one unified call chain:
+
+| Hop # | Phase & Act | Runtime Component | Exact Repository Package / File | Invariant Enforced at That Exact Microsecond |
+| :---: | :---: | :--- | :--- | :--- |
+| **1** | **Phase 1 (Act I)** | **JWT + HMAC + Rate Limit** | [`services/gateway/internal/auth/`](../../../services/gateway/internal/auth) & [`internal/ratelimit/`](../../../services/gateway/internal/ratelimit) | Rejects tampered JSON (`401`), unsigned tokens, and burst runaway bots (`429`) in `<0.1ms` RAM! |
+| **2** | **Phase 1 (Act I)** | **Layer-4 Idempotency Engine** | [`services/gateway/main.go`](../../../services/gateway/main.go) (`NewInMemoryIdempotencyStore`) | Collapses simultaneous duplicate mobile retries (`640 -> 320` HTTP calls) to ONE financial intent! |
+| **3** | **Phase 1 (Act I)** | **Public Router `pprof` Shield** | [`services/gateway/pprof.go`](../../../services/gateway/pprof.go) + `SetupServerMux` | Returns crisp **`404 Not Found`** on `:18083/debug/pprof/`, confining profilers safely to internal diagnostics ports! |
+| **4** | **Phase 2 (Act II)** | **Outbox & Kafka Event Spine** | [`services/gateway/internal/outbox/`](../../../services/gateway/internal/outbox) & [`internal/streaming/`](../../../services/gateway/internal/streaming) | Eliminates Dual-Write splits (`OutboxRelay SKIP LOCKED`) and hashes `account_id` via Murmur2 for strict FIFO order! |
+| **5** | **Phase 2 (Act II)** | **Feast Velocity Feature Enricher** | [`services/gateway/internal/enrichment/`](../../../services/gateway/internal/enrichment) & [`internal/redis/velocity.go`](../../../services/gateway/internal/redis/velocity.go) | Hydrates sliding-window `5m`/`1h`/`24h` ZSET signals (`AP` availability) ready for Phase 4 ML inference! |
+| **6** | **Phase 2 (Act II)** | **Tiered Retries & DLQ Ambulance** | [`services/gateway/internal/streaming/dlq.go`](../../../services/gateway/internal/streaming/dlq.go) | Isolates corrupt poison payloads (`tx.dlq`) immediately while routing transient timeouts cleanly (`retry.1..3`)! |
+| **7** | **Phase 3 (Act III)** | **Fraud Circuit Breaker Shell** | [`services/gateway/internal/resilience/fraud_scorer.go`](../../../services/gateway/internal/resilience/fraud_scorer.go) | Prevents Phase 4 ML slowness (`>15ms`) from starving checkouts via `OPEN` fail-fast + AP `REVIEW` fallback! |
+| **8** | **Phase 3 (Act III)** | **5-Node Redlock + Fencing** | [`services/gateway/internal/redis/redlock.go`](../../../services/gateway/internal/redis/redlock.go) | Enforces `>= 3/5` quorum safety across node crashes, rejects zombie releases via Lua CAS, & advances `F2 > F1`! |
+| **9** | **Phases 1+3 (Act I+III)** | **MVCC OCC Double-Entry Ledger** | [`services/gateway/internal/occ/retry.go`](../../../services/gateway/internal/occ/retry.go) & [`internal/settlement/`](../../../services/gateway/internal/settlement) | Commits balanced `DEBIT`/`CREDIT` legs atomically (`WHERE version = $v`), retrying conflicts with Full Jitter (`0` lost cents)! |
+
+Look at how **zero phases are throwaway scaffolding**: every single table, middleware, event schema, Redlock lease, OCC version check, Circuit Breaker wrapper, `pprof` boundary, and `ADR` built from Day 01 through Day 42 runs **live together today** inside [`TestPhase3_CapstoneMasterCertification`](../../../services/gateway/phase3_capstone_test.go) and [`cmd/phase3audit`](../../../services/gateway/cmd/phase3audit/main.go)!
 
 ---
 
@@ -652,6 +849,48 @@ Why does our curriculum spend two full weeks turning an ordinary notebook model 
 1. **Class Imbalance Trap (`Day 44`)**: In real FinTech ledgers, `< 0.5%` of charges are fraud (`99.5%` are legitimate!). Measuring plain *Accuracy* tricks beginners into praising broken models that output `0` (`Not Fraud`) constantly! Instead, NOVARIS optimizes **Precision-Recall AUC (`PR-AUC`)** and thresholded **Recall @ Fixed False-Positive Rate**, balancing genuine fraud capture against annoying legitimate buyers with false declines.
 2. **Why `XGBoost -> .onnx` (`Days 46–48`)**: Calling Python dictionaries, Pandas `DataFrame` slicing, and `xgboost.predict_proba()` inside an HTTP handler wastes `30–90ms` in Python object overhead and GIL locks. Exporting the trained trees cleanly into **ONNX (`.onnx`)** and loading a pre-warmed C++ `onnxruntime.InferenceSession` executes tabular inference in **under 2–8 milliseconds** without heavy training libraries inside runtime containers!
 3. **Why `TreeSHAP` + Circuit Breaker Integration (`Days 50–55`)**: Banks and compliance analysts legally require **explainability** (*"Why did NOVARIS decline this $1,800 card payment?" $\to$ "+0.42 Risk from 5m Velocity=9, +0.31 Geo-Hop 4,200 km/h"*). Meanwhile, Phase 3's Go `ResilientFraudScorer` wraps the ONNX HTTP endpoint so any Python OOM, cold-start spike, or pod restart seamlessly trips `OPEN` in `< 1ms` and protects NOVARIS's payment uptime cleanly!
+
+### 11.3 The Absolute Beginner's End-to-End CS Foundations Guide (`Threads, Races, Mutexes, Redlock, OCC & Queues From Zero`)
+
+If you are coming into **Phase 3** without a systems-programming degree, pause and lock these **five foundational mental models** forever — they explain everything NOVARIS built across Days 01–42:
+
+```text
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│            FOUR CONCURRENCY STRATEGIES — FROM NAIVE BUG TO FINTECH SAFETY              │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│ 1. UNSYNCHRONIZED SHARED MEMORY (`Naive balance = balance - amt`)                     │
+│    • How it fails: Two goroutines read `$100` concurrently -> BOTH subtract -> writes  │
+│      overwrite silently! Catastrophic Data Race caught immediately by `go test -race`. │
+│                                                                                        │
+│ 2. IN-PROCESS MUTEX (`sync.Mutex`)                                                     │
+│    • Works ONLY inside ONE server process! As soon as Kubernetes scales to 5 Gateway   │
+│      & Settlement pods, Pod #1's RAM mutex knows NOTHING about Pod #2's RAM mutex!     │
+│                                                                                        │
+│ 3. DISTRIBUTED QUORUM MUTEX (`5-Node Redlock + Monotonic Fencing Token`)               │
+│    • Serializes pods ACROSS machines using `>= 3/5` Redis masters in <1ms (`CP`).       │
+│    • Still needs Lua `CompareAndDelete` + Fencing (`F2 > F1`) in case Pod #1 stalls    │
+│      inside GC past lease expiry!                                                      │
+│                                                                                        │
+│ 4. STORAGE-LAYER OPTIMISTIC CONCURRENCY CONTROL (`MVCC WHERE version = $expected`)     │
+│    • Even if a network glitch or paused worker bypasses Redlock, PostgreSQL checks the  │
+│      atomic row `version` at commit time, aborting stale writes (`RowsAffected == 0`)  │
+│      while cryptographic Full-Jitter retries converge cleanly without lockups!         │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+1. **Why Goroutines Are Lightweight Yet Still Unsafe Without Coordination:**  
+   Unlike OS POSIX threads (`~1–2 MB` stack each), Go **goroutines** start at just `2 KB` managed by Go's M:N scheduler (`G` goroutines multiplexed across `M` OS threads and `P` logical processors). Spawning `320` or `10,000` goroutines takes microseconds — **which means two handlers hit the same map key or database row simultaneously with ferocious ease**.
+2. **Why Maps in Go Crash on Concurrent Writes (`concurrent map writes`):**  
+   In Go, `map[string]int64` is deliberately un-synchronized for single-thread speed. Two goroutines mutating the same map concurrently trigger a fatal runtime abort — and even non-crashing struct mutations corrupt half-written integers unless guarded by `sync.Mutex`, `sync/atomic`, or ownership confinement via channels (`chan kafka.Message`)!
+3. **Why `-race` (`ThreadSanitizer`) Is Your Concurrency Microscope:**  
+   Humans cannot reliably spot a race condition that triggers 1 time in 100,000 runs. Running `go test -race` across **all 3 workspace modules** (`services/gateway`, `services/settlement`, `services/enrichment`) replaces luck with mathematical **happens-before vector-clock verification** across every shared memory access!
+4. **Why Combining `Event Streaming` + `Redlock` + `OCC` + `Circuit Breaker` Scales Horizontally:**  
+   - **Partitioning (`Murmur2(account_id)`)** splits load cleanly across $P$ independent queues so accounts don't collide unnecessarily.
+   - **Redlock (`3/5` quorum)** smooths hot-wallet bursts across Kubernetes pods.
+   - **MVCC OCC (`version` CAS)** acts as the mathematical conservation final boss at rest.
+   - **Circuit Breaker (`FSM`)** sheds failing AI dependencies in `< 1 µs` before queue starvation cascades upward (`Little's Law: L = λ * W`).
+5. **The Golden Rule Entering Phase 4 (`Fraud AI Engine`):**  
+   **Never embed slow or probabilistic inference directly inside the unguarded synchronous ledger mutex!** Always isolate ML calls inside strict deadline budgets (`<15ms`), protect upstream request threads behind `CircuitBreaker`, hydrate Feast features asynchronously (`FeatureEnricher`), and record explainable decisions immutably alongside double-entry accounting!
 
 ---
 
