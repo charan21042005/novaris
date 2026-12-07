@@ -1,0 +1,79 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# ⚙️ NOVARIS Fraud AI Application Core (`/services/fraud-ml/app`)
+### Typed FastAPI ASGI Runtime, Rust-Backed Pydantic v2 Contracts, Environment Configuration & Lifespan Readiness Probes (Day 43+)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_43_FastAPI_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 43" />
+  <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
+  <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
+  <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
+</p>
+
+---
+
+</div>
+
+## 📌 Package Overview
+
+The [`services/fraud-ml/app`](../README.md) package houses the core runtime code of NOVARIS's **Phase 4 Real-Time Adaptive Fraud Intelligence Engine**. Every incoming scoring request traverses this isolated ASGI core, validating JSON payloads cleanly in Rust (`pydantic-core`), tracking per-request correlation IDs & nanosecond execution timing, and issuing deterministic `CLEARED` / `REVIEW` / `DECLINED` risk verdicts aligned cleanly with Go's Phase 3 `ResilientFraudScorer` Circuit Breaker ([`services/gateway/internal/resilience/fraud_scorer.go`](../../gateway/internal/resilience/fraud_scorer.go)).
+
+```mermaid
+flowchart LR
+    Uvicorn["Uvicorn ASGI (:8090)"] --> MW["attach_telemetry_headers()\nX-Request-ID + X-Process-Time-Ms"]
+    MW --> Routes{"FastAPI App (main.py)"}
+    Routes -->|"GET /"| R1["RootServiceInfoResponse"]
+    Routes -->|"GET /healthz"| R2["HealthResponse (Liveness)"]
+    Routes -->|"GET /ready"| R3["ReadyResponse (503 pre-_lifespan -> 200)"]
+    Routes -->|"POST /v1/score"| Val["FraudScoreRequest (schemas.py)"]
+    Val --> Config["Settings (config.py)"]
+    Config --> Score["compute_day43_stub_score()\n-> ONNX InferenceSession (Day 48)"]
+```
+
+---
+
+## 📂 Inner Module Architecture & Symbol Reference
+
+| File | Responsibility | Key Public Symbols & Invariants | Link |
+| :--- | :--- | :--- | :---: |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.1.0-day43"` | [`__init__.py`](./__init__.py) |
+| **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
+| **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
+| **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
+
+---
+
+## 🚀 Quick Execution & Verification
+
+```powershell
+# Boot Uvicorn interactively on port 8090 (Swagger UI at http://127.0.0.1:8090/docs)
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --reload
+
+# Inspect cached configuration overrides without mutating source
+$env:NOVARIS_FRAUD_ML_PORT = "18091"
+.\.venv\Scripts\python.exe -c "from app.config import Settings; print(Settings().model_dump())"
+```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Fraud AI Application Core • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
