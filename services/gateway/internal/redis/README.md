@@ -1,3 +1,10 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
 # 📦 NOVARIS Redis In-Memory Engine (`/services/gateway/internal/redis`)
 ### Ultra-Low Latency Key-Value Storage, Distributed Leases (`SETNX`), TTL Lifecycle & Sliding-Window Velocity Counters (Days 19–20)
 
@@ -12,6 +19,8 @@
 </p>
 
 ---
+
+</div>
 
 ## 📌 Architectural Overview
 
@@ -106,3 +115,17 @@ Execution completes in sub-millisecond RAM time ($< 0.4\text{ms}$), replacing he
 cd services/gateway
 go test -v ./internal/redis/...
 ```
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

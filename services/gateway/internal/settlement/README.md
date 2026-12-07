@@ -199,3 +199,17 @@ go test -bench=BenchmarkSettlementWorkerThroughput -benchmem ./services/gateway/
 *Certified Production-Ready for Phase 2 Milestone*
 
 </div>
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture & Diagnostic Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
