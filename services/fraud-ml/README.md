@@ -62,18 +62,22 @@ flowchart LR
 
 ```text
 services/fraud-ml/
-├── app/
+├── app/                 # Core FastAPI runtime (see app/README.md)
 │   ├── __init__.py      # Package metadata
 │   ├── config.py        # Pydantic BaseSettings (`NOVARIS_FRAUD_ML_*` env bindings)
 │   ├── schemas.py       # Strict Pydantic v2 contracts (`FraudScoreRequest`/`Response` matching Go)
-│   └── main.py          # FastAPI `create_app()`, `_lifespan` hook, telemetry headers & routes
-├── tests/
+│   ├── main.py          # FastAPI `create_app()`, `_lifespan` hook, telemetry headers & routes
+│   └── README.md        # Package index & architecture documentation
+├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
-│   └── test_day43_app.py # Automated pytest + TestClient route, lifespan & 422 validation checks
+│   ├── test_day43_app.py # Automated pytest + TestClient route, lifespan & 422 validation checks
+│   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata
 └── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest
 ```
+
+> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Config, Schemas & Routes) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
 
 ### Exposed Endpoints (`Day 43`)
 | Method & Path | Purpose | Expected Response |
