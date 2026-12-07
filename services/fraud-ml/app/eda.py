@@ -198,6 +198,11 @@ class EdaReport:
         ap = self.accuracy_paradox
         d = ap.naive_baseline
         lr = ap.balanced_logistic_baseline
+        dup_note = (
+            "Zero missing NaNs & zero duplicate leakage"
+            if imb.duplicate_rows == 0
+            else f"`{imb.missing_values_total}` NaNs; `{imb.duplicate_rows:,}` exact duplicate rows flagged to deduplicate before Day 45–46 splits"
+        )
 
         lines: List[str] = [
             '<div align="center">',
@@ -247,7 +252,7 @@ class EdaReport:
             f"| **Legitimate (`Class = 0`)** | `{imb.legit_count:,}` (`{imb.legit_pct:.4f}%`) | Overwhelming majority class dominating naive loss functions |",
             f"| **Fraudulent (`Class = 1`)** | `{imb.fraud_count:,}` (`{imb.fraud_pct:.4f}%`) | Strictly `< 1%` (`{self.imbalance.is_severely_imbalanced_under_1pct}`) |",
             f"| **Imbalance Ratio (`Legit : Fraud`)** | `{imb.imbalance_ratio_legit_per_fraud:.1f} : 1` | Extreme class skew requiring `PR-AUC`, `Recall`, & class weighting |",
-            f"| **Missing Values / Duplicate Rows** | `{imb.missing_values_total}` / `{imb.duplicate_rows}` | Verified data hygiene (`0` corrupt NaNs or duplicate leakage) |",
+            f"| **Missing Values / Duplicate Rows** | `{imb.missing_values_total}` / `{imb.duplicate_rows:,}` | {dup_note} |",
             "",
             "---",
             "",

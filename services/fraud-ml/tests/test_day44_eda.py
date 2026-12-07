@@ -69,7 +69,12 @@ def test_day44_severe_class_imbalance_under_one_percent() -> None:
     assert 0.05 < imb.fraud_pct < 1.0
     assert imb.imbalance_ratio_legit_per_fraud > 100.0
     assert imb.missing_values_total == 0
-    assert imb.fraud_count + imb.legit_count == imb.total_rows == 15_000
+    assert imb.fraud_count + imb.legit_count == imb.total_rows
+    if imb.dataset_source == "kaggle-csv:creditcard.csv":
+        assert imb.total_rows == 284_807
+        assert imb.fraud_count == 492
+    else:
+        assert imb.total_rows == 15_000
 
 
 def test_day44_accuracy_paradox_dummy_high_accuracy_zero_recall() -> None:
