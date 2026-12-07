@@ -9,19 +9,13 @@
   <strong>An industrial-grade, event-driven financial engine engineering sub-40ms P99 settlement, zero-drift double-entry ledgers, and real-time sub-12ms adaptive ML fraud scoring.</strong>
 </p>
 
-<!-- Metric Badges -->
+<!-- Metric & Phase Milestone Badges -->
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4_ML_Baseline-Day_46_XGBoost_(PR--AUC_0.8452)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Day 46 XGBoost" />
-  <img src="https://img.shields.io/badge/Day_28_Streaming_Core-COMPLETE_(5%2F5_Criteria)-00C853?style=flat-square&logo=target&logoColor=white" alt="Day 28 Complete" />
-  <img src="https://img.shields.io/badge/Day_22_DLQ-VERIFIED_(100%25)-00C853?style=flat-square&logo=confluent&logoColor=white" alt="Day 22 DLQ Verified" />
-  <img src="https://img.shields.io/badge/Day_23_Redlock-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 23 Redlock Verified" />
-  <img src="https://img.shields.io/badge/Day_24_Settlement-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 24 Settlement Verified" />
-  <img src="https://img.shields.io/badge/Day_25_FeatureStore-VERIFIED_(100%25)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 25 FeatureStore Verified" />
-  <img src="https://img.shields.io/badge/Day_26_Ordering-VERIFIED_(100%25)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 26 Ordering Verified" />
-  <img src="https://img.shields.io/badge/Day_27_LoadTest-VERIFIED_(%3E5K_TPS)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 27 Load Test Verified" />
+  <img src="https://img.shields.io/badge/Phase_1-Ledger_%26_Gateway-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Completed" />
+  <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Completed" />
+  <img src="https://img.shields.io/badge/Phase_3-Zero--Race_Safety-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Completed" />
+  <img src="https://img.shields.io/badge/Phase_4-Fraud_AI_Engine-00E5FF?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 In Progress" />
+  <br />
   <img src="https://img.shields.io/badge/Throughput-3%2C500%2B_TPS-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/P99_Latency-%3C_40ms-0288D1?style=flat-square&logo=clockify&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/ML_Inference-%3C_12ms-7B1FA2?style=flat-square&logo=lightning&logoColor=white" alt="ML Inference" />
