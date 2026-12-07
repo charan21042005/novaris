@@ -98,7 +98,9 @@ bin/Daily_Actions/
 │   ├── Day_41_Action_Log.md                    # Day 41: Full Integrated Phases 1–3 Regression Testing (`verifyregression`)
 │   ├── Day_42_Action_Log.md                    # Day 42: Phase 3 Capstone Review & Sign-Off (`10x` Zero-Race Complete)
 │   └── README.md                               # Phase 3 master index, Redlock/OCC hardening, Chaos & 10x capstone hub
-├── Phase_4_Fraud_Engine/                       # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [UPCOMING]
+├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [IN PROGRESS — READY FOR DAY 43]
+│   ├── README.md                               # Phase 4 master index, FastAPI/XGBoost/ONNX/SHAP & Days 43–56 roadmap
+│   └── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, ONNX latency & Fraud AI verification runbook
 ├── Phase_5_Observability/                      # 📊 Phase 5: Weeks 9-10 (Days 57–70) — [UPCOMING]
 └── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
 ```

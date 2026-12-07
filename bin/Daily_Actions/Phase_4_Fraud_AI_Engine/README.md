@@ -1,0 +1,143 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🧠 Phase 4: Real-Time Adaptive Fraud AI Engine
+### Master Engineering Action Logs • Days 43 through 56
+#### Engineering Sub-12ms ONNX Gradient-Boosted Inference, TreeSHAP Explainability, Feast Feature Parity & Circuit-Breaker Guarded ML Triage
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-00E5FF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
+  <img src="https://img.shields.io/badge/Milestones-Days_43_to_56_(Weeks_7--8)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
+  <img src="https://img.shields.io/badge/Day_43-UPCOMING-FFB300?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43" />
+  <img src="https://img.shields.io/badge/Day_44-UPCOMING-FFB300?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44" />
+  <img src="https://img.shields.io/badge/Day_45-UPCOMING-FFB300?style=flat-square&logo=redis&logoColor=white" alt="Day 45" />
+  <img src="https://img.shields.io/badge/Day_46-UPCOMING-FFB300?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 46" />
+  <img src="https://img.shields.io/badge/Day_47-UPCOMING-FFB300?style=flat-square&logo=onnx&logoColor=white" alt="Day 47" />
+  <img src="https://img.shields.io/badge/Day_48-UPCOMING-FFB300?style=flat-square&logo=speedtest&logoColor=white" alt="Day 48" />
+  <img src="https://img.shields.io/badge/Day_49-UPCOMING_(Week_7_Review)-FFB300?style=flat-square&logo=gitbook&logoColor=white" alt="Day 49" />
+  <img src="https://img.shields.io/badge/Day_50-UPCOMING_(Circuit_Breaker_Link)-FFB300?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 50" />
+  <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(TreeSHAP_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
+  <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
+  <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(READY_FOR_DAY_43)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
+</p>
+
+---
+
+</div>
+
+## 📌 Phase 4 Overview: Turning Hardened Payment Infrastructure Into Adaptive Risk Intelligence
+
+Across **Phases 1–3 (Days 01–42)**, NOVARIS built and mathematically proved its financial and distributed foundation: a double-entry PostgreSQL core ledger, cryptographic 5-layer Go API Gateway perimeter, Apache Kafka KRaft streaming spine with Transactional Outbox zero-drop guarantees, Redis sliding-window feature enrichment (`ADR-0008`), 5-node Redlock consensus, PostgreSQL MVCC OCC retries, Circuit Breaker shells (`internal/resilience`), and certified `10x` zero-race safety (`ADR-0016`).
+
+In **Phase 4 (Weeks 7 & 8, Days 43–56)**, we attach the **Real-Time Adaptive Fraud AI Engine (`services/fraud-ml/`)** directly onto that battle-tested Go spine. Rather than settling for an uncalibrated Jupyter notebook model that times out under traffic, Phase 4 engineers an industrial-grade **Python FastAPI + XGBoost + ONNX Runtime + TreeSHAP** microservice wired behind Phase 3's `ResilientFraudScorer` Circuit Breaker—delivering calibrated, human-explainable risk verdicts under a strict **`< 12ms` inference latency SLA**.
+
+```mermaid
+flowchart LR
+    subgraph WEEK7["Week 7: FastAPI Scaffold, Fraud EDA, Feature Parity, XGBoost & ONNX Runtime (Days 43–49)"]
+        D43["Day 43: FastAPI Service\n(services/fraud-ml)"]
+        D44["Day 44: Kaggle Fraud EDA\n(<1% Imbalance -> PR-AUC)"]
+        D45["Day 45: Feast + Redis\nVelocity & Geo-Hop Parity"]
+        D46["Day 46: XGBoost Baseline\n(Precision / Recall / AUC)"]
+        D47["Day 47: Deterministic .onnx\nExport & Parity Check"]
+        D48["Day 48: ONNX Runtime API\n(<12ms P99 Local SLA)"]
+        D49["Day 49: Week 7 Buffer\n& Spaced Recall Gate"]
+        D43 --> D44 --> D45 --> D46 --> D47 --> D48 --> D49
+    end
+
+    subgraph WEEK8["Week 8: Circuit Breaker Wiring, TreeSHAP, Kafka Triage & Sub-12ms Capstone (Days 50–56)"]
+        D50["Day 50: Go Circuit Breaker\n<-> FastAPI /score Bridge"]
+        D51["Days 51–55: TreeSHAP Vectors,\nKafka Enriched Consumer & Triage"]
+        D56["Day 56: Phase 4 Sign-Off\n(<12ms Synthetic Load Target)"]
+        D50 --> D51 --> D56
+    end
+
+    WEEK7 ==> WEEK8
+```
+
+### Mandatory Phase 4 Architectural Pillars & Integration Contracts (`ADR-0016`)
+1. **Production ML Microservice (`services/fraud-ml/`):** FastAPI + Uvicorn + Pydantic scoring runtime with deterministic startup model pre-warming, `/healthz`, `/ready`, and `/score` contracts cleanly isolated from core PostgreSQL settlement writes.
+2. **Imbalance-Aware Fraud Modeling (`< 1%` Fraud Rate):** Rigorous Exploratory Data Analysis (EDA) replacing deceptive raw accuracy with **Precision, Recall, Precision-Recall AUC (`PR-AUC`), and ROC-AUC** optimization so legitimate cardholders aren't mass-declined.
+3. **Training-Serving Feature Parity (`ADR-0008` Contract):** Reusing Phase 2's Go `FeatureEnricher` (`novaris.tx.enriched` + Redis `ZSET` sliding windows, geo-hop velocities, and amount z-scores) so Python inference pods perform `O(1)` vector scoring without direct database hot-path queries.
+4. **XGBoost $\to$ ONNX Runtime (`< 12ms` SLA):** Deterministic model serialization via `onnxmltools` / `skl2onnx` into `.onnx` verified with strict numerical equality (`max_abs_diff < 1e-5`) and served via pre-warmed C++ `onnxruntime.InferenceSession`.
+5. **Explainable Triage (`TreeSHAP`) & Circuit-Breaker Resilience (`Day 32 -> Day 50`):** Per-transaction top-factor SHAP attributions stored for compliance audit (`feature_snapshots` / `fraud_reviews`), protected live by Phase 3's Go `resilience.ResilientFraudScorer` so any Python latency spike or crash fails safely in `< 1ms`.
+
+> 🏁 **Official Phase 4 Milestone Target (Day 56):** **`Sub-12ms model inference latency under synthetic load.`**
+
+---
+
+## ⚡ Phase 4 Testing & CLI Verification Runbook
+
+Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners, TreeSHAP inspection probes, Go-to-Python Circuit Breaker chaos probes, and synthetic load verifications will be maintained progressively as each day completes in:  
+📖 **[`./COMMANDS_RUNBOOK.md`](./COMMANDS_RUNBOOK.md)** *(scaffolded and ready to update day-by-day from Day 43 through Day 56)*
+
+---
+
+## 🗺️ Phase 4 Daily Action Logs Index (Days 43–56)
+
+*(Curriculum-aligned scaffold based on [`ADR-0016`](../../../docs/adr/0016-phase3-capstone-signoff-and-phase4-fraud-ai-blueprint.md) and the Day 42 Weeks 7–8 Blueprint in [Day_42_Action_Log.md](../Phase_3_Concurrency_Safety/Day_42_Action_Log.md). Each Day Log will be authored and marked verified upon daily completion.)*
+
+| Day | Milestone Focus | Objective, Core ML / CS & Architectural Concept | Action Log Document | Status |
+| :---: | :--- | :--- | :---: | :---: |
+| **Day 43** | **Python Service Setup** | Scaffold `services/fraud-ml/` with FastAPI + Uvicorn + Pydantic (`/healthz`, `/ready`, `/score` stub, `pytest`) | *Pending (`Day_43_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 44** | **Dataset & EDA** | Kaggle Credit Card Fraud EDA (`< 1%` class imbalance), proving accuracy fallacy and locking Precision/Recall/`PR-AUC` baselines | *Pending (`Day_44_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 45** | **Feature Engineering** | Feast-compatible Redis sliding-window velocity, geo-hop speed & amount z-score alignment (`Phase 2 FeatureEnricher` parity) | *Pending (`Day_45_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 46** | **Baseline Model (`XGBoost`)** | Train `XGBClassifier` with class weighting & calibrated decision thresholds; record Precision, Recall, F1, PR-AUC & ROC-AUC | *Pending (`Day_46_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 47** | **ONNX Serialization Export** | Export trained XGBoost ensemble cleanly to `.onnx` and prove numerical parity (`max_abs_diff < 1e-5`) outside training libs | *Pending (`Day_47_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 48** | **ONNX Runtime HTTP Scoring** | Wire pre-warmed C++ `onnxruntime.InferenceSession` inside FastAPI `/score` verifying `< 12ms` single-digit latency | *Pending (`Day_48_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 49** | **Buffer & Review (Week 7)** | Days 43–48 EDA, feature parity, ONNX numerical equality & latency spaced recall gate before distributed service wiring | *Pending (`Day_49_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 50** | **Fallback Scoring + Circuit Breaker** | Connect Phase 3 Go `ResilientFraudScorer` (`CLOSED`/`OPEN`/`HALF_OPEN`) directly to Python `/score` & prove crash survival | *Pending (`Day_50_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 51** | **Week 8 ML Pipeline Stage 1** | Per-prediction **TreeSHAP** explainability factor extraction + latency profiling *(updated progressively as Day 51 kicks off)* | *Pending (`Day_51_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 52** | **Week 8 ML Pipeline Stage 2** | Kafka `novaris.tx.enriched` consumer group & scoring event contract (`fraud_cleared` / `fraud_reviews` / `tx.declined`) | *Pending (`Day_52_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 53** | **Week 8 ML Pipeline Stage 3** | PostgreSQL `feature_snapshots` (`JSONB` SHAP audit vectors) & `fraud_reviews` compliance triage integration | *Pending (`Day_53_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 54** | **Week 8 ML Pipeline Stage 4** | Synthetic fraud load benchmarking, threshold calibration & Phase 4 targeted profiling (`ADR-0014` baseline checks) | *Pending (`Day_54_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 55** | **Week 8 Integration & E2E Proof** | Full integrated Phases 1–4 pipeline check (`Gateway -> Outbox -> Kafka -> Enricher -> Fraud AI + CircuitBreaker -> Settlement`) | *Pending (`Day_55_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 56** | **Phase 4 Review & Capstone Sign-Off** | Certify **`Sub-12ms model inference latency under synthetic load`** (`cmd/phase4audit`), author ML ADR & plan **Weeks 9–12 (`Observability`)** | *Pending (`Day_56_Action_Log.md`)* | 📅 *Upcoming* |
+
+---
+
+## 🧠 Core Phase 4 Engineering Concepts & Decision Flow
+
+```mermaid
+flowchart LR
+    Enriched["Kafka / Go Gateway:<br/>Enriched Feature Vector"] --> CB{"Phase 3 Go<br/>Circuit Breaker"}
+    CB -->|"CLOSED / HALF_OPEN<br/>(< 15ms Budget)"| ONNX["Python FastAPI +<br/>ONNX Runtime (.onnx)"]
+    CB -->|"OPEN / Timeout<br/>(AP Safe Fallback)"| Fallback["Deterministic Rule Fallback<br/>(Amount & Velocity Heuristic)"]
+    ONNX --> Score{"Calibrated<br/>Risk Score (0-100)"}
+    Score -->|"Score < 70"| Clear["CLEARED<br/>(novaris.tx.fraud_cleared)"]
+    Score -->|"70 <= Score < 90"| Review["HOLD FOR HUMAN REVIEW<br/>(fraud_reviews + TreeSHAP)"]
+    Score -->|"Score >= 90"| Decline["DECLINED<br/>(tx.declined + TreeSHAP)"]
+    Fallback --> Clear
+    Fallback --> Review
+```
+
+### Foundational Principles Governing Weeks 7–8:
+1. **Feature Compute vs. Feature Use Separation (`ADR-0008`):** Go streaming workers maintain sliding-window Redis ZSET signals; Python ML pods score pre-enriched feature vectors in memory without database I/O bottlenecks.
+2. **GIL & Framework Overhead Elimination (`ONNX Runtime`):** Exporting trained XGBoost ensembles to `.onnx` moves hot-path tree traversal into compiled C++ execution, shrinking per-request scoring overhead cleanly below `< 12ms`.
+3. **Graceful Degradation (`CP` Ledger vs. `AP` Fraud Triage):** Even if `services/fraud-ml` restarts or spikes past timeout, Day 32's Go `CircuitBreaker` trips in microseconds so safe payments never vanish into cascading HTTP hangs.
+4. **Audit-Grade Explainability (`TreeSHAP` + `feature_snapshots`):** Every automated decline or compliance hold records exact feature attributions (e.g., 5-minute velocity spike, geo-hop speed, amount z-score) for verifiable regulatory traceability.
+
+> 🔗 **Related Architecture Contracts:** [`services/fraud-ml/README.md`](../../../services/fraud-ml/README.md) • [`internal/resilience/README.md`](../../../services/gateway/internal/resilience/README.md) • [`ADR-0016`](../../../docs/adr/0016-phase3-capstone-signoff-and-phase4-fraud-ai-blueprint.md) • [`ADR-0008`](../../../docs/adr/0008-feature-store-separation-and-streaming-enrichment.md)
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Logs • Phase 4 Vault (Real-Time Fraud AI Engine) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
