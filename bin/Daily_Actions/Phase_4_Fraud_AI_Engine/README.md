@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-00E5FF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
   <img src="https://img.shields.io/badge/Milestones-Days_43_to_56_(Weeks_7--8)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
   <img src="https://img.shields.io/badge/Day_43-VERIFIED_(100%25_FastAPI)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
-  <img src="https://img.shields.io/badge/Day_44-UPCOMING-FFB300?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44" />
+  <img src="https://img.shields.io/badge/Day_44-VERIFIED_(%3C1%25_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
   <img src="https://img.shields.io/badge/Day_45-UPCOMING-FFB300?style=flat-square&logo=redis&logoColor=white" alt="Day 45" />
   <img src="https://img.shields.io/badge/Day_46-UPCOMING-FFB300?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 46" />
   <img src="https://img.shields.io/badge/Day_47-UPCOMING-FFB300?style=flat-square&logo=onnx&logoColor=white" alt="Day 47" />
@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(TreeSHAP_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_43_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_44_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -88,7 +88,7 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | Day | Milestone Focus | Objective, Core ML / CS & Architectural Concept | Action Log Document | Status |
 | :---: | :--- | :--- | :---: | :---: |
 | **Day 43** | **Python Service Setup** | Scaffold `services/fraud-ml/` with FastAPI + Uvicorn + Pydantic (`/`, `/healthz`, `/ready`, `/v1/score` stub, `pytest` `6/6`) | [Day 43 Action Log](./Day_43_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 44** | **Dataset & EDA** | Kaggle Credit Card Fraud EDA (`< 1%` class imbalance), proving accuracy fallacy and locking Precision/Recall/`PR-AUC` baselines | *Pending (`Day_44_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 44** | **Dataset & EDA** | Kaggle 31-col Fraud schema (`< 1%` imbalance `0.1721%`, `580.2:1`), Accuracy Paradox proof (`Dummy` `99.82%` / `0.0` Recall vs `LR` `0.9169` PR-AUC), feature distributions & `cli_eda` reports | [Day 44 Action Log](./Day_44_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 45** | **Feature Engineering** | Feast-compatible Redis sliding-window velocity, geo-hop speed & amount z-score alignment (`Phase 2 FeatureEnricher` parity) | *Pending (`Day_45_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 46** | **Baseline Model (`XGBoost`)** | Train `XGBClassifier` with class weighting & calibrated decision thresholds; record Precision, Recall, F1, PR-AUC & ROC-AUC | *Pending (`Day_46_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 47** | **ONNX Serialization Export** | Export trained XGBoost ensemble cleanly to `.onnx` and prove numerical parity (`max_abs_diff < 1e-5`) outside training libs | *Pending (`Day_47_Action_Log.md`)* | 📅 *Upcoming* |

@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_4_Fraud_AI_Engine-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-43_to_56_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Day_43-VERIFIED_(FastAPI_%2B_Uvicorn_%2B_Pytest_6%2F6)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
+  <img src="https://img.shields.io/badge/Day_44-VERIFIED_(EDA_%2B_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -57,7 +58,7 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 1.6 Dynamic Environment Override Probes (`NOVARIS_FRAUD_ML_*` `BaseSettings`)
    - 1.7 Docker Image Build, Non-Root Verification & Container Health Probe
    - 1.8 Day 43 Troubleshooting & Quick Recovery Probes
-2. [Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance & PR-AUC Baselines) `[Pending]`](#2-day-44--dataset--eda--1-fraud-imbalance--pr-auc-baselines-pending)
+2. [Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & Feature Separation) ✅](#2-day-44--dataset--eda--1-fraud-imbalance-accuracy-paradox--feature-separation-)
 3. [Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) `[Pending]`](#3-day-45--feature-engineering-redis--feast-velocity--geo-hop-parity-pending)
 4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-pending)
 5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`](#5-day-47--deterministic-onnx-serialization--parity-proof-pending)
@@ -330,9 +331,47 @@ Remove-Item -Recurse -Force "services\fraud-ml\.pytest_cache" -ErrorAction Silen
 
 ---
 
-## 2. Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance & PR-AUC Baselines) `[Pending]`
+## 2. Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & Feature Separation) ✅
 
-*Commands for executing exploratory data analysis, inspecting class ratios, and verifying PR-AUC vs Accuracy baseline reports will be added here on Day 44.*
+### Windows PowerShell (`services/fraud-ml` EDA Pipeline, CSV Mode & Pytest)
+
+```powershell
+# 1. Install Day 44 tabular dependencies (`numpy`, `pandas`, `scikit-learn`) into `.venv`
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 2. Run ALL Days 43 + 44 pytest tests (`12/12 PASSED`) or filter Day 44 EDA only (`6/6 PASSED`)
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest -k "day44"
+
+# 3. Execute modular Day 44 EDA CLI (emits console report + JSON/Markdown in `reports/`)
+.\.venv\Scripts\python.exe -m app.cli_eda --rows 28480
+.\.venv\Scripts\python.exe -m app.cli_eda --json
+
+# 4. Run against genuine Kaggle `creditcard.csv` (whenever downloaded locally)
+# Option A: pass --csv explicitly
+.\.venv\Scripts\python.exe -m app.cli_eda --csv "C:\path\to\creditcard.csv"
+# Option B: place file at `services\fraud-ml\data\creditcard.csv` or set NOVARIS_FRAUD_DATASET_PATH
+
+# 5. Run full automated Day 44 end-to-end verification script from repo root
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day44_eda.ps1
+```
+
+### Linux / macOS / WSL2 Bash
+
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m pytest -k "day44"
+./.venv/bin/python -m app.cli_eda --rows 28480
+
+# Optional real Kaggle CSV run:
+# ./.venv/bin/python -m app.cli_eda --csv ./data/creditcard.csv
+
+cd ../..
+bash ./scripts/fraud_ml/verify_day44_eda.sh
+```
 
 ---
 
