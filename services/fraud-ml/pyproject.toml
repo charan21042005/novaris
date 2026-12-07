@@ -1,0 +1,27 @@
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 4: FRAUD AI ENGINE (Phase 4, Day 43: Python Service Setup)
+# FILE: services/fraud-ml/pyproject.toml
+# PURPOSE: Unified Python Project Metadata & Pytest Discovery Configuration
+# ==============================================================================
+#
+# 📚 WHY `pyproject.toml`?
+#   `pyproject.toml` (PEP 518 / PEP 621) is Python's modern equivalent of Go's
+#   `go.mod` metadata header — configuring test discovery paths cleanly so developers
+#   can run `pytest` from either the repository root or `services/fraud-ml/`.
+# ==============================================================================
+
+[project]
+name = "novaris-fraud-ml"
+version = "0.1.0"
+description = "NOVARIS Real-Time Adaptive Fraud Intelligence Engine (FastAPI + ONNX Runtime)"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+# Discover test suites deterministically under `tests/`
+testpaths = ["tests"]
+# Ensure `import app...` resolves cleanly even when invoked from parent workspace
+pythonpath = ["."]
+# Print concise per-test status names and summary of any skipped/xfailed checks
+addopts = "-v --strict-markers"
