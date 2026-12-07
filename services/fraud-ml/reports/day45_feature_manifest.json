@@ -1,7 +1,7 @@
 {
   "day": 45,
   "phase": "Phase 4: Fraud AI Engine",
-  "generated_at_utc": "2026-12-07T09:40:00Z",
+  "generated_at_utc": "2026-12-07T09:40:32Z",
   "dataset_source": "kaggle-csv:creditcard.csv",
   "feature_store_version": "feast-novaris-v1.0",
   "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
@@ -159,7 +159,7 @@
       "device_risk_composite": 0.06,
       "feature_store_version": "feast-novaris-v1.0",
       "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
-      "retrieval_latency_us": 142,
+      "retrieval_latency_us": 82,
       "fallback_used": false,
       "store_backend": "in-memory"
     },
@@ -178,7 +178,7 @@
       "device_risk_composite": 0.41,
       "feature_store_version": "feast-novaris-v1.0",
       "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
-      "retrieval_latency_us": 131,
+      "retrieval_latency_us": 35,
       "fallback_used": false,
       "store_backend": "in-memory"
     },
@@ -197,7 +197,7 @@
       "device_risk_composite": 0.3,
       "feature_store_version": "feast-novaris-v1.0",
       "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
-      "retrieval_latency_us": 11,
+      "retrieval_latency_us": 3,
       "fallback_used": true,
       "store_backend": "in-memory-fallback"
     }

@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_4-Day_45_VERIFIED-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
-  <img src="https://img.shields.io/badge/Contract-feast-novaris-v1.0-00E5FF?style=flat-square&logo=feast&logoColor=white" alt="Feast Parity" />
+  <img src="https://img.shields.io/badge/Contract-feast--novaris--v1.0-00E5FF?style=flat-square&logo=feast&logoColor=white" alt="Feast Parity" />
   <img src="https://img.shields.io/badge/Parity_Max_Diff-0.0-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Parity Zero" />
   <img src="https://img.shields.io/badge/Geo--Hop_Proof-10851.7478_km-FF6D00?style=flat-square&logo=googleearth&logoColor=white" alt="Geo-Hop" />
 </p>
@@ -19,7 +19,7 @@
 
 </div>
 
-> **Generated UTC:** `2026-12-07T09:40:00Z` | **Dataset Source:** `kaggle-csv:creditcard.csv`  
+> **Generated UTC:** `2026-12-07T09:40:32Z` | **Dataset Source:** `kaggle-csv:creditcard.csv`  
 > **Schema SHA-256:** `e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c` | **Outcome:** `Feature set finalized, wired to Redis.`
 
 ---
@@ -59,7 +59,7 @@ flowchart LR
 
 * **Backend Used:** `in-memory`
 * **Normal Commute Check:** `tx_count_5m = 0`, `geo_hop_distance_km = 11.2325 km`, `geo_hop_speed_kmh = 14.98 km/h`, `geo_hop_risk_flag = 0.0`, `device_risk_composite = 0.06`
-* **Carding Burst + Supersonic NYC $	o$ Tokyo Hop Check:** `tx_count_5m = 12` (`velocity_spike_flag = 1.0`), `volume_cents_5m = 12600`, `geo_hop_distance_km = 10851.7478 km`, `geo_hop_speed_kmh = 325552.44 km/h` (`geo_hop_risk_flag = 1.0`), `amount_to_avg_24h_ratio = 60.0`
+* **Carding Burst + Supersonic NYC $\to$ Tokyo Hop Check:** `tx_count_5m = 12` (`velocity_spike_flag = 1.0`), `volume_cents_5m = 12600`, `geo_hop_distance_km = 10851.7478 km`, `geo_hop_speed_kmh = 325552.44 km/h` (`geo_hop_risk_flag = 1.0`), `amount_to_avg_24h_ratio = 60.0`
 * **Redis Outage Fallback Proof:** `fallback_used = True` (`store_backend = in-memory-fallback`, zero checkout exception!)
 
 ---

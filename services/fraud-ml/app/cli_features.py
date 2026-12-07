@@ -205,7 +205,7 @@ def render_feature_report_markdown(manifest: Dict[str, Any]) -> str:
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_4-Day_45_VERIFIED-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
-  <img src="https://img.shields.io/badge/Contract-{manifest['feature_store_version']}-00E5FF?style=flat-square&logo=feast&logoColor=white" alt="Feast Parity" />
+  <img src="https://img.shields.io/badge/Contract-{manifest['feature_store_version'].replace('-', '--')}-00E5FF?style=flat-square&logo=feast&logoColor=white" alt="Feast Parity" />
   <img src="https://img.shields.io/badge/Parity_Max_Diff-{parity['max_abs_diff']}-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Parity Zero" />
   <img src="https://img.shields.io/badge/Geo--Hop_Proof-{attack['geo_hop_distance_km']}_km-FF6D00?style=flat-square&logo=googleearth&logoColor=white" alt="Geo-Hop" />
 </p>
@@ -251,7 +251,7 @@ flowchart LR
 
 * **Backend Used:** `{redis_sim['redis_backend_active']}`
 * **Normal Commute Check:** `tx_count_5m = {normal['tx_count_5m']}`, `geo_hop_distance_km = {normal['geo_hop_distance_km']} km`, `geo_hop_speed_kmh = {normal['geo_hop_speed_kmh']} km/h`, `geo_hop_risk_flag = {normal['geo_hop_risk_flag']}`, `device_risk_composite = {normal['device_risk_composite']}`
-* **Carding Burst + Supersonic NYC $\to$ Tokyo Hop Check:** `tx_count_5m = {attack['tx_count_5m']}` (`velocity_spike_flag = {attack['velocity_spike_flag']}`), `volume_cents_5m = {attack['volume_cents_5m']}`, `geo_hop_distance_km = {attack['geo_hop_distance_km']} km`, `geo_hop_speed_kmh = {attack['geo_hop_speed_kmh']} km/h` (`geo_hop_risk_flag = {attack['geo_hop_risk_flag']}`), `amount_to_avg_24h_ratio = {attack['amount_to_avg_24h_ratio']}`
+* **Carding Burst + Supersonic NYC $\\to$ Tokyo Hop Check:** `tx_count_5m = {attack['tx_count_5m']}` (`velocity_spike_flag = {attack['velocity_spike_flag']}`), `volume_cents_5m = {attack['volume_cents_5m']}`, `geo_hop_distance_km = {attack['geo_hop_distance_km']} km`, `geo_hop_speed_kmh = {attack['geo_hop_speed_kmh']} km/h` (`geo_hop_risk_flag = {attack['geo_hop_risk_flag']}`), `amount_to_avg_24h_ratio = {attack['amount_to_avg_24h_ratio']}`
 * **Redis Outage Fallback Proof:** `fallback_used = {fallback['fallback_used']}` (`store_backend = {fallback['store_backend']}`, zero checkout exception!)
 
 ---
