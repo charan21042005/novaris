@@ -33,7 +33,7 @@
 # ==============================================================================
 
 from enum import Enum
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -60,7 +60,16 @@ class RootServiceInfoResponse(BaseModel):
     model_mode: str = Field(..., examples=["day43-stub"])
     docs_url: str = Field(..., examples=["/docs"])
     routes: List[str] = Field(
-        default_factory=lambda: ["/", "/healthz", "/ready", "/v1/score", "/docs"]
+        default_factory=lambda: [
+            "/",
+            "/healthz",
+            "/ready",
+            "/v1/score",
+            "/v1/features/schema",
+            "/v1/features/extract",
+            "/v1/features/{account_id}",
+            "/docs",
+        ]
     )
 
 
@@ -143,6 +152,23 @@ class FraudScoreRequest(BaseModel):
         description="Optional perimeter device fingerprint trust classification.",
         examples=["trusted"],
     )
+    device_id: Optional[str] = Field(
+        default=None,
+        max_length=128,
+        description="Optional client device identifier (`entity:device:<id>`) for Day 45 enrichment.",
+    )
+    ip_latitude: Optional[float] = Field(
+        default=None,
+        ge=-90.0,
+        le=90.0,
+        description="Optional WGS-84 latitude for Day 45 impossible-travel geo-hop calculation.",
+    )
+    ip_longitude: Optional[float] = Field(
+        default=None,
+        ge=-180.0,
+        le=180.0,
+        description="Optional WGS-84 longitude for Day 45 impossible-travel geo-hop calculation.",
+    )
 
     @field_validator("transaction_id", "account_id")
     @classmethod
@@ -185,3 +211,56 @@ class FraudScoreResponse(BaseModel):
         description="Server-side scoring compute latency in milliseconds.",
         examples=[0.21],
     )
+
+
+class FeatureExtractionRequest(BaseModel):
+    """Day 45 request contract to hydrate and extract online Redis behavioral features."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    transaction_id: str = Field(..., min_length=1, max_length=128, examples=["tx-day45-0001"])
+    account_id: str = Field(..., min_length=1, max_length=128, examples=["acct-alice-001"])
+    amount_cents: int = Field(..., gt=0, examples=[15000])
+    device_id: Optional[str] = Field(default=None, max_length=128)
+    ip_latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    ip_longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    record_observation: bool = Field(
+        default=True,
+        description="Write payment into Redis velocity ZSET (`novaris:velocity:<account_id>`) after lookup.",
+    )
+
+
+class OnlineFeatureVectorResponse(BaseModel):
+    """Finalized 12-signal model-ready Redis Feature Vector returned by `/v1/features/*`."""
+
+    account_id: str
+    tx_count_5m: int
+    volume_cents_5m: int
+    avg_amount_5m_cents: float
+    max_amount_5m_cents: int
+    velocity_spike_flag: float
+    tx_count_1h: int
+    amount_log1p: float
+    amount_to_avg_24h_ratio: float
+    geo_hop_distance_km: float
+    geo_hop_speed_kmh: float
+    geo_hop_risk_flag: float
+    device_risk_composite: float
+    ordered_vector: List[float]
+    feature_names: List[str]
+    feature_store_version: str
+    schema_sha256: str
+    retrieval_latency_us: int
+    fallback_used: bool
+    store_backend: str
+
+
+class FeatureSchemaResponse(BaseModel):
+    """Finalized Day 45 Feast-compatible schema contract & immutable SHA-256 fingerprint."""
+
+    feature_store_version: str
+    schema_sha256: str
+    online_behavioral_features: List[str]
+    tabular_engineered_features: List[str]
+    kaggle_model_feature_order: List[str]
+    feast_views: List[Dict[str, Any]]

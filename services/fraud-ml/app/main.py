@@ -46,11 +46,28 @@ from typing import AsyncIterator, Optional
 from fastapi import FastAPI, HTTPException, Request, Response, status
 
 from app.config import Settings, get_settings
+from app.feature_store import (
+    InMemoryRedisBackend,
+    NovarisOnlineFeatureStore,
+    OnlineEntityKeys,
+    create_redis_backend,
+)
+from app.features import (
+    FEATURE_STORE_VERSION,
+    FINALIZED_FEAST_VIEWS,
+    KAGGLE_MODEL_FEATURE_ORDER,
+    ONLINE_BEHAVIORAL_FEATURES,
+    TABULAR_ENGINEERED_FEATURES,
+    schema_fingerprint,
+)
 from app.schemas import (
+    FeatureExtractionRequest,
+    FeatureSchemaResponse,
     FraudDecision,
     FraudScoreRequest,
     FraudScoreResponse,
     HealthResponse,
+    OnlineFeatureVectorResponse,
     ReadyResponse,
     RootServiceInfoResponse,
 )
@@ -119,13 +136,26 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.ready = False
 
 
-def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
+def create_app(
+    custom_settings: Optional[Settings] = None,
+    feature_store: Optional[NovarisOnlineFeatureStore] = None,
+) -> FastAPI:
     """Construct and configure an isolated FastAPI application instance.
 
-    Passing explicit `custom_settings` makes tests completely deterministic without
-    mutating OS environment variables globally across parallel test workers.
+    Passing explicit `custom_settings` or `feature_store` makes tests completely
+    deterministic without mutating OS environment variables across parallel workers.
     """
     settings = custom_settings or get_settings()
+
+    if feature_store is not None:
+        resolved_store = feature_store
+    elif settings.environment.lower() == "test":
+        resolved_store = NovarisOnlineFeatureStore(InMemoryRedisBackend(), settings=settings)
+    else:
+        resolved_store = NovarisOnlineFeatureStore(
+            create_redis_backend(settings, prefer_live=True),
+            settings=settings,
+        )
 
     application = FastAPI(
         title="NOVARIS Adaptive Fraud AI Engine",
@@ -141,6 +171,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     # Store configuration & lifecycle state directly on `application.state` (app-scoped,
     # never module-global!). Notice `ready` starts `False` until `_lifespan` activates.
     application.state.settings = settings
+    application.state.feature_store = resolved_store
     application.state.started_at = time.monotonic()
     application.state.ready = False
 
@@ -267,6 +298,119 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             source="day43-fastapi-stub",
             model_version=cfg.service_version,
             inference_ms=inference_ms,
+        )
+
+    # --------------------------------------------------------------------------
+    # Route 5–7: Day 45 Redis Online Feature Store & Schema Inspection Endpoints
+    # --------------------------------------------------------------------------
+    @application.get(
+        "/v1/features/schema",
+        response_model=FeatureSchemaResponse,
+        tags=["Feature Engineering (Day 45)"],
+        summary="Inspect finalized Day 45 Feast Feature Views & SHA-256 contract",
+    )
+    async def get_feature_schema() -> FeatureSchemaResponse:
+        """Expose canonical feature order and SHA-256 digest proving reproducibility."""
+        return FeatureSchemaResponse(
+            feature_store_version=FEATURE_STORE_VERSION,
+            schema_sha256=schema_fingerprint(),
+            online_behavioral_features=list(ONLINE_BEHAVIORAL_FEATURES),
+            tabular_engineered_features=list(TABULAR_ENGINEERED_FEATURES),
+            kaggle_model_feature_order=list(KAGGLE_MODEL_FEATURE_ORDER),
+            feast_views=[view.to_dict() for view in FINALIZED_FEAST_VIEWS],
+        )
+
+    @application.post(
+        "/v1/features/extract",
+        response_model=OnlineFeatureVectorResponse,
+        tags=["Feature Engineering (Day 45)"],
+        summary="Extract real-time velocity & geo-hop features from Redis ZSET store",
+    )
+    async def extract_online_features(
+        payload: FeatureExtractionRequest,
+        request: Request,
+    ) -> OnlineFeatureVectorResponse:
+        """Compute model-ready 12-float behavioral vector from Phase 2 Redis state."""
+        store: NovarisOnlineFeatureStore = request.app.state.feature_store
+        vec = store.get_online_features(
+            OnlineEntityKeys(
+                payer_id=payload.account_id,
+                device_id=payload.device_id or "",
+            ),
+            amount_cents=payload.amount_cents,
+            curr_lat=payload.ip_latitude,
+            curr_lon=payload.ip_longitude,
+        )
+        if payload.record_observation and not vec.fallback_used:
+            store.record_transaction_event(
+                payer_id=payload.account_id,
+                payment_id=payload.transaction_id,
+                amount_cents=payload.amount_cents,
+                lat=payload.ip_latitude,
+                lon=payload.ip_longitude,
+            )
+
+        return OnlineFeatureVectorResponse(
+            account_id=payload.account_id,
+            tx_count_5m=vec.tx_count_5m,
+            volume_cents_5m=vec.volume_cents_5m,
+            avg_amount_5m_cents=vec.avg_amount_5m_cents,
+            max_amount_5m_cents=vec.max_amount_5m_cents,
+            velocity_spike_flag=vec.velocity_spike_flag,
+            tx_count_1h=vec.tx_count_1h,
+            amount_log1p=vec.amount_log1p,
+            amount_to_avg_24h_ratio=vec.amount_to_avg_24h_ratio,
+            geo_hop_distance_km=vec.geo_hop_distance_km,
+            geo_hop_speed_kmh=vec.geo_hop_speed_kmh,
+            geo_hop_risk_flag=vec.geo_hop_risk_flag,
+            device_risk_composite=vec.device_risk_composite,
+            ordered_vector=vec.as_ordered_vector(),
+            feature_names=list(ONLINE_BEHAVIORAL_FEATURES),
+            feature_store_version=vec.feature_store_version,
+            schema_sha256=vec.schema_sha256,
+            retrieval_latency_us=vec.retrieval_latency_us,
+            fallback_used=vec.fallback_used,
+            store_backend=vec.store_backend,
+        )
+
+    @application.get(
+        "/v1/features/{account_id}",
+        response_model=OnlineFeatureVectorResponse,
+        tags=["Feature Engineering (Day 45)"],
+        summary="Read current Redis sliding-window feature snapshot for an account",
+    )
+    async def read_account_features(
+        account_id: str,
+        request: Request,
+        amount_cents: int = 10_000,
+    ) -> OnlineFeatureVectorResponse:
+        """Read-only lookup of current Phase 2/4 Redis features without recording an event."""
+        store: NovarisOnlineFeatureStore = request.app.state.feature_store
+        vec = store.get_online_features(
+            OnlineEntityKeys(payer_id=account_id),
+            amount_cents=max(0, amount_cents),
+        )
+        return OnlineFeatureVectorResponse(
+            account_id=account_id,
+            tx_count_5m=vec.tx_count_5m,
+            volume_cents_5m=vec.volume_cents_5m,
+            avg_amount_5m_cents=vec.avg_amount_5m_cents,
+            max_amount_5m_cents=vec.max_amount_5m_cents,
+            velocity_spike_flag=vec.velocity_spike_flag,
+            tx_count_1h=vec.tx_count_1h,
+            amount_log1p=vec.amount_log1p,
+            amount_to_avg_24h_ratio=vec.amount_to_avg_24h_ratio,
+            geo_hop_distance_km=vec.geo_hop_distance_km,
+            geo_hop_speed_kmh=vec.geo_hop_speed_kmh,
+            geo_hop_risk_flag=vec.geo_hop_risk_flag,
+            device_risk_composite=vec.device_risk_composite,
+            ordered_vector=vec.as_ordered_vector(),
+            feature_names=list(ONLINE_BEHAVIORAL_FEATURES),
+            feature_store_version=vec.feature_store_version,
+            schema_sha256=vec.schema_sha256,
+            retrieval_latency_us=vec.retrieval_latency_us,
+            fallback_used=vec.fallback_used,
+            store_backend=vec.store_backend,
         )
 
     return application
