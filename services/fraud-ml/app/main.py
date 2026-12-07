@@ -7,25 +7,35 @@
 #
 # 📚 COMPUTER SCIENCE & FASTAPI ARCHITECTURE PRIMER FOR BEGINNERS:
 #
-# 1. HOW DOES FASTAPI DIFFER FROM GO'S `net/http`?
-#    - Go spawns lightweight goroutines inside compiled machine code (`main.go`).
-#    - FastAPI runs on Python's **ASGI** (Asynchronous Server Gateway Interface) via
-#      **Uvicorn**: an `asyncio` event loop dispatches concurrent HTTP requests
-#      non-blockingly and routes JSON payloads straight through Starlette +
-#      Rust-accelerated Pydantic v2 models!
+# 1. HOW DOES FASTAPI DIFFER FROM GO'S `net/http` OR OLDER PYTHON FLASK (WSGI)?
+#    - **Go Gateway (`services/gateway`)**: Compiled binary spawning thousands of
+#      lightweight goroutines onto OS threads cleanly.
+#    - **Flask / Django (WSGI, 2003)**: Synchronous! One HTTP request occupies one
+#      OS thread until completion — waiting on Redis or DB sockets wastes RAM.
+#    - **FastAPI + Uvicorn (ASGI, Modern Async Python)**: Runs an `asyncio` event
+#      loop atop C-accelerated HTTP parsing (`httptools`). Whenever a coroutine
+#      hits `await`, the event loop immediately serves other incoming requests!
 #
-# 2. WHY USE AN EXPLICIT `lifespan` CONTEXT MANAGER + `create_app()` FACTORY?
-#    - Startup initialization (loading `.onnx` model weights cleanly ONCE into RAM
-#      on Day 48, opening Redis/Kafka clients, warming C++ thread pools) happens
-#      BEFORE `app.state.ready = True` turns green!
-#    - Wrapping app construction in `create_app(settings)` lets unit tests inspect
-#      clean, isolated app instances without leaking global mutable state — the
-#      exact same isolation lesson Day 41 taught us in Go!
+# 2. WHY SEPARATE LIVENESS (`/healthz`) FROM READINESS (`/ready`)?
+#    - **Liveness (`/healthz`)**: Answers *"Is the Python worker process hung?"*
+#      Returns `HTTP 200` immediately as soon as Uvicorn accepts sockets.
+#    - **Readiness (`/ready`)**: Answers *"Has heavy startup (model loading, C++
+#      ONNX session warm-up) finished so payments can arrive safely?"*
+#      Fails closed with `HTTP 503` BEFORE `_lifespan` flips `app.state.ready = True`,
+#      and flips back to `False` during graceful pod termination!
 #
-# 3. DAY 43 SCOPE (`FastAPI basics — Service runs, basic route responds`):
-#    - Exposes discovery (`GET /`), Kubernetes probes (`GET /healthz`, `GET /ready`),
-#      interactive Swagger UI (`GET /docs`), and a clean deterministic placeholder
-#      scoring route (`POST /v1/score`) ready for Days 46–48 XGBoost/ONNX models!
+# 3. WHY WRAP `FastAPI(...)` INSIDE `create_app()` INSTEAD OF MODULE GLOBALS?
+#    Just like **Day 41** proved in Go (`regression_day41_test.go`), mutating shared
+#    package globals pollutes sibling unit tests silently. Returning a fresh
+#    `FastAPI` instance per `create_app(custom_settings)` isolates every test
+#    while `app = create_app()` at bottom still gives `uvicorn app.main:app` its
+#    canonical ASGI entrypoint cleanly!
+#
+# 4. DAY 43 SCOPE (`FastAPI basics — Service runs, basic route responds`):
+#    Exposes `GET /`, `GET /healthz`, `GET /ready`, interactive OpenAPI `/docs`,
+#    and `POST /v1/score` (`day43-fastapi-stub`), locking the exact HTTP wire
+#    contract ready for Kaggle EDA (Day 44), Feast parity (Day 45), XGBoost (Day 46),
+#    `.onnx` `< 12ms` Runtime (Days 47–48), and Day 50 Go Circuit Breaker wiring!
 # ==============================================================================
 
 from contextlib import asynccontextmanager
@@ -49,37 +59,40 @@ from app.schemas import (
 def compute_day43_stub_score(req: FraudScoreRequest) -> tuple[float, FraudDecision]:
     """Deterministic placeholder risk heuristic until Day 46–48 XGBoost/ONNX lands.
 
-    Why exist at all on Day 43?
-      Proves the entire `POST /v1/score` JSON deserialization -> feature threshold
-      evaluation -> ADR-0011 response classification (`CLEARED` / `REVIEW` / `DECLINED`)
-      works end-to-end over live HTTP right from Day 43!
+    Why implement a structured placeholder stub today instead of an empty string route?
+      1. Proves the full `POST /v1/score` HTTP -> Rust Pydantic validation ->
+         ADR-0011 threshold classification -> JSON serialization pipeline live!
+      2. Lets tests exercise all three risk regimes (`CLEARED`, `REVIEW`, `DECLINED`)
+         cleanly right on Day 43 without waiting for Day 46 training weights.
+      3. Preserves numerical invariants (`0.0 <= risk_score <= 100.0`) strictly.
     """
+    # Baseline minimum risk floor for any normal low-velocity legitimate payment
     score = 5.0
 
-    # High single-transaction amount signals elevated exposure
-    if req.amount_cents >= 1_000_000:  # >= $10,000.00
+    # Tiered exposure escalation matching integer-cent dollar brackets cleanly
+    if req.amount_cents >= 1_000_000:   # >= $10,000.00 (extreme transaction size)
         score += 55.0
-    elif req.amount_cents >= 500_000:  # >= $5,000.00 (matches Go fallback rule)
+    elif req.amount_cents >= 500_000:   # >= $5,000.00 (aligns with Go fallback threshold!)
         score += 35.0
-    elif req.amount_cents >= 100_000:  # >= $1,000.00
+    elif req.amount_cents >= 100_000:   # >= $1,000.00 (moderate escalation)
         score += 15.0
 
-    # Burst velocity escalations matching Phase 2 Redis sliding-window concepts
+    # Sliding 5-minute burst velocity escalation (mirrors Phase 2 Redis ZSET signals)
     if req.velocity_5m >= 15:
         score += 45.0
-    elif req.velocity_5m >= 10:
+    elif req.velocity_5m >= 10:         # >= 10 tx / 5m matches Go Day 32 fallback rule
         score += 35.0
     elif req.velocity_5m >= 5:
         score += 15.0
 
-    # Untrusted device signal adds incremental risk
+    # Perimeter device fingerprint trust risk boost
     if req.device_trust and req.device_trust.lower() in {"untrusted", "unknown", "emulator"}:
         score += 20.0
 
-    # Clamp score cleanly into [0.0, 100.0]
+    # Defensive bounds clamping: guarantee schema contract `[0.0, 100.0]` never overflows
     risk_score = round(min(max(score, 0.0), 100.0), 2)
 
-    # Apply ADR-0011 decision boundaries cleanly
+    # Apply ADR-0011 deterministic triage boundaries cleanly
     if risk_score >= 90.0:
         return risk_score, FraudDecision.DECLINED
     if risk_score >= 70.0:
@@ -89,9 +102,16 @@ def compute_day43_stub_score(req: FraudScoreRequest) -> tuple[float, FraudDecisi
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Manage ASGI worker startup warm-up and graceful shutdown cleanup."""
+    """Manage ASGI worker startup warm-up and graceful shutdown cleanup.
+
+    Execution Order Guaranteed by ASGI / Starlette:
+      1. Code BEFORE `yield` runs strictly BEFORE HTTP traffic is accepted by `/ready`.
+         -> On Day 48, `onnxruntime.InferenceSession` loads and warms up here!
+      2. Server serves concurrent live requests while suspended at `yield`.
+      3. Code inside `finally:` runs on SIGTERM/SIGINT so load balancers stop routing
+         traffic cleanly (`ready = False`) during graceful container teardown.
+    """
     app.state.started_at = time.monotonic()
-    # Day 48 will warm `onnxruntime.InferenceSession` here BEFORE flipping ready=True.
     app.state.ready = True
     try:
         yield
@@ -100,7 +120,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
-    """Construct and configure an isolated FastAPI application instance."""
+    """Construct and configure an isolated FastAPI application instance.
+
+    Passing explicit `custom_settings` makes tests completely deterministic without
+    mutating OS environment variables globally across parallel test workers.
+    """
     settings = custom_settings or get_settings()
 
     application = FastAPI(
@@ -114,15 +138,24 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         lifespan=_lifespan,
     )
 
-    # Initialize defaults defensively so even non-lifespan direct unit calls work cleanly
+    # Store configuration & lifecycle state directly on `application.state` (app-scoped,
+    # never module-global!). Notice `ready` starts `False` until `_lifespan` activates.
     application.state.settings = settings
     application.state.started_at = time.monotonic()
     application.state.ready = False
 
+    # --------------------------------------------------------------------------
+    # Cross-Cutting Middleware ("Russian Doll / Onion Layer")
+    # --------------------------------------------------------------------------
+    # Runs symmetrically around EVERY matched HTTP route (including 422/503 errors!):
+    #   Inbound Request -> Capture/Mint Trace ID + Start Monotonic Nanosecond Clock
+    #     -> Execute Matched Route (`await call_next(request)`)
+    #   Outbound Response <- Stamp X-Request-ID, X-Process-Time-Ms, X-NOVARIS-Service
     @application.middleware("http")
     async def attach_telemetry_headers(request: Request, call_next) -> Response:
         """Stamp every HTTP response with request correlation ID & sub-ms timing."""
         request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        # Use monotonic `perf_counter_ns()` — immune to NTP wall-clock jumps backwards!
         start_ns = time.perf_counter_ns()
 
         response = await call_next(request)
@@ -133,6 +166,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         response.headers["X-NOVARIS-Service"] = settings.service_name
         return response
 
+    # --------------------------------------------------------------------------
+    # Route 1: Root Service Discovery (`GET /`)
+    # --------------------------------------------------------------------------
     @application.get(
         "/",
         response_model=RootServiceInfoResponse,
@@ -150,6 +186,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             docs_url="/docs",
         )
 
+    # --------------------------------------------------------------------------
+    # Route 2: Container Liveness Probe (`GET /healthz`)
+    # --------------------------------------------------------------------------
     @application.get(
         "/healthz",
         response_model=HealthResponse,
@@ -168,6 +207,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             uptime_seconds=round(uptime, 3),
         )
 
+    # --------------------------------------------------------------------------
+    # Route 3: Orchestrator Readiness Gate (`GET /ready`)
+    # --------------------------------------------------------------------------
     @application.get(
         "/ready",
         response_model=ReadyResponse,
@@ -175,7 +217,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         summary="Readiness gate before routing live transaction scoring traffic",
     )
     async def ready(request: Request) -> ReadyResponse:
-        """Return HTTP 200 when initialized, or HTTP 503 during startup/shutdown."""
+        """Return HTTP 200 when initialized, or fail closed with HTTP 503 during startup."""
         cfg: Settings = request.app.state.settings
         if not bool(getattr(request.app.state, "ready", False)):
             raise HTTPException(
@@ -189,6 +231,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
             sla_budget_ms=cfg.inference_sla_ms,
         )
 
+    # --------------------------------------------------------------------------
+    # Route 4: Fraud Risk Scoring Endpoint (`POST /v1/score`)
+    # --------------------------------------------------------------------------
     @application.post(
         "/v1/score",
         response_model=FraudScoreResponse,
@@ -198,12 +243,21 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     async def score_transaction(
         payload: FraudScoreRequest, request: Request
     ) -> FraudScoreResponse:
-        """Validate transaction payload via Pydantic and emit ADR-0011 risk verdict."""
+        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict.
+
+        Note on `payload: FraudScoreRequest`:
+          FastAPI sees this Pydantic type annotation, parses the JSON HTTP body
+          cleanly via `pydantic-core`, validates integer bounds & blank strings,
+          and either rejects bad inputs automatically (`422`) or delivers a clean,
+          trusted `payload` instance right into this function!
+        """
         cfg: Settings = request.app.state.settings
         start_ns = time.perf_counter_ns()
 
         risk_score, decision = compute_day43_stub_score(payload)
 
+        # Measure compute execution latency in milliseconds (sub-ms locally today;
+        # `< 12ms` Day 56 Milestone SLA once `.onnx` matrix inference lands on Day 48!)
         inference_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 4)
         return FraudScoreResponse(
             transaction_id=payload.transaction_id,
@@ -218,5 +272,5 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     return application
 
 
-# Canonical ASGI object imported by `uvicorn app.main:app --host 0.0.0.0 --port 8090`
+# Canonical ASGI application object imported by `uvicorn app.main:app --host 0.0.0.0 --port 8090`
 app = create_app()
