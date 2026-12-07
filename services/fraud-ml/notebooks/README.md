@@ -22,7 +22,7 @@
 
 ## 📌 Directory Overview
 
-This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and live visual verification against [`../data/creditcard.csv`](../data/README.md).
+This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments** and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
 
 ### Notebook Index
 
