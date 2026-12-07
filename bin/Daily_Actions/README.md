@@ -98,9 +98,10 @@ bin/Daily_Actions/
 │   ├── Day_41_Action_Log.md                    # Day 41: Full Integrated Phases 1–3 Regression Testing (`verifyregression`)
 │   ├── Day_42_Action_Log.md                    # Day 42: Phase 3 Capstone Review & Sign-Off (`10x` Zero-Race Complete)
 │   └── README.md                               # Phase 3 master index, Redlock/OCC hardening, Chaos & 10x capstone hub
-├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [IN PROGRESS — READY FOR DAY 43]
+├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [IN PROGRESS — DAY 43 COMPLETE]
 │   ├── README.md                               # Phase 4 master index, FastAPI/XGBoost/ONNX/SHAP & Days 43–56 roadmap
-│   └── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, ONNX latency & Fraud AI verification runbook
+│   ├── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, ONNX latency & Fraud AI verification runbook
+│   └── Day_43_Action_Log.md                    # Day 43: FastAPI Service Setup, Pydantic v2 Contracts, Lifespan & Live Probes
 ├── Phase_5_Observability/                      # 📊 Phase 5: Weeks 9-10 (Days 57–70) — [UPCOMING]
 └── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
 ```
@@ -153,7 +154,8 @@ bin/Daily_Actions/
 | **Phase 3** | **Day 40** | **Concurrency Documentation: Permanent `docs/ADR-002` & `ADR-0015`** | [Day_40_Action_Log.md](./Phase_3_Concurrency_Safety/Day_40_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 3** | **Day 41** | **Full Integrated Phases 1–3 Regression Testing (`cmd/verifyregression`)** | [Day_41_Action_Log.md](./Phase_3_Concurrency_Safety/Day_41_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 3** | **Day 42** | **Phase 3 Capstone Sign-Off (`10x` Zero-Race Complete & Weeks 7–8 Plan)** | [Day_42_Action_Log.md](./Phase_3_Concurrency_Safety/Day_42_Action_Log.md) | ✅ *COMPLETED* |
-| ... | ... | *(Next Phase: Weeks 7–8 `Phase 4: Fraud AI Engine` starting Day 43!)* | ... | 📅 *UPCOMING* |
+| **Phase 4** | **Day 43** | **Python Service Setup (`services/fraud-ml` FastAPI, Pydantic v2 & Probes)** | [Day_43_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_43_Action_Log.md) | ✅ *COMPLETED* |
+| ... | ... | *(Next Milestone: Day 44 Dataset & EDA `< 1%` Fraud Imbalance -> PR-AUC)* | ... | 📅 *UPCOMING* |
 
 ---
 
