@@ -112,6 +112,50 @@ class Settings(BaseSettings):
         description="Target Day 56 Milestone per-prediction scoring budget in milliseconds (`<12ms`).",
     )
 
+    # --------------------------------------------------------------------------
+    # Group D: Phase 2 <-> Phase 4 Redis Online Feature Store (`Day 45` Feast Parity)
+    # --------------------------------------------------------------------------
+    # Mirrors `services/gateway/internal/redis/config.go` (`DefaultKeyPrefix = "novaris:"`)
+    # and `services/enrichment/event.go` (`FeatureStoreVersion1 = "feast-novaris-v1.0"`).
+    # Keeping `redis_socket_timeout_ms` tight protects the `< 12ms` SLA via graceful fallback.
+    redis_url: str = Field(
+        default="redis://localhost:6379/0",
+        description="Redis endpoint shared with Go Gateway ZSET velocity & entity profiles.",
+    )
+    redis_key_prefix: str = Field(
+        default="novaris:",
+        description="Global keyspace prefix matching Go `DefaultKeyPrefix` (`novaris:`).",
+    )
+    redis_socket_timeout_ms: float = Field(
+        default=10.0,
+        gt=0.0,
+        description="Strict Redis online read timeout in milliseconds before fallback activates.",
+    )
+    feature_store_version: str = Field(
+        default="feast-novaris-v1.0",
+        description="Canonical Feast-compatible feature contract tag matching Go enrichment.",
+    )
+    velocity_window_seconds: int = Field(
+        default=300,
+        ge=1,
+        description="Rolling 5-minute window duration (`300s`) matching Go `DefaultVelocityWindow`.",
+    )
+    velocity_spike_threshold: int = Field(
+        default=10,
+        ge=1,
+        description="Transaction burst threshold triggering `velocity_spike_flag` (matches Go `10`).",
+    )
+    geo_hop_min_distance_km: float = Field(
+        default=100.0,
+        ge=0.0,
+        description="Minimum great-circle jump distance before impossible-travel speed checks fire.",
+    )
+    geo_hop_max_speed_kmh: float = Field(
+        default=800.0,
+        gt=0.0,
+        description="Commercial jet travel speed cutoff (`km/h`); faster implies impossible geo-hop.",
+    )
+
     # Declarative Pydantic v2 Settings binder:
     # - `env_prefix`: maps `NOVARIS_FRAUD_ML_PORT` -> `port` automatically.
     # - `env_file`: loads optional local `.env` secrets/overrides cleanly if present.

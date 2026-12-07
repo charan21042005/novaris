@@ -39,3 +39,9 @@ pandas>=2.2.0,<3.0.0
 # `roc_auc_score`, `confusion_matrix`) plus `DummyClassifier` & `LogisticRegression`
 # baselines demonstrating the Accuracy Paradox empirically:
 scikit-learn>=1.5.0,<2.0.0
+
+# --- Day 45: Redis Online Feature Store Parity & Feast Schema Layer ---
+# Official synchronous/async Redis Python client sharing exact Phase 2 Sorted Set
+# (`novaris:velocity:<account_id>`) and Entity Hash/JSON (`novaris:entity:*`) keys
+# with Go's `services/gateway/internal/redis` & `services/enrichment`:
+redis>=5.0.0,<6.0.0
