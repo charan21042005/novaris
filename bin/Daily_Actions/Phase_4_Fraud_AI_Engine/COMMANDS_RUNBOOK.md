@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Runbook-Phase_4_Fraud_AI_Engine-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-43_to_56_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
-  <img src="https://img.shields.io/badge/Day_43-VERIFIED_(FastAPI_%2B_Pytest_6%2F6)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
+  <img src="https://img.shields.io/badge/Day_43-VERIFIED_(FastAPI_%2B_Uvicorn_%2B_Pytest_6%2F6)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -25,10 +25,23 @@
 
 ## 📌 Purpose of This Runbook
 
-This document is the **living central command cheat sheet** for **Phase 4: Real-Time Adaptive Fraud AI Engine (`Days 43–56`)** of NOVARIS. Every command required to bootstrap `services/fraud-ml`, verify FastAPI health probes, run EDA & feature-parity validations, train and serialize XGBoost $\to$ ONNX models, benchmark `< 12ms` ONNX Runtime latency, audit TreeSHAP explanations, and test Go Circuit Breaker fallback recovery will be populated here progressively day-by-day for both **Windows PowerShell** and **Linux/macOS Bash**.
+This document is the **living central command cheat sheet** for **Phase 4: Real-Time Adaptive Fraud AI Engine (`Days 43–56`)** of NOVARIS. Every command required to bootstrap `services/fraud-ml`, run `pytest` test suites, boot Uvicorn ASGI servers, probe REST & OpenAPI endpoints manually (`Invoke-RestMethod` & `curl`), verify environment overrides (`NOVARIS_FRAUD_ML_*`), build hardened Docker containers, inspect EDA/PR-AUC reports, convert XGBoost $\to$ ONNX (`< 12ms`), extract TreeSHAP attributions, and connect Day 32's Go `CircuitBreaker` lives here in copy-pasteable form for **Windows PowerShell** and **Linux/macOS/WSL2 Bash**.
 
 > [!NOTE]
-> **Progressive Maintenance Workflow:** Each day (`Day 43` $\to$ `Day 56`), as code, verification CLIs, Python `pytest` suites, and load scripts are implemented, their exact verified commands and flags replace that day's `[Pending]` section below cleanly.
+> **Progressive Maintenance Workflow:** As each day (`Day 43` $\to$ `Day 56`) is completed, its verified CLI commands, HTTP probes, and expected payloads replace that day's `[Pending]` section cleanly while preserving earlier phases' working commands.
+
+---
+
+## 🌐 NOVARIS Service Port & Environment Reference Matrix
+
+| Service | Language / Stack | Default Dev Port | Verification Port | Purpose in Phase 4 Flow |
+| :--- | :--- | :---: | :---: | :--- |
+| **`services/gateway`** | Go 1.22+ (`net/http`) | `:8080` | `:18082` | Perimeter defense + Day 32 `ResilientFraudScorer` Circuit Breaker caller |
+| **`services/fraud-ml`** | Python 3.10+ (`FastAPI` + `Uvicorn`) | `:8090` | `:18090` | Adaptive Fraud AI HTTP microservice (`/`, `/healthz`, `/ready`, `/v1/score`, `/docs`) |
+| **`services/enrichment`** | Go 1.22+ (`Redis ZSET` + `Kafka`) | — | — | Hydrates `velocity_5m`, `velocity_1h` & online features (`ADR-0008`) |
+| **`postgres`** | PostgreSQL 16 Alpine | `:5432` | `:5432` | Stores double-entry ledger, `fraud_reviews` & `feature_snapshots` (`Day 5` schema) |
+| **`redis`** | Redis 7.2 Alpine | `:6379` | `:6379` | Sliding-window velocity ZSETs + Redlock 5-node consensus quorum |
+| **`kafka`** | Apache Kafka 7.5 KRaft | `:9092` | `:9092` | Event backbone (`novaris.tx.initiated` $\to$ `novaris.tx.enriched` $\to$ verdicts) |
 
 ---
 
@@ -36,6 +49,14 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
 
 0. [Pre-Phase 4 Readiness Check (Certified Phase 1–3 Baseline)](#0-pre-phase-4-readiness-check-certified-phase-13-baseline)
 1. [Day 43 — Python Service Setup (`services/fraud-ml` FastAPI + Uvicorn + Pytest) ✅](#1-day-43--python-service-setup-servicesfraud-ml-fastapi--uvicorn--pytest-)
+   - 1.1 Virtual Environment & Dependency Bootstrap (`requirements.txt`)
+   - 1.2 Automated `pytest` TestClient Verification (All Tests + Filtered Checks)
+   - 1.3 Automated Full End-to-End Day 43 Harness (`verify_day43_fastapi.ps1` / `.sh`)
+   - 1.4 Interactive Uvicorn Server Boot + Swagger UI (`/docs`) Inspection
+   - 1.5 Manual Live HTTP Probe Suite (`/`, `/healthz`, `/ready`, `/v1/score` CLEARED/REVIEW/DECLINED & `422` Guard, `X-Request-ID`)
+   - 1.6 Dynamic Environment Override Probes (`NOVARIS_FRAUD_ML_*` `BaseSettings`)
+   - 1.7 Docker Image Build, Non-Root Verification & Container Health Probe
+   - 1.8 Day 43 Troubleshooting & Quick Recovery Probes
 2. [Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance & PR-AUC Baselines) `[Pending]`](#2-day-44--dataset--eda--1-fraud-imbalance--pr-auc-baselines-pending)
 3. [Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) `[Pending]`](#3-day-45--feature-engineering-redis--feast-velocity--geo-hop-parity-pending)
 4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-pending)
@@ -50,25 +71,25 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
 
 ## 0. Pre-Phase 4 Readiness Check (Certified Phase 1–3 Baseline)
 
-Before running Day 43 ML code, verify that the Python toolchain and Phase 3 Circuit Breaker / Capstone baseline remain healthy.
+Before starting ML service work, verify both Python tooling and Go's certified Phase 3 Circuit Breaker / Capstone baseline remain 100% healthy.
 
 #### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 
-# 1. Verify Python toolchain availability
+# 1. Confirm Python 3.10+ & pip availability
 python --version
 pip --version
 
-# 2. Confirm Phase 3 Capstone & Go Circuit Breaker shell remain green
+# 2. Confirm Go Circuit Breaker shell (`Day 32`) & Phase 3 Capstone (`Day 42`) stay green
 go run ./services/gateway/cmd/verifybreaker
 go run ./services/gateway/cmd/phase3audit
 ```
 
-#### Linux / macOS Bash:
+#### Linux / macOS / WSL2 Bash:
 ```bash
 python3 --version
-pip --version
+pip3 --version
 go run ./services/gateway/cmd/verifybreaker
 go run ./services/gateway/cmd/phase3audit
 ```
@@ -77,37 +98,234 @@ go run ./services/gateway/cmd/phase3audit
 
 ## 1. Day 43 — Python Service Setup (`services/fraud-ml` FastAPI + Uvicorn + Pytest) ✅
 
-### Windows PowerShell (`services/fraud-ml` Setup, `pytest`, & Live Uvicorn Probe)
+### 1.1 Virtual Environment & Dependency Bootstrap (`requirements.txt`)
 
+#### Windows PowerShell:
 ```powershell
-# 1. One-time virtual environment & dependency setup (Python 3.10+)
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Create an isolated project virtual environment (.venv is gitignored automatically)
 python -m venv .venv
+
+# 2. Upgrade pip inside .venv and install pinned FastAPI/Uvicorn/Pydantic/Pytest stack
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\pip.exe install -r requirements.txt
 
-# 2. Run automated FastAPI + Pydantic v2 + Lifespan pytest suite (6/6 checks)
-.\.venv\Scripts\python.exe -m pytest
-
-# 3. Run full automated end-to-end verifier (pytest + live Uvicorn :18090 + /healthz + /ready + /v1/score + 422 guard)
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
-
-# 4. Run interactive Uvicorn development server (Swagger UI at http://127.0.0.1:8090/docs)
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --reload
+# 3. Inspect exact installed package versions
+.\.venv\Scripts\pip.exe list
 ```
 
-### Linux / macOS / WSL2 Bash
-
+#### Linux / macOS / WSL2 Bash:
 ```bash
 cd services/fraud-ml
 python3 -m venv .venv
+./.venv/bin/python -m pip install --upgrade pip
 ./.venv/bin/pip install -r requirements.txt
-./.venv/bin/python -m pytest
+./.venv/bin/pip list
+```
 
-cd ../..
+---
+
+### 1.2 Automated `pytest` TestClient Verification (All Tests + Filtered Checks)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run full Day 43 FastAPI + Pydantic + Lifespan test suite (`pyproject.toml` sets -v & pythonpath=.)
+.\.venv\Scripts\python.exe -m pytest
+
+# 2. Run a single targeted test by keyword (example: readiness lifespan transition check)
+.\.venv\Scripts\python.exe -m pytest -k "lifespan"
+
+# 3. Run showing stdout print diagnostics (`-s`) cleanly
+.\.venv\Scripts\python.exe -m pytest -s tests/test_day43_app.py
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest
+./.venv/bin/python -m pytest -k "lifespan"
+./.venv/bin/python -m pytest -s tests/test_day43_app.py
+```
+
+---
+
+### 1.3 Automated Full End-to-End Day 43 Harness (`verify_day43_fastapi.ps1` / `.sh`)
+
+This single command runs all 6 `pytest` checks, boots a live **Uvicorn TCP server** on `http://127.0.0.1:18090`, hits `GET /`, `GET /healthz`, `GET /ready`, `GET /openapi.json`, tests `POST /v1/score` (`CLEARED` & `DECLINED`), verifies `HTTP 422` validation blocking on negative `amount_cents`, cleanly stops Uvicorn in `finally:`, and prints `DAY_43_FASTAPI_SCAFFOLD_VERIFIED`.
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
 bash ./scripts/fraud_ml/verify_day43_fastapi.sh
+```
+
+---
+
+### 1.4 Interactive Uvicorn Server Boot + Swagger UI (`/docs`) Inspection
+
+Use this terminal session when exploring interactive Swagger documentation or manually hitting routes in another shell window!
+
+#### Windows PowerShell (Terminal 1 — Server):
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Boot Uvicorn with live code hot-reload on port 8090
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --reload
+
+# Once running, open in browser:
+#   Swagger UI: http://127.0.0.1:8090/docs
+#   ReDoc:      http://127.0.0.1:8090/redoc
+#   OpenAPI:    http://127.0.0.1:8090/openapi.json
+```
+
+#### Linux / macOS / WSL2 Bash (Terminal 1 — Server):
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --reload
+```
+
+---
+
+### 1.5 Manual Live HTTP Probe Suite (`/`, `/healthz`, `/ready`, `/v1/score` CLEARED/REVIEW/DECLINED & `422` Guard)
+
+Run these commands in **Terminal 2** while Terminal 1's Uvicorn server is listening on `http://127.0.0.1:8090`:
+
+#### Windows PowerShell (Terminal 2 — Probes):
+```powershell
+$Base = "http://127.0.0.1:8090"
+
+# 1. Discovery route (`GET /`) + inspect X-Request-ID & X-Process-Time-Ms telemetry headers
+Invoke-WebRequest -Uri "$Base/" -Headers @{ "X-Request-ID" = "ps-probe-001" } | Select-Object StatusCode, @{n='Headers';e={$_.Headers}}, Content
+
+# 2. Container liveness (`GET /healthz`) and readiness (`GET /ready`)
+Invoke-RestMethod -Uri "$Base/healthz" -Method Get
+Invoke-RestMethod -Uri "$Base/ready" -Method Get
+
+# 3. Normal low-risk checkout -> expects CLEARED (risk_score < 70)
+Invoke-RestMethod -Uri "$Base/v1/score" -Method Post -ContentType "application/json" -Body '{
+  "transaction_id": "tx-manual-clear-01",
+  "account_id": "c0000000-0000-0000-0000-000000000001",
+  "amount_cents": 2500,
+  "velocity_5m": 1,
+  "velocity_1h": 3,
+  "device_trust": "trusted"
+}'
+
+# 4. Elevated burst + $6,000 transaction -> expects REVIEW (70 <= risk_score < 90)
+Invoke-RestMethod -Uri "$Base/v1/score" -Method Post -ContentType "application/json" -Body '{
+  "transaction_id": "tx-manual-review-02",
+  "account_id": "c0000000-0000-0000-0000-000000000001",
+  "amount_cents": 600000,
+  "velocity_5m": 10,
+  "velocity_1h": 14,
+  "device_trust": "trusted"
+}'
+
+# 5. Massive $15,000 spike + untrusted emulator -> expects DECLINED (risk_score >= 90)
+Invoke-RestMethod -Uri "$Base/v1/score" -Method Post -ContentType "application/json" -Body '{
+  "transaction_id": "tx-manual-decline-03",
+  "account_id": "c0000000-0000-0000-0000-000000000001",
+  "amount_cents": 1500000,
+  "velocity_5m": 20,
+  "velocity_1h": 45,
+  "device_trust": "emulator"
+}'
+
+# 6. Negative transfer amount -> confirms Pydantic blocks with HTTP 422 Unprocessable Entity
+try {
+  Invoke-RestMethod -Uri "$Base/v1/score" -Method Post -ContentType "application/json" -Body '{"transaction_id":"tx-bad","account_id":"a1","amount_cents":-100}'
+} catch {
+  Write-Host ("Caught expected validation status: HTTP " + $_.Exception.Response.StatusCode.value__)
+}
+```
+
+#### Linux / macOS / WSL2 Bash (`curl` Terminal 2 — Probes):
+```bash
+BASE="http://127.0.0.1:8090"
+
+# 1. Discovery + headers
+curl -i -H "X-Request-ID: bash-probe-001" "$BASE/"
+
+# 2. Liveness & Readiness
+curl -sS "$BASE/healthz" && echo ""
+curl -sS "$BASE/ready" && echo ""
+
+# 3. CLEARED verdict
+curl -sS -X POST "$BASE/v1/score" -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-clear-01","account_id":"c0000000-0000-0000-0000-000000000001","amount_cents":2500,"velocity_5m":1,"velocity_1h":3}' && echo ""
+
+# 4. REVIEW verdict
+curl -sS -X POST "$BASE/v1/score" -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-review-02","account_id":"c0000000-0000-0000-0000-000000000001","amount_cents":600000,"velocity_5m":10,"velocity_1h":14}' && echo ""
+
+# 5. DECLINED verdict
+curl -sS -X POST "$BASE/v1/score" -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-decline-03","account_id":"c0000000-0000-0000-0000-000000000001","amount_cents":1500000,"velocity_5m":20,"velocity_1h":45,"device_trust":"emulator"}' && echo ""
+
+# 6. Confirm HTTP 422 Unprocessable Entity on invalid amount_cents <= 0
+curl -sS -o /dev/null -w "HTTP Status: %{http_code}\n" -X POST "$BASE/v1/score" \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-bad","account_id":"a1","amount_cents":-100}'
+```
+
+---
+
+### 1.6 Dynamic Environment Override Probes (`NOVARIS_FRAUD_ML_*` `BaseSettings`)
+
+Verify 12-Factor config overrides work cleanly without touching source code:
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+$env:NOVARIS_FRAUD_ML_ENVIRONMENT = "staging"
+$env:NOVARIS_FRAUD_ML_PORT = "18091"
+$env:NOVARIS_FRAUD_ML_INFERENCE_SLA_MS = "10.5"
+.\.venv\Scripts\python.exe -c "from app.config import Settings; s = Settings(); print(s.model_dump())"
+Remove-Item Env:NOVARIS_FRAUD_ML_ENVIRONMENT, Env:NOVARIS_FRAUD_ML_PORT, Env:NOVARIS_FRAUD_ML_INFERENCE_SLA_MS -ErrorAction SilentlyContinue
+```
+
+---
+
+### 1.7 Docker Image Build, Non-Root Verification & Container Health Probe
+
+When Docker Desktop / Docker Engine is running, verify [`services/fraud-ml/Dockerfile`](../../../services/fraud-ml/Dockerfile):
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Build slim unprivileged runtime image
+docker build -t novaris-fraud-ml:day43 .
+
+# 2. Boot detached container exposing port 8090
+docker run -d --name novaris-fraud-ml-day43 -p 8090:8090 novaris-fraud-ml:day43
+
+# 3. Verify non-root runtime user (`novaris`) and live container /ready response
+docker exec novaris-fraud-ml-day43 id
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/ready"
+
+# 4. Inspect container logs & clean teardown
+docker logs novaris-fraud-ml-day43
+docker rm -f novaris-fraud-ml-day43
+```
+
+---
+
+### 1.8 Day 43 Troubleshooting & Quick Recovery Probes
+
+```powershell
+# Check if anything already occupies port 8090 or 18090 on Windows
+Get-NetTCPConnection -LocalPort 8090, 18090 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, State, OwningProcess
+
+# Clean untracked pytest cache locally if needed
+Remove-Item -Recurse -Force "services\fraud-ml\.pytest_cache" -ErrorAction SilentlyContinue
 ```
 
 ---
