@@ -156,7 +156,7 @@ bin/Daily_Actions/
 | **Phase 3** | **Day 41** | **Full Integrated Phases 1–3 Regression Testing (`cmd/verifyregression`)** | [Day_41_Action_Log.md](./Phase_3_Concurrency_Safety/Day_41_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 3** | **Day 42** | **Phase 3 Capstone Sign-Off (`10x` Zero-Race Complete & Weeks 7–8 Plan)** | [Day_42_Action_Log.md](./Phase_3_Concurrency_Safety/Day_42_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 43** | **Python Service Setup (`services/fraud-ml` FastAPI, Pydantic v2 & Probes)** | [Day_43_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_43_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 4** | **Day 44** | **Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & PR-AUC)** | [Day_44_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_44_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 4** | **Day 44** | **Dataset & EDA (Real Kaggle `284,807` Txns, `0.1727%` Skew & `0.7437` PR-AUC)** | [Day 44 Action Log](./Phase_4_Fraud_AI_Engine/Day_44_Action_Log.md) | ✅ *COMPLETED* |
 | ... | ... | *(Next Milestone: Day 45 Feature Engineering — Redis/Feast Velocity & Geo-Hop Parity)* | ... | 📅 *UPCOMING* |
 
 ---

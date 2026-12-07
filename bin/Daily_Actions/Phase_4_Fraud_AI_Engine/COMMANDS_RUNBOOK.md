@@ -363,8 +363,8 @@ cd services/fraud-ml
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# 1. Run default 28,480-row schema-faithful EDA & write `reports/day44_eda_*.{json,md}`
-.\.venv\Scripts\python.exe -m app.cli_eda --rows 28480
+# 1. Run Day 44 EDA (auto-detects genuine `services\fraud-ml\data\creditcard.csv`: 284,807 rows)
+.\.venv\Scripts\python.exe -m app.cli_eda
 
 # 2. Emit pure machine-readable JSON telemetry directly to stdout (for CI scripting)
 .\.venv\Scripts\python.exe -m app.cli_eda --json

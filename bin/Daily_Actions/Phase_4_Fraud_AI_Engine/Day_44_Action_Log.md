@@ -6,7 +6,7 @@
 </p>
 
 # 🧠 NOVARIS • Engineering Action Log — DAY 44
-## Dataset & Production EDA: Analyzing Kaggle Credit Card Fraud Schema (`< 1%` Class Imbalance `0.1721%` / `580.2:1`), Proving the Accuracy Paradox Empirically (`99.82%` Dummy Accuracy = `0.0` Recall vs. `0.9169` PR-AUC) & Profiling Skewed Feature Distributions
+## Dataset & Production EDA: Analyzing Real Kaggle Credit Card Fraud (`284,807` Transactions / `0.1727%` Imbalance `577.9:1`), Proving the Accuracy Paradox (`99.83%` Dummy = `0.0` Recall vs. `0.7437` PR-AUC / `0.9122` Recall) & Profiling Skewed Distributions
 ### Phase 4 Intelligence Foundation (`Week 7, Day 44`): Converting Notebook Exploratory Analysis Into an Automated, Pytest-Verified Python Pipeline Inside `services/fraud-ml`
 
 <p align="center">
@@ -14,8 +14,9 @@
   <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-7C4DFF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
   <img src="https://img.shields.io/badge/Level-Zero_to_Production_(Beginner_Friendly)-FFA000?style=flat-square&logo=academia&logoColor=white" alt="Level" />
   <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
-  <img src="https://img.shields.io/badge/Dataset_Split-0.1721%25_Fraud_(580.2%3A1_Ratio)-FF6D00?style=flat-square&logo=pandas&logoColor=white" alt="Imbalance" />
-  <img src="https://img.shields.io/badge/Metrics-PR--AUC_0.9169_%7C_ROC--AUC_0.9931_%7C_Recall_0.8667-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="Metrics" />
+  <img src="https://img.shields.io/badge/Dataset-Kaggle_creditcard.csv_(284%2C807_Txns)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Kaggle Dataset" />
+  <img src="https://img.shields.io/badge/Dataset_Split-0.1727%25_Fraud_(577.9%3A1_Ratio)-FF6D00?style=flat-square&logo=pandas&logoColor=white" alt="Imbalance" />
+  <img src="https://img.shields.io/badge/Metrics-PR--AUC_0.7437_%7C_ROC--AUC_0.9786_%7C_Recall_0.9122-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="Metrics" />
   <img src="https://img.shields.io/badge/Pytest_Suite-12%2F12_PASSED_(Days_43_%2B_44)-00E676?style=flat-square&logo=pytest&logoColor=white" alt="Pytest" />
   <img src="https://img.shields.io/badge/Outcome-Data_understood%2C_class_imbalance_noted.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
 </p>
@@ -84,12 +85,12 @@ Inside an academic notebook, someone downloads `creditcard.csv`, runs `df['Class
 
 In **Day 44**, NOVARIS upgrades Exploratory Data Analysis into a **reproducible, module-driven, unit-tested software component (`services/fraud-ml/app/eda.py`)** supporting BOTH genuine downloaded Kaggle CSV files AND a zero-dependency schema-faithful offline sample:
 1. **Strict 31-Column Schema Guard (`validate_kaggle_schema`):** Fails immediately with an explicit `ValueError` if any expected Kaggle feature (`Time`, `V1..V28`, `Amount`, `Class`) is missing or if `Class` escapes binary `{0, 1}`.
-2. **Quantified `< 1%` Class Imbalance Proof:** Audits **`28,480` transactions (`28,431` legitimate = `99.8279%` vs. `49` fraudulent = `0.1721%`)** — an extreme **`580.22 : 1` imbalance ratio** with **`0` missing values** and **`0` duplicate rows**.
-3. **Mathematical Accuracy Paradox Demonstration (`prove_accuracy_paradox`):** Evaluates TWO models side-by-side on a **stratified 30% holdout (`8,544` rows containing `15` frauds)**:
-   - **`DummyClassifier (Always Not Fraud)`** scores **`99.82%` raw Accuracy**, yet records **`TP = 0`, `FN = 15`, `Recall = 0.0000`, `Precision = 0.0000`, `PR-AUC = 0.0018`** — catching literally *zero* criminals!
-   - **`LogisticRegression (class_weight="balanced")`** leaps cleanly to **`Recall = 0.8667` (`13/15` caught!), `Precision = 1.0000`, `F1 = 0.9286`, `ROC-AUC = 0.9931`, and `PR-AUC = 0.9169`**!
-4. **Distribution & Effect-Size Profiling:** Captures strong right skew in **`Amount`** (median **`$22.64`** vs. mean **`$56.11`**, P99 **`$530.99`**, max **`$7,872.30`**; fraud mean **`$233.62`** vs. legit **`$55.80`**), diurnal attack patterns across **`Time`** (`1.9697%` night-hour fraud rate vs. `0.0847%` daytime rate across **`47.83 hours`**), and ranks all 30 features by **`|Cohen's d|`** (exposing **`V14` (`3.981`)**, **`V17` (`3.060`)**, **`V12` (`2.484`)**, **`V10` (`2.470`)**, and **`V11` (`2.433`)** as top predictors!).
-5. **Persisted Audit Reports & Automated Gates:** Exports [`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) + [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md), passes **`12/12` `pytest` tests** across Days 43–44, and certifies **`DAY_44_EDA_AND_IMBALANCE_VERIFIED`**!
+2. **Quantified `< 1%` Class Imbalance Proof on Real `creditcard.csv`:** Audits all **`284,807` genuine transactions (`284,315` legitimate = `99.8273%` vs. `492` fraudulent = `0.1727%`)** — an extreme **`577.88 : 1` imbalance ratio** with **`0` missing values** and uncovering **`1,081` exact duplicate rows** requiring deduplication before Day 45–46 model training!
+3. **Mathematical Accuracy Paradox Demonstration (`prove_accuracy_paradox`):** Evaluates TWO models side-by-side on a **stratified 30% holdout (`85,443` rows containing `148` real frauds)**:
+   - **`DummyClassifier (Always Not Fraud)`** scores **`99.83%` raw Accuracy**, yet records **`TP = 0`, `FN = 148`, `Recall = 0.0000`, `Precision = 0.0000`, `PR-AUC = 0.0017`** — letting ALL `148` criminals pass untouched!
+   - **`LogisticRegression (class_weight="balanced")`** leaps cleanly to **`Recall = 0.9122` (`135/148` caught!), `ROC-AUC = 0.9786`, and `PR-AUC = 0.7437`** — *even while its raw accuracy drops below the broken Dummy model to `97.71%`* (`1,942 FP` false alarms, **`Precision = 0.0650`**), proving empirically why Day 46 non-linear **XGBoost** is needed!
+4. **Distribution & Effect-Size Profiling:** Captures extreme right skew in **`Amount`** (median **`$22.00`** vs. mean **`$88.35`**, P95 **`$365.00`**, P99 **`$1,017.97`**, max **`$25,691.16`**; fraud median **`$9.25`** micro-probes vs. fraud mean **`$122.21`**), diurnal attack patterns across **`Time`** (`0.4158%` night-hour fraud rate vs. `0.1388%` daytime rate across **`48.0 hours`**), and ranks all 30 features by **`|Cohen's d|`** (`V17 = 8.318`, `V14 = 7.644`, `V12 = 6.500`, `V10 = 5.350`, `V16 = 4.827`)!
+5. **Persisted Audit Reports & Automated Gates:** Exports [`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) + banner-styled [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md), passes **`12/12` `pytest` tests (`18.26s`)** directly on `creditcard.csv`, and certifies **`DAY_44_EDA_AND_IMBALANCE_VERIFIED`**!
 
 ---
 
@@ -101,10 +102,10 @@ Think of yesterday and today as **building the empty clinic first (`Day 43`), th
   DAY 43 (Yesterday)                          DAY 44 (Today)
   ═══════════════════════════════════         ══════════════════════════════════════════════
   FastAPI Service Shell (`app/main.py`)       Data Understanding & Imbalance Proof (`app/eda.py`)
-  • Built /healthz, /ready, /v1/score         • Loaded 31-col Kaggle Fraud Schema
-  • Used temporary `day43-fastapi-stub`       • Proved 0.1721% rarity (580.2:1 ratio!)
-  • Verified Pydantic v2 (`HTTP 422` guards)  • Proved 99.82% Accuracy != working fraud detector
-                                              • Ranked V14, V17, V12, Amount & night hours!
+  • Built /healthz, /ready, /v1/score         • Ingested real 284,807-row Kaggle creditcard.csv
+  • Used temporary `day43-fastapi-stub`       • Proved 0.1727% rarity (577.9:1) + caught 1,081 dups!
+  • Verified Pydantic v2 (`HTTP 422` guards)  • Proved 99.83% Accuracy = 0.0 Recall vs 0.7437 PR-AUC
+                                              • Ranked V17, V14, V12, V10, Amount & night hours!
                                                              │
                                                              ▼
                                               TOMORROW (Days 45–46):
@@ -124,21 +125,21 @@ Without **Day 44's discoveries**, Day 46's XGBoost trainer would fail silently i
 | # | Term | Plain-English Beginner Explanation | Exact Where-Observed in Day 44 NOVARIS |
 | :---: | :--- | :--- | :--- |
 | **1** | **EDA (Exploratory Data Analysis)** | Inspecting dataset shape, column types, missing values, distributions, and class counts systematically *before* fitting models cleanly. | [`services/fraud-ml/app/eda.py`](../../../services/fraud-ml/app/eda.py) |
-| **2** | **Class Imbalance (`< 1%`)** | When one outcome (`Class = 0` normal purchases = `99.83%`) vastly outnumbers the rare target (`Class = 1` fraud = `0.17%`). | `28,431` legit vs. `49` fraud (`580.2 : 1`) |
-| **3** | **Accuracy Paradox** | When a lazy classifier predicts ONLY the majority class (`0`), earning `99.82%` accuracy while failing `100%` of actual fraud detections! | `DummyClassifier`: `99.82%` Acc, `0.0000` Recall |
-| **4** | **Confusion Matrix (`TN, FP, FN, TP`)** | A `2x2` scorecard counting right approvals (`TN`), false alarms (`FP`), missed criminals (`FN`), and caught thieves (`TP`). | Holdout (`8,544`): `TP=13, FN=2` (LR) vs `TP=0, FN=15` (Dummy) |
-| **5** | **Precision ($\frac{TP}{TP+FP}$)** | *"When my model shouts FRAUD!, how often is it genuinely fraud (not annoying a real shopper)?"* | `LogisticRegression`: `1.0000` (`13 / (13+0)`) |
-| **6** | **Recall / Sensitivity ($\frac{TP}{TP+FN}$)** | *"Out of all REAL frauds occurring today, what percentage did we catch?"* | `Dummy`: `0.0000` (`0/15`) vs `LR`: `0.8667` (`13/15`) |
-| **7** | **$F_1$ Score** | Harmonic mean balancing Precision and Recall ($\frac{2 \cdot P \cdot R}{P + R}$) — drops to `0` immediately if either hits zero! | `Dummy`: `0.0000` vs `LR`: `0.9286` |
-| **8** | **ROC-AUC** | Probability ranking quality (`True Positive Rate` vs. `False Positive Rate` across all thresholds). Can look overly optimistic (`0.99`) when Negatives (`28,431`) dominate! | `Dummy`: `0.5000` vs `LR`: `0.9931` |
-| **9** | **PR-AUC (`average_precision_score`)** | Area under Precision-vs-Recall curve across thresholds. Completely ignores massive `TN` padding — baseline random guess equals fraud rate (`~0.0018`)! | `Dummy`: `0.0018` vs `LR`: **`0.9169`** |
-| **10** | **Stratified Train/Test Split (`stratify=y`)** | Slicing data `70% / 30%` while forcing BOTH slices to keep the exact same `0.172%` fraud ratio (`34` train frauds, `15` test frauds). | `train_test_split(..., stratify=y)` |
+| **2** | **Class Imbalance (`< 1%`)** | When one outcome (`Class = 0` normal purchases = `99.83%`) vastly outnumbers the rare target (`Class = 1` fraud = `0.17%`). | `284,315` legit vs. `492` fraud (`577.9 : 1`) |
+| **3** | **Accuracy Paradox** | When a lazy classifier predicts ONLY the majority class (`0`), earning `99.83%` accuracy while failing `100%` of actual fraud detections! | `DummyClassifier`: `99.83%` Acc, `0.0000` Recall |
+| **4** | **Confusion Matrix (`TN, FP, FN, TP`)** | A `2x2` scorecard counting right approvals (`TN`), false alarms (`FP`), missed criminals (`FN`), and caught thieves (`TP`). | Holdout (`85,443`): `TP=135, FN=13` (LR) vs `TP=0, FN=148` (Dummy) |
+| **5** | **Precision ($\frac{TP}{TP+FP}$)** | *"When my model shouts FRAUD!, how often is it genuinely fraud (not annoying a real shopper)?"* | `LogisticRegression`: `0.0650` (`135 / (135+1942)`) |
+| **6** | **Recall / Sensitivity ($\frac{TP}{TP+FN}$)** | *"Out of all REAL frauds occurring today, what percentage did we catch?"* | `Dummy`: `0.0000` (`0/148`) vs `LR`: `0.9122` (`135/148`) |
+| **7** | **$F_1$ Score** | Harmonic mean balancing Precision and Recall ($\frac{2 \cdot P \cdot R}{P + R}$) — drops to `0` immediately if either hits zero! | `Dummy`: `0.0000` vs `LR`: `0.1213` |
+| **8** | **ROC-AUC** | Probability ranking quality (`True Positive Rate` vs. `False Positive Rate` across all thresholds). Can look overly optimistic (`0.98`) when Negatives (`284,315`) dominate! | `Dummy`: `0.5000` vs `LR`: `0.9786` |
+| **9** | **PR-AUC (`average_precision_score`)** | Area under Precision-vs-Recall curve across thresholds. Completely ignores massive `TN` padding — baseline random guess equals fraud rate (`~0.0017`)! | `Dummy`: `0.0017` vs `LR`: **`0.7437`** |
+| **10** | **Stratified Train/Test Split (`stratify=y`)** | Slicing data `70% / 30%` while forcing BOTH slices to keep the exact same `0.1727%` fraud ratio (`344` train frauds, `148` test frauds). | `train_test_split(..., stratify=y)` |
 | **11** | **PCA Components (`V1..V28`)** | Orthogonal mathematical projections of original secret cardholder fields (`Principal Component Analysis`) protecting GDPR/PCI privacy in Kaggle data. | `V1` .. `V28` inside `KAGGLE_COLUMNS` |
-| **12** | **Right-Skewed Distribution** | Most payments are tiny (`Median = $22.64`), while rare giant purchases stretch the average upwards (`Mean = $56.11`, `Max = $7,872.30`). | `AmountTimeSummary` (`day44_eda_summary.json`) |
-| **13** | **Quantiles (`P95`, `P99`)** | Thresholds below which `95%` (`$206.70`) or `99%` (`$530.99`) of transactions fall — essential for outlier analysis. | `np.percentile(amt, 95/99)` |
-| **14** | **Diurnal / Night-Hour Drift** | Behavioral shift by hour of day (`Time % 86400`): fraud rate jumped `23x` during low-traffic night hours (`1.9697%` vs `0.0847%`). | `night_hours_fraud_rate_pct` |
-| **15** | **Cohen's $d$ Effect Size** | Measures how many pooled standard deviations separate Fraud mean from Legit mean (`|d| > 0.8` is already large; `V14` hits `3.981`!). | `rank_discriminating_features()` |
-| **16** | **Pearson Correlation ($r$)** | Linear correlation (`-1` to `+1`) between one feature and `Class`. Notice `r` looks tiny (`-0.16`) under `580:1` rarity even when `|d|` is huge! | `pearson_corr_with_class` (`-0.1628` for `V14`) |
+| **12** | **Right-Skewed Distribution** | Most payments are tiny (`Median = $22.00`), while rare giant purchases stretch the average upwards (`Mean = $88.35`, `Max = $25,691.16`). | `AmountTimeSummary` (`day44_eda_summary.json`) |
+| **13** | **Quantiles (`P95`, `P99`)** | Thresholds below which `95%` (`$365.00`) or `99%` (`$1,017.97`) of transactions fall — essential for outlier analysis. | `np.percentile(amt, 95/99)` |
+| **14** | **Diurnal / Night-Hour Drift** | Behavioral shift by hour of day (`Time % 86400`): fraud rate jumped `~3.0x` during low-traffic night hours (`0.4158%` vs `0.1388%`). | `night_hours_fraud_rate_pct` |
+| **15** | **Cohen's $d$ Effect Size** | Measures how many pooled standard deviations separate Fraud mean from Legit mean (`|d| > 0.8` is already large; `V17` hits `8.318`!). | `rank_discriminating_features()` |
+| **16** | **Pearson Correlation ($r$)** | Linear correlation (`-1` to `+1`) between one feature and `Class`. Notice `r` looks modest (`-0.3265`) under `578:1` rarity even when `|d|` is massive! | `pearson_corr_with_class` (`-0.3265` for `V17`) |
 | **17** | **Class Weighting (`class_weight='balanced'`)** | Tells optimization algorithms to penalize missing a rare fraud `~580x` heavier than misclassifying one legitimate payment. | `LogisticRegression(class_weight="balanced")` |
 | **18** | **`StandardScaler` inside `Pipeline`** | Subtracts mean and divides std dev *fit ONLY on training rows* before transforming test rows (`zero data leakage!`). | `Pipeline([("scaler", StandardScaler()), ...])` |
 | **19** | **Data Leakage** | Accidentally computing means/scales using the whole dataset (including holdout test rows!), inflating metrics dishonestly. Prevented by `Pipeline`! | Enforced inside `prove_accuracy_paradox()` |
@@ -177,25 +178,25 @@ flowchart TB
 
     CSV & Synth --> Guard["validate_kaggle_schema(df)\n• 31 columns (Time, V1..V28, Amount, Class)\n• Non-empty & Class subset {0, 1}"]
 
-    Guard --> A1["1. analyze_class_imbalance()\n28,431 Legit (99.8279%) vs 49 Fraud (0.1721%)\nRatio = 580.22 : 1 | NaN=0 | Dups=0"]
-    Guard --> A2["2. analyze_amount_and_time()\nSkewed Amount + Diurnal Night vs Day Fraud Rate"]
-    Guard --> A3["3. rank_discriminating_features()\nTop 10 by |Cohen's d| (V14, V17, V12, V10, V11...)"]
-    Guard --> A4["4. prove_accuracy_paradox()\nStratified 70/30 Split (8,544 holdout, 15 frauds)"]
+    Guard --> A1["1. analyze_class_imbalance()\n284,315 Legit (99.8273%) vs 492 Fraud (0.1727%)\nRatio = 577.9 : 1 | NaN=0 | Dups=1,081"]
+    Guard --> A2["2. analyze_amount_and_time()\nSkewed Amount ($22 vs $25.6k) + Diurnal 3.0x Night Rate"]
+    Guard --> A3["3. rank_discriminating_features()\nTop 10 by |Cohen's d| (V17, V14, V12, V10, V16...)"]
+    Guard --> A4["4. prove_accuracy_paradox()\nStratified 70/30 Split (85,443 holdout, 148 frauds)"]
 
-    A4 --> Models["Side-by-Side Evaluation\n• Dummy (Most Frequent): 99.82% Acc, 0.0000 Recall, 0.0018 PR-AUC\n• Balanced Logistic: 99.98% Acc, 0.8667 Recall, 0.9169 PR-AUC"]
+    A4 --> Models["Side-by-Side Evaluation\n• Dummy (Most Frequent): 99.83% Acc, 0.0000 Recall, 0.0017 PR-AUC\n• Balanced Logistic: 97.71% Acc, 0.9122 Recall, 0.7437 PR-AUC"]
 
     A1 & A2 & A3 & Models --> Export["write_eda_artifacts()\n• reports/day44_eda_summary.json\n• reports/day44_eda_report.md\nOutcome: 'Data understood, class imbalance noted.'"]
 ```
 
-#### Diagram B — Why Confusion Matrix Metrics Matter More Than Raw Accuracy (`Holdout = 8,544`)
+#### Diagram B — Why Confusion Matrix Metrics Matter More Than Raw Accuracy (`Holdout = 85,443`)
 
 ```mermaid
 flowchart LR
-    Holdout["Holdout Slice (8,544 Transactions)\n8,529 Legitimate | 15 Genuine Frauds (0.176%)"] --> D["DummyClassifier\nPredicts 0 ALWAYS"]
+    Holdout["Real Kaggle Holdout (85,443 Transactions)\n85,295 Legitimate | 148 Genuine Frauds (0.1727%)"] --> D["DummyClassifier\nPredicts 0 ALWAYS"]
     Holdout --> LR["Balanced LogisticRegression\nclass_weight='balanced'"]
 
-    D --> DMat["TN=8,529 | FP=0\nFN=15    | TP=0\nAccuracy = 99.82%\nRecall   = 0.00% ❌\nPR-AUC   = 0.0018 ❌"]
-    LR --> LRMat["TN=8,529 | FP=0\nFN=2     | TP=13\nAccuracy = 99.98%\nRecall   = 86.67% ✅\nPR-AUC   = 0.9169 ✅"]
+    D --> DMat["TN=85,295 | FP=0\nFN=148    | TP=0\nAccuracy = 99.83%\nRecall   = 0.00% ❌\nPR-AUC   = 0.0017 ❌"]
+    LR --> LRMat["TN=83,353 | FP=1,942\nFN=13     | TP=135\nAccuracy = 97.71%\nRecall   = 91.22% ✅\nPR-AUC   = 0.7437 ✅"]
 ```
 
 ---
@@ -216,15 +217,15 @@ The famous **Kaggle Credit Card Fraud Detection (`mlg-ulb/creditcardfraud`)** be
 
 Suppose your manager says: *"Build an AI that catches credit card thieves, and make sure its accuracy is above 99%!"*
 
-If only **15 out of 8,544** transactions (`0.176%`) are fraud, watch what happens if you fire every ML engineer and deploy this 1-line "model":
+If only **148 out of 85,443** transactions (`0.173%`) are fraud, watch what happens if you fire every ML engineer and deploy this 1-line "model":
 ```python
 def broken_model(transaction):
     return 0  # Always guess "Not Fraud"
 ```
-Let's compute its exact Accuracy on our holdout set:
-$$\text{Accuracy} = \frac{TN + TP}{TN + FP + FN + TP} = \frac{8529 + 0}{8529 + 0 + 15 + 0} = \frac{8529}{8544} = 0.998244 \approx \mathbf{99.82\%}$$
+Let's compute its exact Accuracy on our real Kaggle holdout set:
+$$\text{Accuracy} = \frac{TN + TP}{TN + FP + FN + TP} = \frac{85295 + 0}{85295 + 0 + 148 + 0} = \frac{85295}{85443} = 0.998268 \approx \mathbf{99.83\%}$$
 
-**`99.82%` Accuracy — yet you caught `0` out of `15` fraudsters!** Every single thief walked straight out the door while your dashboard falsely bragged `99.82%` performance! That catastrophic optical illusion is the **Accuracy Paradox**, which is why the curriculum warns cleanly:
+**`99.83%` Accuracy — yet you caught `0` out of `148` fraudsters!** Every single thief walked straight out the door while your dashboard falsely bragged `99.83%` performance! That catastrophic optical illusion is the **Accuracy Paradox**, which is why the curriculum warns cleanly:
 > *"Never trust accuracy alone on imbalanced data – check precision, recall, and AUC."*
 
 ---
@@ -237,21 +238,21 @@ In payment risk scoring, not all errors cost equal money:
 - **False Negative (`FN`):** Thief steals `$2,000` undetected! Direct chargeback & monetary loss to NOVARIS / the merchant!
 - **True Positive (`TP`):** Fraudster caught cleanly before settlement (`CLEARED`/`REVIEW`/`DECLINED`).
 
-Compare the exact formulas on our **Day 44 Holdout (`8,544` rows, `15` actual frauds)**:
+Compare the exact formulas on our **real Kaggle Holdout (`85,443` rows, `148` actual frauds)**:
 
 $$\text{Precision} = \frac{TP}{TP + FP} \qquad\qquad \text{Recall} = \frac{TP}{TP + FN} \qquad\qquad F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
 
 Plugging in **`DummyClassifier (Always Not Fraud)`**:
-- `TP = 0, FN = 15, FP = 0, TN = 8529`
-- **Precision** = $0 / 0 \to \mathbf{0.0000}$ | **Recall** = $0 / 15 = \mathbf{0.0000}$ | **$F_1$** = $\mathbf{0.0000}$!
+- `TP = 0, FN = 148, FP = 0, TN = 85295`
+- **Precision** = $0 / 0 \to \mathbf{0.0000}$ | **Recall** = $0 / 148 = \mathbf{0.0000}$ | **$F_1$** = $\mathbf{0.0000}$!
 
 Plugging in **`LogisticRegression (class_weight="balanced")`**:
-- `TP = 13, FN = 2, FP = 0, TN = 8529`
-- **Precision** = $13 / (13 + 0) = \mathbf{1.0000}$ (`100%` of flagged alerts were genuine thieves!)
-- **Recall** = $13 / (13 + 2) = \mathbf{0.8667}$ (`86.67%` of all thieves intercepted cleanly!)
-- **$F_1$** = $\frac{2 \cdot 1.0 \cdot 0.8667}{1.0 + 0.8667} = \mathbf{0.9286}$!
+- `TP = 135, FN = 13, FP = 1942, TN = 83353`
+- **Recall** = $135 / (135 + 13) = \mathbf{0.9122}$ (`91.22%` of real thieves intercepted cleanly!)
+- **Precision** = $135 / (135 + 1942) = \mathbf{0.0650}$ (linear model triggers `1,942` false alarms to catch those `135` frauds!)
+- **$F_1$** = $\frac{2 \cdot 0.0650 \cdot 0.9122}{0.0650 + 0.9122} = \mathbf{0.1213}$!
 
-Notice how **Accuracy** barely twitched (`99.82% -> 99.98%`, a tiny `+0.16%` optical difference!), whereas **Recall** exploded from **`0.0000 -> 0.8667`** and **$F_1$** exploded from **`0.0000 -> 0.9286`**!
+LOOK AT THE GOLDEN REAL-DATA INSIGHT HERE: **Raw Accuracy *dropped* from `99.83%` to `97.71%`**, yet **`Recall` leaped from `0.0000 -> 0.9122`** — while `Precision = 0.0650` proves immediately why simple linear Logistic Regression is NOT enough in production and why **Day 46 non-linear XGBoost trees** must crush those `1,942` false alarms!
 
 ---
 
@@ -262,28 +263,30 @@ Wait — if `ROC-AUC` exists, why do senior FinTech engineers STILL insist on **
 Compare their y-axes and denominators:
 1. **ROC Curve** plots **True Positive Rate (`Recall`)** vs. **False Positive Rate (`FPR`)**:
    $$\text{FPR} = \frac{FP}{FP + TN}$$
-   Look closely at the denominator (`FP + TN`) when `TN = 8,529` and `TP = 15`! Suppose a mediocre model triggers **`85` false alarms** (`FP = 85`) while catching `13` frauds (`TP = 13`):
-   - Its **`FPR`** looks deceptively tiny: $\frac{85}{85 + 8529} \approx \mathbf{0.0099}$ (`< 1%`!), keeping **`ROC-AUC` looking gorgeous (`> 0.95`)**!
-   - Yet **Precision** collapses to $\frac{13}{13 + 85} = \mathbf{13.3\%}$ — **`7` innocent customers annoyed for every `1` thief caught!**
-2. **PR Curve (`PR-AUC`)** replaces `FPR` with **Precision ($\frac{TP}{TP+FP}$)** — removing huge `TN` entirely from the math! Every false alarm (`FP`) crashes **Precision** immediately! And for a random/dummy classifier, baseline **`PR-AUC` equals the fraud prevalence (`0.0018`)** rather than `ROC-AUC`'s inflated `0.5000`!
+   Look closely at the denominator (`FP + TN`) when `TN = 85,295` and `TP = 148`! Notice what literally happened to **`Balanced LogisticRegression`** on our REAL Kaggle data:
+   - `FP = 1,942`, `TN = 83,353`, `TP = 135`, `FN = 13`.
+   - Its **`FPR`** looks tiny: $\frac{1942}{1942 + 83353} = \mathbf{0.0228}$ (`2.28%`!), keeping **`ROC-AUC` looking awesome (`0.9786`)**!
+   - Yet **Precision** collapses to $\frac{135}{135 + 1942} = \mathbf{0.0650}$ (`6.5%` — **`14+` innocent customers flagged per thief caught!**)!
+2. **PR Curve (`PR-AUC`)** replaces `FPR` with **Precision ($\frac{TP}{TP+FP}$)** — removing huge `TN` entirely from the math! And for a random/dummy classifier, baseline **`PR-AUC` equals the fraud prevalence (`0.0017`)** rather than `ROC-AUC`'s inflated `0.5000`!
 
-That is why Day 44 computed **`PR-AUC = 0.0018`** (Dummy) vs. **`PR-AUC = 0.9169`** (Balanced Logistic) cleanly as our golden Day 46 XGBoost benchmark target!
+That is why Day 44 computed **`PR-AUC = 0.0017`** (Dummy) vs. **`PR-AUC = 0.7437`** (Balanced Logistic) cleanly as our genuine Day 46 XGBoost benchmark target to beat!
 
 ---
 
 ### 4.5 Right-Skewed Spend (`Amount` Mean `>>` Median) & Night-Time Attack Waves (`Time`)
 
-Inspect our real Day 44 metrics from [`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json#L17-L31):
-- **Why Mean (`$56.11`) is `2.48x` bigger than Median (`$22.64`):** Most normal card swipes are coffee/groceries around `$15–$35`, while rare luxury/wire charges (`P99 = $530.99`, `Max = $7,872.30`) drag the arithmetic Mean far right! Always inspect medians + P95/P99 percentiles instead of bare means on FinTech payment amounts.
-- **Why Fraud Spend Distribution (`Mean = $233.62`, `Median = $66.56`) Differs From Legit (`Mean = $55.80`, `Median = $22.60`):** Attackers run small `$1–$5` card-validation probes *and* large account-drain purchases (`Std = $547.87` — over `4x` higher variance than legit spend!).
-- **Why `Time` Matters (`1.9697%` Night Fraud Rate vs. `0.0847%` Daytime Rate):** Deriving cyclic hour-of-day (`(Time // 3600) % 24`) exposes a **`~23.3x` higher fraud rate during late-night hours (`23:00–05:59`)** when cardholders rarely watch SMS alerts! Notice a clean lesson for **Day 45 (Feature Engineering)**: feeding raw linearly growing `Time` (`0..172,800s`) directly into tree splits misses periodicity across Day 1 vs. Day 2 — extracting `hour_of_day` / $\sin/\cos$ cyclical encodings solves it!
+Inspect our real Kaggle Day 44 metrics from [`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json#L17-L31):
+- **Why Mean (`$88.35`) is `4.0x` bigger than Median (`$22.00`):** Most normal card swipes are everyday retail/grocery spends around `$22.00`, while heavy outliers (`P95 = $365.00`, `P99 = $1,017.97`, `Max = $25,691.16`) pull the arithmetic Mean far right! Always inspect medians + P95/P99 percentiles instead of bare means on FinTech payment amounts.
+- **Why Real Fraud Median Spend (`$9.25`) is *LOWER* Than Legit (`$22.00`), While Mean Is Higher (`$122.21` vs. `$88.29`):** Attackers run waves of tiny `$1–$9` stolen-card test probes ("carding bots") mixed with large drains! Relying only on big dollar thresholds misses half of all genuine card fraud!
+- **Why `Time` Matters (`0.4158%` Night Fraud Rate vs. `0.1388%` Daytime Rate):** Deriving cyclic hour-of-day (`(Time // 3600) % 24`) across exact `48.0 hours` exposes a **`3.0x` higher fraud rate during late-night hours (`23:00–05:59`)** when cardholders rarely watch SMS alerts! Notice a clean lesson for **Day 45 (Feature Engineering)**: feeding raw linearly growing `Time` (`0..172,792s`) directly into tree splits misses periodicity across Day 1 vs. Day 2 — extracting `hour_of_day` / $\sin/\cos$ cyclical encodings solves it!
 
 ---
 
 ### 4.6 Standardized Effect Size (`Cohen's d`) vs. Raw Correlation for Ranking Features
 
-Look carefully at row `#1` in [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md#L42):
-- **`V14`:** Pearson Correlation `r = -0.1628`, yet **$|Cohen's\ d| = 3.9812$**!
+Look carefully at row `#1` and `#2` in [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md#L79-L83):
+- **`V17` (`#1`):** Pearson Correlation `r = -0.3265`, yet **$|Cohen's\ d| = 8.3176$** (`Legit +0.0115` vs. `Fraud -6.6658`)!
+- **`V14` (`#2`):** Pearson Correlation `r = -0.3025`, yet **$|Cohen's\ d| = 7.6436$** (`Legit +0.0121` vs. `Fraud -6.9717`)!
 
 Why did Pearson Correlation look small (`-0.16`) even though **`V14`** separates normal (`+0.005`) from fraud (`-4.537`) by nearly **4 standard deviations**?! Because linear Pearson $r$ gets crushed by `580 : 1` binary class variance imbalance ($\sqrt{p(1-p)}$ shrinks when $p = 0.0017$)! **Cohen's $d$** divides class mean separation by the pooled standard deviation instead:
 
@@ -308,7 +311,7 @@ Think carefully about what `predict_proba()` outputs before turning probabilitie
 
 1. **Lower Threshold (`Precision` drops slightly, `Recall` rises):** Catches subtle `FN` criminals early and routes ambiguous transfers (`70..89`) into PostgreSQL `fraud_reviews` for human compliance triage rather than rejecting genuine shoppers outright.
 2. **High Threshold (`Precision` approaches `1.00`, `Recall` dips slightly):** Only near-certain attacks (`>= 90`, like extreme multi-sigma `V14`/`V17` + high night-hour burst) trigger instant hard blocking (`tx.declined`)!
-3. **Why `PR-AUC` (`0.9169`) summarizes ALL cutoffs simultaneously:** Before picking operational cutoffs (`70` & `90`) on Day 46, **`PR-AUC`** proves the model ranks genuine frauds cleanly above legitimate traffic across the entire curve!
+3. **Why `PR-AUC` (`0.7437`) summarizes ALL cutoffs simultaneously:** Before picking operational cutoffs (`70` & `90`) on Day 46, **`PR-AUC`** proves ranking performance across every threshold cleanly even when a linear classifier struggles with Precision at fixed `0.50`!
 
 ---
 
@@ -382,7 +385,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 ```
 
 Look closely at the **two critical leakage-prevention invariants** inside [`prove_accuracy_paradox`](../../../services/fraud-ml/app/eda.py#L506-L561):
-1. **`stratify=y`:** Guarantees both `70%` train (`19,936` rows / `34` frauds) and `30%` holdout (`8,544` rows / `15` frauds) mirror the exact `0.1721%` global prevalence!
+1. **`stratify=y`:** Guarantees both `70%` train (`199,364` rows / `344` frauds) and `30%` holdout (`85,443` rows / `148` frauds) mirror the exact `0.1727%` real Kaggle prevalence!
 2. **`Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(..., class_weight="balanced"))])`:** `StandardScaler` computes means/variances strictly on `X_train` during `.fit()`, NEVER peeking at `X_test` (`0` data leakage!), while `class_weight="balanced"` multiplies loss penalties inversely by class frequency so `49` frauds weigh cleanly against `28,431` legitimate swipes!
 
 ---
@@ -450,26 +453,26 @@ And inspect [`EdaReport.render_markdown()`](../../../services/fraud-ml/app/eda.p
 
 ## 7. Empirical Findings Analysis: Dissecting Every Metric Measured in `day44_eda_summary.json`
 
-Every value below was observed directly from [`services/fraud-ml/reports/day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json):
+Every value below was observed directly from **real Kaggle `creditcard.csv`** inside [`services/fraud-ml/reports/day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json):
 
-| Finding Category | Exact Observed Measurement | What It Dictates for Days 45–48 Architecture |
+| Finding Category | Exact Observed Measurement (`kaggle-csv:creditcard.csv`) | What It Dictates for Days 45–48 Architecture |
 | :--- | :--- | :--- |
-| **Severe Imbalance** | **`28,431` Legit (`99.8279%`)** vs. **`49` Fraud (`0.1721%`)** (`580.22 : 1` ratio) | Day 46 XGBoost MUST set `scale_pos_weight = ~580` (class-weight tuning) and calibrate classification probabilities! |
-| **Dataset Hygiene** | **`31` columns**, **`0` missing values**, **`0` duplicate rows** | Clean numeric baseline — though future live streaming ingestion MUST keep schema checks! |
-| **Accuracy Paradox** | **`DummyClassifier`:** **`99.8244%`** Accuracy, **`0.0000`** Recall, **`0.0018`** PR-AUC (`0/15` caught) | Accuracy MUST NEVER be used as a CI deployment gate on fraud models! |
-| **Balanced Baseline** | **`LogisticRegression (balanced)`:** **`0.9169` PR-AUC**, **`0.9931` ROC-AUC**, **`0.8667` Recall** (`13/15`), **`1.0000` Precision** | Sets our hard Day 46 XGBoost baseline floor to beat cleanly without data leakage! |
-| **Monetary Skew (`Amount`)** | Global Median **`$22.64`** vs. Mean **`$56.11`**, P95 **`$206.70`**, P99 **`$530.99`**, Max **`$7,872.30`**; Fraud Mean **`$233.62`** vs. Legit **`$55.80`** | Day 45 feature engineering should derive `log1p(Amount)` and rolling account amount-to-average z-scores! |
-| **Temporal Diurnal Shift (`Time`)** | **`47.83 hrs`** span: Night-hour (`23:00–05:59`) fraud = **`1.9697%`** vs. Daytime = **`0.0847%`** (`~23.3x` night concentration) | Day 45 feature engineering must extract cyclical time features (`hour_sin`, `hour_cos`, off-peak flags)! |
-| **Top Separating Signals (`|Cohen's d|`)** | `#1 V14 (3.981)`, `#2 V17 (3.060)`, `#3 V12 (2.484)`, `#4 V10 (2.470)`, `#5 V11 (2.433)`, `#6 V4 (2.412)`, `#7 V16 (2.019)`, `#8 V3 (1.792)`, `#9 Amount (1.394)` | Establishes empirical ground truth expectations that Day 51's **TreeSHAP** explanations will confirm! |
+| **Severe Imbalance** | **`284,315` Legit (`99.8273%`)** vs. **`492` Fraud (`0.1727%`)** (`577.88 : 1` ratio) | Day 46 XGBoost MUST set `scale_pos_weight = ~578` (class-weight tuning) and calibrate decision probabilities! |
+| **Dataset Hygiene & Duplicates** | **`31` columns**, **`0` missing values**, **`1,081` exact duplicate rows** | **CRITICAL CATCH:** Must deduplicate `creditcard.csv` before Day 45–46 train/test splitting so zero duplicate rows leak across splits! |
+| **Accuracy Paradox** | **`DummyClassifier`:** **`99.8268%`** Accuracy, **`0.0000`** Recall, **`0.0017`** PR-AUC (`0/148` caught) | Accuracy MUST NEVER be used as a CI deployment gate on fraud models! |
+| **Balanced Linear Baseline** | **`LogisticRegression (balanced)`:** **`0.7437` PR-AUC**, **`0.9786` ROC-AUC**, **`0.9122` Recall** (`135/148`), yet **`0.0650` Precision** (`1,942 FP`) | Linear boundary floods compliance with false declines; proves Day 46 non-linear **XGBoost** is needed to keep high Recall AND high Precision! |
+| **Monetary Skew (`Amount`)** | Global Median **`$22.00`** vs. Mean **`$88.35`**, P95 **`$365.00`**, P99 **`$1,017.97`**, Max **`$25,691.16`**; Fraud Median **`$9.25`** (Mean **`$122.21`**) | Stealers mix `$1–$9` micro-probes with giant drains $\implies$ derive `log1p(Amount)` and account-relative velocity features on Day 45! |
+| **Temporal Diurnal Shift (`Time`)** | **`48.0 hrs`** span: Night-hour (`23:00–05:59`) fraud = **`0.4158%`** vs. Daytime = **`0.1388%`** (`3.0x` night surge) | Day 45 feature engineering must extract cyclical time features (`hour_sin`, `hour_cos`, off-peak flags)! |
+| **Top Separating Signals (`|Cohen's d|`)** | `#1 V17 (8.318)`, `#2 V14 (7.644)`, `#3 V12 (6.500)`, `#4 V10 (5.350)`, `#5 V16 (4.827)`, `#6 V3 (4.736)`, `#7 V7 (4.590)`, `#8 V11 (3.775)`, `#9 V4 (3.243)`, `#10 V18 (2.702)` | Empirical ground truth predictors that Day 46 XGBoost splits & Day 51 **TreeSHAP** explanations will highlight! |
 
 ---
 
-### 7.2 Complete Generated `day44_eda_report.md` & `509x` PR-AUC Lift Breakdown
+### 7.2 Complete Generated `day44_eda_report.md` & `437x` PR-AUC Lift Breakdown
 
-Look directly at the `509x` jump achieved immediately once naive guessing (`PR-AUC = 0.0018`, matching bare class prevalence!) is replaced with cost-sensitive balanced modeling (`PR-AUC = 0.9169`):
-- **DummyClassifier Precision-Recall Lift:** `0.0018 / 0.001721` $\approx \mathbf{1.0\times}$ (*no better than flipping a biased coin!*)
-- **Balanced LogisticRegression Lift:** `0.9169 / 0.0018` $\approx \mathbf{509.4\times}$ improvement in precision-recall ranking power!
-- Notice all **10 top features** ranked deterministically inside [`services/fraud-ml/reports/day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md): `V14` (`|d|=3.981`), `V17` (`3.060`), `V12` (`2.484`), `V10` (`2.470`), `V11` (`2.433`), `V4` (`2.412`), `V16` (`2.019`), `V3` (`1.792`), `Amount` (`1.394`), and `V22` (`0.274`).
+Look directly at the **`437.5x` PR-AUC lift** achieved immediately on genuine Kaggle transactions once naive guessing (`PR-AUC = 0.0017`, matching `0.1727%` prevalence!) is replaced with cost-sensitive balanced modeling (`PR-AUC = 0.7437`):
+- **DummyClassifier Precision-Recall Lift:** `0.0017 / 0.001727` $\approx \mathbf{1.0\times}$ (*useless baseline coin-flip!*)
+- **Balanced LogisticRegression Lift:** `0.7437 / 0.0017` $\approx \mathbf{437.5\times}$ improvement in precision-recall ranking power (`0.9786 ROC-AUC`)!
+- Notice all **10 top features** ranked deterministically inside [`services/fraud-ml/reports/day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md): `V17` (`|d|=8.318`), `V14` (`7.644`), `V12` (`6.500`), `V10` (`5.350`), `V16` (`4.827`), `V3` (`4.736`), `V7` (`4.590`), `V11` (`3.775`), `V4` (`3.243`), and `V18` (`2.702`).
 
 ---
 
@@ -478,19 +481,19 @@ Look directly at the `509x` jump achieved immediately once naive guessing (`PR-A
 Visualize why naive linear thresholds break across monetary amounts & time-of-day unless Day 45 engineers proper non-linear/cyclic representations:
 
 ```text
-  MONETARY SKEW LADDER (`Amount`, ALL 28,480 TRANSACTIONS)
-  $0.14 (Min) ──► $22.64 (Median) ──► $56.11 (Mean) ──► $206.70 (P95) ──► $530.99 (P99) ──► $7,872.30 (Max)
+  REAL KAGGLE MONETARY SKEW LADDER (`Amount`, ALL 284,807 TRANSACTIONS)
+  $0.00 (Min) ──► $22.00 (Median) ──► $88.35 (Mean) ──► $365.00 (P95) ──► $1,017.97 (P99) ──► $25,691.16 (Max)
                        ▲                   ▲
-                       └─ 50% of swipes    └─ Pulled 2.48x right by tail outliers!
+                       └─ 50% of swipes    └─ Pulled 4.02x right by heavy tail outliers!
 
   DIURNAL FRAUD PREVALENCE GAP (`Time % 86400`)
-  Daytime Shopping Hours (06:00–22:59):  [█                                   ] 0.0847% Fraud Rate
-  Quiet Night Hours      (23:00–05:59):  [███████████████████████             ] 1.9697% Fraud Rate (~23.3x!)
+  Daytime Shopping Hours (06:00–22:59):  [████                                ] 0.1388% Fraud Rate
+  Quiet Night Hours      (23:00–05:59):  [████████████                        ] 0.4158% Fraud Rate (~3.0x!)
 ```
 
 Look how cleanly **every Day 44 statistic translates directly into tomorrow's Day 45 code**:
-1. Heavy `$0.14 .. $7,872.30` tail $\implies$ compute `log1p(amount)` + account-relative amount ratio!
-2. `23.3x` night prevalence spike $\implies$ encode cyclic hour-of-day ($\sin(2\pi \cdot h / 24)$, $\cos(2\pi \cdot h / 24)$) so midnight `23:59` sits right next to `00:01` numerically!
+1. Heavy `$0.00 .. $25,691.16` tail + `$9.25` fraud micro-probes $\implies$ compute `log1p(amount)` + account-relative z-scores!
+2. `3.0x` night prevalence spike $\implies$ encode cyclic hour-of-day ($\sin(2\pi \cdot h / 24)$, $\cos(2\pi \cdot h / 24)$) + deduplicate the `1,081` exact repeated rows prior to splitting!
 
 ---
 
@@ -518,12 +521,12 @@ Look how cleanly **every Day 44 statistic translates directly into tomorrow's Da
 
 ## 10. Step-by-Step Hands-On Beginner Laboratories (`Labs A–F`, Including Real Kaggle CSV Drop-In)
 
-* **Lab A (Run the Full Day 44 EDA Report CLI Live):**
+* **Lab A (Run the Full Day 44 EDA Report CLI Live on Real `creditcard.csv`):**
   ```powershell
   Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-  .\.venv\Scripts\python.exe -m app.cli_eda --rows 28480
+  .\.venv\Scripts\python.exe -m app.cli_eda
   ```
-  Watch console output expose **`580.2 : 1` imbalance**, **`99.82%` Dummy Accuracy with `Recall=0.0000`**, and **`PR-AUC=0.9169`**, then open [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md)!
+  Watch console output expose **`284,807` real rows (`577.9 : 1` imbalance, `1,081` duplicates)**, **`99.83%` Dummy Accuracy with `Recall=0.0000`**, and **`PR-AUC=0.7437` (`0.9122` Recall)**, then open [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md)!
 * **Lab B (Inspect Pure JSON Metrics Telemetry):** Run `.\.venv\Scripts\python.exe -m app.cli_eda --json` and inspect `accuracy_paradox.naive_baseline.false_negatives` (`15`) vs `balanced_logistic_baseline.true_positives` (`13`).
 * **Lab C (Plug In the Real Kaggle `creditcard.csv` Without Changing 1 Line of Code!):** Download `creditcard.csv` from Kaggle (`mlg-ulb/creditcardfraud`), place it at `services\fraud-ml\data\creditcard.csv` (or pass `--csv "C:\path\to\creditcard.csv"`), and re-run `python -m app.cli_eda` — watch `"dataset_source"` automatically switch to `"kaggle-csv:creditcard.csv"` across all `284,807` real Kaggle transactions!
 * **Lab D (Watch `validate_kaggle_schema` Catch Broken Data Instantly):**
@@ -551,7 +554,7 @@ Look how cleanly **every Day 44 statistic translates directly into tomorrow's Da
 ## 12. Senior FinTech Data Science & ML Systems Interview Prep (25 Deep Q&As)
 
 1. **Q: Why is `99.8%` Accuracy almost useless when classifying `0.17%` fraudulent card transactions?**
-   *A:* Because blindly predicting `0` ("Not Fraud") on every row yields `99.83%` accuracy (`8529/8544` in our holdout!) while achieving `0.0000` Recall (`0` frauds stopped) — costing millions in fraud chargebacks.
+   *A:* Because blindly predicting `0` ("Not Fraud") on every row yields `99.83%` accuracy (`85,295 / 85,443` in our real Kaggle holdout!) while achieving `0.0000` Recall (`0` frauds stopped) — letting all `148` frauds execute cleanly.
 2. **Q: Differentiate `Precision` vs. `Recall` in payment approvals.**
    *A:* Precision (`TP/(TP+FP)`) protects legitimate cardholders from embarrassing false declines (`FP`); Recall (`TP/(TP+FN)`) measures what share of actual thieves we successfully caught (`FN` losses).
 3. **Q: Why does `PR-AUC` expose weak fraud models much better than `ROC-AUC`?**
@@ -562,8 +565,8 @@ Look how cleanly **every Day 44 statistic translates directly into tomorrow's Da
    *A:* Sets class weight $w_c = \frac{n_{\text{samples}}}{n_{\text{classes}} \cdot n_c}$, weighting rare `Class=1` errors roughly `~580x` heavier than `Class=0` during gradient optimization!
 6. **Q: Why wrap `StandardScaler` inside an `sklearn.pipeline.Pipeline`?**
    *A:* Prevents test-set statistics (mean/std of `Amount` & `Time`) from leaking into `X_train` transformation during cross-validation or final holdout testing.
-7. **Q: Why did our EDA discover `Amount` Mean (`$56.11`) is much larger than Median (`$22.64`)?**
-   *A:* Payment values follow a heavy right-skewed distribution; extreme high-value outliers pull the mean far above typical median consumer spend (`P99 = $530.99`, `Max = $7,872.30`), signaling the value of `log1p(Amount)` on Day 45!
+7. **Q: Why did our EDA discover `Amount` Mean (`$88.35`) is `4x` larger than Median (`$22.00`), while Fraud Median is `$9.25`?**
+   *A:* Legitimate card payments follow a heavy right-skewed distribution (`P99 = $1,017.97`, `Max = $25,691.16`), while attackers mix massive stolen-card drains with tiny `$1–$9` carding probes — requiring `log1p(Amount)` and non-linear tree splits on Day 45–46!
 8. **Q: Why inspect both `Cohen's d` and Pearson correlation ($r$) during EDA?**
    *A:* Under `580:1` rarity, Pearson $r$ appears artificially tiny (`-0.1628` for `V14`), whereas standardized Cohen's $d$ cleanly exposes a **`3.981` sigma separation** between legitimate and fraudulent distributions!
 9. **Q: Explain what `V1..V28` represent in the Kaggle Credit Card Fraud dataset.**
@@ -580,8 +583,8 @@ Look how cleanly **every Day 44 statistic translates directly into tomorrow's Da
     *A:* Exceeds GitHub's `100 MB` file limit and bloats clones forever; production ML systems separate immutable code/schema checks from external versioned datasets (`S3`/`DVC`/local path).
 15. **Q: Why check duplicates and `NaN` totals inside `analyze_class_imbalance()`?**
     *A:* Duplicate fraudulent rows split across both train and test sets cause artificial memorization (**duplicate leakage**!), while unguarded `NaN`s crash linear solvers and certain runtimes.
-16. **Q: Compare our Dummy baseline (`0.0018 PR-AUC`) vs Logistic baseline (`0.9169 PR-AUC`). What comes next on Day 46?**
-    *A:* Logistic Regression only draws linear hyperplanes across `V1..V28` + `Amount`; Day 46's **XGBoost gradient-boosted trees** capture non-linear feature interactions (like high night-time `Amount` *plus* anomalous `V14`) without linear scaling sensitivity!
+16. **Q: Compare our Dummy baseline (`0.0017 PR-AUC`) vs Logistic baseline (`0.7437 PR-AUC`, `0.0650` Precision). What comes next on Day 46?**
+    *A:* Logistic Regression only draws linear hyperplanes across standardized `V1..V28` + `Amount`, flooding compliance with `1,942` false positives (`Precision=6.5%`) to hit `91.22%` Recall. Day 46's **XGBoost gradient-boosted trees** learn non-linear interaction rules that capture fraud while dramatically raising Precision!
 17. **Q: Why extract `cohens_d` with `ddof=1` sample standard deviation and pooled denominator?**
     *A:* Accounts cleanly for both unequal sample variances and dramatically unequal group sizes (`28,431` vs `49`), plus guards division by `max(pooled_std, 1e-9)`.
 18. **Q: Why sort the generated synthetic sample chronologically by `Time`?**
@@ -611,7 +614,7 @@ Look how cleanly **every Day 44 statistic translates directly into tomorrow's Da
 | **Phase 2 (Days 15–28)** | Kafka `novaris.tx.enriched` + Redis `ZSET` velocity (`ADR-0008`) | Supplies real-time `velocity_5m` & amount ratio features joined cleanly on Day 45! |
 | **Phase 3 (Days 29–42)** | Day 32 `ResilientFraudScorer` Circuit Breaker & `10x` Zero-Race proof | Guards live `/v1/score` calls (`REVIEW >= $5k` heuristic aligns cleanly with Day 44 skew discovery!). |
 | **Day 43 (Phase 4 Start)** | [`services/fraud-ml`](../../../services/fraud-ml/README.md) (`FastAPI` + `Uvicorn` + `Pydantic v2`) | Provides the production HTTP serving vessel & automated `pytest` harness (`6/6` passed!). |
-| **Day 44 (TODAY)** | [`app/eda.py`](../../../services/fraud-ml/app/eda.py) + [`app/cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py) + `reports/` | Documents `< 1%` (`0.1721%`, `580.2:1`) imbalance, `99.82%` Accuracy trap, & `PR-AUC 0.9169` floor! |
+| **Day 44 (TODAY)** | [`app/eda.py`](../../../services/fraud-ml/app/eda.py) + [`app/cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py) + `reports/` | Documents real Kaggle `284,807` txns (`0.1727%`, `577.9:1`), `1,081` duplicates, `99.83%` Accuracy trap, & `PR-AUC 0.7437` baseline! |
 | **Day 45 (NEXT)** | Feast/Redis Feature Parity & Cyclical / Log Transforms | Fixes Day 44-discovered `Amount` right skew & `Time` night-hour signals before XGBoost training! |
 
 ---
@@ -661,33 +664,34 @@ tests/test_day44_eda.py::test_day44_eda_cli_and_artifact_export PASSED   [100%]
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================= 12 passed, 2 warnings in 4.65s =======================
+======================= 12 passed, 2 warnings in 18.26s =======================
 
 [2/4] Executing Day 44 production EDA CLI (python -m app.cli_eda)...
+  Detected genuine Kaggle CSV dataset: C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\data\creditcard.csv
 ========================================================================
  NOVARIS Phase 4 - Day 44 Dataset & Class Imbalance EDA Runner
 ========================================================================
-Dataset Source   : synthetic-kaggle-ulb-schema (31 cols, schema_valid=True)
-Total Rows       : 28,480 | Missing=0 | Duplicates=0
-Class Split      : Legit=28,431 (99.8279%) | Fraud=49 (0.1721%)
-Imbalance Ratio  : 580.2 : 1 (Severely Imbalanced <1%: True)
+Dataset Source   : kaggle-csv:creditcard.csv (31 cols, schema_valid=True)
+Total Rows       : 284,807 | Missing=0 | Duplicates=1081
+Class Split      : Legit=284,315 (99.8273%) | Fraud=492 (0.1727%)
+Imbalance Ratio  : 577.9 : 1 (Severely Imbalanced <1%: True)
 ------------------------------------------------------------------------
-Naive Baseline   : Accuracy=99.82% | Recall=0.0000 | PR-AUC=0.0018 | TP=0 FN=15
-Balanced Logistic: Accuracy=99.98% | Recall=0.8667 | Precision=1.0000 | ROC-AUC=0.9931 | PR-AUC=0.9169 | TP=13
+Naive Baseline   : Accuracy=99.83% | Recall=0.0000 | PR-AUC=0.0017 | TP=0 FN=148
+Balanced Logistic: Accuracy=97.71% | Recall=0.9122 | Precision=0.0650 | ROC-AUC=0.9786 | PR-AUC=0.7437 | TP=135
 ------------------------------------------------------------------------
 Top 5 Fraud-Separating Features (by |Cohen's d|):
-  #1 V14    |d|=3.981  Legit=+0.005  Fraud=-4.537  corr=-0.1628
-  #2 V17    |d|=3.060  Legit=+0.006  Fraud=-3.535  corr=-0.1258
-  #3 V12    |d|=2.484  Legit=-0.008  Fraud=-2.868  corr=-0.1024
-  #4 V10    |d|=2.470  Legit=+0.010  Fraud=-2.824  corr=-0.1018
-  #5 V11    |d|=2.433  Legit=-0.005  Fraud=+2.804  corr=+0.1003
+  #1 V17    |d|=8.318  Legit=+0.011  Fraud=-6.666  corr=-0.3265
+  #2 V14    |d|=7.644  Legit=+0.012  Fraud=-6.972  corr=-0.3025
+  #3 V12    |d|=6.500  Legit=+0.011  Fraud=-6.259  corr=-0.2606
+  #4 V10    |d|=5.350  Legit=+0.010  Fraud=-5.677  corr=-0.2169
+  #5 V16    |d|=4.827  Legit=+0.007  Fraud=-4.140  corr=-0.1965
 ------------------------------------------------------------------------
 Artifacts Saved  : day44_eda_summary.json, day44_eda_report.md -> C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\reports
 Outcome          : Data understood, class imbalance noted.
 ========================================================================
 
 [3/4] Auditing generated JSON & Markdown EDA documentation artifacts...
-  Verified JSON : source=synthetic-kaggle-ulb-schema, rows=28480, fraud_pct=0.1721%, pr_auc_lr=0.9169
+  Verified JSON : source=kaggle-csv:creditcard.csv, rows=284807, fraud_pct=0.1727%, pr_auc_lr=0.7437
 
 [4/4] Outcome Gate Verification...
 ========================================================================
@@ -741,20 +745,20 @@ bash ./scripts/fraud_ml/verify_day44_eda.sh
 
 | Check Target | Scope Verified | Exact Result |
 | :--- | :--- | :---: |
-| **Production EDA Engine ([`app/eda.py`](../../../services/fraud-ml/app/eda.py) & [`cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py))** | Dual-mode CSV / synthetic ULB schema (`31` cols), imbalance ratio (`580.2:1`, `0.1721%`), `Amount`/`Time` distributions, `|Cohen's d|`, Accuracy Paradox | ✅ **COMPLETE (`0` Missing / `0` Duplicates)** |
-| **Combined `pytest` Suite ([`test_day43_app.py`](../../../services/fraud-ml/tests/test_day43_app.py) + [`test_day44_eda.py`](../../../services/fraud-ml/tests/test_day44_eda.py))** | `12/12` automated unit, ASGI, schema guard, CSV ingestion, Paradox math, and styled report checks | ✅ **PASS (`12 passed in 4.65s`)** |
-| **Persisted EDA Evidence ([`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) & styled [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md))** | Automated cross-check confirming `Dummy` `99.82%` / `0.0` Recall vs `LR` `0.9169` PR-AUC + top signals + top/bottom banners | ✅ **PASS (`DAY_44_EDA_AND_IMBALANCE_VERIFIED`)** |
+| **Production EDA Engine ([`app/eda.py`](../../../services/fraud-ml/app/eda.py) & [`cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py))** | Real Kaggle `creditcard.csv` (`284,807` rows, `31` cols), imbalance ratio (`577.9:1`, `0.1727%`), `Amount`/`Time` distributions, `|Cohen's d|`, `1,081` duplicates flagged | ✅ **COMPLETE (`kaggle-csv:creditcard.csv`)** |
+| **Combined `pytest` Suite ([`test_day43_app.py`](../../../services/fraud-ml/tests/test_day43_app.py) + [`test_day44_eda.py`](../../../services/fraud-ml/tests/test_day44_eda.py))** | `12/12` automated unit, ASGI, schema guard, real `284,807`-row CSV ingestion, Paradox math, and styled report checks | ✅ **PASS (`12 passed in 18.26s`)** |
+| **Persisted EDA Evidence ([`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) & styled [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md))** | Automated cross-check confirming `Dummy` `99.83%` / `0.0` Recall vs `LR` `0.7437` PR-AUC (`0.9122` Recall) + top signals + top/bottom banners | ✅ **PASS (`DAY_44_EDA_AND_IMBALANCE_VERIFIED`)** |
 | **Repo Folder Documentation Sync** | Styled `reports/README.md` + updated `fraud-ml/`, `app/`, `tests/`, `scripts/`, `COMMANDS_RUNBOOK.md`, & Action Index | ✅ **VERIFIED (`100%`)** |
 
 ### Outlook to Day 45 — Production Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`)
-Now that **Day 44 (`Data understood, class imbalance noted.`)** proved extreme `580:1` rarity, `Amount` right skew (`$22.64` median vs. `$7,872.30` max), and night-time cyclic attack surges, **Day 45** builds reproducible **feature transformations** combining log-scaled spend, cyclic time features, and Phase 2's Go Redis `FeatureEnricher` (`Velocity5M`, `Velocity1H`, geo-hop speed) — ensuring **zero training-serving skew** ahead of **Day 46 XGBoost training**!
+Now that **Day 44 (`Data understood, class imbalance noted.`)** audited ALL **284,807 real Kaggle transactions** — proving extreme `577.9:1` rarity, `Amount` right skew (`$22.00` median vs. `$25,691.16` max, `$9.25` fraud probes), `3.0x` night-time attack surges, and `1,081` exact duplicates — **Day 45** builds reproducible **deduplicated feature transformations** combining log-scaled spend, cyclic time features, and Phase 2's Go Redis `FeatureEnricher` (`Velocity5M`, `Velocity1H`, geo-hop speed) ahead of **Day 46 XGBoost training**!
 
 ```text
 ╔════════════════════════════════════════════════════════════════════════════════════════╗
 ║               NOVARIS PHASE 4 • DAY 44 DATASET & EDA CERTIFICATION STAMP               ║
 ╠════════════════════════════════════════════════════════════════════════════════════════╣
-║ Milestone:   Day 44 — Fraud Dataset EDA (<1% Class Imbalance & PR-AUC Proof)           ║
-║ Verified By: pytest (12/12 Passed) + app.cli_eda (0.1721% / PR-AUC 0.9169 vs 0.0018)   ║
+║ Milestone:   Day 44 — Real Kaggle creditcard.csv EDA (284,807 Txns / 0.1727% Fraud)    ║
+║ Verified By: pytest (12/12 Passed) + app.cli_eda (PR-AUC 0.7437 / Recall 0.9122)       ║
 ║ Outcome:     Data understood, class imbalance noted. (DAY_44_EDA_AND_IMBALANCE_VERIFIED)║
 ╚════════════════════════════════════════════════════════════════════════════════════════╝
 ```
