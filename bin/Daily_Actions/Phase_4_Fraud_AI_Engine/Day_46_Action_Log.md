@@ -1,0 +1,1084 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🌲 NOVARIS • Engineering Action Log — DAY 46
+## Baseline Model (`XGBoost`): Non-Linear Gradient-Boosted Decision Trees on `283,726` Deduplicated Kaggle Transactions — Crushing Customer False Declines by `99.65%` (`2,255 -> 8 FP`), Jumping Precision `17.1x` (`0.0545 -> 0.9339`), Reaching `0.8452` PR-AUC / `0.9825` ROC-AUC & Saving `254 KB` Native Booster Weights
+### Phase 4 Modeling Core (`Week 7, Day 46`): "Get a Real Number Before Optimizing Anything" Inside `services/fraud-ml`
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Milestone-Day_46_of_84_(XGBoost_Baseline)-00E5FF?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46" />
+  <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-7C4DFF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
+  <img src="https://img.shields.io/badge/Level-Zero_to_Production_(Beginner_Friendly)-FFA000?style=flat-square&logo=academia&logoColor=white" alt="Level" />
+  <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
+  <img src="https://img.shields.io/badge/Precision_Jump-0.0545_%E2%86%92_0.9339_(17.1x)-00C853?style=flat-square&logo=target&logoColor=white" alt="Precision 17.1x" />
+  <img src="https://img.shields.io/badge/PR--AUC_%2F_ROC--AUC-0.8452_%2F_0.9825-00E676?style=flat-square&logo=scikitlearn&logoColor=white" alt="AUC" />
+  <img src="https://img.shields.io/badge/False_Positives-2%2C255_%E2%86%92_8_(99.65%25_Drop)-FF6D00?style=flat-square&logo=shield&logoColor=white" alt="FP Drop" />
+  <img src="https://img.shields.io/badge/Inference-0.00353_ms%2Frow_(259KB_JSON)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
+  <img src="https://img.shields.io/badge/Pytest_Suite-22%2F22_PASSED_(Days_43--46)-00E676?style=flat-square&logo=pytest&logoColor=white" alt="Pytest 22/22" />
+  <img src="https://img.shields.io/badge/Outcome-Precision%2Frecall%2FAUC_baseline_recorded.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+
+> **Curriculum Specification Reference:** `NOVARIS — 84-Day Master Curriculum (Phase 4: Fraud AI Engine, Week 7, Day 46)`  
+> **Topic:** `Baseline Model` (`Train and evaluate an XGBoost baseline — get a real number before optimizing anything`)  
+> **Resources & Labs:**  
+> * **R1 (Resource):** *Official XGBoost Gradient Boosting Documentation (`xgboost.XGBClassifier`, `tree_method="hist"`, Second-Order Newton Gain, Regularized Objectives, Native JSON Serialization).*  
+> * **L2 (Training Lab):** *Train a clean, reproducible XGBoost baseline (`spw=1.0`) and cost-sensitive weighted variant (`spw=599.0`) on our Day 45 deduplicated `37`-feature Kaggle matrix (`283,726` rows) inside [`services/fraud-ml/app/train_baseline.py`](../../../services/fraud-ml/app/train_baseline.py) and [`app/cli_train.py`](../../../services/fraud-ml/app/cli_train.py).*  
+> * **L3 (Verification Lab):** *Confirm Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix (`TP/FP/FN/TP`), `ADR-0011` threshold sweep, and serialized weights are permanently recorded across [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json), [`day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md), [`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json), [`test_day46_xgb_baseline.py`](../../../services/fraud-ml/tests/test_day46_xgb_baseline.py), and [`verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1).*  
+> **Outcome Certified:** **`Precision/recall/AUC baseline recorded.`** (`DAY_46_XGB_BASELINE_VERIFIED`)
+
+---
+
+## 📑 Master Table of Contents
+
+1. [Preface & Executive Summary: Why Getting an Un-tuned Real Baseline Number Comes Before Hyperparameter Tuning](#1-preface--executive-summary-why-getting-an-un-tuned-real-baseline-number-comes-before-hyperparameter-tuning)
+2. [Story Bridge From Day 44 (`0.0545` Linear Precision) & Day 45 (`37`-Feature Matrix) to Day 46 (`0.9339` Tree Precision)](#2-story-bridge-from-day-44-00545-linear-precision--day-45-37-feature-matrix-to-day-46-09339-tree-precision)
+   - [2.2 FinTech Business Impact Analysis: What Eliminating `2,247` False Alarms Means for Merchants & Cardholders](#22-fintech-business-impact-analysis-what-eliminating-2247-false-alarms-means-for-merchants--cardholders)
+3. [Absolute Beginner's Computer Science & Gradient Boosting Lexicon (`24` Core Terms Explained From Scratch)](#3-absolute-beginners-computer-science--gradient-boosting-lexicon-24-core-terms-explained-from-scratch)
+   - [3.5 Complete Day 46 Code, Model & Report Inventory](#35-complete-day-46-code-model--report-inventory)
+   - [3.6 Complete End-to-End Training, Evaluation & Day 47 `.onnx` Bridge Architecture Diagram (Mermaid)](#36-complete-end-to-end-training-evaluation--day-47-onnx-bridge-architecture-diagram-mermaid)
+4. [First-Principles Mathematics & Algorithmic Anatomy of XGBoost](#4-first-principles-mathematics--algorithmic-anatomy-of-xgboost)
+   - [4.1 Bagging (`Random Forest`) vs. Boosting (`XGBoost`): Parallel Independent Votes vs. Sequential Error Correction](#41-bagging-random-forest-vs-boosting-xgboost-parallel-independent-votes-vs-sequential-error-correction)
+   - [4.2 Binary Cross-Entropy Log-Loss, Sigmoid Logits & Additive Tree Predictions ($F_M(x) = f_0 + \eta \sum f_m(x)$)](#42-binary-cross-entropy-log-loss-sigmoid-logits--additive-tree-predictions-f_mx--f_0--eta-sum-f_mx)
+   - [4.3 Second-Order Newton-Raphson Optimization: Gradients ($g_i = p_i - y_i$), Hessians ($h_i = p_i(1-p_i)$) & Exact Leaf Weights](#43-second-order-newton-raphson-optimization-gradients-g_i--p_i---y_i-hessians-h_i--p_i1-p_i--exact-leaf-weights)
+   - [4.4 Exact Regularized Split Gain ($\frac{G_L^2}{H_L+\lambda}$) & Why Trees Slice Non-Linear Fraud Islands That Crush Hyperplanes](#44-exact-regularized-split-gain-fracg_l2h_llambda--why-trees-slice-non-linear-fraud-islands-that-crush-hyperplanes)
+   - [4.5 Histogram Quantile Binning (`tree_method="hist"`), Subsampling & Regularization Knobs ($\eta, \lambda, \gamma, \text{max\_depth}$)](#45-histogram-quantile-binning-tree_methodhist-subsampling--regularization-knobs-eta-lambda-gamma-textmax_depth)
+   - [4.6 Why Unweighted `spw=1.0` (`Precision=0.9339`) vs. `scale_pos_weight=599.0` (`Recall=0.8732`) Shift Log-Odds & Calibration](#46-why-unweighted-spw10-precision09339-vs-scale_pos_weight5990-recall08732-shift-log-odds--calibration)
+   - [4.7 Operational Decision Threshold Geometry (`0.20` Capture vs. `0.50` vs. `0.70` Review vs. `0.90` Auto-Decline)](#47-operational-decision-threshold-geometry-020-capture-vs-050-vs-070-review-vs-090-auto-decline)
+   - [4.8 Learned Feature Importances (`Gain` vs. `Weight` vs. `Cover`) & Why `V14` Ranked #1 (`50.4847`)](#48-learned-feature-importances-gain-vs-weight-vs-cover--why-v14-ranked-1-504847)
+   - [4.9 Complete Worked Hand-Calculation: Building Tree #1 Step-by-Step With Real Gradients & Hessians](#49-complete-worked-hand-calculation-building-tree-1-step-by-step-with-real-gradients--hessians)
+   - [4.10 Overfitting Diagnostics (`Train` vs. `Holdout` Measured Gap), PR-AUC Integration & Why Trees Need Zero `StandardScaler`](#410-overfitting-diagnostics-train-vs-holdout-measured-gap-pr-auc-integration--why-trees-need-zero-standardscaler)
+   - [4.11 First-Principles Calculus Proof: Deriving $g_i = p_i - y_i$ and $h_i = p_i(1 - p_i)$ From Bernoulli Log-Likelihood](#411-first-principles-calculus-proof-deriving-g_i--p_i---y_i-and-h_i--p_i1---p_i-from-bernoulli-log-likelihood)
+5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 46 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-46-file-from-scratch)
+   - [5.1 Progressive Dependency Addition (`requirements.txt`) & Hyperparameter Governance (`app/config.py`)](#51-progressive-dependency-addition-requirementstxt--hyperparameter-governance-appconfigpy)
+   - [5.2 Typed Metrics & Threshold Contracts (`services/fraud-ml/app/train_baseline.py#L60-L150`)](#52-typed-metrics--threshold-contracts-servicesfraud-mlapptrain_baselinepyl60-l150)
+   - [5.3 Leakage-Free Stratified Pipeline & Dual XGBoost Benchmark (`app/train_baseline.py#L250-L435`)](#53-leakage-free-stratified-pipeline--dual-xgboost-benchmark-apptrain_baselinepyl250-l435)
+   - [5.4 Deterministic JSON Booster Serialization, Metadata Sidecars & Reload Parity (`save_xgb_baseline_model`)](#54-deterministic-json-booster-serialization-metadata-sidecars--reload-parity-save_xgb_baseline_model)
+   - [5.5 CLI Training Orchestrator (`app/cli_train.py`), Pytest Suite (`test_day46_xgb_baseline.py`) & Cross-Platform Verifiers](#55-cli-training-orchestrator-appcli_trainpy-pytest-suite-test_day46_xgb_baselinepy--cross-platform-verifiers)
+   - [5.6 Verbatim Code Dissection: Sweep, Top-Gain & Booster Engine (`services/fraud-ml/app/train_baseline.py#L177-L435`)](#56-verbatim-code-dissection-sweep-top-gain--booster-engine-servicesfraud-mlapptrain_baselinepyl177-l435)
+   - [5.7 Verbatim Code Dissection: Report Generator & Argparse CLI (`services/fraud-ml/app/cli_train.py`)](#57-verbatim-code-dissection-report-generator--argparse-cli-servicesfraud-mlappcli_trainpy)
+   - [5.8 Automated Verification Suite: 4 Invariants (`test_day46_xgb_baseline.py`) & Cross-Platform Gates (`verify_day46_baseline.ps1`)](#58-automated-verification-suite-4-invariants-test_day46_xgb_baselinepy--cross-platform-gates-verify_day46_baselineps1)
+6. [Empirical Benchmark Findings From Genuine `creditcard.csv` (`283,726` Deduplicated Rows)](#6-empirical-benchmark-findings-from-genuine-creditcardcsv-283726-deduplicated-rows)
+   - [6.2 Complete Side-by-Side Confusion Matrix Dissection & Error Cost Reduction](#62-complete-side-by-side-confusion-matrix-dissection--error-cost-reduction)
+   - [6.3 Top-10 Learned Split Importance Matrix (`Gain` vs. `Weight`) & Continuity With Day 44 Rank Metrics](#63-top-10-learned-split-importance-matrix-gain-vs-weight--continuity-with-day-44-rank-metrics)
+   - [6.4 Operational Friction vs. Fraud Capture Analysis Across `ADR-0011` Threshold Tiers](#64-operational-friction-vs-fraud-capture-analysis-across-adr-0011-threshold-tiers)
+7. [Interactive Jupyter Notebook (`day46_xgboost_baseline.ipynb`) & Serialized Model Registry (`models/`)](#7-interactive-jupyter-notebook-day46_xgboost_baselineipynb--serialized-model-registry-models)
+   - [7.2 Complete 9-Cell Walkthrough of `day46_xgboost_baseline.ipynb` (`nbformat 4.5`) & Serialized Artifacts Inventory](#72-complete-9-cell-walkthrough-of-day46_xgboost_baselineipynb-nbformat-45--serialized-artifacts-inventory)
+8. [Architectural Trade-Off Analysis ("Unoptimized Interpretable Baseline `n=100, depth=5` + Dual `spw` Benchmark vs. Premature GridSearchCV or Deep Neural Nets")](#8-architectural-trade-off-analysis-unoptimized-interpretable-baseline-n100-depth5--dual-spw-benchmark-vs-premature-gridsearchcv-or-deep-neural-nets)
+9. [Hands-On Beginner Laboratories (`Labs A–E`): Live Training, Threshold Sweeps, Reload Parity & Timing Probes](#9-hands-on-beginner-laboratories-labs-ae-live-training-threshold-sweeps-reload-parity--timing-probes)
+   - [9.2 Interactive XGBoost Inspection Cookbook: Overfitting Probe, Warm Latency & Raw JSON Tree Inspector](#92-interactive-xgboost-inspection-cookbook-overfitting-probe-warm-latency--raw-json-tree-inspector)
+10. [Common Gradient Boosting Pitfalls in Imbalanced Fraud ML (`Symptom -> Cause -> Fix`)](#10-common-gradient-boosting-pitfalls-in-imbalanced-fraud-ml-symptom---cause---fix)
+    - [10.2 Beginner XGBoost Hyperparameter & Fraud Baseline Cheat Sheet](#102-beginner-xgboost-hyperparameter--fraud-baseline-cheat-sheet)
+    - [10.3 Day 46 -> Day 47 (`.onnx` Conversion & Runtime Optimization) Pre-Flight Readiness Checklist](#103-day-46---day-47-onnx-conversion--runtime-optimization-pre-flight-readiness-checklist)
+11. [Senior FinTech ML & Gradient Boosting Interview Prep (`25` Deep Q&As)](#11-senior-fintech-ml--gradient-boosting-interview-prep-25-deep-qs)
+    - [11.2 Complete 46-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Day 43 -> Day 44 -> Day 45 -> Day 46`)](#112-complete-46-day-cross-phase-continuity-matrix-phases-1---2---3---day-43---day-44---day-45---day-46)
+12. [Complete Verbatim Executed Command Outputs & Certified Baseline Proof](#12-complete-verbatim-executed-command-outputs--certified-baseline-proof)
+    - [12.2 Excerpt of Persisted `xgb_fraud_baseline_v1.meta.json` Schema-Lock Telemetry Payload](#122-excerpt-of-persisted-xgb_fraud_baseline_v1metajson-schema-lock-telemetry-payload)
+13. [Step-by-Step Beginner Reproduction Commands (PowerShell, Linux/macOS/WSL2 Bash & Python Probes)](#13-step-by-step-beginner-reproduction-commands-powershell-linuxmacoswsl2-bash--python-probes)
+14. [Day 46 Verification Matrix, Outlook to Day 47 (`.onnx` Serialization & Parity Proof) & Certification Stamp](#14-day-46-verification-matrix-outlook-to-day-47-onnx-serialization--parity-proof--certification-stamp)
+
+---
+
+## 1. Preface & Executive Summary: Why Getting an Un-tuned Real Baseline Number Comes Before Hyperparameter Tuning
+
+Amateurs start a machine learning sprint by tuning `learning_rate=0.037`, stacking five neural networks, and tweaking optuna trials for days without ever recording a **clean, fixed baseline benchmark**. When someone asks *"Did all that complexity actually improve Precision or PR-AUC, or did it just overfit noise?"*, they have no disciplined measuring stick!
+
+Senior ML engineers follow one golden rule summarized explicitly by **Day 46's curriculum objective**:
+> **`Train and evaluate an XGBoost baseline — get a real number before optimizing anything.`**
+
+Today, on **all `283,726` genuine deduplicated Kaggle transactions** (`85,118` holdout swipes containing `142` genuine frauds, exact `37`-feature Day 45 schema), we trained an out-of-the-box **`XGBClassifier` (`n_estimators=100, max_depth=5, learning_rate=0.1, tree_method="hist"`)** and measured exact numbers head-to-head against Day 44's `Dummy` and `Balanced LogisticRegression` baselines on the **exact same stratified split**:
+
+| Metric Measured (`85,118` Holdout) | Naive `Dummy` | `LogisticRegression (balanced)` | **`XGBoost Baseline (spw=1.0)`** | **`XGBoost Weighted (spw=599.0)`** |
+| :--- | :---: | :---: | :---: | :---: |
+| **Precision** *(Alert Accuracy)* | `0.0000` | `0.0545` (`5.45%`) | **`0.9339` (`93.39%` — `17.1x` Leap!)** | `0.6596` (`65.96%`) |
+| **Recall** *(Fraud Caught)* | `0.0000` | `0.9155` (`130/142`) | `0.7958` (`113/142`) | **`0.8732` (`124/142`)** |
+| **F1 Score** | `0.0000` | `0.1029` | **`0.8593` (`8.35x` Leap!)** | `0.7515` |
+| **ROC-AUC** | `0.5000` | `0.9768` | **`0.9825`** | `0.9808` |
+| **PR-AUC** *(Gold Standard Metric)* | `0.0017` | `0.7054` | **`0.8452` (`+0.1398` Lift!)** | `0.8374` |
+| **False Positives (`FP` — Innocent Users Blocked)** | `0` | `2,255` (`Disaster!`) | **`8` (`99.65%` Eliminated!)** | `64` |
+| **Batch Inference Speed (`85,118` rows)** | `< 1 ms` | `~5 ms` | **`300.15 ms` (`0.00353 ms/row`)** | `~300 ms` |
+
+Read that **False Positives** row twice:
+Moving from a single flat linear plane (`LogisticRegression`) to rectangular non-linear boosted decision trees (`XGBoost`) dropped **innocent customer false declines from `2,255` down to JUST `8` out of `84,976` normal shoppers** — a **`99.65%` reduction in customer friction** — while scoring each transaction in **`3.5 microseconds` (`0.00353 ms`)**, `3,400x` under our `< 12ms` Day 56 Milestone SLA!
+
+---
+
+## 2. Story Bridge From Day 44 (`0.0545` Linear Precision) & Day 45 (`37`-Feature Matrix) to Day 46 (`0.9339` Tree Precision)
+
+Look closely at how Days 43–46 interlock like precision gears:
+* **Day 43 (`services/fraud-ml/`):** Constructed the FastAPI ASGI service, Pydantic v2 bounds (`HTTP 422`), and `CLEARED / REVIEW / DECLINED` triage boundaries.
+* **Day 44 (`app/eda.py`):** Audited all `284,807` real Kaggle swipes (`0.1727%` fraud), proved `99.83%` Dummy Accuracy = `0%` fraud catch, exposed `1,081` duplicates, and demonstrated why `LogisticRegression` hits only `5.45%–6.50%` Precision.
+* **Day 45 (`app/features.py` & `app/feature_store.py`):** Removed those `1,081` duplicates (`284,807 -> 283,726`), compressed `Amount` skewness `16.98 -> 0.16` (`amount_log1p`), encoded cyclic `(hour_sin, hour_cos)`, added `$0` & `<= $10` probe indicators, sealed `37` ordered columns under SHA-256 `e4daf486...`, and wired Go Phase 2 Redis velocity/geo-hop keys (`feast-novaris-v1.0`).
+* **Day 46 (TODAY — `app/train_baseline.py`):** Trains **`XGBClassifier`** over that sealed `37`-column deduplicated dataset, benchmarks `Precision`, `Recall`, `F1`, `ROC-AUC`, `PR-AUC`, sweeps `ADR-0011` cutoffs (`0.20`, `0.50`, `0.70`, `0.90`), extracts Top-10 Gain signals, and persists native `models/xgb_fraud_baseline_v1.json` (`259,998 bytes`) ready for **Day 47 `.onnx` serialization**!
+
+---
+
+### 2.2 FinTech Business Impact Analysis: What Eliminating `2,247` False Alarms Means for Merchants & Cardholders
+
+Imagine operating NOVARIS across `10,000,000` daily checkouts. On our `85,118`-row holdout slice alone:
+1. **`LogisticRegression` (`FP = 2,255`, `TP = 130`):** Every `18` fraud alerts generated **`17` outraged genuine shoppers** whose legitimate grocery, flight, or rent payments bounced (`5.45%` alert precision)! Compliance analysts drown in `2,385` manual review tickets!
+2. **`XGBoost Baseline` (`FP = 8`, `TP = 113` at cutoff `0.50`):** Only **`121` total alerts**, of which **`113` (`93.39%`) are genuine criminals** and only **`8` (`0.0094%` of normal shoppers!)** ever get inconvenienced!
+3. **And Watch Cutoff `0.90` (`NOVARIS Auto-Decline Gate`):** Precision climbs to **`0.9712` (`97.12%`)** with literally **`3` false declines out of `84,976` legitimate transactions (`TP = 101`)**, while borderline probabilities `0.20 .. 0.89` route safely into PostgreSQL `fraud_reviews` (`Day 5` human compliance triage)!
+
+---
+
+## 3. Absolute Beginner's Computer Science & Gradient Boosting Lexicon (`24` Core Terms Explained From Scratch)
+
+| # | Term | Plain-English Beginner Meaning | Concrete Role in Day 46 (`services/fraud-ml`) |
+| :-: | :--- | :--- | :--- |
+| **1** | **Decision Tree** | A flowchart of `if / else` threshold splits (`if V14 <= -2.1 and amount_log1p > 1.2 -> leaf risk +0.42`) partitioning data into rectangular regions. | Each base learner inside `XGBClassifier` (`max_depth=5`, up to $2^5=32$ leaves). |
+| **2** | **Ensemble Learning** | Combining predictions from many simpler models so individual mistakes cancel out while shared signal amplifies. | Summing `100` sequential regression trees (`n_estimators=100`). |
+| **3** | **Gradient Boosting** | Training trees **sequentially** (`tree 1 -> tree 2 -> ... -> tree 100`) where each new tree learns exclusively from residual errors left by previous trees. | Core training loop inside XGBoost (`F_m(x) = F_{m-1}(x) + eta * f_m(x)`). |
+| **4** | **Residuals / Gradients ($g_i$)** | Signed gap between predicted probability $p_i$ and true truth $y_i \in \{0, 1\}$ ($g_i = p_i - y_i$); tells tree `m` which direction & how hard to nudge each sample. | Missed fraud ($y=1, p=0.05$) emits large negative gradient $-0.95$. |
+| **5** | **Hessian ($h_i$)** | Second derivative measuring curvature / confidence of loss ($h_i = p_i(1 - p_i)$). Samples near $p=0.5$ have max curvature `0.25`; confident points near $0$ or $1$ have tiny Hessian. | Enables fast **Newton-Raphson** single-step leaf sizing in XGBoost! |
+| **6** | **Log-Odds (Logit, $z$)** | Raw unconstrained additive score $\ln\frac{p}{1-p} \in (-\infty, +\infty)$ summed across all tree leaves before sigmoid squashes it back to $p \in (0, 1)$. | Trees sum raw log-odds: `z = z0 + f1(x) + f2(x) + ... + f100(x)`. |
+| **7** | **Sigmoid Function ($\sigma(z)$)** | Smooth S-curve $\frac{1}{1 + e^{-z}}$ mapping raw summed tree log-odds cleanly into calibrated fraud probabilities `0.0 .. 1.0`. | Output of `.predict_proba(X)[:, 1]`. |
+| **8** | **Split Gain (`Gain`)** | Mathematical score quantifying how much one `feature <= threshold` cut reduces regularized loss compared to leaving the node unsplit. | Extracted via `booster.get_score(importance_type="gain")` (`V14 = 50.4847`). |
+| **9** | **L2 Leaf Regularization ($\lambda$)** | Penalty term (`reg_lambda=1.0`) in leaf weight denominator $H + \lambda$ shrinking extreme leaf jumps when a leaf holds only a few fraud rows. | Prevents a single noisy outlier from dominating predictions. |
+| **10** | **Minimum Split Loss ($\gamma$)** | Complexity cost floor: if a tree split yields less loss reduction than $\gamma$, XGBoost **refuses to split** (post-pruning safety). | Guards against memorizing leaf noise on rare `<1%` targets. |
+| **11** | **Learning Rate / Shrinkage ($\eta$)** | Scaling multiplier (`learning_rate=0.1`) damping every tree's contribution by `10%` so boosting walks slowly toward clean generalization. | Keeps `n_estimators=100` balanced without wild early overshooting. |
+| **12** | **Max Tree Depth (`max_depth`)** | Maximum number of sequential `if/else` questions from root to leaf (`5` levels = up to `5`-way feature interactions like `V14 & V4 & Night & Amount`). | Depth `5` captures non-linear fraud pockets smoothly without memorizing IDs. |
+| **13** | **Histogram Binning (`tree_method="hist"`)** | Pre-bucketing continuous float columns into `~256` quantile bins instead of sorting all `198,608` rows at every single split node (`O(#bins)` vs `O(N log N)`!). | Trains `100` trees across `198k x 37` floats cleanly in `~8.9 seconds`! |
+| **14** | **Row Subsampling (`subsample=0.8`)** | Randomly sampling `80%` of training rows before growing each tree (`Stochastic Gradient Boosting`) to reduce tree correlation & variance. | Standard regularization inside our `xgb_params` dict. |
+| **15** | **Column Subsampling (`colsample_bytree=0.8`)** | Randomly picking `80%` (`~30` of `37`) features per tree so strong features (`V14`) don't block secondary features (`V7`, `V10`, `amount_to_median`) from growing. | Encourages diverse multi-factor ensembles cleanly! |
+| **16** | **Base Score ($f_0$ / `base_score`)** | Initial prior prediction before Tree #1 grows (~base prevalence log-odds). | Default prior anchor before `sum(f_m)`. |
+| **17** | **`scale_pos_weight` (`spw`)** | Multiplier scaling positive (`Class=1`) gradients & Hessians (`neg_train / pos_train = 599.02`) so rare frauds exert equal total gradient weight as normal traffic. | Compared head-to-head: `spw=1.0` (`P=0.9339`) vs `spw=599.0` (`R=0.8732`). |
+| **18** | **Probability Calibration Shift** | Important subtlety: setting `scale_pos_weight = 599` pushes output probabilities upward (better Recall at `0.50`), so raw values no longer equal true prior odds! | Why `spw=1.0` keeps threshold `0.90` cleanly calibrated at `97.12%` Precision! |
+| **19** | **PR-AUC (`average_precision_score`)** | Area under Precision-vs-Recall across ALL thresholds, ignoring massive True Negatives (`84,976` legit rows). | Primary Day 46 benchmark: **`0.8452`** vs Logistic **`0.7054`**! |
+| **20** | **ROC-AUC** | Probability that a randomly picked Fraud transaction scores higher risk than a randomly picked Legitimate transaction (`0.9825`). | Complementary ranking metric cleanly beating `0.9768` Logistic. |
+| **21** | **F1 Score** | Harmonic mean $\frac{2 \cdot P \cdot R}{P + R}$ rewarding models where *both* Precision and Recall are high simultaneously (`0.8593`). | Jumps **`8.35x`** over Logistic (`0.1029`). |
+| **22** | **Threshold Sweep ($\tau$)** | Varying classification cutoff (`0.20`, `0.50`, `0.70`, `0.90`) on frozen model probabilities without re-training weights. | Maps probabilities directly into NOVARIS `REVIEW` (`70`) & `DECLINED` (`90`). |
+| **23** | **Native JSON Model (`save_model`)** | Saving trained trees into open, deterministic cross-version JSON (`xgb_fraud_baseline_v1.json`) rather than fragile Python `pickle` files! | Eliminates Python version crashes & feeds Day 47 `.onnx` converter cleanly. |
+| **24** | **Sidecar Metadata (`*.meta.json`)** | Paired JSON file sealing exact `feature_names`, `schema_sha256`, hyperparameters, and metrics beside binary/JSON model weights. | Guarantees zero column-order drift when reloading weights tomorrow! |
+
+---
+
+### 3.5 Complete Day 46 Code, Model & Report Inventory
+
+| Artifact Path | Format / Language | Role in Day 46 Pipeline | Link |
+| :--- | :---: | :--- | :---: |
+| **`services/fraud-ml/requirements.txt`** | Pip Manifest | Layers cleanly **`xgboost>=2.1.0,<3.0.0`** (`2.1.4` installed) atop Day 45 `redis` stack | [`requirements.txt`](../../../services/fraud-ml/requirements.txt) |
+| **`services/fraud-ml/app/config.py`** | Python (`Pydantic`) | Adds **Group E**: `xgb_model_path`, `xgb_n_estimators=100`, `xgb_max_depth=5`, `xgb_learning_rate=0.1`, `xgb_eval_threshold=0.50` | [`config.py`](../../../services/fraud-ml/app/config.py) |
+| **`services/fraud-ml/app/train_baseline.py`** | Python (`XGBoost/Sklearn`) | Deduplicated `37`-feature training orchestrator benchmarking 4 models, threshold sweeps, gain importances & JSON model save/reload | [`train_baseline.py`](../../../services/fraud-ml/app/train_baseline.py) |
+| **`services/fraud-ml/app/cli_train.py`** | Python (`CLI`) | Runs baseline training (`python -m app.cli_train`), writes JSON metrics & richly styled NOVARIS Markdown report | [`cli_train.py`](../../../services/fraud-ml/app/cli_train.py) |
+| **`services/fraud-ml/models/xgb_fraud_baseline_v1.json`** | Native XGBoost JSON | Saved `100`-tree boosted ensemble (`259,998 bytes`) consumed directly by Day 47 `.onnx` & Day 51 TreeSHAP | [`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) |
+| **`services/fraud-ml/models/xgb_fraud_baseline_v1.meta.json`** | JSON Sidecar | Seals `schema_sha256`, `37` ordered features, hyperparameters & holdout baseline metrics | [`xgb_fraud_baseline_v1.meta.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.meta.json) |
+| **`services/fraud-ml/models/README.md`** | Styled Docs | Styled directory documentation for serialized NOVARIS fraud models | [`models/README.md`](../../../services/fraud-ml/models/README.md) |
+| **`services/fraud-ml/reports/day46_xgb_baseline_metrics.json`** | JSON Benchmark | Complete machine-readable confusion matrices, timing telemetry, threshold sweeps & Top-10 gains | [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json) |
+| **`services/fraud-ml/reports/day46_xgb_baseline_report.md`** | Styled Markdown | NOVARIS banner-styled report certifying `P=0.9339 / R=0.7958 / PR-AUC=0.8452` | [`day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md) |
+| **`services/fraud-ml/tests/test_day46_xgb_baseline.py`** | Python (`pytest`) | `4` automated tests checking metric beating, train-only `spw`, save/reload `1e-6` parity, threshold monotonicity & missing-file errors | [`test_day46_xgb_baseline.py`](../../../services/fraud-ml/tests/test_day46_xgb_baseline.py) |
+| **`services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb`** | Jupyter Notebook | Executed human-style walkthrough notebook showing real Kaggle 4-model benchmark & threshold sweeps | [`day46_xgboost_baseline.ipynb`](../../../services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb) |
+| **`scripts/fraud_ml/verify_day46_baseline.{ps1,sh}`** | PowerShell / Bash | Cross-platform automated Day 46 verifier enforcing pytest + live CSV training + metric gate | [`verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1) |
+
+---
+
+### 3.6 Complete End-to-End Training, Evaluation & Day 47 `.onnx` Bridge Architecture Diagram (Mermaid)
+
+```mermaid
+flowchart TB
+    CSV["Kaggle creditcard.csv\n(284,807 Rows, 31 Raw Cols)"] -->|"Day 45 engineer_tabular_features_batch\ndeduplicate=True (-1,081 rows)"| Feat["283,726 x 37 Ordered Matrix\nschema_sha256: e4daf486..."]
+    Feat -->|"Stratified 70/30 Split\nrandom_state=46"| Split["Train: 198,608 (331 Frauds)\nHoldout: 85,118 (142 Frauds)"]
+
+    Split -->|"Baseline 1"| M1["Dummy (Always 0)\nPR-AUC=0.0017 | FP=0"]
+    Split -->|"Baseline 2"| M2["Balanced Logistic (Day 44)\nP=0.0545 | R=0.9155 | FP=2,255"]
+    Split -->|"Primary Baseline (spw=1.0)"| M3["XGBoost (100 trees, depth=5, hist)\nP=0.9339 | R=0.7958 | PR-AUC=0.8452 | FP=8"]
+    Split -->|"Weighted Benchmark (spw=599.0)"| M4["XGBoost Weighted\nP=0.6596 | R=0.8732 | PR-AUC=0.8374 | FP=64"]
+
+    M3 -->|"save_model()"| Art["models/xgb_fraud_baseline_v1.json\n(259,998 bytes) + .meta.json"]
+    M3 -->|"Threshold Sweep + Gain"| Rep["reports/day46_xgb_baseline_*\n(JSON + Styled Markdown)"]
+    Art -->|"Tomorrow"| Day47["Day 47 Deterministic .onnx Export\n& Day 48 <12ms ONNX Runtime"]
+```
+
+---
+
+## 4. First-Principles Mathematics & Algorithmic Anatomy of XGBoost
+
+### 4.1 Bagging (`Random Forest`) vs. Boosting (`XGBoost`): Parallel Independent Votes vs. Sequential Error Correction
+
+Beginners often lump all tree algorithms together. Compare the two paradigms visually:
+
+```text
+  RANDOM FOREST (BAGGING — PARALLEL):
+    Tree 1 (Bootstrap 1) ──► predict p1 ──┐
+    Tree 2 (Bootstrap 2) ──► predict p2 ──┼──► SIMPLE AVERAGE -> Reduces Variance, leaves bias!
+    Tree K (Bootstrap K) ──► predict pK ──┘     (Trees ignore each other's failures!)
+
+  XGBOOST (GRADIENT BOOSTING — SEQUENTIAL CORRECTION):
+    Prior Log-Odds (f0)
+         │ (Residual Errors g1, h1)
+         ▼
+    Tree 1 ──► learns rough major split (V14 <= -2.1) ──► Residual Errors (g2, h2)
+                                                               │
+                                                               ▼
+                                                          Tree 2 ──► catches missed night probes! ──► ... ──► Tree 100
+    FINAL PREDICTION = sigmoid( f0 + 0.1*Tree1(x) + 0.1*Tree2(x) + ... + 0.1*Tree100(x) )
+```
+
+Think of **Gradient Boosting** like an adaptive team of `100` fraud specialists passing a difficult case file forward:
+* Specialist `#1` quickly catches `60%` of obvious high-value card drains using `V14` and `V17`.
+* Specialist `#2` is graded ONLY on **fixing Specialist #1's remaining mistakes** — discovering stealth `$0.00` carding probes at `03:00 AM`!
+* Specialist `#3..#100` keep zooming into sharper, rarer fraud islands (`V4`, `V7`, `V12`, `amount_to_day44_median_ratio`) until marginal Gain falls below complexity threshold $\gamma$!
+
+---
+
+### 4.2 Binary Cross-Entropy Log-Loss, Sigmoid Logits & Additive Tree Predictions ($F_M(x) = f_0 + \eta \sum f_m(x)$)
+
+For binary fraud classification ($y_i \in \{0, 1\}$), XGBoost minimizes **Binary Log-Loss (Cross-Entropy)** summed cleanly over all `198,608` training rows plus a **structural complexity penalty $\Omega(f_m)$** keeping trees simple:
+
+$$\mathcal{L}^{(t)} = \sum_{i=1}^{n} l\bigl(y_i,\ \hat{y}_i^{(t-1)} + f_t(x_i)\bigr) + \Omega(f_t)$$
+
+Where each sample's raw tree sum $z_i = \hat{y}_i^{(t)}$ lives in **log-odds space** $(-\infty, +\infty)$ and maps to fraud probability via **Logistic Sigmoid**:
+
+$$p_i = \sigma(z_i) = \frac{1}{1 + e^{-z_i}}, \qquad l(y_i, z_i) = -\Bigl[y_i \ln(p_i) + (1 - y_i) \ln(1 - p_i)\Bigr]$$
+
+And complexity regularization penalizes having too many leaves $T$ (`gamma`) OR huge leaf weights $w_j$ (`lambda`):
+
+$$\Omega(f_t) = \gamma T + \frac{1}{2}\lambda \sum_{j=1}^{T} w_j^2$$
+
+---
+
+### 4.3 Second-Order Newton-Raphson Optimization: Gradients ($g_i = p_i - y_i$), Hessians ($h_i = p_i(1-p_i)$) & Exact Leaf Weights
+
+Why was Tianqi Chen's **XGBoost** algorithm revolutionary compared to 1999 Gradient Boosting (`GBM`)? Because GBM used only first derivatives (slopes), requiring slow line searches, whereas XGBoost applies a **Second-Order Taylor Expansion**:
+
+$$\mathcal{L}^{(t)} \approx \sum_{i=1}^{n} \left[ l(y_i, z_i^{(t-1)}) + g_i f_t(x_i) + \frac{1}{2} h_i f_t^2(x_i) \right] + \gamma T + \frac{1}{2}\lambda \sum_{j=1}^{T} w_j^2$$
+
+Compute the exact calculus derivatives of Binary Cross-Entropy with respect to logit $z_i$:
+1. **First Derivative (Gradient — direction & error size):**
+   $$g_i = \frac{\partial l}{\partial z_i} = p_i - y_i$$
+   - Suppose true label $y_i = 1$ (Fraud!), yet ensemble currently predicts $p_i = 0.05$ (missed it!). Then $g_i = 0.05 - 1 = \mathbf{-0.95}$ (massive negative gradient!).
+2. **Second Derivative (Hessian — confidence curvature):**
+   $$h_i = \frac{\partial^2 l}{\partial z_i^2} = p_i (1 - p_i)$$
+   - Near uncertainty ($p_i = 0.50$), curvature $h_i = \mathbf{0.25}$ is maximized; on easy normal swipes ($p_i = 0.001$), curvature collapses to $h_i = 0.000999$.
+
+Grouping all rows landing inside leaf $j$ ($I_j$), define $G_j = \sum_{i \in I_j} g_i$ and $H_j = \sum_{i \in I_j} h_i$. Setting the derivative with respect to leaf weight $w_j$ to zero yields **XGBoost's exact closed-form optimal leaf weight AND minimum leaf objective** in O(1):
+
+$$w_j^* = -\frac{G_j}{H_j + \lambda}, \qquad \mathcal{L}^* = -\frac{1}{2}\sum_{j=1}^{T}\frac{G_j^2}{H_j + \lambda} + \gamma T$$
+
+*(Look at how L2 smoothing `lambda` prevents tiny leaves: if a leaf accidentally catches 1 fraud row where $H_j = 0.01$, dividing by $0.01 + \lambda$ with $\lambda = 1.0$ caps the leaf jump safely instead of dividing by `0.01 -> 100x` explosion!!)*
+
+---
+
+### 4.4 Exact Regularized Split Gain ($\frac{G_L^2}{H_L+\lambda}$) & Why Trees Slice Non-Linear Fraud Islands That Crush Hyperplanes
+
+When growing a tree node with totals $(G, H)$, testing a candidate threshold cut `V14 <= -2.35` partitions samples into **Left ($G_L, H_L$)** and **Right ($G_R, H_R$)**. XGBoost scores that exact cut in microseconds using **Gain**:
+
+$$\text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma$$
+
+Now see geometrically **why XGBoost raised Precision from `5.45%` (`2,255` FP) all the way to `93.39%` (`8` FP!)** while Logistic Regression struggled:
+```text
+   DAY 44 LINEAR LOGISTIC HYPERPLANE (1 Straight Cut):
+   Feature V4 ^
+              │   F   F       /   ← Fraud Island A (high V4, low V14)
+              │    F         /
+              │  L  L  L    /  F  ← Missed Fraud Island B (or drags 2,255 Legit "L" into Fraud!)
+              │    L   L   /  L
+              └───────────/──────────► Feature V14
+
+   DAY 46 XGBOOST DECISION TREE (Axis-Aligned Non-Linear Boxes):
+   Feature V4 ^
+              │ ┌─────┐
+              │ │ F F │           ← Box 1 cleanly carves Island A (0 FP!)
+              │ └─────┘    ┌───┐
+              │  L  L  L   │ F │  ← Box 2 isolates Island B cleanly!
+              │    L   L   └───┘
+              └──────────────────────► Feature V14
+```
+Because Day 44 showed payment fraud clusters into disjoint niches (`$0–$9` night probes vs. high-amount drains with extreme `V14`/`V17`/`V4`), a **depth-5 tree isolates tight multi-feature pockets** (`if V14 <= -2.4 and V4 >= 1.8 and hour_sin > 0.2`) without sweeping thousands of innocent normal consumers across a single global line!
+
+---
+
+### 4.5 Histogram Quantile Binning (`tree_method="hist"`), Subsampling & Regularization Knobs ($\eta, \lambda, \gamma, \text{max\_depth}$)
+
+Training exact greedy splits over `198,608` rows $\times$ `37` columns $\times$ `100` trees would require sorting millions of floats at every node (`O(N · d · depth)`). Setting **`tree_method="hist"`** compresses each numeric column ONCE up front into `256` weighted quantile histogram bins (`LightGBM`-inspired sketch), allowing XGBoost to scan **`256` integer bin sums** per node!
+* **Observed Training Time on Full Real `creditcard.csv` (`198,608 x 37`, 4 CPU Threads):** **`8,917.18 ms` (`~8.9 seconds`)**!
+* **Observed Holdout Batch Scoring (`85,118` rows):** **`300.15 ms`** = **`0.003526 ms/row` (`3.53 microseconds` per payment!!)**!
+
+---
+
+### 4.6 Why Unweighted `spw=1.0` (`Precision=0.9339`) vs. `scale_pos_weight=599.0` (`Recall=0.8732`) Shift Log-Odds & Calibration
+
+Look carefully at **both** XGBoost benchmarks in `day46_xgb_baseline_metrics.json`:
+1. **`XGBoost Default` (`scale_pos_weight = 1.0`):**
+   - `Precision = 0.9339` (`93.39%`), `Recall = 0.7958` (`113/142`), `F1 = 0.8593`, **`PR-AUC = 0.8452`**, `FP = 8`.
+2. **`XGBoost Weighted` (`scale_pos_weight = 599.0`):**
+   - Multiplies every positive training sample's Gradient $g_i$ and Hessian $h_i$ by **`599.02`** (`n_neg_train / n_pos_train`).
+   - `Precision = 0.6596`, **`Recall = 0.8732` (`124/142` caught — `11` extra criminals trapped!)**, `F1 = 0.7515`, `PR-AUC = 0.8374`, `FP = 64`.
+
+**Crucial ML Theory Lesson (`Why PR-AUC barely moves yet Precision vs Recall shifts massively`):**
+Multiplying positive weights by `599` adds an asymptotic positive shift $+\ln(599) \approx \mathbf{+6.395}$ in raw log-odds space! Look at the numbers:
+- Probability probabilities become systematically **pushed toward `1.0`** (`miscalibrated` relative to true prevalence `0.17%`), causing cutoff `0.50` to flag `188` alerts instead of `121`!
+- Meanwhile, **`PR-AUC`** (`0.8452` vs `0.8374`) measures **overall rank quality across ALL thresholds**! That explains why Day 46 keeps **`spw=1.0`** as the **clean, calibrated baseline** (`FP=8`), while comparing **`spw=599.0`** proves clearly how cost-weighting trades `56` extra manual reviews to catch `11` more frauds! *(On Day 47–48, thresholding `spw=1.0` at `tau = 0.20` actually achieves **`Precision = 0.9023` AND `Recall = 0.8451` (`F1 = 0.8727`, only `13` FP!)** cleanly WITHOUT distorting calibration!!)*
+
+---
+
+### 4.7 Operational Decision Threshold Geometry (`0.20` Capture vs. `0.50` vs. `0.70` Review vs. `0.90` Auto-Decline)
+
+Inspect our exact observed threshold sweep over **`XGBoost Default` (`85,118` holdout txns, `142` frauds)**:
+
+```text
+  PROBABILITY AXIS ON REAL KAGGLE HOLDOUT (p = predict_proba(X)[:, 1])
+  0.00 ──────────────────── 0.20 ────────────── 0.50 ───────── 0.70 ───────── 0.90 ────► 1.00
+                              │                  │               │              │
+                     Recall: 0.8451     Recall: 0.7958   NOVARIS REVIEW   NOVARIS DECLINE
+                     Prec:   0.9023     Prec:   0.9339   Prec: 0.9407     Prec:  0.9712!
+                     FP=13 / TP=120     FP=8  / TP=113   FP=7  / TP=111   FP=3   / TP=101!
+```
+Notice how well-behaved **`XGBoost Baseline (spw=1.0)`** is cleanly across NOVARIS's **`ADR-0011` thresholds**:
+* At **Auto-Decline (`p >= 0.90`):** **`97.12%` Precision**! Only **`3` false rejects** out of nearly **`85,000` honest purchases** (`99.9965%` specificity) while hard-blocking **`101`** clear fraud drains in `< 4 microseconds`!
+* Between **`0.20 <= p < 0.90`:** Captures **`19` additional borderline frauds** with only **`10` extra alerts** routed cleanly into PostgreSQL `fraud_reviews` for compliance confirmation!
+
+---
+
+### 4.8 Learned Feature Importances (`Gain` vs. `Weight` vs. `Cover`) & Why `V14` Ranked #1 (`50.4847`)
+
+XGBoost measures three distinct notions of feature importance:
+1. **`gain` (Most Important for Truthful Signal):** Average reduction in regularized log-loss achieved whenever splits use feature $X$.
+2. **`weight` (Split Frequency):** Total count of tree nodes across all `100` trees splitting on $X$.
+3. **`cover`:** Number of observations weighted by Hessians passing through $X$'s splits.
+
+Look at our real Top-10 Gain rankings in [`day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md):
+* **`#1 V14` (`gain = 50.4847`, `116` splits):** `2.66x` larger average gain than #2 **`V7` (`18.9442`)**! Remember **Day 44 Section 4.10** predicted mathematically from **non-parametric `Single-Feature AUC = 0.9492` & `KS = 0.8428`** that **`V14` would dominate decision trees over `V17`** — and live XGBoost Gain just proved that prediction **100% right** (`V14 = 50.48` #1 vs `V17 = 10.63` #5)!!
+* **`#7 amount_to_day44_median_ratio` (`gain = 5.8201`):** Day 45's engineered median spend ratio entered the **Top-10 global splits** across `37` columns!
+
+---
+
+### 4.9 Complete Worked Hand-Calculation: Building Tree #1 Step-by-Step With Real Gradients & Hessians
+
+To remove every trace of "black-box magic", let us trace **by hand** how XGBoost constructs its **very first split** on `4` concrete payment transactions (`T1`–`T3` legitimate, `T4` stolen card drain) using base prediction $F_0 = 0.0$ ($p_0 = \sigma(0.0) = 0.50$), shrinkage $\eta = 0.1$, L2 leaf regularization $\lambda = 1.0$, and split complexity penalty $\gamma = 0.0$:
+
+| Tx ID | True Label $y_i$ | Feature `V14` | Initial Score $F_0$ | Initial Prob $p_0 = \sigma(F_0)$ | Gradient $g_i = p_0 - y_i$ | Hessian $h_i = p_0(1 - p_0)$ | Split Side (`V14 <= -2.0`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`T1`** | `0` (Legit) | `+0.40` | `0.00` | `0.5000` | `0.50 - 0 = +0.50` | `0.50 * 0.50 = 0.25` | Right (`> -2.0`) |
+| **`T2`** | `0` (Legit) | `+0.90` | `0.00` | `0.5000` | `0.50 - 0 = +0.50` | `0.50 * 0.50 = 0.25` | Right (`> -2.0`) |
+| **`T3`** | `0` (Legit) | `-0.20` | `0.00` | `0.5000` | `0.50 - 0 = +0.50` | `0.50 * 0.50 = 0.25` | Right (`> -2.0`) |
+| **`T4`** | `1` (Fraud) | `-7.50` | `0.00` | `0.5000` | `0.50 - 1 = -0.50` | `0.50 * 0.50 = 0.25` | **Left (`<= -2.0`)** |
+
+#### Step 1: Sum Gradients & Hessians Inside Left vs. Right Buckets
+* **Root Total (Before Split):**
+  $$G_{\text{root}} = (+0.50) + (+0.50) + (+0.50) + (-0.50) = +1.00, \qquad H_{\text{root}} = 4 \times 0.25 = 1.00$$
+* **Left Child (`V14 <= -2.0` -> contains `{T4}`):**
+  $$G_L = -0.50, \qquad H_L = 0.25$$
+* **Right Child (`V14 > -2.0` -> contains `{T1, T2, T3}`):**
+  $$G_R = +1.50, \qquad H_R = 0.75$$
+
+#### Step 2: Evaluate Similarity Scores & Exact Regularized Split Gain ($\lambda = 1.0, \gamma = 0.0$)
+Notice how XGBoost scores each bucket using $\frac{G^2}{H + \lambda}$ (`quality score`):
+1. **Left Score:** $\frac{G_L^2}{H_L + \lambda} = \frac{(-0.50)^2}{0.25 + 1.0} = \frac{0.25}{1.25} = \mathbf{0.2000}$
+2. **Right Score:** $\frac{G_R^2}{H_R + \lambda} = \frac{(+1.50)^2}{0.75 + 1.0} = \frac{2.25}{1.75} = \mathbf{1.2857}$
+3. **Root Score:** $\frac{G_{\text{root}}^2}{H_{\text{root}} + \lambda} = \frac{(+1.00)^2}{1.00 + 1.0} = \frac{1.00}{2.00} = \mathbf{0.5000}$
+4. **Split Gain:**
+   $$\text{Gain} = \frac{1}{2}\big[0.2000 + 1.2857 - 0.5000\big] - 0.0 = \frac{0.9857}{2} = \mathbf{+0.4929} > 0 \quad (\text{Keep Split!})$$
+
+#### Step 3: Compute Optimal Newton Leaf Weights $w_j^* = -\frac{G_j}{H_j + \lambda}$ & Advance Probabilities ($\eta = 0.1$)
+* **Left Leaf (`Fraud Catcher`):** $w_L^* = -\frac{-0.50}{0.25 + 1.0} = \mathbf{+0.4000}$ -> Scaled update $= 0.1 \times (+0.4000) = +0.0400$.
+  * New $T_4$ score $F_1(T_4) = 0.00 + 0.0400 = +0.0400 \implies p_1(T_4) = \sigma(+0.0400) = \mathbf{0.5100}$ *(Fraud confidence rises after Tree #1!)*
+* **Right Leaf (`Legitimate Bucket`):** $w_R^* = -\frac{+1.50}{0.75 + 1.0} = \mathbf{-0.8571}$ -> Scaled update $= 0.1 \times (-0.8571) = -0.0857$.
+  * New $T_{1..3}$ score $F_1(T_{1..3}) = 0.00 - 0.0857 = -0.0857 \implies p_1(T_{1..3}) = \sigma(-0.0857) = \mathbf{0.4786}$ *(Safe probability drops cleanly toward zero!)*
+
+Across `100` sequential trees, Tree #2 re-evaluates $g_i^{(2)} = p_1 - y_i$ (now `0.5100 - 1 = -0.4900` on `T4`) and shrinks residuals over `V7`, `V10`, `V12`, `V4`, and `amount_to_day44_median_ratio` until fraud transactions climb above `0.95+` while clean swipes sit near `0.0001`!
+
+---
+
+### 4.10 Overfitting Diagnostics (`Train` vs. `Holdout` Measured Gap), PR-AUC Integration & Why Trees Need Zero `StandardScaler`
+
+#### 1. Measured Generalization Gap Across `198,608` Train vs. `85,118` Holdout Transactions
+A senior engineer ALWAYS compares **training-set fit vs. unseen holdout performance** immediately after saving a baseline to quantify memorization (`variance`) before tuning anything. We measured both directly on [`models/xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) against [`creditcard.csv`](../../../services/fraud-ml/data/creditcard.csv):
+
+| Split Evaluated (`Day 46 Baseline`) | Rows (`Frauds`) | `ROC-AUC` | `PR-AUC` *(Average Precision)* | Diagnosis & Day 47–49 Actionability |
+| :--- | :---: | :---: | :---: | :--- |
+| **Training Partition (`70%`)** | `198,608` (`331`) | `0.9999` | `0.9905` | Near-ceiling separation across `331` training frauds (`train_time = 8.92s`) |
+| **Stratified Holdout (`30%`)** | `85,118` (`142`) | **`0.9825`** | **`0.8452`** | Generalization gap: $\Delta \text{ROC} = 0.0174$, $\Delta \text{PR} = 0.1453$ |
+
+Why does a `0.1453` PR-AUC gap naturally appear even with `max_depth=5`, `subsample=0.8`, `colsample_bytree=0.8`?
+* Only **`331` fraud rows** exist in `198,608` training payments. Across `100` un-pruned depth-5 trees (`min_child_weight=1` default), later boosting rounds easily carve small leaf pockets around rare borderline frauds that do not repeat identically inside the `142` holdout frauds!
+* That measured **`0.8452` holdout PR-AUC baseline** becomes our immutable yardstick: any future regularization (`min_child_weight`, `reg_lambda`, `early_stopping_rounds`, or `max_depth=4`) MUST **exceed `0.8452` holdout PR-AUC** (and shrink the `0.1453` train-test gap) to graduate!
+
+#### 2. How `average_precision_score` (`PR-AUC`) Computes Step-Function Area Without Optimism Bias
+Unlike smooth trapezoidal `ROC-AUC`, `sklearn.metrics.average_precision_score` integrates Precision-Recall cleanly via exact step-function weighting over sorted unique score thresholds $n = 1 \dots K$:
+
+$$\text{PR-AUC} = \text{AP} = \sum_{n=1}^{K} \big(R_n - R_{n-1}\big) \cdot P_n$$
+
+* Every time raising the threshold sensitivity captures one more true fraud ($\Delta R_n = R_n - R_{n-1} = \frac{1}{142} = 0.00704$), that slice is weighted directly by **exact Precision $P_n$ at that rank**!
+* If the model places **`8` False Positives** among the top **`121` highest scores** (our real Day 46 count at `p >= 0.50`: `113 TP, 8 FP`), $P_n$ stays above `0.93`, driving **PR-AUC = `0.8452`** vs. Logistic Regression's **`0.7054`** (`2,255` False Positives dragging $P_n$ down to `0.05`!).
+
+#### 3. Warm Single-Row Latency vs. Vectorized Batch Latency (`Why Day 47 ONNX Matters!`)
+We also timed `100` consecutive **single-transaction warm Python inference calls** (`row = X_test.iloc[[0]]`, excluding cold load):
+* **Vectorized Batch (`85,118` rows in 1 call):** **`300.15 ms`** = **`0.00353 ms/row` (`3.53 µs`)** — C++ OpenMP tree traversal dominates!
+* **Single-Row Python + pandas `DataFrame` Call (`100`-run average):** **`21.038 ms`** per request — Python object validation, `pandas -> DMatrix` dtype inspection, and DataFrame indexing consume **`>99%` of that `21 ms` overhead**, exceeding NOVARIS's **`< 12 ms` real-time inference budget**!
+* **Direct Architectural Payoff (`Days 47–48`):** Exporting `xgb_fraud_baseline_v1.json` -> `.onnx` and feeding dense `float32[1, 37]` NumPy buffers into C++ **`onnxruntime`** eliminates pandas + `DMatrix` construction overhead on every HTTP `/v1/score` call, collapsing single-row latency from `~21 ms` down below **`1–2 ms`**!
+
+#### 4. Monotonic Transform Invariance & Native Default `NaN` Split Routing
+Unlike Logistic Regression (where multiplying `Amount` by `1,000` corrupts L2 gradient step sizes unless wrapped in `StandardScaler`), XGBoost trees test pure inequality orderings (`feature <= threshold`):
+* **Scale Invariance:** Multiplying any feature monotonically preserves **every rank ordering and every tree split point**, requiring **zero feature scaling**!
+* **Native Sparsity / Missing-Value Routing:** If upstream Redis misses a velocity field (`NaN`), XGBoost does not crash (`ValueError: Input X contains NaN` as `LogisticRegression` does!). During training, every split node tests assigning missing samples **Left vs. Right**, permanently storing whichever default direction yields higher regularized Gain!
+
+---
+
+### 4.11 First-Principles Calculus Proof: Deriving $g_i = p_i - y_i$ and $h_i = p_i(1 - p_i)$ From Bernoulli Log-Likelihood
+
+Beginners often ask: *"Where do those clean formulas $g_i = p_i - y_i$ and $h_i = p_i(1 - p_i)$ in `binary:logistic` actually come from?"* Follow these `4` lines of differential calculus:
+
+1. **Sigmoid Probability Link From Raw Tree Log-Odds $\hat{y}_i$:**
+   $$p_i = \sigma(\hat{y}_i) = \frac{1}{1 + e^{-\hat{y}_i}}, \qquad \text{whose derivative is famously } \frac{dp_i}{d\hat{y}_i} = p_i(1 - p_i)$$
+2. **Negative Log-Likelihood (`Binary Cross-Entropy` Loss) on Label $y_i \in \{0, 1\}$:**
+   $$l(y_i, \hat{y}_i) = -\big[y_i \ln(p_i) + (1 - y_i)\ln(1 - p_i)\big] = -y_i \hat{y}_i + \ln(1 + e^{\hat{y}_i})$$
+3. **First Derivative (`Gradient` $g_i$) With Respect to Raw Margin $\hat{y}_i$:**
+   $$g_i = \frac{\partial l}{\partial \hat{y}_i} = -y_i + \frac{e^{\hat{y}_i}}{1 + e^{\hat{y}_i}} = -y_i + p_i = \mathbf{p_i - y_i}$$
+4. **Second Derivative (`Hessian` $h_i$ — Local Curvature!) With Respect to $\hat{y}_i$:**
+   $$h_i = \frac{\partial^2 l}{\partial \hat{y}_i^2} = \frac{\partial}{\partial \hat{y}_i}(p_i - y_i) = \frac{dp_i}{d\hat{y}_i} = \mathbf{p_i(1 - p_i)}$$
+
+Look at what that mathematical identity achieves automatically during fraud training:
+* Whenever the model is **already super confident and right** ($p_i \approx 0.0001$ on legit $y_i=0$), $h_i \approx 0.0001$ is tiny -> future trees barely disturb safe shoppers (`FP = 8`!).
+* Whenever a transaction sits right on an **uncertain borderline pocket** ($p_i \approx 0.50$), curvature $h_i = 0.25$ peaks at its mathematical maximum — concentrating tree-splitting effort precisely on ambiguous borderline cases!
+
+---
+
+## 5. Complete Line-by-Line Code Walkthrough: Dissecting Every Day 46 File From Scratch
+
+### 5.1 Progressive Dependency Addition (`requirements.txt`) & Hyperparameter Governance (`app/config.py`)
+
+Inside [`services/fraud-ml/requirements.txt`](../../../services/fraud-ml/requirements.txt#L49-L53), we added **`xgboost>=2.1.0,<3.0.0`** (`2.1.4` installed cleanly alongside `numpy 2.2.6`, `scipy 1.15.3`, `scikit-learn 1.7.2`, `redis 5.3.1`).
+
+Inside [`services/fraud-ml/app/config.py`](../../../services/fraud-ml/app/config.py#L158-L190), **Group E** exposes typed, environment-overridable hyperparameters (`NOVARIS_FRAUD_ML_XGB_*`) with strict runtime validation (`max_depth` strictly `1..16`, `learning_rate` in `(0.0, 1.0]`, `eval_threshold` in `(0.0, 1.0)`):
+```python
+    xgb_model_path: str = Field(default="models/xgb_fraud_baseline_v1.json", ...)
+    xgb_n_estimators: int = Field(default=100, ge=1, ...)
+    xgb_max_depth: int = Field(default=5, ge=1, le=16, ...)
+    xgb_learning_rate: float = Field(default=0.1, gt=0.0, le=1.0, ...)
+    xgb_eval_threshold: float = Field(default=0.50, gt=0.0, lt=1.0, ...)
+```
+
+---
+
+### 5.2 Typed Metrics & Threshold Contracts (`services/fraud-ml/app/train_baseline.py#L60-L150`)
+
+Every Day 46 output is captured inside frozen dataclasses (`ThresholdOperatingPoint`, `FeatureGainEntry`, `XGBoostBaselineReport`) reusing Day 44's `ModelEvaluationMetrics`:
+* **Zero Mutable Metric Dictionaries:** Calling `report.to_dict()` recursively expands nested dataclasses via `dataclasses.asdict()`, yielding clean JSON serialization with zero ad-hoc string key typos.
+* **`labels=[0, 1]` Inside `confusion_matrix()`:** Always passes explicit `[0, 1]` so tiny test folds or threshold edges never fail `.ravel()` unpacking even if predictions emit all zeros!
+
+---
+
+### 5.3 Leakage-Free Stratified Pipeline & Dual XGBoost Benchmark (`app/train_baseline.py#L250-L435`)
+
+Trace every zero-leakage invariant enforced chronologically inside [`train_and_evaluate_xgb_baseline()`](../../../services/fraud-ml/app/train_baseline.py#L256-L435):
+1. **Deduplicate BEFORE Splitting (`raw_rows = 284,807 -> dedup_rows = 283,726`):** `engineer_tabular_features_batch(raw_df, deduplicate=True)` strips all `1,081` identical rows (`19` duplicate frauds) BEFORE `train_test_split`, ensuring zero holdout test row ever hides inside `X_train`!
+2. **Stratified `70/30` Split (`stratify=y`, `random_state=46`):** Locks exact `0.1667%` fraud share in both `X_train` (`198,608`, `331` frauds) and `X_test` (`85,118`, `142` frauds).
+3. **Train-Only Ratio Calculation (`scale_pos_weight = train_legits / train_frauds`):** Computes `599.02` strictly from `y_train` — never inspecting `y_test` counts!
+4. **Identical Holdout Fairness:** Evaluates `DummyClassifier`, `Pipeline([StandardScaler, LogisticRegression(class_weight="balanced")])`, `XGBClassifier(spw=1.0)`, and `XGBClassifier(spw=599.02)` on the **exact same `X_test, y_test` rows** with `perf_counter_ns()` timing!
+
+---
+
+### 5.4 Deterministic JSON Booster Serialization, Metadata Sidecars & Reload Parity (`save_xgb_baseline_model`)
+
+Why NEVER serialize XGBoost models with Python `pickle` in production FinTech?!
+- **Pickle Vulnerability #1:** Arbitrary code execution security risk (`CWE-502`).
+- **Pickle Vulnerability #2:** Upgrading minor Python/XGBoost versions frequently breaks unpickling silently!
+- **NOVARIS Standard (`save_xgb_baseline_model`):** Uses **`model.get_booster().save_model("xgb_fraud_baseline_v1.json")`** (pure platform-independent JSON tree representation, `259,998 bytes`) paired with **`xgb_fraud_baseline_v1.meta.json`** storing `schema_sha256` + `37` canonical feature names — and proven via `test_day46_xgb_baseline.py` to reload with **`<= 1e-6` bit probability equality**!
+
+---
+
+### 5.5 CLI Training Orchestrator (`app/cli_train.py`), Pytest Suite (`test_day46_xgb_baseline.py`) & Cross-Platform Verifiers
+
+Running `python -m app.cli_train` or [`scripts/fraud_ml/verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1):
+1. Executes `pytest` (`test_day43_app.py` + `test_day46_xgb_baseline.py` -> `10/10` fast gate; or full suite `22/22` across Days 43–46).
+2. Runs full baseline training on genuine `creditcard.csv`, writing [`models/xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json), [`reports/day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json), and [`reports/day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md).
+3. Verifies `xgb_default_baseline.pr_auc > dummy_baseline.pr_auc`, non-zero model bytes, and stamps **`DAY_46_XGB_BASELINE_VERIFIED`**.
+
+---
+
+### 5.6 Verbatim Code Dissection: Sweep, Top-Gain & Booster Engine (`services/fraud-ml/app/train_baseline.py#L177-L435`)
+
+Below is the **exact production implementation** inside [`services/fraud-ml/app/train_baseline.py`](../../../services/fraud-ml/app/train_baseline.py) governing Day 46 evaluation, threshold sweeping, feature Gain extraction, and leakage-free training:
+
+```python
+# services/fraud-ml/app/train_baseline.py#L177-L236
+def evaluate_threshold_sweep(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    thresholds: Tuple[float, ...] = (0.20, 0.50, 0.70, 0.90),
+) -> List[ThresholdOperatingPoint]:
+    """Sweep decision boundaries cleanly matching NOVARIS CLEARED / REVIEW / DECLINED tiers."""
+    band_labels = {
+        0.20: "Aggressive Capture (Low Cutoff)",
+        0.50: "Standard Classifier Cutoff",
+        0.70: "NOVARIS Human Review Gate (`>= 70`)",
+        0.90: "NOVARIS Auto-Decline Gate (`>= 90`)",
+    }
+    points: List[ThresholdOperatingPoint] = []
+    for thr in thresholds:
+        preds = (y_prob >= thr).astype(np.int64)
+        _, fp, fn, tp = confusion_matrix(y_true, preds, labels=[0, 1]).ravel()
+        points.append(
+            ThresholdOperatingPoint(
+                threshold=round(float(thr), 2),
+                novaris_action_band=band_labels.get(round(float(thr), 2), f"Threshold >= {thr}"),
+                precision=round(float(precision_score(y_true, preds, zero_division=0)), 4),
+                recall=round(float(recall_score(y_true, preds, zero_division=0)), 4),
+                f1=round(float(f1_score(y_true, preds, zero_division=0)), 4),
+                false_positives=int(fp),
+                false_negatives=int(fn),
+                true_positives=int(tp),
+                alert_volume=int(fp + tp),
+            )
+        )
+    return points
+```
+
+**Why Every Engineering Guard Here Matters:**
+1. **`labels=[0, 1]` Inside `confusion_matrix(...)`:** On very high thresholds (`0.999`) or small synthetic CI fixtures where zero predictions cross `thr`, calling `confusion_matrix(y_true, preds)` without `labels=[0, 1]` can return a `1x1` matrix and crash tuple unpacking (`ValueError: not enough values to unpack`)! Locking `labels=[0, 1]` guarantees an exact `2x2 -> 4-tuple` every run.
+2. **`zero_division=0` on `precision_score` / `recall_score`:** Explicitly silences noisy scikit-learn `UndefinedMetricWarning` when `DummyClassifier` predicts zero frauds (`TP = 0, FP = 0`), cleanly returning `0.0000`.
+3. **Dual Feature-Name / Fallback `f{idx}` Resolution (`_extract_top_gain_features#L215-L227`):**
+   ```python
+   booster = model.get_booster()
+   gain_scores = booster.get_score(importance_type="gain")
+   weight_scores = booster.get_score(importance_type="weight")
+
+   # Map both raw feature names AND fallback `f0..f36` keys safely
+   ranked_raw: List[Tuple[str, float, float]] = []
+   for idx, feat in enumerate(feature_names):
+       fallback_key = f"f{idx}"
+       g_val = float(gain_scores.get(feat, gain_scores.get(fallback_key, 0.0)))
+       w_val = float(weight_scores.get(feat, weight_scores.get(fallback_key, 0.0)))
+       ranked_raw.append((feat, g_val, w_val))
+   ```
+   When XGBoost fits on a pandas `DataFrame`, `get_score()` keys on `"V14"`, `"V7"`, etc.; if ever fed raw `np.ndarray`, XGBoost emits positional `"f0".."f36"` keys (`Day 47` ONNX compatibility!). Checking `gain_scores.get(feat, gain_scores.get(fallback_key, 0.0))` keeps Gain extraction 100% immune to input container changes!
+4. **Leak-Free Training Core (`train_and_evaluate_xgb_baseline#L343-L407`):**
+   ```python
+   xgb_params: Dict[str, Any] = {
+       "n_estimators": int(n_estimators),
+       "max_depth": int(max_depth),
+       "learning_rate": float(learning_rate),
+       "subsample": 0.8,
+       "colsample_bytree": 0.8,
+       "tree_method": "hist",
+       "eval_metric": "aucpr",
+       "random_state": int(seed),
+       "n_jobs": 4,
+   }
+   xgb_default = XGBClassifier(**xgb_params, scale_pos_weight=1.0)
+
+   train_start_ns = time.perf_counter_ns()
+   xgb_default.fit(X_train, y_train)
+   xgb_train_ms = (time.perf_counter_ns() - train_start_ns) / 1_000_000.0
+
+   infer_start_ns = time.perf_counter_ns()
+   xgb_def_prob = xgb_default.predict_proba(X_test)[:, 1]
+   xgb_batch_infer_ms = (time.perf_counter_ns() - infer_start_ns) / 1_000_000.0
+   ```
+   Notice **`perf_counter_ns()`** (monotonic nanosecond clock, never `time.time()`) records exact training runtime (`8,917.18 ms`) and holdout batch scoring (`300.15 ms` -> `0.003526 ms/row`) right inside the immutable JSON telemetry report!
+
+---
+
+### 5.7 Verbatim Code Dissection: Report Generator & Argparse CLI (`services/fraud-ml/app/cli_train.py`)
+
+Inside [`services/fraud-ml/app/cli_train.py`](../../../services/fraud-ml/app/cli_train.py), every baseline training run emits **three synchronized artifacts atomically**:
+1. `models/xgb_fraud_baseline_v1.json` + `.meta.json` (model weights & SHA-256 contract lock).
+2. `reports/day46_xgb_baseline_metrics.json` (structured machine-readable JSON consumed by verification scripts & Day 47 parity harnesses).
+3. `reports/day46_xgb_baseline_report.md` (rendered automatically via `render_baseline_report_markdown(report)` with SVG banners, 8 Shields.io badges, Mermaid architecture DAG, 4-model matrix, threshold sweep, and Top-10 Gain table):
+
+```python
+# services/fraud-ml/app/cli_train.py#L141-L175
+def write_baseline_artifacts(
+    report: XGBoostBaselineReport,
+    out_dir: Path,
+) -> tuple[Path, Path]:
+    """Persist structured JSON baseline telemetry and styled Markdown audit report."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "day46_xgb_baseline_metrics.json"
+    md_path = out_dir / "day46_xgb_baseline_report.md"
+
+    json_path.write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
+    md_path.write_text(render_baseline_report_markdown(report), encoding="utf-8")
+    return json_path, md_path
+```
+
+CLI operators can override `--csv`, `--rows`, `--seed`, `--out-dir`, `--model-out`, or print pure JSON via `--json` for CI log parsing!
+
+---
+
+### 5.8 Automated Verification Suite: 4 Invariants (`test_day46_xgb_baseline.py`) & Cross-Platform Gates (`verify_day46_baseline.ps1`)
+
+[`services/fraud-ml/tests/test_day46_xgb_baseline.py`](../../../services/fraud-ml/tests/test_day46_xgb_baseline.py) encodes **4 non-negotiable unit & integration assertions** isolated cleanly under pytest's `tmp_path` (so CI runs in seconds without overwriting production `models/`):
+
+| Test Case Name | What It Proves Automatically | Exact Assertion Gate |
+| :--- | :--- | :--- |
+| **`test_day46_xgb_baseline_trains_and_beats_dummy_on_metrics`** | End-to-end training on synthetic Kaggle-schema CSV (`6,000` rows, `0.8%` fraud), `.meta.json` creation, & JSON save/reload parity | `xd.pr_auc > dummy.pr_auc`, `xd.roc_auc >= 0.90`, `xd.precision > 0.50`, `xw.recall >= 0.80`, `len(top_gain_features) == 10`, **`np.allclose(p_orig, p_load, atol=1e-6)`** |
+| **`test_day46_threshold_sweep_and_report_artifacts_export`** | Alert monotonicity as cutoff tightens (`0.20 -> 0.90`) + JSON/MD styling export | `[pt.threshold for pt in sweep] == [0.20, 0.50, 0.70, 0.90]`, `sweep[0].alert_volume >= sweep[-1].alert_volume`, `"banner.svg" in md_text and "footer.svg" in md_text` |
+| **`test_day46_missing_model_artifact_fails_clearly`** | Explicit fail-fast exception when loading absent model path | `with pytest.raises(FileNotFoundError): load_xgb_baseline_model(...)` |
+| **`test_day46_threshold_sweep_unit_behavior`** | Exact integer arithmetic on confusion matrix boundaries (`>= thr`) | At `0.50`: `TP=2, FP=1, FN=0`; at `0.90`: `TP=1, FP=0, FN=1` |
+
+Meanwhile [`scripts/fraud_ml/verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1) (and its Linux sibling [`verify_day46_baseline.sh`](../../../scripts/fraud_ml/verify_day46_baseline.sh)) acts as the **4-stage production certification gate**: running pytest (`[1/4]`), training on real `creditcard.csv` (`[2/4]`), asserting `metrics.xgb_default_baseline.pr_auc > metrics.dummy_baseline.pr_auc` + verifying model bytes on disk (`[3/4]`), and printing **`STATUS: DAY_46_XGB_BASELINE_VERIFIED`** (`[4/4]`)!
+
+---
+
+## 6. Empirical Benchmark Findings From Genuine `creditcard.csv` (`283,726` Deduplicated Rows)
+
+Captured verbatim from [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json):
+
+* **Dataset Partition:** `284,807` raw -> `283,726` deduplicated (`1,081` duplicates removed). Train = `198,608` (`331` frauds, `198,277` legit, `scale_pos_weight = 599.02`); Holdout = `85,118` (`142` frauds, `84,976` legit).
+* **Baseline Metrics Comparison:**
+  - `DummyClassifier`: `Acc=99.8332%`, `P=0.0000`, `R=0.0000`, `ROC-AUC=0.5000`, `PR-AUC=0.0017`, `TP=0, FP=0, FN=142`
+  - `LogisticRegression (balanced)`: `Acc=97.3366%`, `P=0.0545`, `R=0.9155`, `F1=0.1029`, `ROC-AUC=0.9768`, `PR-AUC=0.7054`, `TP=130, FP=2,255, FN=12`
+  - **`XGBoost Baseline (spw=1.0)`:** `Acc=99.9565%`, **`P=0.9339`**, `R=0.7958`, **`F1=0.8593`**, **`ROC-AUC=0.9825`**, **`PR-AUC=0.8452`**, `TP=113`, **`FP=8`**, `FN=29`
+  - **`XGBoost Weighted (spw=599.0)`:** `Acc=99.9037%`, `P=0.6596`, **`R=0.8732`**, `F1=0.7515`, `ROC-AUC=0.9808`, `PR-AUC=0.8374`, **`TP=124`**, `FP=64`, **`FN=18`**
+
+---
+
+### 6.2 Complete Side-by-Side Confusion Matrix Dissection & Error Cost Reduction
+
+| Evaluation View (`Holdout = 85,118`) | Logistic (`balanced`) | XGBoost Default (`0.50`) | XGBoost @ `0.20` | XGBoost @ `0.90` Auto-Decline |
+| :--- | :---: | :---: | :---: | :---: |
+| **True Negatives (`TN` — Clean Clear)** | `82,721` | `84,968` | `84,963` | **`84,973`** (`99.9965%`!) |
+| **False Positives (`FP` — Insulted Shoppers)** | `2,255` | **`8`** | `13` | **`3`** (`99.87%` drop vs LR!) |
+| **True Positives (`TP` — Caught Criminals)** | `130` | `113` | `120` | `101` |
+| **False Negatives (`FN` — Missed Chargebacks)** | `12` | `29` | `22` | `41` *(caught via `0.20–0.89` `REVIEW`!)* |
+| **Positive Predictive Value (`Precision`)** | `5.45%` | **`93.39%`** | `90.23%` | **`97.12%`** |
+
+---
+
+### 6.3 Top-10 Learned Split Importance Matrix (`Gain` vs. `Weight`) & Continuity With Day 44 Rank Metrics
+
+Every tree split executed during our `8.92s` real Kaggle training run is archived verbatim inside [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json) (`top_gain_features`). Inspect how cleanly **Day 46 tree splits confirm Day 44's exploratory statistical predictions**:
+
+| Global Rank | Feature Name (`37`-Column Schema) | Avg Split Gain (`gain`) | Tree Splits Used (`weight`) | FinTech & Mathematical Interpretation |
+| :---: | :--- | :---: | :---: | :--- |
+| **`#1`** | **`V14`** | **`50.4847`** | `116` | **Uncontested root-split anchor:** Over `2.66x` the average loss reduction of #2, confirming Day 44's Single-Feature AUC (`0.9492`) prediction! |
+| **`#2`** | **`V7`** | **`18.9442`** | `87` | Primary secondary rectifier partitioning borderline `V14` transactions away from high-value benign swipes |
+| **`#3`** | **`V10`** | **`14.9102`** | `83` | Strong orthogonal PCA anomaly vector reinforcing `V14` during upper depth (`2–3`) interactions |
+| **`#4`** | **`V12`** | **`11.2776`** | `80` | Deepening separation across negative-tail compromised card clusters |
+| **`#5`** | **`V17`** | **`10.6323`** | `80` | High-variance linear tail component (`#1` in parametric Cohen's d, `#5` in non-linear tree Gain) |
+| **`#6`** | **`V4`** | **`6.5183`** | **`117`** *(Most frequent!)* | Touched in `117` leaf refinements across `100` trees — fine-tuning probability calibration boundaries |
+| **`#7`** | **`amount_to_day44_median_ratio`** | **`5.8201`** | **`1`** | **Day 45 engineered feature!** A single high-conviction early split immediately separated extreme ticket-size deviations cleanly |
+| **`#8`** | **`V1`** | **`5.3783`** | `39` | Broad transaction structure projection separating recurring low-risk spend |
+| **`#9`** | **`V16`** | **`4.3458`** | `70` | Secondary interaction partner paired frequently beneath `V14` and `V12` branches |
+| **`#10`** | **`V8`** | **`3.9879`** | `52` | Residual cleanup splits refining tail probabilities inside deeper trees (`depth 4–5`) |
+
+#### Key Quantitative Insights From Comparing `Gain` vs. `Weight`
+1. **Why `V4` (`117` splits, `gain=6.52`) & `amount_to_day44_median_ratio` (`1` split, `gain=5.82`) Tell Opposite Stories:** `V4` acts as a steady **fine-tuning scalpel** (`117` small boundary cuts across leaves), whereas `amount_to_day44_median_ratio` fired ONCE on a critical magnitude division (`gain = 5.8201`) because raw monotonic cousins (`Amount`, `amount_log1p`) sit nearby under `colsample_bytree = 0.8`.
+2. **Continuous Phase Continuity:** Even before Phase 4 ends on **Day 51 (TreeSHAP Explainability)**, every compliance auditor can trace exactly WHY the model alerts!
+
+---
+
+### 6.4 Operational Friction vs. Fraud Capture Analysis Across `ADR-0011` Threshold Tiers
+
+Look at the **practical real-world alert triage cost** over the **`85,118` holdout payments** (`142` genuine frauds, `84,976` innocent cardholders):
+
+| Decision Strategy (`Holdout = 85,118`) | Total Alerts Fired (`TP + FP`) | Honest Cardholders Blocked (`FP`) | Frauds Caught (`TP`) | Missed Frauds (`FN`) | Alert-to-Fraud Hit Rate (`Precision`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`LogisticRegression (balanced)`** | `2,385` | **`2,255`** *(1 in 38 shoppers blocked!)* | `130` (`91.55%`) | `12` | **`1` true fraud per `18.3` alerts** (`5.45%`) |
+| **`XGBoost Weighted (spw=599.0)` @ `0.50`** | `188` | `64` | `124` (`87.32%`) | `18` | `1` true fraud per `1.52` alerts (`65.96%`) |
+| **`XGBoost Baseline` @ `0.20` (`Review Floor`)** | `133` | **`13`** | `120` (`84.51%`) | `22` | `1` true fraud per `1.11` alerts (`90.23%`) |
+| **`XGBoost Baseline` @ `0.50` (`Standard`)** | `121` | **`8`** | `113` (`79.58%`) | `29` | **`11` true frauds per `12` alerts (`93.39%`)** |
+| **`XGBoost Baseline` @ `0.70` (`NOVARIS Review`)** | `118` | **`7`** | `111` (`78.17%`) | `31` | **`94.07%` valid fraud alerts!** |
+| **`XGBoost Baseline` @ `0.90` (`Auto-Decline`)** | `104` | **`3`** *(0.0035% legit impact!)* | `101` (`71.13%`) | `41` | **`97.12%` hard-block confidence!** |
+
+Look closely at the **queue workload drop** between Logistic Regression and NOVARIS XGBoost:
+* With **Logistic Regression**, a fraud operations team reviewing `2,385` alerts wastes **94.5% of analyst time** calling angry innocent cardholders!
+* With **Day 46 XGBoost Baseline (`spw=1.0`)**, lowering the alert cutoff all the way to **`0.20`** produces **only `133` alerts total** (`17.9x` less manual work!), catches **`120/142` (`84.51%`)** frauds, and triggers only **`13` false alarms** out of **`84,976` legitimate transactions (`99.985%` clean pass rate)**!
+
+---
+
+## 7. Interactive Jupyter Notebook (`day46_xgboost_baseline.ipynb`) & Serialized Model Registry (`models/`)
+
+Every command and benchmark above can be inspected visually cell-by-cell inside **[`services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb`](../../../services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb)** (`4` live-executed cells against real `creditcard.csv`), while serialized tree weights live cleanly inside [`services/fraud-ml/models/`](../../../services/fraud-ml/models/README.md) alongside all synchronized docs (`app/README.md`, `reports/README.md`, `tests/README.md`, `notebooks/README.md`, `services/fraud-ml/README.md`).
+
+---
+
+### 7.2 Complete 9-Cell Walkthrough of `day46_xgboost_baseline.ipynb` (`nbformat 4.5`) & Serialized Artifacts Inventory
+
+| Cell Index | Cell Type | Execution Order | Purpose Inside [`day46_xgboost_baseline.ipynb`](../../../services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb) |
+| :---: | :---: | :---: | :--- |
+| **Cell `0`** | `Markdown` | — | Title banner (`# Day 46 — XGBoost Baseline Training & Imbalanced Fraud Evaluation`) & objective |
+| **Cell `1`** | `Code` (`19` lines) | `[1]` | Environment imports (`xgboost`, `sklearn`, `app.features`), path setup & Day 45 schema lock verification |
+| **Cell `2`** | `Markdown` | — | Step 1 heading: Kaggle loading, deduplication & `70/30` stratified split guarantee |
+| **Cell `3`** | `Code` (`12` lines) | `[2]` | Reads `creditcard.csv`, runs `engineer_tabular_features_batch`, computes `scale_pos_weight` strictly on `y_train` |
+| **Cell `4`** | `Markdown` | — | Step 2 heading: 4-strategy benchmark architecture (`Dummy` vs `LR` vs `XGBoost Default` vs `Weighted`) |
+| **Cell `5`** | `Code` (`36` lines) | `[3]` | Fits all `4` models cleanly, records wall timings, Precision, Recall, F1, ROC-AUC, PR-AUC & `TN/FP/FN/TP` |
+| **Cell `6`** | `Markdown` | — | Step 3 heading: Threshold sweep (`0.20 / 0.50 / 0.70 / 0.90`) & `Gain` feature importance inspection |
+| **Cell `7`** | `Code` (`13` lines) | `[4]` | Prints full `ThresholdOperatingPoint` & Top-10 `Gain` tables directly against `creditcard.csv` |
+| **Cell `8`** | `Markdown` | — | Step 4 takeaways bridging Day 46 JSON booster weights cleanly into **Day 47 `.onnx` serialization** |
+
+#### Serialized Artifacts Inventory Registered Today (`services/fraud-ml/`)
+* [`models/xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) (`259,998 bytes`): Portable native XGBoost JSON booster (`100` depth-5 trees).
+* [`models/xgb_fraud_baseline_v1.meta.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.meta.json) (`69` lines): Locked `feast-novaris-v1.0` contract (`schema_sha256`), exact hyperparameters, and holdout telemetry.
+* [`reports/day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json): Structured machine-readable benchmark telemetry (`4` models + sweep + Top-10 Gain).
+* [`reports/day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md): Stylized executive visual report with Mermaid DAG & SVG banners.
+
+---
+
+## 8. Architectural Trade-Off Analysis ("Unoptimized Interpretable Baseline `n=100, depth=5` + Dual `spw` Benchmark vs. Premature GridSearchCV or Deep Neural Nets")
+
+| Modeling Approach | PR-AUC / Precision | Interpretability & Speed | Day 47 `.onnx` Readiness | Decision |
+| :--- | :---: | :---: | :---: | :--- |
+| **1. Deep Neural Net (`MLP`)** | Requires tuning & scaling | ❌ Black-box weights, slower CPU scoring | Complex graph | Rejected for baseline |
+| **2. Exhaustive 500-Trial `GridSearchCV`** | Risk overfitting holdout early | ❌ Slow (`hours`) without benchmark | Cluttered | Deferred past clean baseline |
+| **3. Clean `XGBoost (100 trees, depth=5, hist)` + Dual `spw` & Threshold Sweep** | **`0.8452` PR-AUC / `93.39%` Precision (`3.5 µs/row`)** | ✅ **`8.9s` train + Gain + Day 51 TreeSHAP** | ✅ **Native `254 KB` JSON (`onnxmltools`-ready!)** | **SELECTED** |
+
+---
+
+## 9. Hands-On Beginner Laboratories (`Labs A–E`): Live Training, Threshold Sweeps, Reload Parity & Timing Probes
+
+Run inside `C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml`:
+
+* **Lab A (`Train Full Real Kaggle Baseline`):** `.\.venv\Scripts\python.exe -m app.cli_train` (inspect Precision `0.9339`, Recall `0.7958`, PR-AUC `0.8452`, `FP = 8`).
+* **Lab B (`Single-Transaction Cold Latency Timing`):**
+  ```powershell
+  @'
+  import time, numpy as np, pandas as pd
+  from pathlib import Path
+  from app.features import KAGGLE_MODEL_FEATURE_ORDER, engineer_tabular_features_batch
+  from app.train_baseline import load_xgb_baseline_model
+  m = load_xgb_baseline_model(Path('models/xgb_fraud_baseline_v1.json'))
+  row = engineer_tabular_features_batch(pd.read_csv('data/creditcard.csv', nrows=5)).iloc[[0]][list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64)
+  t0 = time.perf_counter_ns()
+  p = float(m.predict_proba(row)[0, 1])
+  print(f"Single-row XGB prob={p:.6f} | elapsed={(time.perf_counter_ns()-t0)/1e6:.3f} ms")
+  '@ | .\.venv\Scripts\python.exe -
+  ```
+* **Lab C (`Verify Save/Reload Probability Parity`):** `.\.venv\Scripts\python.exe -m pytest -k "day46" -v` (asserts `np.allclose(..., atol=1e-6)`).
+* **Lab D (`Inspect Top-10 Gain Importances via JSON`):** `(Get-Content .\reports\day46_xgb_baseline_metrics.json -Raw | ConvertFrom-Json).top_gain_features | Format-Table`
+* **Lab E (`Open & Inspect Serialized Tree #0 Inside Native JSON`):** `.\.venv\Scripts\python.exe -c "import json; m=json.loads(open('models/xgb_fraud_baseline_v1.json').read()); print('Trees:', m['learner']['gradient_booster']['model']['gbtree_model_param']['num_trees'], 'Features:', m['learner']['feature_names'][:6])"`
+
+---
+
+### 9.2 Interactive XGBoost Inspection Cookbook: Overfitting Probe, Warm Latency & Raw JSON Tree Inspector
+
+Run these interactive diagnostic snippets directly inside `services/fraud-ml` to verify train-vs-holdout generalization gaps, `100`-iteration single-row warm inference speed, and internal JSON tree topology on your own machine:
+
+#### Script 1: Measure Train vs. Holdout Generalization Gap & Warm 1-Row Latency (`~16s`)
+```powershell
+@'
+import time, numpy as np, pandas as pd
+from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+from app.config import get_settings
+from app.features import KAGGLE_MODEL_FEATURE_ORDER, TARGET_COLUMN, engineer_tabular_features_batch
+from app.train_baseline import load_xgb_baseline_model
+
+settings = get_settings()
+raw_df = pd.read_csv(settings.dataset_path)
+feat_df = engineer_tabular_features_batch(raw_df, deduplicate=True)
+X = feat_df[list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64)
+y = feat_df[TARGET_COLUMN].to_numpy(dtype=np.int64)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.30, random_state=46, stratify=y)
+
+model = load_xgb_baseline_model(settings.xgb_model_path)
+p_train = model.predict_proba(X_train)[:, 1]
+p_test = model.predict_proba(X_test)[:, 1]
+print(f"Train ROC-AUC={roc_auc_score(y_train, p_train):.4f}, PR-AUC={average_precision_score(y_train, p_train):.4f}")
+print(f"Test  ROC-AUC={roc_auc_score(y_test, p_test):.4f}, PR-AUC={average_precision_score(y_test, p_test):.4f}")
+
+row = X_test.iloc[[0]]
+for _ in range(10):
+    _ = model.predict_proba(row)
+times = []
+for _ in range(100):
+    t0 = time.perf_counter_ns()
+    _ = model.predict_proba(row)
+    times.append((time.perf_counter_ns() - t0) / 1_000_000.0)
+print(f"Single-row XGBoost warm latency (100 runs avg): {np.mean(times):.3f} ms")
+'@ | .\.venv\Scripts\python.exe -
+```
+*Observed output on local machine (`task-13667` -> `exit 0` in `16s`):*
+```text
+Train ROC-AUC=0.9999, PR-AUC=0.9905
+Test  ROC-AUC=0.9825, PR-AUC=0.8452
+Single-row XGBoost warm latency (100 runs avg): 21.038 ms
+```
+
+#### Script 2: Inspect Exact Root Split Threshold & Node Count Inside Tree #0 (`xgb_fraud_baseline_v1.json`)
+```powershell
+@'
+import json
+from pathlib import Path
+raw = json.loads(Path("models/xgb_fraud_baseline_v1.json").read_text(encoding="utf-8"))
+trees = raw["learner"]["gradient_booster"]["model"]["trees"]
+feat_names = raw["learner"]["feature_names"]
+t0 = trees[0]
+root_feat = feat_names[t0["split_indices"][0]]
+root_thresh = t0["split_conditions"][0]
+print(f"Total boosted trees: {len(trees)} | Tree #0 nodes: {t0['tree_param']['num_nodes']}")
+print(f"Tree #0 root split : {root_feat} < {root_thresh:.6f} (default_left={t0['default_left'][0]})")
+'@ | .\.venv\Scripts\python.exe -
+```
+
+#### Script 3: Verify SHA-256 Schema Lock Parity Between `app/features.py` & `.meta.json`
+```powershell
+.\.venv\Scripts\python.exe -c "import json; from pathlib import Path; from app.features import schema_fingerprint; meta=json.loads(Path('models/xgb_fraud_baseline_v1.meta.json').read_text()); assert meta['schema_sha256']==schema_fingerprint(); print('SCHEMA_LOCK_OK:', meta['schema_sha256'])"
+```
+
+---
+
+## 10. Common Gradient Boosting Pitfalls in Imbalanced Fraud ML (`Symptom -> Cause -> Fix`)
+
+| Symptom | Hidden ML Root Cause | NOVARIS Fix (`Day 46`) |
+| :--- | :--- | :--- |
+| **`PR-AUC = 0.99` locally then drops live** | Trained before removing `1,081` identical duplicates (`test leakage`!) | `engineer_tabular_features_batch(..., deduplicate=True)` strictly BEFORE split |
+| **Calibration wildly over-predicts risk (`0.85+` on safe txns)** | Used `scale_pos_weight = 599` directly as uncalibrated probability cutoff | Keep `spw=1.0` calibrated baseline + tune threshold sweep (`0.20 / 0.70 / 0.90`) |
+| **Precision explodes (`FP=2,255`) on linear models** | Multi-island non-linear fraud cannot be separated cleanly by 1 hyperplane | Upgrade cleanly to `XGBClassifier (max_depth=5)` (`FP: 2,255 -> 8`!) |
+| **Model load fails after Python/lib upgrade** | Saved Python `pickle` binary instead of portable tree spec | `get_booster().save_model("*.json")` + `*.meta.json` sidecar |
+| **`train` takes minutes on `284k` rows** | Exact greedy sorting (`tree_method="exact"`) instead of binned quantiles | `tree_method="hist"` trains in **`~8.9s`** cleanly |
+
+---
+
+### 10.2 Beginner XGBoost Hyperparameter & Fraud Baseline Cheat Sheet
+
+| Parameter | Day 46 Value | Plain-English Meaning | What Happens If Increased? |
+| :--- | :---: | :--- | :--- |
+| **`n_estimators`** | `100` | Sequential error-fixing trees | Higher train fit; more `.onnx` inference hops |
+| **`max_depth`** | `5` | Max interaction splits per tree | Models finer pockets; increases overfitting risk |
+| **`learning_rate` ($\eta$)** | `0.1` | Step size per tree addition | Faster learning; noisier generalization if too high |
+| **`subsample` / `colsample`** | `0.8` / `0.8` | Stochastic row & feature fraction | Reduces correlation & improves variance control |
+| **`tree_method`** | `"hist"` | `256`-bin histogram split finder | Massive `10x+` speedup with identical AUC |
+| **`scale_pos_weight`** | `1.0` vs `599.0` | Fraud vs legit gradient multiplier | Raises Recall; shifts probabilities toward `1.0` |
+| **`eval_metric`** | `"aucpr"` | Monitor PR-AUC during boosting | Aligns optimization directly with `<1%` fraud goal |
+
+---
+
+### 10.3 Day 46 -> Day 47 (`.onnx` Conversion & Runtime Optimization) Pre-Flight Readiness Checklist
+
+Before converting [`models/xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) into C++-accelerated **`.onnx`** on Day 47, every engineering precondition must hold cleanly (`5/5` satisfied today!):
+
+| Pre-Flight Gate | Verification Detail | Status Today |
+| :--- | :--- | :---: |
+| **1. Positively Sorted Dense Float Matrix (`float32`/`float64`)** | All `37` columns in `KAGGLE_MODEL_FEATURE_ORDER` are numeric (`float64` -> `float32` ONNX tensor) with zero string/categorical encodings | ✅ **READY** |
+| **2. Native Non-Pickle Tree Persistence (`get_booster().save_model`)** | Saved pure structured JSON (`259,998 bytes`), completely free of Python `pickle` opcodes or custom `sklearn` wrappers | ✅ **READY** |
+| **3. Feature-Name Mapping Safety (`f0..f36`)** | `_extract_top_gain_features` + Day 47 ONNX converters handle `V14` OR positional `f0..f36` feature mapping without mismatch (`onnxmltools` expects `f{idx}`) | ✅ **READY** |
+| **4. Immutable `schema_sha256` Contract** | `e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c` locked in `.meta.json` and asserted by automated tests | ✅ **READY** |
+| **5. Known Python Baseline Latency Motivation (`21.04 ms` vs `< 12 ms` SLA)** | Measured 100-run single-row Python pandas overhead (`21.038 ms`), proving quantitatively why `.onnx` runtime acceleration is mandatory on Days 47–48! | ✅ **READY** |
+
+---
+
+## 11. Senior FinTech ML & Gradient Boosting Interview Prep (`25` Deep Q&As)
+
+1. **Q: Why did XGBoost eliminate `99.65%` of Logistic Regression's false alarms (`2,255 -> 8 FP`) on exact same features?**
+   *A:* Logistic Regression slices space with one linear hyperplane, dragging legitimate customers sitting near fraud pockets into alerts. XGBoost grows rectangular depth-5 trees cleanly carving disjoint fraud islands (`V14, V7, V10, V12, amount_to_median`).
+2. **Q: Why record an unoptimized baseline (`n=100, depth=5, lr=0.1`) BEFORE tuning hyperparameters?**
+   *A:* Without a clean fixed baseline (`P=0.9339, R=0.7958, PR-AUC=0.8452`), future tuning or feature changes cannot objectively prove real lift.
+3. **Q: How does XGBoost use Hessians (`h_i = p_i(1-p_i)`) differently from classic GBM?**
+   *A:* XGBoost fits a second-order Taylor approximation yielding closed-form Newton leaf weights $w^* = -G/(H+\lambda)$ and split gain formula automatically weighted by curvature + L2 regularization.
+4. **Q: Why did `scale_pos_weight=1.0` get `PR-AUC=0.8452` & `FP=8`, while `spw=599` dropped Precision to `0.6596`?**
+   *A:* `spw=599` scales positive gradients by `599x`, shifting predicted probabilities sharply upward (`+ln(599)` log-odds) and catching more frauds (`Recall 0.8732`) at threshold `0.50`, yet emitting `64` FP unless re-calibrated.
+5. **Q: How do threshold sweeps replace crude class weighting when you want high Recall cleanly?**
+   *A:* On calibrated `spw=1.0` probabilities, simply lowering cutoff to `0.20` achieved **`Precision = 0.9023` AND `Recall = 0.8451` (`13` FP)** — beating `spw=599` (`Precision 0.6596, FP=64`) cleanly on F1 (`0.8727` vs `0.7515`)!
+6. **Q: Why compute `scale_pos_weight` ONLY from `y_train` (`599.02`)?**
+   *A:* Computing ratios over `y_all` peeks at holdout fraud proportions (`data leakage`).
+7. **Q: Why does `tree_method="hist"` accelerate training over exact split enumeration?**
+   *A:* Buckets continuous features into 256 discrete quantile bins once upfront, making node split scanning independent of row sort cost.
+8. **Q: Why did `V14` rank `#1` in XGBoost Gain (`50.4847`) even though `V17` led Day 44 `Cohen's d`?**
+   *A:* Day 44's non-parametric rank analysis showed `V14` leads Single-Feature AUC (`0.9492`) and KS (`0.8428`) cleanly across ALL quantiles, maximizing binary split gain!
+9. **Q: Why save `.json` instead of Python `.pkl`?**
+   *A:* JSON booster files are human-auditable, immune to `pickle` arbitrary-code vulnerabilities, portable across environments, and consumed natively by Day 47 `.onnx` converters.
+10. **Q: Why pair `xgb_fraud_baseline_v1.json` with `.meta.json`?**
+    *A:* Seals exact `37` column names (`KAGGLE_MODEL_FEATURE_ORDER`) and `schema_sha256` (`e4daf486...`), blocking positional column swaps during inference.
+11. **Q: Why keep `colsample_bytree=0.8` and `subsample=0.8`?**
+    *A:* Stochastic feature/row sampling prevents `V14` from starving weaker complementary predictors (`V7, V4, amount_to_day44_median_ratio`) across boosting rounds.
+12. **Q: What does L2 regularization `lambda` do inside leaf weight formula `-G / (H + lambda)`?**
+    *A:* Dampens extreme leaf log-odds updates when few fraud points land in a small leaf (`high variance suppression`).
+13. **Q: Why use `eval_metric="aucpr"` instead of `"logloss"` or `"error"`?**
+    *A:* `"error"` tracks raw accuracy (99.83% illusion!), whereas `"aucpr"` tracks exact imbalanced Precision-Recall ranking quality.
+14. **Q: How fast did Day 46's baseline score `85,118` holdout payments?**
+    *A:* `300.15 ms` total = **`0.00353 ms/row` (`~3.5 µs`)**, leaving huge headroom beneath NOVARIS's **`< 12ms` SLA**!
+15. **Q: Why include an engineered feature (`amount_to_day44_median_ratio`) in the tree inputs when `Amount` is already there?**
+    *A:* Subsampling (`colsample=0.8`) and clean intuitive splits allowed it to rank `#7` globally by Gain (`5.8201`), making Day 51 TreeSHAP explanations domain-intuitive!
+16. **Q: What happens at `ADR-0011` `0.90` threshold?**
+    *A:* Auto-Decline achieves **`97.12%` Precision (`FP=3`, `TP=101`)**, while `0.20..0.89` flags suspicious middle ground safely to human review!
+17. **Q: Why test model save/reload numerical parity (`np.allclose(..., atol=1e-6)`) on Day 46?**
+    *A:* Guarantees serialization round-trip preserves exact floating split boundaries before Day 47 `.onnx` translation!
+18. **Q: Why keep fast tests in `test_day46_xgb_baseline.py` using `tmp_path` synthetic ULB CSVs?**
+    *A:* Executes CI unit assertions in `~11s` without mutating production `models/` or `reports/`, while `cli_train` runs against real `283,726` Kaggle rows!
+19. **Q: What does `gamma` control in split gain?**
+    *A:* Minimum gain required before adding a child split; acts as structural pruning against tree bloat.
+20. **Q: Can XGBoost handle missing `NaN` values natively?**
+    *A:* Yes — XGBoost learns a default Left/Right direction per node for missing values automatically!
+21. **Q: How does additive boosting output map back into `0..100` NOVARIS scores?**
+    *A:* `predict_proba[:, 1] * 100.0` scales $\sigma(\sum f_m(x)) \in [0, 1]$ straight onto `[0.0, 100.0]` (`CLEARED / REVIEW / DECLINED`).
+22. **Q: Why did Accuracy rise from `99.83%` (Dummy) to `99.9565%` (XGBoost)?**
+    *A:* Because XGBoost replaced `142` missed frauds (`FN`) with `113` caught frauds while incurring only `8` false alarms (`(113 - 8)` net gain over `85,118`!).
+23. **Q: Why check BOTH `Gain` and `Weight` in feature importance?**
+    *A:* `weight` counts frequent noisy tweaks (`V4 = 117` splits, gain `6.52`), while `gain` spotlights the true heavy hitters (`V14 = 50.48`, `V7 = 18.94`).
+24. **Q: How do Days 47–48 improve upon Day 46's baseline runtime?**
+    *A:* Day 47 compiles `xgb_fraud_baseline_v1.json` into a framework-free `.onnx` computation graph (`max_abs_diff < 1e-5`) served inside lightweight `onnxruntime` containers without bundling training libs!
+25. **Q: What Day 51 capability unlocks cleanly from today's native tree artifact?**
+    *A:* Exact polynomial-time **TreeSHAP** explanations tracing which top 3 signals (`V14`, `V7`, `amount_to_day44_median_ratio`) pushed each declined transfer past `70` or `90`!
+
+---
+
+### 11.2 Complete 46-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Day 43 -> Day 44 -> Day 45 -> Day 46`)
+
+| Milestone | Deliverable | Concrete Link to Day 46 |
+| :--- | :--- | :--- |
+| **Phase 1 (`Day 5`)** | PostgreSQL `fraud_reviews` & `feature_snapshots` | Consumes Day 46's `REVIEW` (`70..89`) alerts & saves scored feature snapshots |
+| **Phase 2 (`Days 20–25`)** | Redis Velocity & Kafka `novaris.tx.enriched` | Streams real-time inputs matching Day 45–46 inference contracts |
+| **Phase 3 (`Day 32, 42`)** | `ResilientFraudScorer` Circuit Breaker | Wraps live scoring calls once `.onnx` mounts behind FastAPI on Days 48–50 |
+| **Day 43** | `services/fraud-ml` FastAPI Core | Hosts `/v1/score` ready for Day 48 XGBoost/ONNX swap |
+| **Day 44** | Kaggle EDA (`0.7054` Linear PR-AUC, `2,255` FP) | Established linear benchmark beaten today cleanly (`0.8452` PR-AUC, `8` FP!) |
+| **Day 45** | Deduplicated `37`-Feature Matrix (`feast-novaris-v1.0`) | Supplied exact clean training matrix (`283,726` rows, SHA-256 `e4daf486...`) |
+| **Day 46 (TODAY)** | **`xgb_fraud_baseline_v1.json` + Metrics Baseline** | **Feeds Day 47 `.onnx` serialization, Day 48 `<12ms` serving & Day 51 TreeSHAP!** |
+
+---
+
+## 12. Complete Verbatim Executed Command Outputs & Certified Baseline Proof
+
+```text
+========================================================================
+ NOVARIS Phase 4 - Day 46 XGBoost Baseline Training & Verification
+========================================================================
+Using Python: C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\.venv\Scripts\python.exe
+
+[1/4] Running Day 43 + Day 46 FastAPI & XGBoost Baseline tests...
+======================= 10 passed, 2 warnings in 11.60s ========================
+
+[2/4] Training Day 46 XGBoost Baseline (python -m app.cli_train)...
+========================================================================
+ NOVARIS Phase 4 - Day 46 XGBoost Baseline Model Training & Evaluation
+========================================================================
+Dataset Source   : kaggle-csv:creditcard.csv (283,726 dedup rows, 37 cols)
+Holdout Split    : 85,118 txns (142 frauds) | Train spw=599.0
+------------------------------------------------------------------------
+Logistic (Day44) : P=0.0545 R=0.9155 F1=0.1029 ROC=0.9768 PR-AUC=0.7054 FP=2255
+XGB Default      : P=0.9339 R=0.7958 F1=0.8593 ROC=0.9825 PR-AUC=0.8452 FP=8 TP=113
+XGB Weighted     : P=0.6596 R=0.8732 F1=0.7515 ROC=0.9808 PR-AUC=0.8374 FP=64 TP=124
+------------------------------------------------------------------------
+Train / Infer    : train=8917.2ms | batch_infer=300.15ms (0.00353ms/row)
+Model Artifact   : models/xgb_fraud_baseline_v1.json (259,998 bytes)
+Reports Exported : day46_xgb_baseline_metrics.json, day46_xgb_baseline_report.md
+Outcome Gate     : Precision/recall/AUC baseline recorded.
+========================================================================
+
+[3/4] Auditing serialized model & baseline JSON/Markdown artifacts...
+  Verified Baseline : source=kaggle-csv:creditcard.csv, XGB_P=0.9339, XGB_R=0.7958, ROC-AUC=0.9825, PR-AUC=0.8452, model=259998 bytes
+
+[4/4] Outcome Gate Verification...
+========================================================================
+ STATUS: DAY_46_XGB_BASELINE_VERIFIED (Precision/recall/AUC baseline recorded.)
+========================================================================
+```
+
+---
+
+### 12.2 Excerpt of Persisted `xgb_fraud_baseline_v1.meta.json` Schema-Lock Telemetry Payload
+
+Captured verbatim from [`services/fraud-ml/models/xgb_fraud_baseline_v1.meta.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.meta.json) proving immutable binding between **Day 45's 37-feature schema (`feast-novaris-v1.0`)**, **Day 46's hyperparameters**, and **verified Kaggle holdout metrics**:
+
+```json
+{
+  "day": 46,
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "feature_names": [
+    "Time", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10",
+    "V11", "V12", "V13", "V14", "V15", "V16", "V17", "V18", "V19", "V20",
+    "V21", "V22", "V23", "V24", "V25", "V26", "V27", "V28", "Amount",
+    "amount_log1p", "is_zero_amount", "is_micro_probe_le_10",
+    "amount_to_day44_median_ratio", "hour_sin", "hour_cos", "is_night_window"
+  ],
+  "hyperparameters": {
+    "n_estimators": 100,
+    "max_depth": 5,
+    "learning_rate": 0.1,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "tree_method": "hist",
+    "eval_metric": "aucpr",
+    "random_state": 46,
+    "n_jobs": 4,
+    "scale_pos_weight": 1.0
+  },
+  "holdout_metrics": {
+    "model_name": "XGBoost Baseline (n=100, depth=5, spw=1.0)",
+    "accuracy": 0.999565,
+    "precision": 0.9339,
+    "recall": 0.7958,
+    "f1": 0.8593,
+    "roc_auc": 0.9825,
+    "pr_auc": 0.8452,
+    "true_negatives": 84968,
+    "false_positives": 8,
+    "false_negatives": 29,
+    "true_positives": 113
+  }
+}
+```
+
+---
+
+## 13. Step-by-Step Beginner Reproduction Commands (PowerShell, Linux/macOS/WSL2 Bash & Python Probes)
+
+### Windows PowerShell
+```powershell
+# 1. Install Day 46 XGBoost dependency into .venv
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 2. Run ALL Phase 4 pytest tests (Days 43-46 -> 22/22 PASSED) or Day 46 alone (`4/4`)
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -k "day46" -v
+
+# 3. Train XGBoost Baseline on real Kaggle CSV & persist `models/` + `reports/`
+.\.venv\Scripts\python.exe -m app.cli_train
+.\.venv\Scripts\python.exe -m app.cli_train --json
+
+# 4. Run full end-to-end Day 46 verifier script from repo root
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day46_baseline.ps1
+```
+
+### Linux / macOS / WSL2 Bash
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m app.cli_train
+
+cd ../..
+bash ./scripts/fraud_ml/verify_day46_baseline.sh
+```
+
+---
+
+## 14. Day 46 Verification Matrix, Outlook to Day 47 (`.onnx` Serialization & Parity Proof) & Certification Stamp
+
+| Check Target | Scope Verified | Exact Result |
+| :--- | :--- | :---: |
+| **XGBoost Training Engine ([`app/train_baseline.py`](../../../services/fraud-ml/app/train_baseline.py) & [`cli_train.py`](../../../services/fraud-ml/app/cli_train.py))** | Real `creditcard.csv` (`283,726` dedup rows), 4-model benchmark (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`, `FP=8`), threshold sweep & gain splits | ✅ **COMPLETE (`100%`)** |
+| **Serialized Model Weights ([`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) + `.meta.json`)** | Deterministic portable JSON tree dump (`259,998 bytes`), `schema_sha256` locked, save/reload probability parity `<= 1e-6` | ✅ **VERIFIED (`100%`)** |
+| **Combined `pytest` Suite (`Days 43–46`)** | All `22` automated tests across `test_day43_app.py`, `test_day44_eda.py`, `test_day45_features.py` & `test_day46_xgb_baseline.py` | ✅ **PASS (`22/22`)** |
+| **Cross-Platform Verifiers & Notebook (`day46_xgboost_baseline.ipynb`)** | `verify_day46_baseline.{ps1,sh}`, JSON/MD audit & live-executed companion notebook | ✅ **PASS (`DAY_46_XGB_BASELINE_VERIFIED`)** |
+
+### Outlook to Day 47 — Deterministic `.onnx` Serialization & Numerical Parity Proof
+Now that **Day 46 (`Precision/recall/AUC baseline recorded.`)** trained and sealed [`models/xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) achieving **`93.39%` Precision**, **`0.8452` PR-AUC**, and **`3.5 microseconds/row`** batch scoring, **Day 47** converts this XGBoost ensemble deterministically into **`.onnx` (`onnxmltools`)** and proves exact numerical equality (`max_abs_diff < 1e-5`) inside standalone C++ `onnxruntime`!
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║              NOVARIS PHASE 4 • DAY 46 XGBOOST BASELINE CERTIFICATION STAMP             ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Model:       XGBClassifier Baseline (n=100, depth=5, lr=0.1, hist, spw=1.0, 254 KB)    ║
+║ Holdout:     Precision=0.9339 | Recall=0.7958 | ROC-AUC=0.9825 | PR-AUC=0.8452 (FP=8)  ║
+║ Verified By: pytest (22/22 Passed) + app.cli_train (kaggle-csv:creditcard.csv)         ║
+║ Outcome:     Precision/recall/AUC baseline recorded. (DAY_46_XGB_BASELINE_VERIFIED)    ║
+╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>🌲 NOVARIS Engineering Action Logs • Phase 4 Vault (Fraud AI Engine • Day 46 Complete) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

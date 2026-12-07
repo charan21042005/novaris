@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Day_43-VERIFIED_(FastAPI_%2B_Uvicorn_%2B_Pytest_6%2F6)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
   <img src="https://img.shields.io/badge/Day_44-VERIFIED_(EDA_%2B_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
   <img src="https://img.shields.io/badge/Day_45-VERIFIED_(Feast_%2B_Redis_Velocity_%2B_Geo--Hop)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
+  <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_PR--AUC_0.8452_%7C_P_0.9339)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -68,7 +69,12 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 3.5 Interactive Python REPL Verification (`Haversine`, `log1p Skew`, `Midnight Cos`, `Virtual Clock`, `Offline=Online`)
    - 3.6 Live FastAPI Feature Endpoints (`/v1/features/*`) & Cross-Language Go Phase 2 Parity Checks
    - 3.7 Full End-to-End Automated Day 45 Certification Runner (`verify_day45_features.ps1` / `.sh`) & Troubleshooting
-4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-pending)
+4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) ✅](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-)
+   - 4.1 Install `xgboost` & Inspect `NOVARIS_FRAUD_ML_XGB_*` Settings
+   - 4.2 Execute Combined Pytest Suite (`22/22 PASSED`) & Day 46 Targeted Tests
+   - 4.3 Train XGBoost Baseline (`app.cli_train`), Inspect Model & Reports + Open Notebook
+   - 4.4 Single-Transaction Inference Timing, Threshold Sweeps & Gain Probes
+   - 4.5 Full End-to-End Automated Day 46 Certification Runner (`verify_day46_baseline.ps1` / `.sh`)
 5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`](#5-day-47--deterministic-onnx-serialization--parity-proof-pending)
 6. [Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`](#6-day-48--onnx-runtime-http-scoring--12ms-local-latency-sla-pending)
 7. [Day 49 — Week 7 Buffer, Review & Readiness Audit `[Pending]`](#7-day-49--week-7-buffer-review--readiness-audit-pending)
@@ -624,9 +630,80 @@ bash ./scripts/fraud_ml/verify_day45_features.sh
 
 ---
 
-## 4. Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`
+## 4. Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) ✅
 
-*Commands for training `XGBClassifier`, recording Precision/Recall/PR-AUC metrics, and persisting model artifacts will be added here on Day 46.*
+### 4.1 Install `xgboost` & Inspect `NOVARIS_FRAUD_ML_XGB_*` Settings
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import xgboost; from app.config import Settings; print('XGB:', xgboost.__version__, 'n:', Settings().xgb_n_estimators, 'depth:', Settings().xgb_max_depth)"
+```
+
+---
+
+### 4.2 Execute Combined Pytest Suite (`22/22 PASSED`) & Day 46 Targeted Tests
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Full Phase 4 regression suite (`Days 43-46`: 22/22 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Day 46 XGBoost baseline suite only (`4/4 PASSED`)
+.\.venv\Scripts\python.exe -m pytest -k "day46" -v
+```
+
+---
+
+### 4.3 Train XGBoost Baseline (`app.cli_train`), Inspect Model & Reports + Open Notebook
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Train on real `data\creditcard.csv` (283,726 dedup rows) & persist weights + metrics
+.\.venv\Scripts\python.exe -m app.cli_train
+.\.venv\Scripts\python.exe -m app.cli_train --json
+
+# Inspect saved JSON metrics & native XGBoost booster header
+(Get-Content .\reports\day46_xgb_baseline_metrics.json -Raw | ConvertFrom-Json).xgb_default_baseline
+Get-Content .\models\xgb_fraud_baseline_v1.meta.json
+
+# Open companion interactive notebook walkthrough
+code .\notebooks\day46_xgboost_baseline.ipynb
+```
+
+---
+
+### 4.4 Single-Transaction Inference Timing, Threshold Sweeps & Gain Probes
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+@'
+import time, numpy as np, pandas as pd
+from pathlib import Path
+from app.features import KAGGLE_MODEL_FEATURE_ORDER, engineer_tabular_features_batch
+from app.train_baseline import load_xgb_baseline_model
+m = load_xgb_baseline_model(Path('models/xgb_fraud_baseline_v1.json'))
+row = engineer_tabular_features_batch(pd.read_csv('data/creditcard.csv', nrows=5)).iloc[[0]][list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64)
+t0 = time.perf_counter_ns()
+p = float(m.predict_proba(row)[0, 1])
+print(f"Single-row XGB prob={p:.6f} | elapsed={(time.perf_counter_ns()-t0)/1e6:.3f} ms")
+'@ | .\.venv\Scripts\python.exe -
+```
+
+---
+
+### 4.5 Full End-to-End Automated Day 46 Certification Runner (`verify_day46_baseline.ps1` / `.sh`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day46_baseline.ps1
+```
+
+```bash
+bash ./scripts/fraud_ml/verify_day46_baseline.sh
+```
 
 ---
 
