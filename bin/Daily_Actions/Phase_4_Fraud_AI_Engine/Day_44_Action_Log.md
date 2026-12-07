@@ -53,6 +53,7 @@
    - [4.6 Standardized Effect Size (`Cohen's d`) vs. Raw Correlation for Ranking Features](#46-standardized-effect-size-cohens-d-vs-raw-correlation-for-ranking-features)
    - [4.7 Decision Threshold Trade-Offs (`0.20` Review vs. `0.50` vs. `0.85` Auto-Decline)](#47-decision-threshold-trade-offs-020-review-vs-050-vs-085-auto-decline)
    - [4.8 First-Principles ML Mathematics: PCA Intuition, `class_weight='balanced'`, `StandardScaler` Leakage & PR-AUC Integration](#48-first-principles-ml-mathematics-pca-intuition-class_weightbalanced-standardscaler-leakage--pr-auc-integration)
+   - [4.9 Advanced Risk Theory: Expected Financial Loss, Base-Rate Fallacy & Why Linear Hyperplanes Hit `6.5%` Precision](#49-advanced-risk-theory-expected-financial-loss-base-rate-fallacy--why-linear-hyperplanes-hit-65-precision)
 5. [Dual-Mode Dataset Provenance: Real Kaggle `creditcard.csv` vs. Schema-Identical Offline Validation](#5-dual-mode-dataset-provenance-real-kaggle-creditcardcsv-vs-schema-identical-offline-validation)
 6. [Complete Line-by-Line Code Masterclass: Dissecting Every Day 44 File From Scratch](#6-complete-line-by-line-code-masterclass-dissecting-every-day-44-file-from-scratch)
    - [6.1 Progressive Dependency Addition (`services/fraud-ml/requirements.txt`)](#61-progressive-dependency-addition-servicesfraud-mlrequirementstxt)
@@ -65,14 +66,19 @@
    - [6.8 Annotated Generator Vectorization (`generate_synthetic_kaggle_sample`) & Chronological Ordering](#68-annotated-generator-vectorization-generate_synthetic_kaggle_sample--chronological-ordering)
    - [6.9 CLI Exit-Code Gates (`cli_eda.py`) & Styled Markdown Report Emission (`render_markdown`)](#69-cli-exit-code-gates-cli_edapy--styled-markdown-report-emission-render_markdown)
    - [6.10 Deep Annotated Python Idioms Inside `app/eda.py`, `app/cli_eda.py` & `tests/test_day44_eda.py`](#610-deep-annotated-python-idioms-inside-appedapy-appcli_edapy--teststest_day44_edapy)
+   - [6.11 Complete Line-by-Line Code Dissection: Distribution, Effect Size & Baseline Engine (`app/eda.py`)](#611-complete-line-by-line-code-dissection-distribution-effect-size--baseline-engine-appedapy)
+   - [6.12 Complete Line-by-Line Code Dissection: CLI Orchestrator (`app/cli_eda.py`) & PowerShell Runner (`verify_day44_eda.ps1`)](#612-complete-line-by-line-code-dissection-cli-orchestrator-appcli_edapy--powershell-runner-verify_day44_edaps1)
 7. [Empirical Findings Analysis: Dissecting Every Metric Measured in `day44_eda_summary.json`](#7-empirical-findings-analysis-dissecting-every-metric-measured-in-day44_eda_summaryjson)
    - [7.2 Complete Generated `day44_eda_report.md` & `437x` PR-AUC Lift Breakdown](#72-complete-generated-day44_eda_reportmd--437x-pr-auc-lift-breakdown)
    - [7.3 Complete `Amount` Percentile Ladder & Diurnal Clock Visualization](#73-complete-amount-percentile-ladder--diurnal-clock-visualization)
    - [7.4 Deep Dive: Why `1,081` Exact Duplicate Rows Exist in Real `creditcard.csv` & Top-10 PCA Ranking (`V17..V18`)](#74-deep-dive-why-1081-exact-duplicate-rows-exist-in-real-creditcardcsv--top-10-pca-ranking-v17v18)
+   - [7.5 Column-by-Column Schema & Day 45 Feature Engineering Action Blueprint (`All 31 Columns`)](#75-column-by-column-schema--day-45-feature-engineering-action-blueprint-all-31-columns)
 8. [Jupyter Notebook EDA $\rightarrow$ Production Automated Data Pipeline Rosetta Stone](#8-jupyter-notebook-eda--production-automated-data-pipeline-rosetta-stone)
 9. [Architectural Trade-Off Analysis ("Dual-Mode Schema Generator vs. Committing 150MB Raw CSV / Static Notebook")](#9-architectural-trade-off-analysis-dual-mode-schema-generator-vs-committing-150mb-raw-csv--static-notebook)
 10. [Step-by-Step Hands-On Beginner Laboratories (`Labs A–F`, Including Real Kaggle CSV Drop-In)](#10-step-by-step-hands-on-beginner-laboratories-labs-af-including-real-kaggle-csv-drop-in)
 11. [Real-World Fraud Data & Imbalanced Classification Pitfalls (`Symptom -> Cause -> Fix`)](#11-real-world-fraud-data--imbalanced-classification-pitfalls-symptom---cause---fix)
+    - [11.2 Complete Beginner Fraud Analytics Formula & Pre-Day-45 Readiness Cheat Sheet](#112-complete-beginner-fraud-analytics-formula--pre-day-45-readiness-cheat-sheet)
+    - [11.3 Interactive Terminal Cookbook: 8 Live Python/Pandas Exploration Snippets on Real `creditcard.csv`](#113-interactive-terminal-cookbook-8-live-pythonpandas-exploration-snippets-on-real-creditcardcsv)
 12. [Senior FinTech Data Science & ML Systems Interview Prep (25 Deep Q&As)](#12-senior-fintech-data-science--ml-systems-interview-prep-25-deep-qas)
     - [12.2 Complete 44-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Day 43 -> Day 44`)](#122-complete-44-day-cross-phase-continuity-matrix-phases-1---2---3---day-43---day-44)
 13. [Complete Verbatim Executed Command Outputs & Certified Proof](#13-complete-verbatim-executed-command-outputs--certified-proof)
@@ -402,6 +408,37 @@ For our `85,443` holdout (`148` frauds), random guessing has flat precision $P_n
 
 ---
 
+### 4.9 Advanced Risk Theory: Expected Financial Loss, Base-Rate Fallacy & Why Linear Hyperplanes Hit `6.5%` Precision
+
+Now push one layer deeper into **production FinTech decision theory** — why did our Balanced Logistic Regression model catch **`91.22%` (`135/148`)** of genuine thefts (`ROC-AUC = 0.9786`), yet produce **`1,942` False Positives (`Precision = 6.50%`)**?
+
+#### 1. The Base-Rate Fallacy (Bayes' Theorem in Payment Alerts)
+Suppose a detector boasts impressive accuracy on both classes individually: `91.22%` Sensitivity (catches frauds!) and `97.72%` Specificity (correctly clears `97.72%` of normal swipes: `FPR = 2.28%`). Beginners look at `91%` and `97.7%` and assume *"a flagged transaction must be >90% likely to be fraud!"*
+
+Watch Bayes' Theorem shatter that intuition when true fraud base rate $P(\text{Fraud}) = 0.00173$:
+
+$$P(\text{Fraud} \mid \text{Flagged}) = \frac{P(\text{Flagged} \mid \text{Fraud}) \cdot P(\text{Fraud})}{P(\text{Flagged} \mid \text{Fraud}) \cdot P(\text{Fraud}) + P(\text{Flagged} \mid \text{Legit}) \cdot P(\text{Legit})}$$
+
+Plugging exact numbers from our `85,443` real Kaggle holdout:
+$$P(\text{Fraud} \mid \text{Flagged}) = \frac{135}{135 + 1942} = \frac{135}{2077} = \mathbf{6.50\%}$$
+Because innocent shoppers (`85,295`) outnumber thieves (`148`) by **`578:1`**, even a tiny **`2.28%` false alarm rate** generates **`1,942` false alerts** burying our `135` real frauds! **Every `1%` improvement in Specificity eliminates ~850 customer false declines!**
+
+#### 2. Cost-Sensitive Expected Financial Loss Matrix
+Payment companies don't just count errors — they minimize total expected monetary loss:
+
+$$\mathbb{E}[\text{Loss}] = (FN \times C_{\text{chargeback}}) + (FP \times C_{\text{false\_decline}}) + (TP_{\text{review}} \times C_{\text{analyst\_triage}})$$
+
+- **Chargeback Loss (`FN`):** Losing the stolen transfer principal (`$122.21` mean, up to thousands) + `$15–$25` network dispute fee + regulatory risk.
+- **Customer Insult Loss (`FP`):** Lost interchange margin + future lifetime value churn when an innocent shopper gets stranded at checkout.
+- **Human Review Cost (`70 <= Score < 90`):** Sending uncertain borderline transactions cleanly into NOVARIS's Phase 1 **`fraud_reviews`** table preserves **BOTH** low `FN` *and* zero permanent card rejection until analyst verification!
+
+#### 3. Why Linear Planes Struggle & Non-Linear Decision Trees Win Next (Day 46 Bridge)
+Look at the math inside `LogisticRegression`:
+$$p = \sigma(w_0 + w_{\text{Time}} x_{\text{Time}} + w_1 V_1 + \dots + w_{28} V_{28} + w_{\text{Amt}} x_{\text{Amt}})$$
+Logistic Regression draws **ONE single flat `30`-dimensional hyperplane** splitting legit from fraud! Yet Day 44 showed fraud lives in **multiple distinct islands** (e.g., `$0.00–$9.25` night carding probes vs. `$1,000+` high-value drains with extreme `V17` & `V14`)! On **Day 46**, **XGBoost decision trees** slice curved non-linear axis boxes cleanly around each fraud island without sweeping thousands of innocent normal users into the fraud side!
+
+---
+
 ## 5. Dual-Mode Dataset Provenance: Real Kaggle `creditcard.csv` vs. Schema-Identical Offline Validation
 
 Because raw `creditcard.csv` (~150 MB from Kaggle) requires personal Kaggle credentials and should never bloat our Git repository, `load_fraud_dataset()` implements clean **4-tier deterministic provenance**:
@@ -573,6 +610,86 @@ Walk line-by-line through four essential Python patterns powering Day 44 so zero
 
 ---
 
+### 6.11 Complete Line-by-Line Code Dissection: Distribution, Effect Size & Baseline Engine (`app/eda.py`)
+
+Below is a complete line-by-line walkthrough of the exact core functions running across your `284,807`-row `creditcard.csv`:
+
+#### A. Temporal Night-vs-Day & Monetary Distribution Slicing ([`app/eda.py#L459-L492`](../../../services/fraud-ml/app/eda.py#L459-L492))
+```python
+def analyze_amount_and_time(df: pd.DataFrame) -> AmountTimeSummary:
+    amt = df["Amount"].astype(float)
+    is_fraud = df[TARGET_COLUMN] == 1
+
+    # Derive hour-of-day (`0..23`) cleanly from cumulative elapsed seconds (`Time`)
+    hours = (df["Time"].astype(float) // 3600.0) % 24.0
+    night_mask = (hours < 6.0) | (hours >= 23.0)
+    day_mask = ~night_mask
+
+    night_rate = (
+        float(df.loc[night_mask, TARGET_COLUMN].mean()) * 100.0 if night_mask.any() else 0.0
+    )
+```
+1. **`df["Time"].astype(float) // 3600.0 % 24.0`:** Converts raw elapsed seconds (`0 .. 172,792`) first via integer floor division (`// 3600` seconds/hour $\to$ hour `0..47`), then modulo `24.0` (`% 24.0`) wraps Day 2 back cleanly onto the exact 24-hour circadian clock!
+2. **`(hours < 6.0) | (hours >= 23.0)`:** Pandas bitwise OR `|` creates an element-wise boolean mask covering late-night hours `23:00–05:59`.
+3. **`~night_mask`:** Bitwise inversion `~` gives complementary daytime hours (`06:00–22:59`) with zero duplicate scanning!
+4. **`df.loc[night_mask, TARGET_COLUMN].mean() * 100.0`:** Because `Class` holds strictly `{0, 1}`, the arithmetic `.mean()` equals exact fraud probability (e.g., `0.004158 * 100 = 0.4158%` night rate vs. `0.1388%` daytime)!
+5. **`np.percentile(amt, 95)` / `99`:** Computes tail spend thresholds (`$365.00` P95, `$1,017.97` P99) immune to floating outliers.
+
+#### B. Cohen's $d$ Effect-Size Engine ([`app/eda.py#L495-L542`](../../../services/fraud-ml/app/eda.py#L495-L542))
+```python
+    for col in FEATURE_COLUMNS:
+        legit_vals = legit_df[col].astype(float)
+        fraud_vals = fraud_df[col].astype(float)
+
+        l_mean, l_std = float(legit_vals.mean()), float(legit_vals.std(ddof=1))
+        f_mean, f_std = float(fraud_vals.mean()), float(fraud_vals.std(ddof=1))
+
+        n1, n2 = max(len(legit_vals), 2), max(len(fraud_vals), 2)
+        pooled_var = (((n1 - 1) * (l_std ** 2)) + ((n2 - 1) * (f_std ** 2))) / (n1 + n2 - 2)
+        pooled_std = max(float(np.sqrt(pooled_var)), 1e-9)
+        cohens_d = (f_mean - l_mean) / pooled_std
+```
+- Loops cleanly across all `30` `FEATURE_COLUMNS` (`Time`, `V1..V28`, `Amount`), never hardcoding special cases per column!
+- Weights each group's variance (`l_std**2` vs. `f_std**2`) by degrees of freedom (`n1 - 1`, `n2 - 1`) before taking square root (`pooled_std`), preserving unbiased scale even under `284,315` vs. `492` disparity.
+- Sorts final list descending by `abs(item.cohens_d)` (`reverse=True`) so strong negative (`V17: -8.318`, `V14: -7.644`) and positive (`V11: +3.775`, `V4: +3.243`) discriminators rise straight to Ranks `#1..#10`!
+
+#### C. Leakage-Free Baseline Evaluation ([`app/eda.py#L583-L653`](../../../services/fraud-ml/app/eda.py#L583-L653))
+```python
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.30, random_state=seed, stratify=y
+    )
+    dummy = DummyClassifier(strategy="most_frequent")
+    dummy.fit(X_train, y_train)
+    ...
+    balanced_pipe = Pipeline(
+        steps=[
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(max_iter=500, class_weight="balanced", random_state=seed)),
+        ]
+    )
+    balanced_pipe.fit(X_train, y_train)
+    lr_prob = balanced_pipe.predict_proba(X_test)[:, 1]
+```
+- `dummy.predict_proba(X_test)[:, 1]` extracts Column `1` (**P(Class == 1 | Fraud)**), which equals constant `0.0` for `most_frequent` $\to$ yielding baseline `PR-AUC = 0.0017`!
+- `Pipeline` chains scaling + classifier into ONE estimator: `.fit(X_train, y_train)` computes train means/stds + optimizes weights; `.predict_proba(X_test)` applies train scaling mechanically onto holdout rows!
+
+---
+
+### 6.12 Complete Line-by-Line Code Dissection: CLI Orchestrator (`app/cli_eda.py`) & PowerShell Runner (`verify_day44_eda.ps1`)
+
+Look at how clean production separation makes Day 44 automation:
+1. **[`services/fraud-ml/app/cli_eda.py`](../../../services/fraud-ml/app/cli_eda.py) (`110` lines):**
+   - `build_arg_parser()` defines `--csv`, `--rows`, `--seed`, `--out-dir` (defaulting cleanly via `Path(__file__).resolve().parent.parent / "reports"`), and `--json`.
+   - `main(argv=None)` accepts optional `argv` list cleanly so [`test_day44_eda_cli_and_artifact_export`](../../../services/fraud-ml/tests/test_day44_eda.py#L117-L142) can test the CLI directly in-process via `cli_eda_main(["--rows", "6000", "--out-dir", str(out_dir)])` without spawning extra OS processes!
+   - Non-zero gate: explicitly returns `1` if `not is_severely_imbalanced_under_1pct` or `not accuracy_paradox_confirmed`.
+2. **[`scripts/fraud_ml/verify_day44_eda.ps1`](../../../scripts/fraud_ml/verify_day44_eda.ps1) (`67` lines):**
+   - Uses `$ErrorActionPreference = "Stop"` + `Push-Location $ServiceDir` wrapped inside `try { ... } finally { Pop-Location }` so your shell working directory ALWAYS restores cleanly even on error!
+   - Step `[1/4]`: Runs full `.venv\Scripts\python.exe -m pytest` (`12/12 PASSED`).
+   - Step `[2/4]`: Auto-detects genuine local `services\fraud-ml\data\creditcard.csv` or `$env:NOVARIS_FRAUD_DATASET_PATH` and executes `-m app.cli_eda`.
+   - Step `[3/4]`: Parses `day44_eda_summary.json` via `ConvertFrom-Json`, verifying `is_severely_imbalanced_under_1pct` (`True`) and `accuracy_paradox_confirmed` (`True`) independently!
+
+---
+
 ## 7. Empirical Findings Analysis: Dissecting Every Metric Measured in `day44_eda_summary.json`
 
 Every value below was observed directly from **real Kaggle `creditcard.csv`** inside [`services/fraud-ml/reports/day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json):
@@ -645,6 +762,20 @@ Notice **every top predictor cleanly agrees in sign between `cohens_d` and `pear
 
 ---
 
+### 7.5 Column-by-Column Schema & Day 45 Feature Engineering Action Blueprint (`All 31 Columns`)
+
+Every single column observed inside `creditcard.csv` now maps directly onto concrete engineering actions for **Day 45 (`Feature Engineering`)** and **Day 46 (`XGBoost Baseline`)**:
+
+| Column Subset | Count | Physical Meaning & Day 44 EDA Finding | Planned Day 45–46 Action |
+| :--- | :---: | :--- | :--- |
+| **`Time`** | `1` | Cumulative seconds (`0..172,792s`, `48.0 hrs`); night `23:00–05:59` has `3.0x` fraud rate (`0.4158%`) | Transform into cyclical `hour_sin`, `hour_cos`, and `is_night_hour` flags (`Day 45`); NEVER leave as monotonic raw epoch for trees to overfit Day 1 vs Day 2! |
+| **`Amount`** | `1` | Transaction spend (`$0.00..$25,691.16`, median `$22.00`, mean `$88.35`; fraud median `$9.25` probes!) | Add `log1p(Amount)`, zero/micro-probe indicator (`Amount <= 10.0`), & z-score parity matching Go's Day 25 `PayerAmountToAvgRatio`! |
+| **Top PCA (`V17, V14, V12, V10, V16, V3, V7, V11, V4, V18`)** | `10` | Multi-sigma fraud axes (`|Cohen's d| = 2.70 .. 8.32`) | Feed directly + inspect interaction stability (trees handle PCA naturally; TreeSHAP will verify top attributions cleanly on Day 51!). |
+| **Remaining PCA (`V1, V2, V5, V6, V8, V9, V13, V15, V19..V28`)** | `18` | Orthogonal secondary principal axes (`|d| < 2.7`) | Keep cleanly for XGBoost multivariate splits, pruning ONLY if ablation confirms zero PR-AUC gain! |
+| **`Class`** | `1` | Binary fraud label (`0 = 284,315`, `1 = 492`, `0.1727%`) | Deduplicate **`1,081` identical rows first**, apply stratified split (`stratify=y`) & `scale_pos_weight = 578`, optimize **PR-AUC**! |
+
+---
+
 ## 8. Jupyter Notebook EDA $\rightarrow$ Production Automated Data Pipeline Rosetta Stone
 
 | Familiar Kaggle / Jupyter Habit | Production NOVARIS Day 44 Pattern (`services/fraud-ml`) | Production Payoff |
@@ -652,7 +783,7 @@ Notice **every top predictor cleanly agrees in sign between `cohens_d` and `pear
 | Running ad-hoc `pd.read_csv('creditcard.csv')` inside Notebook cells | Dual-mode [`load_fraud_dataset()`](../../../services/fraud-ml/app/eda.py#L343) (`--csv`, ENV, `data/`, or deterministic offline generator) | Runs cleanly on any teammate laptop OR CI server regardless of 150MB downloads! |
 | Printing `df.Class.value_counts()` once in Markdown cell | Structured [`ClassImbalanceStats`](../../../services/fraud-ml/app/eda.py#L94) + automated assertion `assert imb.fraud_pct < 1.0` | Permanent test suite prevents silent label corruption forever! |
 | Fitting `StandardScaler` on entire `df` before `train_test_split` (buggy!) | Strictly `Pipeline([("scaler", StandardScaler()), ...])` after `train_test_split(..., stratify=y)` | Zero train/test statistical leakage into evaluation scores! |
-| Eyeballing `accuracy_score` (`99.8%`) and celebrating | Computing side-by-side `DummyClassifier` vs balanced baseline with `PR-AUC` & confusion counts | Quantifies real fraud capture rate (`13/15` vs `0/15`) and exposes Accuracy Illusion! |
+| Eyeballing `accuracy_score` (`99.8%`) and celebrating | Computing side-by-side `DummyClassifier` vs balanced baseline with `PR-AUC` & confusion counts | Quantifies real fraud capture rate (`135/148` vs `0/148`) and exposes BOTH Accuracy Illusion AND False-Positive Precision traps! |
 | Forgetting findings in closed notebooks | Exporting reproducible [`day44_eda_summary.json`](../../../services/fraud-ml/reports/day44_eda_summary.json) + [`day44_eda_report.md`](../../../services/fraud-ml/reports/day44_eda_report.md) | Auditable engineering evidence versioned cleanly in Git! |
 
 ---
@@ -724,6 +855,40 @@ Keep this pocket mathematical reference open alongside [`day44_eda_report.md`](.
 - [x] Accuracy Paradox proven (`99.83%` Dummy = `0` caught vs. `0.7437` `PR-AUC` / `0.9122` Recall balanced linear baseline).
 - [x] Heavy `Amount` skew (`$22.00` median vs. `$25,691.16` max, `$9.25` fraud probes) & `3.0x` night surge profiled cleanly.
 - [x] Full `12/12` `pytest` suite & banner-styled Markdown/JSON audit reports green on `main`.
+
+---
+
+### 11.3 Interactive Terminal Cookbook: 8 Live Python/Pandas Exploration Snippets on Real `creditcard.csv`
+
+Want to poke around the live **284,807-row `creditcard.csv`** directly from PowerShell right now? Copy-paste any one-liner inside `services\fraud-ml`:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Inspect shape, column count, and in-memory DataFrame footprint in MB
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); print(df.shape, round(df.memory_usage().sum()/1e6, 2), 'MB')"
+
+# 2. Inspect exact Class balance & Fraud %
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); print(df['Class'].value_counts()); print(df['Class'].value_counts(normalize=True)*100)"
+
+# 3. Inspect how many duplicate frauds vs duplicate legit transactions make up those 1,081 duplicates
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); dups=df[df.duplicated()]; print('Dup Total:', len(dups), '| Dup Frauds:', int(dups['Class'].sum()))"
+
+# 4. Inspect zero-dollar / micro-probe ($0.00 & <=$10) charges among genuine frauds!
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); f=df[df['Class']==1]; print('Fraud $0:', (f['Amount']==0).sum(), '| Fraud <=$10:', (f['Amount']<=10).sum(), 'out of', len(f))"
+
+# 5. Compare Legit vs Fraud Amount describe() quartiles side-by-side
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); print(df.groupby('Class')['Amount'].describe())"
+
+# 6. Print hourly fraud rate (%) across hours 00..23
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); df['hr']=(df['Time']//3600)%24; print((df.groupby('hr')['Class'].agg(['count','sum','mean'])).assign(pct=lambda x: (x['mean']*100).round(3)))"
+
+# 7. Verify V17 & V14 mean separation directly on raw DataFrame
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); print(df.groupby('Class')[['V17','V14','V12','V10','V11','V4']].mean().round(3))"
+
+# 8. Confirm zero NaN / null values across all 31 columns
+.\.venv\Scripts\python.exe -c "import pandas as pd; df=pd.read_csv('data/creditcard.csv'); print('Total NaNs:', int(df.isna().sum().sum()))"
+```
 
 ---
 
