@@ -373,6 +373,9 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 Get-Content .\reports\day44_eda_report.md
 (Get-Content .\reports\day44_eda_summary.json -Raw | ConvertFrom-Json).imbalance
 (Get-Content .\reports\day44_eda_summary.json -Raw | ConvertFrom-Json).accuracy_paradox
+
+# 4. Open companion interactive Jupyter walkthrough notebook (`services\fraud-ml\notebooks\day44_fraud_eda.ipynb`)
+code .\notebooks\day44_fraud_eda.ipynb
 ```
 
 #### Linux / macOS / WSL2 Bash:

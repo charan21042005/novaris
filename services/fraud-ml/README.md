@@ -70,6 +70,9 @@ services/fraud-ml/
 │   ├── eda.py           # Day 44 Kaggle schema loader, <1% imbalance proof, PR-AUC & feature separation
 │   ├── cli_eda.py       # CLI runner (`python -m app.cli_eda`) exporting JSON & Markdown EDA reports
 │   └── README.md        # Package index & architecture documentation
+├── notebooks/           # Clean human-style Jupyter walkthroughs (see notebooks/README.md)
+│   ├── day44_fraud_eda.ipynb
+│   └── README.md
 ├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
 │   ├── day44_eda_summary.json
 │   ├── day44_eda_report.md
@@ -84,7 +87,7 @@ services/fraud-ml/
 └── requirements.txt     # FastAPI, Uvicorn, Pydantic v2, httpx, pytest, numpy, pandas, scikit-learn
 ```
 
-> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas & EDA) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
+> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas & EDA) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
 
 ### Exposed Endpoints (`Day 43`)
 | Method & Path | Purpose | Expected Response |
