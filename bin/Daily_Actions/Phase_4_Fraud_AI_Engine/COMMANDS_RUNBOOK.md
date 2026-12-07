@@ -632,18 +632,29 @@ bash ./scripts/fraud_ml/verify_day45_features.sh
 
 ## 4. Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) ✅
 
-### 4.1 Install `xgboost` & Inspect `NOVARIS_FRAUD_ML_XGB_*` Settings
+### 4.1 Install `xgboost` & Inspect `NOVARIS_FRAUD_ML_XGB_*` Hyperparameter Settings
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\python.exe -c "import xgboost; from app.config import Settings; print('XGB:', xgboost.__version__, 'n:', Settings().xgb_n_estimators, 'depth:', Settings().xgb_max_depth)"
+.\.venv\Scripts\python.exe -c "import xgboost; from app.config import Settings; s=Settings(); print(f'XGB={xgboost.__version__} | model={s.xgb_model_path} | n={s.xgb_n_estimators} | depth={s.xgb_max_depth} | lr={s.xgb_learning_rate}')"
 ```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -c "import xgboost; from app.config import Settings; s=Settings(); print(f'XGB={xgboost.__version__} | model={s.xgb_model_path} | n={s.xgb_n_estimators} | depth={s.xgb_max_depth} | lr={s.xgb_learning_rate}')"
+```
+
+*Expected output:* `XGB=2.1.4 | model=models/xgb_fraud_baseline_v1.json | n=100 | depth=5 | lr=0.1`
 
 ---
 
 ### 4.2 Execute Combined Pytest Suite (`22/22 PASSED`) & Day 46 Targeted Tests
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
@@ -654,10 +665,18 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 .\.venv\Scripts\python.exe -m pytest -k "day46" -v
 ```
 
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest -k "day46" -v
+```
+
 ---
 
-### 4.3 Train XGBoost Baseline (`app.cli_train`), Inspect Model & Reports + Open Notebook
+### 4.3 Train XGBoost Baseline (`app.cli_train`), Inspect JSON/MD Reports & Open Companion Notebook
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
@@ -665,20 +684,33 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 .\.venv\Scripts\python.exe -m app.cli_train
 .\.venv\Scripts\python.exe -m app.cli_train --json
 
-# Inspect saved JSON metrics & native XGBoost booster header
+# Inspect saved JSON metrics, Top-10 Gain rankings & SHA-256 sidecar metadata
 (Get-Content .\reports\day46_xgb_baseline_metrics.json -Raw | ConvertFrom-Json).xgb_default_baseline
+(Get-Content .\reports\day46_xgb_baseline_metrics.json -Raw | ConvertFrom-Json).top_gain_features | Format-Table
 Get-Content .\models\xgb_fraud_baseline_v1.meta.json
 
-# Open companion interactive notebook walkthrough
+# Open companion interactive notebook walkthrough (`day46_xgboost_baseline.ipynb`)
 code .\notebooks\day46_xgboost_baseline.ipynb
 ```
 
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_train
+./.venv/bin/python -m app.cli_train --json | jq .xgb_default_baseline
+cat models/xgb_fraud_baseline_v1.meta.json
+```
+
+*Expected CLI summary:* `XGB Default : P=0.9339 R=0.7958 F1=0.8593 ROC=0.9825 PR-AUC=0.8452 FP=8 TP=113` | `Outcome Gate : Precision/recall/AUC baseline recorded.`
+
 ---
 
-### 4.4 Single-Transaction Inference Timing, Threshold Sweeps & Gain Probes
+### 4.4 Single-Transaction Inference Timing, Generalization Gap & Raw Booster JSON Probes
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Single-row XGBoost warm inference timing
 @'
 import time, numpy as np, pandas as pd
 from pathlib import Path
@@ -690,20 +722,28 @@ t0 = time.perf_counter_ns()
 p = float(m.predict_proba(row)[0, 1])
 print(f"Single-row XGB prob={p:.6f} | elapsed={(time.perf_counter_ns()-t0)/1e6:.3f} ms")
 '@ | .\.venv\Scripts\python.exe -
+
+# 2. Verify Tree #0 root split & feature SHA-256 contract lock cleanly
+.\.venv\Scripts\python.exe -c "import json; from pathlib import Path; from app.features import schema_fingerprint; meta=json.loads(Path('models/xgb_fraud_baseline_v1.meta.json').read_text()); raw=json.loads(Path('models/xgb_fraud_baseline_v1.json').read_text()); assert meta['schema_sha256']==schema_fingerprint(); print('Trees:', len(raw['learner']['gradient_booster']['model']['trees']), '| SHA:', meta['schema_sha256'][:16])"
 ```
 
 ---
 
-### 4.5 Full End-to-End Automated Day 46 Certification Runner (`verify_day46_baseline.ps1` / `.sh`)
+### 4.5 Full End-to-End Automated Day 46 Certification Runner (`verify_day46_baseline.ps1` / `.sh`) & Troubleshooting
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day46_baseline.ps1
 ```
 
+#### Linux / macOS / WSL2 Bash:
 ```bash
 bash ./scripts/fraud_ml/verify_day46_baseline.sh
 ```
+
+> [!TIP]
+> **Quick Troubleshooting:** If running `python -m app.cli_train` inside a clean clone without Kaggle's `data/creditcard.csv`, it falls back automatically to deterministic synthetic transactions (`28,480` rows) unless `--csv path/to/creditcard.csv` is passed explicitly. Always inspect the `Dataset Source` line in CLI output (`kaggle-csv:creditcard.csv` vs `synthetic-fallback`) before logging production benchmark baselines!
 
 ---
 

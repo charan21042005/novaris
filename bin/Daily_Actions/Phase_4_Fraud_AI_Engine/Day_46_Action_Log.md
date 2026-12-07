@@ -31,7 +31,7 @@
 > **Resources & Labs:**  
 > * **R1 (Resource):** *Official XGBoost Gradient Boosting Documentation (`xgboost.XGBClassifier`, `tree_method="hist"`, Second-Order Newton Gain, Regularized Objectives, Native JSON Serialization).*  
 > * **L2 (Training Lab):** *Train a clean, reproducible XGBoost baseline (`spw=1.0`) and cost-sensitive weighted variant (`spw=599.0`) on our Day 45 deduplicated `37`-feature Kaggle matrix (`283,726` rows) inside [`services/fraud-ml/app/train_baseline.py`](../../../services/fraud-ml/app/train_baseline.py) and [`app/cli_train.py`](../../../services/fraud-ml/app/cli_train.py).*  
-> * **L3 (Verification Lab):** *Confirm Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix (`TP/FP/FN/TP`), `ADR-0011` threshold sweep, and serialized weights are permanently recorded across [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json), [`day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md), [`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json), [`test_day46_xgb_baseline.py`](../../../services/fraud-ml/tests/test_day46_xgb_baseline.py), and [`verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1).*  
+> * **L3 (Verification Lab):** *Confirm Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix (`TN/FP/FN/TP`), `ADR-0011` threshold sweep, and serialized weights are permanently recorded across [`day46_xgb_baseline_metrics.json`](../../../services/fraud-ml/reports/day46_xgb_baseline_metrics.json), [`day46_xgb_baseline_report.md`](../../../services/fraud-ml/reports/day46_xgb_baseline_report.md), [`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json), [`test_day46_xgb_baseline.py`](../../../services/fraud-ml/tests/test_day46_xgb_baseline.py), and [`verify_day46_baseline.ps1`](../../../scripts/fraud_ml/verify_day46_baseline.ps1).*  
 > **Outcome Certified:** **`Precision/recall/AUC baseline recorded.`** (`DAY_46_XGB_BASELINE_VERIFIED`)
 
 ---
@@ -87,6 +87,7 @@
     - [12.2 Excerpt of Persisted `xgb_fraud_baseline_v1.meta.json` Schema-Lock Telemetry Payload](#122-excerpt-of-persisted-xgb_fraud_baseline_v1metajson-schema-lock-telemetry-payload)
 13. [Step-by-Step Beginner Reproduction Commands (PowerShell, Linux/macOS/WSL2 Bash & Python Probes)](#13-step-by-step-beginner-reproduction-commands-powershell-linuxmacoswsl2-bash--python-probes)
     - [13.2 Complete Verbatim Full Phase 4 `pytest -v` Execution Log (`22/22 PASSED` Across Days 43–46)](#132-complete-verbatim-full-phase-4-pytest--v-execution-log-2222-passed-across-days-4346)
+    - [13.3 CLI Flag Reference Matrix & Custom Experiment Isolation (`--csv`, `--rows`, `--seed`, `--out-dir`, `--model-out`, `--json`)](#133-cli-flag-reference-matrix--custom-experiment-isolation---csv---rows---seed---out-dir---model-out---json)
 14. [Day 46 Verification Matrix, Outlook to Day 47 (`.onnx` Serialization & Parity Proof) & Certification Stamp](#14-day-46-verification-matrix-outlook-to-day-47-onnx-serialization--parity-proof--certification-stamp)
     - [14.2 Remaining Phase 4 Milestones Roadmap (`Days 43 -> 56`)](#142-remaining-phase-4-milestones-roadmap-days-43---56)
 
@@ -1209,6 +1210,21 @@ tests/test_day46_xgb_baseline.py::test_day46_threshold_sweep_unit_behavior PASSE
 
 ================== 22 passed, 2 warnings in 60.85s (0:01:00) ==================
 ```
+
+---
+
+### 13.3 CLI Flag Reference Matrix & Custom Experiment Isolation (`--csv`, `--rows`, `--seed`, `--out-dir`, `--model-out`, `--json`)
+
+Use these flags inside [`app/cli_train.py`](../../../services/fraud-ml/app/cli_train.py) whenever experimenting with custom seeds, subsets, or alternate Kaggle paths **without overwriting production weights**:
+
+| CLI Flag | Default Behavior | Example Beginner / CI Invocation |
+| :--- | :--- | :--- |
+| **`--csv`** | Auto-detects `services/fraud-ml/data/creditcard.csv` | `.\.venv\Scripts\python.exe -m app.cli_train --csv D:\datasets\creditcard.csv` |
+| **`--rows`** | Synthetic fallback size (`28,480`) when no CSV exists | `.\.venv\Scripts\python.exe -m app.cli_train --rows 5000` |
+| **`--seed`** | Deterministic split & RNG seed (`46`) | `.\.venv\Scripts\python.exe -m app.cli_train --seed 99` |
+| **`--out-dir`** | `services/fraud-ml/reports/` | `.\.venv\Scripts\python.exe -m app.cli_train --out-dir .\tmp\reports` |
+| **`--model-out`** | `services/fraud-ml/models/xgb_fraud_baseline_v1.json` | `.\.venv\Scripts\python.exe -m app.cli_train --model-out .\tmp\exp_v1.json` |
+| **`--json`** | Human summary banner (`False`) | `.\.venv\Scripts\python.exe -m app.cli_train --json \| Out-File metrics.json` |
 
 ---
 
