@@ -156,6 +156,39 @@ class Settings(BaseSettings):
         description="Commercial jet travel speed cutoff (`km/h`); faster implies impossible geo-hop.",
     )
 
+    # --------------------------------------------------------------------------
+    # Group E: XGBoost Baseline Training & Evaluation Settings (`Day 46`)
+    # --------------------------------------------------------------------------
+    # Captures reproducible Day 46 baseline hyperparameters and serialized artifact
+    # path consumed cleanly by Day 47 deterministic `.onnx` export!
+    xgb_model_path: str = Field(
+        default="models/xgb_fraud_baseline_v1.json",
+        description="Relative path to serialized Day 46 baseline XGBoost tree weights.",
+    )
+    xgb_n_estimators: int = Field(
+        default=100,
+        ge=1,
+        description="Number of sequential additive decision trees in the XGBoost baseline.",
+    )
+    xgb_max_depth: int = Field(
+        default=5,
+        ge=1,
+        le=16,
+        description="Maximum depth of each boosting tree capturing non-linear interactions.",
+    )
+    xgb_learning_rate: float = Field(
+        default=0.1,
+        gt=0.0,
+        le=1.0,
+        description="Shrinkage step-size (`eta`) scaling each residual tree's contribution.",
+    )
+    xgb_eval_threshold: float = Field(
+        default=0.50,
+        gt=0.0,
+        lt=1.0,
+        description="Default probability cutoff separating predicted legitimate vs. fraud.",
+    )
+
     # Declarative Pydantic v2 Settings binder:
     # - `env_prefix`: maps `NOVARIS_FRAUD_ML_PORT` -> `port` automatically.
     # - `env_file`: loads optional local `.env` secrets/overrides cleanly if present.

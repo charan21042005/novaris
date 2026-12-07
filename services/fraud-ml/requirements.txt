@@ -45,3 +45,9 @@ scikit-learn>=1.5.0,<2.0.0
 # (`novaris:velocity:<account_id>`) and Entity Hash/JSON (`novaris:entity:*`) keys
 # with Go's `services/gateway/internal/redis` & `services/enrichment`:
 redis>=5.0.0,<6.0.0
+
+# --- Day 46: Non-Linear Gradient-Boosted Decision Tree Fraud Baseline ---
+# Extreme Gradient Boosting (`XGBClassifier`) using second-order Newton-Raphson
+# split gain and histogram binning (`tree_method="hist"`), natively handling skewed
+# tabular payment manifolds & serving as source artifact for Day 47 `.onnx` export:
+xgboost>=2.1.0,<3.0.0
