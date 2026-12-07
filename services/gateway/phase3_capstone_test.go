@@ -214,22 +214,29 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 		}
 
 		// Step 2B: Downstream Phase 4 outage (503) trips breaker cleanly after 3 failures.
+		// Once FailureThreshold (3) consecutive errors accumulate inside the sliding counter,
+		// the CircuitBreaker opens in microseconds without waiting for further slow timeouts.
 		simClient.SetMode(resilience.FaultDownstream503, 0)
 		for i := range 3 {
+			// ScoreStrict propagates upstream failures raw to train failure counters fast:
 			_, _ = scorer.ScoreStrict(ctx, resilience.FraudScoreRequest{TransactionID: fmt.Sprintf("trip-%d", i)})
 		}
 		if cb.State() != resilience.StateOpen {
 			t.Fatalf("expected StateOpen after 3 consecutive failures, got %s", cb.State())
 		}
+		// Record exact downstream call count BEFORE spawning concurrent fallback callers:
 		invBeforeOpen := simClient.Invocations()
 
 		// Step 2C: 20 concurrent calls while OPEN must execute 0 extra RPCs and fallback deterministically!
+		// Why wait-free AP fallback matters: when Phase 4 ML inference pods crash or stall,
+		// normal small checkouts keep settling while risky >= $5,000 orders route to `REVIEW`!
 		var cbWG sync.WaitGroup
 		for c := range 20 {
 			idx := c
 			cbWG.Add(1)
 			go func() {
 				defer cbWG.Done()
+				// EvaluateWithFallback catches `ErrCircuitOpen` locally without opening TCP sockets:
 				resp := scorer.EvaluateWithFallback(ctx, resilience.FraudScoreRequest{
 					TransactionID: fmt.Sprintf("open-fb-%d", idx),
 					AmountCents:   600_000, // High-value payment during outage -> safe HOLD (`REVIEW`)
@@ -241,11 +248,14 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 			}()
 		}
 		cbWG.Wait()
+		// Zero-leakage invariant: downstream ML server MUST receive zero RPCs while CircuitBreaker is OPEN:
 		if simClient.Invocations() != invBeforeOpen {
 			t.Fatalf("CircuitBreaker leaked %d calls while OPEN!", simClient.Invocations()-invBeforeOpen)
 		}
 
 		// Step 2D: Recover upstream + wait cooldown -> HALF_OPEN -> CLOSED transition verified.
+		// Sleeping slightly past CooldownTimeout (35ms -> 45ms) transitions FSM into HALF_OPEN
+		// allowing controlled recovery probes before restoring full production CLOSED traffic.
 		simClient.SetMode(resilience.FaultHealthy, 0)
 		time.Sleep(45 * time.Millisecond)
 		for r := range 2 {
@@ -307,10 +317,12 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 	// pipeline by **10x** (`320` unique checkouts x `2` simultaneous duplicate
 	// retries = `640` concurrent signed requests across `10` logical tenant groups).
 	t.Run("Pillar_5_TenX_Concurrent_Load_Zero_Race_Certification", func(t *testing.T) {
+		// Re-enable event-driven Kafka emission cleanly and always restore previous flag on teardown:
 		prevMode := IsEventDrivenSettlementEnabled()
 		SetEventDrivenSettlement(true)
 		defer SetEventDrivenSettlement(prevMode)
 
+		// Wire an isolated in-memory Kafka MockProducer collecting every validated Phase 1 event:
 		prevProd := GetEventProducer()
 		prod := streaming.NewMockProducer()
 		SetEventProducer(prod)
@@ -319,6 +331,8 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 			SetEventProducer(prevProd)
 		}()
 
+		// Attach a fresh mock Redis engine & sliding-window VelocityTracker (5-minute window):
+		// Resetting globals to nil on exit guarantees downstream sibling tests never see a closed pool (`REG-FIX-01`).
 		mockRedis := redis.NewMockClient()
 		SetRedisEngine(mockRedis)
 		SetVelocityTracker(redis.NewVelocityTracker(mockRedis, 5*time.Minute))
@@ -329,6 +343,7 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 			_ = mockRedis.Close()
 		}()
 
+		// Assemble complete Gateway HTTP multiplexer carrying high headroom (`50,000` cap) for 10x stress:
 		handler := SetupServerMux(
 			Config{Port: "8080", ServiceName: "novaris-gateway", ServiceVersion: "0.42.0", Environment: "phase3-capstone"},
 			nil,
@@ -337,6 +352,7 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 		)
 
 		// Verify public `/debug/pprof/` remains 404 isolated at Capstone sign-off:
+		// Day 39 & ADR-002 D8 require profilers to bind ONLY inside dedicated localhost debug listeners.
 		pprofRec := httptest.NewRecorder()
 		handler.ServeHTTP(pprofRec, httptest.NewRequest(http.MethodGet, "/debug/pprof/", nil))
 		if pprofRec.Code != http.StatusNotFound {
@@ -344,6 +360,7 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 		}
 
 		// 10x scale factor over Day 41's `32`-tx E2E storm: `10` groups x `32` txs = `320` unique events (`640` HTTP calls)!
+		// Every transaction transfers `$5.00` (500 integer cents) cleanly toward canonical recipient UUID ...002:
 		const groups = 10
 		const txPerGroup = 32
 		const transferCents = int64(500)
@@ -351,6 +368,7 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 		const payeeAccountID = "c0000000-0000-0000-0000-000000000002"
 		const initialBalance = int64(3_200_000)
 
+		// Pre-mint valid RFC 7519 HS256 JWT Bearer passports for all 10 merchant cohorts:
 		tokens := make([]string, groups)
 		for g := range groups {
 			tok, err := auth.GenerateToken(fmt.Sprintf("p3-cap-group-%d", g), "merchant_admin", time.Hour)
@@ -361,6 +379,8 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 		}
 		hmacSecret := auth.GetHMACSecret()
 
+		// Launch 320 concurrent goroutines where each fires 2 identical signed requests (primary + retry):
+		// WaitGroup synchronizes completion of all 640 concurrent HTTP ingress checks cleanly.
 		var httpWG sync.WaitGroup
 		for g := range groups {
 			for i := range txPerGroup {
@@ -379,6 +399,7 @@ func TestPhase3_CapstoneMasterCertification(t *testing.T) {
 					key := fmt.Sprintf("p3-cap-10x-%d-%d", grp, idx)
 
 					// Fire duplicate concurrent requests on same key to test idempotent dedupe under 10x load.
+					// Attempt 0 expects 200 OK; duplicate Attempt 1 expects cached 200 OK or safe 409/in-flight lock:
 					for attempt := range 2 {
 						req := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(payload))
 						req.Header.Set("Content-Type", "application/json")
