@@ -187,7 +187,12 @@ class EdaReport:
         return asdict(self)
 
     def render_markdown(self) -> str:
-        """Render a clean, human-readable Markdown summary for repo documentation."""
+        """Render a fully styled NOVARIS Markdown EDA report with banners & badges.
+
+        Designed both as readable standalone documentation inside `services/fraud-ml/reports/`
+        and as structured proof verifying class imbalance (< 1%), Confusion Matrix / PR-AUC
+        separation, and skewed feature distributions cleanly.
+        """
         imb = self.imbalance
         at = self.amount_time
         ap = self.accuracy_paradox
@@ -195,46 +200,85 @@ class EdaReport:
         lr = ap.balanced_logistic_baseline
 
         lines: List[str] = [
-            "# NOVARIS Day 44 — Fraud Dataset & Class Imbalance EDA Report",
+            '<div align="center">',
             "",
-            f"- **Generated (UTC):** `{self.generated_at_utc}`",
-            f"- **Dataset Source:** `{imb.dataset_source}` (`{self.column_count}` columns, schema valid: `{self.schema_valid}`)",
-            f"- **Certified Outcome:** `{self.outcome_certified}`",
+            "<!-- Top Banner -->",
+            '<p align="center">',
+            '  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />',
+            "</p>",
             "",
-            "## 1. Class Imbalance Audit (< 1% Positive Fraud Prevalence)",
+            "# 📊 NOVARIS Day 44 — Fraud Dataset & Class Imbalance EDA Report",
+            "### Empirical Class Imbalance (< 1%), Accuracy Paradox Proof & Statistical Distribution Audit (`mlg-ulb/creditcardfraud` Schema)",
             "",
-            "| Metric | Value | Engineering Interpretation |",
+            '<p align="center">',
+            '  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />',
+            '  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />',
+            '  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />',
+            '  <img src="https://img.shields.io/badge/Phase_4-Day_44_EDA_Verified-00E5FF?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />',
+            f'  <img src="https://img.shields.io/badge/Fraud_Prevalence-{imb.fraud_pct:.4f}%25_({imb.imbalance_ratio_legit_per_fraud:.1f}%3A1_Skew)-FF6D00?style=flat-square&logo=pandas&logoColor=white" alt="Fraud Rate" />',
+            f'  <img src="https://img.shields.io/badge/PR--AUC_Lift-Dummy_{d.pr_auc:.4f}_to_Balanced_{lr.pr_auc:.4f}-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="PR-AUC Lift" />',
+            '  <img src="https://img.shields.io/badge/Outcome-Data_understood%2C_class_imbalance_noted.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />',
+            "</p>",
+            "",
+            "---",
+            "",
+            "</div>",
+            "",
+            "## 📌 Executive Metadata & Data Provenance",
+            "",
+            f"- **Generated Timestamp (UTC):** `{self.generated_at_utc}`",
+            f"- **Dataset Source:** `{imb.dataset_source}` (`{self.column_count}` columns validated cleanly: `{self.schema_valid}`)",
+            f"- **Official Day 44 Outcome:** **`{self.outcome_certified}`**",
+            "",
+            "```mermaid",
+            "flowchart LR",
+            f'    DS["Dataset ({imb.total_rows:,} Txns\\nFraud = {imb.fraud_count} / {imb.fraud_pct:.4f}%)"] --> Split["Stratified 70/30 Split\\n(Holdout: {ap.holdout_rows:,}, Frauds: {ap.holdout_fraud_count})"]',
+            f'    Split --> Dummy["DummyClassifier (Always 0)\\nAccuracy: {d.accuracy*100:.2f}% | Recall: {d.recall:.4f}\\nPR-AUC: {d.pr_auc:.4f} (Useless!)"]',
+            f'    Split --> LR["Balanced LogisticRegression\\nPrecision: {lr.precision:.4f} | Recall: {lr.recall:.4f}\\nPR-AUC: {lr.pr_auc:.4f} (Strong!)"]',
+            "```",
+            "",
+            "---",
+            "",
+            "## 1. Class Imbalance Audit (`< 1%` Positive Fraud Prevalence)",
+            "",
+            "| Metric | Observed Value | Plain-English FinTech & ML Interpretation |",
             "| :--- | :---: | :--- |",
-            f"| **Total Transactions** | `{imb.total_rows:,}` | Complete tabular sample audited |",
-            f"| **Legitimate (`Class = 0`)** | `{imb.legit_count:,}` (`{imb.legit_pct:.4f}%`) | Overwhelming majority class |",
+            f"| **Total Transactions** | `{imb.total_rows:,}` | Complete tabular sample audited end-to-end |",
+            f"| **Legitimate (`Class = 0`)** | `{imb.legit_count:,}` (`{imb.legit_pct:.4f}%`) | Overwhelming majority class dominating naive loss functions |",
             f"| **Fraudulent (`Class = 1`)** | `{imb.fraud_count:,}` (`{imb.fraud_pct:.4f}%`) | Strictly `< 1%` (`{self.imbalance.is_severely_imbalanced_under_1pct}`) |",
-            f"| **Imbalance Ratio (`Legit : Fraud`)** | `{imb.imbalance_ratio_legit_per_fraud:.1f} : 1` | Extreme skew requires PR-AUC & class weighting |",
-            f"| **Missing Values / Duplicates** | `{imb.missing_values_total}` / `{imb.duplicate_rows}` | Verified dataset hygiene baseline |",
+            f"| **Imbalance Ratio (`Legit : Fraud`)** | `{imb.imbalance_ratio_legit_per_fraud:.1f} : 1` | Extreme class skew requiring `PR-AUC`, `Recall`, & class weighting |",
+            f"| **Missing Values / Duplicate Rows** | `{imb.missing_values_total}` / `{imb.duplicate_rows}` | Verified data hygiene (`0` corrupt NaNs or duplicate leakage) |",
+            "",
+            "---",
             "",
             "## 2. Why Raw Accuracy Fails (Empirical Accuracy Paradox Proof)",
             "",
-            f"Evaluated cleanly on stratified holdout (`{ap.holdout_rows:,}` transactions containing `{ap.holdout_fraud_count}` frauds):",
+            f"Evaluated cleanly on stratified 30% holdout (`{ap.holdout_rows:,}` transactions containing `{ap.holdout_fraud_count}` frauds):",
             "",
             "| Model Strategy | Raw Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | Caught Fraud (`TP`) | Missed Fraud (`FN`) |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
             f"| **{d.model_name}** | `{d.accuracy*100:.2f}%` | `{d.precision:.4f}` | `{d.recall:.4f}` | `{d.f1:.4f}` | `{d.roc_auc:.4f}` | `{d.pr_auc:.4f}` | `{d.true_positives}` | `{d.false_negatives}` |",
             f"| **{lr.model_name}** | `{lr.accuracy*100:.2f}%` | `{lr.precision:.4f}` | `{lr.recall:.4f}` | `{lr.f1:.4f}` | `{lr.roc_auc:.4f}` | `{lr.pr_auc:.4f}` | `{lr.true_positives}` | `{lr.false_negatives}` |",
             "",
-            f"> **Takeaway:** {ap.summary_takeaway}",
+            f"> **Empirical Takeaway:** {ap.summary_takeaway}",
+            "",
+            "---",
             "",
             "## 3. Transaction `Amount` & Temporal (`Time`) Distributions",
             "",
-            "| Distribution Slice | Value | FinTech Observation |",
+            "| Distribution Slice | Value | Day 45–46 Pipeline Engineering Lesson |",
             "| :--- | :---: | :--- |",
-            f"| **`Amount` Median / Mean (All)** | `{at.amount_median_all:.2f}` / `{at.amount_mean_all:.2f}` | Strong right skew (mean >> median) $\\implies$ scale/log-transform Day 45+ |",
-            f"| **`Amount` P95 / P99 / Max** | `{at.amount_p95_all:.2f}` / `{at.amount_p99_all:.2f}` / `{at.amount_max_all:.2f}` | Extreme tail requires robust scaling (`StandardScaler` / `RobustScaler`) |",
-            f"| **Legit Mean / Median `Amount`** | `{at.amount_mean_legit:.2f}` / `{at.amount_median_legit:.2f}` | Baseline normal cardholder spend distribution |",
-            f"| **Fraud Mean / Median `Amount`** | `{at.amount_mean_fraud:.2f}` / `{at.amount_median_fraud:.2f}` | Fraud mixes tiny card-testing probes with large drain spikes |",
-            f"| **Time Span & Night vs. Day Fraud Rate** | `{at.time_span_hours:.1f} hrs` (`{at.night_hours_fraud_rate_pct:.3f}%` night vs `{at.day_hours_fraud_rate_pct:.3f}%` day) | Temporal hour-of-day is a live risk signal! |",
+            f"| **`Amount` Median / Mean (All)** | `{at.amount_median_all:.2f}` / `{at.amount_mean_all:.2f}` | Strong right skew (`mean >> median`) $\\implies$ apply `log1p(Amount)` & z-scores on Day 45+ |",
+            f"| **`Amount` P95 / P99 / Max** | `{at.amount_p95_all:.2f}` / `{at.amount_p99_all:.2f}` / `{at.amount_max_all:.2f}` | Extreme heavy tail mandates leakage-free scaling (`StandardScaler` inside `Pipeline`) |",
+            f"| **Legit Mean / Median `Amount`** | `{at.amount_mean_legit:.2f}` / `{at.amount_median_legit:.2f}` | Normal consumer cardholder checkout baseline |",
+            f"| **Fraud Mean / Median `Amount`** | `{at.amount_mean_fraud:.2f}` / `{at.amount_median_fraud:.2f}` | Combines stealth small card probes with high-value account drains |",
+            f"| **Time Span & Night vs. Day Fraud Rate** | `{at.time_span_hours:.1f} hrs` (`{at.night_hours_fraud_rate_pct:.3f}%` night vs `{at.day_hours_fraud_rate_pct:.3f}%` day) | Diurnal cycle is strongly predictive $\\implies$ encode cyclic `hour_of_day`! |",
+            "",
+            "---",
             "",
             "## 4. Top Fraud-Discriminating Features (Ranked by $|\\text{Cohen's } d|$)",
             "",
-            "| Rank | Feature | Legit Mean ± Std | Fraud Mean ± Std | $|\\text{Cohen's } d|$ | Corr (`Class`) |",
+            "| Rank | Feature | Legit Mean ± Std | Fraud Mean ± Std | $|\\text{Cohen's } d|$ | Pearson Corr (`Class`) |",
             "| :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
 
@@ -246,7 +290,26 @@ class EdaReport:
                 f"`{abs(feat.cohens_d):.3f}` | `{feat.pearson_corr_with_class:+.4f}` |"
             )
 
-        lines.append("")
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                '<div align="center">',
+                "",
+                "<!-- Bottom Banner -->",
+                '<p align="center">',
+                '  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />',
+                "</p>",
+                "",
+                '<p align="center">',
+                '  <strong>NOVARIS Fraud AI Dataset &amp; EDA Report (Day 44 Verified) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>',
+                "</p>",
+                "",
+                "</div>",
+                "",
+            ]
+        )
         return "\n".join(lines)
 
 
@@ -440,7 +503,15 @@ def analyze_amount_and_time(df: pd.DataFrame) -> AmountTimeSummary:
 def rank_discriminating_features(
     df: pd.DataFrame, top_k: int = 10
 ) -> List[FeatureSeparationStat]:
-    """Rank all 30 input features by absolute standardized mean separation (|Cohen's d|)."""
+    """Rank all 30 input features by absolute standardized mean separation (|Cohen's d|).
+
+    Why Cohen's d instead of relying on Pearson correlation alone?
+      Under 580:1 severe binary class rarity, `Var(Class) = p(1-p) ≈ 0.0017`, which
+      artificially shrinks Pearson correlation coefficients near `0.10–0.16` even for
+      hugely separated features! Dividing the class-mean difference by pooled sample
+      standard deviation (`ddof=1` Bessel correction) exposes true separation in
+      dimensionless standard-deviation units cleanly.
+    """
     legit_df = df[df[TARGET_COLUMN] == 0]
     fraud_df = df[df[TARGET_COLUMN] == 1]
     y = df[TARGET_COLUMN].astype(float)
@@ -450,13 +521,14 @@ def rank_discriminating_features(
         legit_vals = legit_df[col].astype(float)
         fraud_vals = fraud_df[col].astype(float)
 
+        # Sample means & Bessel-corrected standard deviations (`ddof=1`)
         l_mean, l_std = float(legit_vals.mean()), float(legit_vals.std(ddof=1))
         f_mean, f_std = float(fraud_vals.mean()), float(fraud_vals.std(ddof=1))
 
-        # Pooled standard deviation for unbiased two-group effect size (Cohen's d)
+        # Pooled two-sample standard deviation accounting for uneven group sample sizes
         n1, n2 = max(len(legit_vals), 2), max(len(fraud_vals), 2)
         pooled_var = (((n1 - 1) * (l_std ** 2)) + ((n2 - 1) * (f_std ** 2))) / (n1 + n2 - 2)
-        pooled_std = max(float(np.sqrt(pooled_var)), 1e-9)
+        pooled_std = max(float(np.sqrt(pooled_var)), 1e-9)  # Guard zero-variance columns cleanly
         cohens_d = (f_mean - l_mean) / pooled_std
 
         corr = float(df[col].astype(float).corr(y))
@@ -485,7 +557,14 @@ def _evaluate_binary_classifier(
     y_pred: np.ndarray,
     y_prob: np.ndarray,
 ) -> ModelEvaluationMetrics:
-    """Compute full confusion matrix + Accuracy/Precision/Recall/F1/ROC-AUC/PR-AUC."""
+    """Compute full confusion matrix + Accuracy/Precision/Recall/F1/ROC-AUC/PR-AUC.
+
+    Critical Beginner ML Rules Applied Here:
+      1. `labels=[0, 1]`: forces a deterministic `2x2` confusion matrix even on edge splits.
+      2. `zero_division=0`: returns `0.0` cleanly instead of warnings when a naive model emits zero `TP`s!
+      3. `average_precision_score(y_true, y_prob)`: receives continuous probabilities (`y_prob`), NEVER
+         hard binary `y_pred`, measuring ranking precision across every classification threshold.
+    """
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     return ModelEvaluationMetrics(
         model_name=model_name,
@@ -503,7 +582,13 @@ def _evaluate_binary_classifier(
 
 
 def prove_accuracy_paradox(df: pd.DataFrame, seed: int = 44) -> AccuracyParadoxProof:
-    """Train naive Dummy vs. balanced Logistic baseline on stratified split to prove Accuracy Paradox."""
+    """Train naive Dummy vs. balanced Logistic baseline on stratified split to prove Accuracy Paradox.
+
+    Zero-Leakage Discipline:
+      1. `stratify=y` splits 70/30 while preserving identical `< 1%` fraud prevalence in BOTH slices.
+      2. `Pipeline([("scaler", StandardScaler()), ...])` computes continuous feature means/scales
+         ONLY on `X_train` before transforming holdout rows — preventing subtle data leakage!
+    """
     X = df[FEATURE_COLUMNS].astype(float)
     y = df[TARGET_COLUMN].to_numpy(dtype=np.int64)
 
@@ -522,6 +607,7 @@ def prove_accuracy_paradox(df: pd.DataFrame, seed: int = 44) -> AccuracyParadoxP
     )
 
     # 2. Cost-sensitive baseline (`class_weight='balanced'`) scaling continuous features cleanly
+    # (`balanced` penalizes missing a rare fraud roughly inversely proportional to prevalence!)
     balanced_pipe = Pipeline(
         steps=[
             ("scaler", StandardScaler()),

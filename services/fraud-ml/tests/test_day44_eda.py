@@ -126,6 +126,10 @@ def test_day44_eda_cli_and_artifact_export(tmp_path: Path) -> None:
     md_text = md_file.read_text(encoding="utf-8")
     assert "Class Imbalance Audit" in md_text
     assert "Accuracy Paradox" in md_text
+    # Confirm generated Markdown includes NOVARIS SVG top/bottom banners & badges!
+    assert '<div align="center">' in md_text
+    assert "banner.svg" in md_text and "footer.svg" in md_text
+    assert md_text.count("<div align=\"center\">") == md_text.count("</div>")
 
     # Also verify standalone `write_eda_artifacts` helper directly
     report = run_full_eda(synthetic_rows=4000, seed=44)
