@@ -1,40 +1,41 @@
 # ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-# MODULE 4: FRAUD AI ENGINE (Phase 4, Day 43: Python Service Setup)
+# MODULE 4: FRAUD AI ENGINE (Phase 4, Days 43–44: Python Service & Fraud EDA)
 # FILE: services/fraud-ml/requirements.txt
-# PURPOSE: Reproducible Runtime & Test Dependencies for the FastAPI Fraud Service
+# PURPOSE: Reproducible Runtime, Data Analysis & Test Dependencies
 # ==============================================================================
 #
 # 📚 COMPUTER SCIENCE & PYTHON PACKAGING PRIMER FOR BEGINNERS:
 #
-# Why pin exact dependency ranges in `requirements.txt`?
-#   - Just like `go.mod` in Go locks dependency versions across developer laptops
-#     and CI containers, `requirements.txt` ensures everyone runs the same HTTP
-#     framework (`fastapi`), ASGI server (`uvicorn`), data validator (`pydantic`),
-#     and test runner (`pytest`).
-#   - On Day 43, we keep the footprint deliberately lean (`FastAPI basics` only):
-#     XGBoost, ONNX Runtime, and TreeSHAP will be layered on cleanly starting on
-#     Days 44–48 as each milestone is built and benchmarked!
+# Why add dependencies day-by-day instead of dumping 50 libraries on Day 43?
+#   - On Day 43, we kept `requirements.txt` strictly lean (`fastapi`, `uvicorn`,
+#     `pydantic`, `httpx`, `pytest`) while proving core HTTP service wiring.
+#   - Today on Day 44 (`Dataset & EDA`), we layer ONLY the three core tabular
+#     data science & evaluation libraries (`numpy`, `pandas`, `scikit-learn`)
+#     needed to load the Kaggle Credit Card Fraud dataset schema, audit `<1%`
+#     class imbalance, and prove mathematically why Precision/Recall & PR-AUC
+#     beat raw accuracy!
+#   - XGBoost, ONNX (`onnxmltools`/`onnxruntime`), and TreeSHAP will follow on
+#     Days 46–51 cleanly when those modules are built.
 # ==============================================================================
 
-# Modern high-performance ASGI web framework with automatic OpenAPI docs (`/docs`)
-# and runtime type validation powered by Python type hints + Pydantic v2:
+# --- Day 43: FastAPI Web Service & Pydantic Validation Core ---
 fastapi>=0.115.0,<1.0.0
-
-# Lightning-fast ASGI web server built on `uvloop` / `httptools` (or standard asyncio
-# loop on Windows) that accepts live TCP/HTTP connections and dispatches them to FastAPI:
 uvicorn[standard]>=0.30.0,<1.0.0
-
-# Data validation & serialization engine (Rust-backed `pydantic-core` under the hood)
-# ensuring every JSON request entering NOVARIS obeys strict numeric/string contracts:
 pydantic>=2.9.0,<3.0.0
-
-# Environment-variable configuration loader built atop Pydantic v2 (`NOVARIS_FRAUD_ML_*`):
 pydantic-settings>=2.5.0,<3.0.0
-
-# Asynchronous & synchronous HTTP client required by FastAPI's `TestClient` and Day 50
-# cross-service smoke tests:
 httpx>=0.27.0,<1.0.0
-
-# Industry-standard Python testing framework for automated unit & HTTP route verification:
 pytest>=8.3.0,<9.0.0
+
+# --- Day 44: Tabular Dataset Loading, Exploratory Analysis & Imbalance Metrics ---
+# Vectorized n-dimensional arrays & linear algebra backing all tabular ML pipelines:
+numpy>=1.26.0,<3.0.0
+
+# High-level DataFrame engine for CSV ingestion, quantile summaries, NaN/duplicate
+# hygiene checks, and grouped legit-vs-fraud distribution profiling:
+pandas>=2.2.0,<3.0.0
+
+# Imbalance-aware evaluation metrics (`precision_recall_curve`, `average_precision_score`,
+# `roc_auc_score`, `confusion_matrix`) plus `DummyClassifier` & `LogisticRegression`
+# baselines demonstrating the Accuracy Paradox empirically:
+scikit-learn>=1.5.0,<2.0.0
