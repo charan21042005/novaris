@@ -333,8 +333,9 @@ Remove-Item -Recurse -Force "services\fraud-ml\.pytest_cache" -ErrorAction Silen
 
 ## 2. Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & Feature Separation) ✅
 
-### Windows PowerShell (`services/fraud-ml` EDA Pipeline, CSV Mode & Pytest)
+### 2.1 Install Dependencies & Execute Automated Pytest Checks (`12/12 PASSED`)
 
+#### Windows PowerShell:
 ```powershell
 # 1. Install Day 44 tabular dependencies (`numpy`, `pandas`, `scikit-learn`) into `.venv`
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
@@ -343,33 +344,97 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 # 2. Run ALL Days 43 + 44 pytest tests (`12/12 PASSED`) or filter Day 44 EDA only (`6/6 PASSED`)
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m pytest -k "day44"
+.\.venv\Scripts\python.exe -m pytest -k "accuracy_paradox or severe_class_imbalance" -s
+```
 
-# 3. Execute modular Day 44 EDA CLI (emits console report + JSON/Markdown in `reports/`)
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m pytest
+./.venv/bin/python -m pytest -k "day44"
+```
+
+---
+
+### 2.2 Execute Modular Production EDA CLI (`app.cli_eda`) & Inspect Reports
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run default 28,480-row schema-faithful EDA & write `reports/day44_eda_*.{json,md}`
 .\.venv\Scripts\python.exe -m app.cli_eda --rows 28480
+
+# 2. Emit pure machine-readable JSON telemetry directly to stdout (for CI scripting)
 .\.venv\Scripts\python.exe -m app.cli_eda --json
 
-# 4. Run against genuine Kaggle `creditcard.csv` (whenever downloaded locally)
-# Option A: pass --csv explicitly
-.\.venv\Scripts\python.exe -m app.cli_eda --csv "C:\path\to\creditcard.csv"
-# Option B: place file at `services\fraud-ml\data\creditcard.csv` or set NOVARIS_FRAUD_DATASET_PATH
+# 3. Inspect generated Markdown report & parsed JSON summary keys in PowerShell
+Get-Content .\reports\day44_eda_report.md
+(Get-Content .\reports\day44_eda_summary.json -Raw | ConvertFrom-Json).imbalance
+(Get-Content .\reports\day44_eda_summary.json -Raw | ConvertFrom-Json).accuracy_paradox
+```
 
-# 5. Run full automated Day 44 end-to-end verification script from repo root
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_eda --rows 28480
+./.venv/bin/python -m app.cli_eda --json | head -n 40
+cat ./reports/day44_eda_report.md
+```
+
+---
+
+### 2.3 Real Kaggle `creditcard.csv` Drop-In Execution (`mlg-ulb/creditcardfraud`)
+
+Whenever you download the real ~150 MB `creditcard.csv` from Kaggle, run Day 44 EDA against all 284,807 genuine transactions without editing a single line of code:
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Option A: Pass explicit --csv path directly
+.\.venv\Scripts\python.exe -m app.cli_eda --csv "C:\path\to\creditcard.csv"
+
+# Option B: Export NOVARIS_FRAUD_DATASET_PATH environment override (picked up automatically!)
+$env:NOVARIS_FRAUD_DATASET_PATH = "C:\path\to\creditcard.csv"
+.\.venv\Scripts\python.exe -m app.cli_eda
+Remove-Item Env:NOVARIS_FRAUD_DATASET_PATH -ErrorAction SilentlyContinue
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_eda --csv ./data/creditcard.csv
+```
+
+---
+
+### 2.4 Diagnostic & Schema Guard Interactive Probes (One-Liners)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Verify validate_kaggle_schema fails loudly if any column (e.g., `Amount`) is missing
+.\.venv\Scripts\python.exe -c "from app.eda import generate_synthetic_kaggle_sample, validate_kaggle_schema; df = generate_synthetic_kaggle_sample(1500); validate_kaggle_schema(df.drop(columns=['Amount']))"
+
+# 2. Print top 5 fraud-discriminating signals & |Cohen's d| live without touching files on disk
+.\.venv\Scripts\python.exe -c "from app.eda import run_full_eda; r = run_full_eda(synthetic_rows=10000); print([(f.feature, f.cohens_d) for f in r.top_discriminating_features[:5]])"
+```
+
+---
+
+### 2.5 Full End-to-End Automated Day 44 Verification Runner (`verify_day44_eda`)
+
+#### Windows PowerShell:
+```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day44_eda.ps1
 ```
 
-### Linux / macOS / WSL2 Bash
-
+#### Linux / macOS / WSL2 Bash:
 ```bash
-cd services/fraud-ml
-./.venv/bin/pip install -r requirements.txt
-./.venv/bin/python -m pytest -k "day44"
-./.venv/bin/python -m app.cli_eda --rows 28480
-
-# Optional real Kaggle CSV run:
-# ./.venv/bin/python -m app.cli_eda --csv ./data/creditcard.csv
-
-cd ../..
 bash ./scripts/fraud_ml/verify_day44_eda.sh
 ```
 
