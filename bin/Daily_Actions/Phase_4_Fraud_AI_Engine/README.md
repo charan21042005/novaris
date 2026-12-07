@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Milestones-Days_43_to_56_(Weeks_7--8)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
   <img src="https://img.shields.io/badge/Day_43-VERIFIED_(100%25_FastAPI)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
   <img src="https://img.shields.io/badge/Day_44-VERIFIED_(%3C1%25_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
-  <img src="https://img.shields.io/badge/Day_45-UPCOMING-FFB300?style=flat-square&logo=redis&logoColor=white" alt="Day 45" />
+  <img src="https://img.shields.io/badge/Day_45-VERIFIED_(Feast_%2B_Redis_Velocity_%2B_Geo--Hop)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
   <img src="https://img.shields.io/badge/Day_46-UPCOMING-FFB300?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 46" />
   <img src="https://img.shields.io/badge/Day_47-UPCOMING-FFB300?style=flat-square&logo=onnx&logoColor=white" alt="Day 47" />
   <img src="https://img.shields.io/badge/Day_48-UPCOMING-FFB300?style=flat-square&logo=speedtest&logoColor=white" alt="Day 48" />
@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(TreeSHAP_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_44_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_45_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -89,7 +89,7 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | :---: | :--- | :--- | :---: | :---: |
 | **Day 43** | **Python Service Setup** | Scaffold `services/fraud-ml/` with FastAPI + Uvicorn + Pydantic (`/`, `/healthz`, `/ready`, `/v1/score` stub, `pytest` `6/6`) | [Day 43 Action Log](./Day_43_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 44** | **Dataset & EDA** | Real Kaggle `creditcard.csv` (`284,807` txns, `492` frauds = `0.1727%`, `577.9:1`), Accuracy Paradox proof (`Dummy` `99.83%` / `0.0` Recall vs `LR` `0.7437` PR-AUC / `0.9122` Recall), `1,081` duplicates & styled reports | [Day 44 Action Log](./Day_44_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 45** | **Feature Engineering** | Feast-compatible Redis sliding-window velocity, geo-hop speed & amount z-score alignment (`Phase 2 FeatureEnricher` parity) | *Pending (`Day_45_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 45** | **Feature Engineering** | Finalized Feast-parity `feast-novaris-v1.0` contract (`37` Kaggle + `12` Redis signals, SHA-256 sealed), `max_abs_diff = 0.0` offline/online skew, `amount_log1p` (`16.98 -> 0.16`), cyclical night waves, Phase 2 ZSET velocity & Haversine NYC $\to$ Tokyo geo-hop trap | [Day 45 Action Log](./Day_45_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 46** | **Baseline Model (`XGBoost`)** | Train `XGBClassifier` with class weighting & calibrated decision thresholds; record Precision, Recall, F1, PR-AUC & ROC-AUC | *Pending (`Day_46_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 47** | **ONNX Serialization Export** | Export trained XGBoost ensemble cleanly to `.onnx` and prove numerical parity (`max_abs_diff < 1e-5`) outside training libs | *Pending (`Day_47_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 48** | **ONNX Runtime HTTP Scoring** | Wire pre-warmed C++ `onnxruntime.InferenceSession` inside FastAPI `/score` verifying `< 12ms` single-digit latency | *Pending (`Day_48_Action_Log.md`)* | 📅 *Upcoming* |

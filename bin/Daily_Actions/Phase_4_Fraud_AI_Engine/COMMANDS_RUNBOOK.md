@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/Days-43_to_56_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Day_43-VERIFIED_(FastAPI_%2B_Uvicorn_%2B_Pytest_6%2F6)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 43 Verified" />
   <img src="https://img.shields.io/badge/Day_44-VERIFIED_(EDA_%2B_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
+  <img src="https://img.shields.io/badge/Day_45-VERIFIED_(Feast_%2B_Redis_Velocity_%2B_Geo--Hop)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -59,7 +60,7 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 1.7 Docker Image Build, Non-Root Verification & Container Health Probe
    - 1.8 Day 43 Troubleshooting & Quick Recovery Probes
 2. [Day 44 — Dataset & EDA (`< 1%` Fraud Imbalance, Accuracy Paradox & Feature Separation) ✅](#2-day-44--dataset--eda--1-fraud-imbalance-accuracy-paradox--feature-separation-)
-3. [Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) `[Pending]`](#3-day-45--feature-engineering-redis--feast-velocity--geo-hop-parity-pending)
+3. [Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) ✅](#3-day-45--feature-engineering-redis--feast-velocity--geo-hop-parity-)
 4. [Day 46 — Baseline Model Training (`XGBoost Classifier & Thresholds`) `[Pending]`](#4-day-46--baseline-model-training-xgboost-classifier--thresholds-pending)
 5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`](#5-day-47--deterministic-onnx-serialization--parity-proof-pending)
 6. [Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`](#6-day-48--onnx-runtime-http-scoring--12ms-local-latency-sla-pending)
@@ -443,9 +444,79 @@ bash ./scripts/fraud_ml/verify_day44_eda.sh
 
 ---
 
-## 3. Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) `[Pending]`
+## 3. Day 45 — Feature Engineering (`Redis / Feast Velocity & Geo-Hop Parity`) ✅
 
-*Commands for verifying Redis/Feast offline-to-online feature parity (`Velocity1H`, `Velocity5M`, geo-hop velocity, amount z-score) will be added here on Day 45.*
+### 3.1 Install `redis-py` & Verify Combined Phase 4 Pytest Suite (`18/18 PASSED`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Install Day 45 Redis Online Feature Store dependency
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 2. Run ALL Days 43-45 pytest checks (18/18 PASSED) or Day 45 alone
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -k "day45" -v
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest -k "day45" -v
+```
+
+---
+
+### 3.2 Run Day 45 Feature Pipeline CLI & Open Notebook Walkthrough
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Generate Day 45 JSON manifest & Markdown audit report (`reports/day45_feature_*`)
+.\.venv\Scripts\python.exe -m app.cli_features
+.\.venv\Scripts\python.exe -m app.cli_features --json
+
+# 2. Open the interactive executed Jupyter notebook walkthrough
+code .\notebooks\day45_feature_engineering.ipynb
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_features
+./.venv/bin/python -m app.cli_features --json
+```
+
+---
+
+### 3.3 Live FastAPI Feature Extraction & Go Phase 2 Parity Probes
+
+#### Windows PowerShell:
+```powershell
+# 1. Inspect immutable Feast schema & SHA-256 contract (`schema_sha256`) over live HTTP
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/schema" | ConvertTo-Json -Depth 4
+
+# 2. Extract real-time Redis velocity & Haversine geo-hop features for a payment event
+$featReq = '{"transaction_id":"tx-d45-1","account_id":"acct-alice","amount_cents":25000,"ip_latitude":40.7128,"ip_longitude":-74.0060}'
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/extract" -Method Post -ContentType "application/json" -Body $featReq | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/features/acct-alice" | ConvertTo-Json
+
+# 3. Verify Go Phase 2 Feature Enrichment parity stays 100% green alongside Python Phase 4
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+go run ./services/gateway/cmd/verifyenrichment
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+curl -s http://127.0.0.1:8090/v1/features/schema | jq .
+go run ./services/gateway/cmd/verifyenrichment
+bash ./scripts/fraud_ml/verify_day45_features.sh
+```
 
 ---
 
