@@ -40,11 +40,13 @@
 
 1. [Preface & Executive Summary: Why Feature Engineering Is Where ML Models Win or Silently Rot](#1-preface--executive-summary-why-feature-engineering-is-where-ml-models-win-or-silently-rot)
 2. [Story Bridge From Phase 2 (`Go Redis Velocity`) & Day 44 (`Kaggle EDA`) to Day 45 (`Unified Feature Contract`)](#2-story-bridge-from-phase-2-go-redis-velocity--day-44-kaggle-eda-to-day-45-unified-feature-contract)
-   - [2.2 FinTech Feature Domain Masterclass: Carding Velocity Bursts, Impossible Travel Geo-Hops & Device Composite Trust](#22-fintech-feature-domain-masterclass-carding-velocity-bursts-impossible-travel-geo-hops--device-composite-trust)
+   - [2.2 FinTech Feature Domain Masterclass: Carding Velocity Bursts, Impossible Travel Geo-Hops & Device Composite Trust](#22-fintech-feature-domain-knowledge-masterclass-carding-velocity-bursts-impossible-travel-geo-hops--device-composite-trust)
+   - [2.3 FinTech Fraud Typology Matrix: Matching Attacker Playbooks Directly to Day 45 Features](#23-fintech-fraud-typology-matrix-matching-attacker-playbooks-directly-to-day-45-features)
 3. [Absolute Beginner's CS, MLOps & Feature Store Lexicon (`24` Essential Terms Explained From Scratch)](#3-absolute-beginners-cs-mlops--feature-store-lexicon-24-essential-terms-explained-from-scratch)
    - [3.5 Complete Day 45 Code & Verification Artifacts Inventory](#35-complete-day-45-code--verification-artifacts-inventory)
    - [3.6 Cross-Language Go $\leftrightarrow$ Python Redis Feature Store Architecture Diagram (Mermaid)](#36-cross-language-go--python-redis-feature-store-architecture-diagram-mermaid)
    - [3.7 Runtime Execution Sequence: Read-Before-Write & Redis Fallback Diagram (Mermaid)](#37-runtime-execution-sequence-read-before-write--redis-fallback-diagram-mermaid)
+   - [3.8 Complete 7-Stage Production Feature Engineering Methodology (Absolute Scratch -> Model-Ready)](#38-complete-7-stage-production-feature-engineering-methodology-absolute-scratch---model-ready)
 4. [First-Principles Mathematics & Distributed Systems Theory of Day 45](#4-first-principles-mathematics--distributed-systems-theory-of-day-45)
    - [4.1 Training-Serving Skew: The #1 Silent Killer in Production ML & How NOVARIS Eliminates It (`0.0` Diff)](#41-training-serving-skew-the-1-silent-killer-in-production-ml--how-novaris-eliminates-it-00-diff)
    - [4.2 Feast Feature Store Anatomy: Entities, Feature Views, TTLs & Online vs. Offline Parity (`ADR-0008`)](#42-feast-feature-store-anatomy-entities-feature-views-ttls--online-vs-offline-parity-adr-0008)
@@ -56,6 +58,7 @@
    - [4.8 Complete Finalized Feature Catalog (`12` Online Redis Signals + `7` Kaggle Transforms = `37`-Column Schema Sealed by SHA-256)](#48-complete-finalized-feature-catalog-12-online-redis-signals--7-kaggle-transforms--37-column-schema-sealed-by-sha-256)
    - [4.9 Redis RAM Capacity Sizing Math (`O(1)` Eviction) & Point-in-Time Leakage Boundaries](#49-redis-ram-capacity-sizing-math-o1-eviction--point-in-time-leakage-boundaries)
    - [4.10 Redis Sorted Set SkipList Memory Topology & Sliding-Window Boundary Diagrams](#410-redis-sorted-set-skiplist-memory-topology--sliding-window-boundary-diagrams)
+   - [4.11 Complete Data Science Theory: Monotonic Invariance, Collinearity, Tumbling vs. Sliding Window Spoofing & Algorithm Sensitivity](#411-complete-data-science-theory-monotonic-invariance-collinearity-tumbling-vs-sliding-window-spoofing--algorithm-sensitivity)
 5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-45-file-from-scratch)
    - [5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)](#51-layered-dependency--12-factor-redis-configuration-requirementstxt--appconfigpy)
    - [5.2 Canonical Feature Registry, Parity Verifier & Haversine Physics (`services/fraud-ml/app/features.py`)](#52-canonical-feature-registry-parity-verifier--haversine-physics-servicesfraud-mlappfeaturespy)
@@ -64,7 +67,9 @@
    - [5.5 Automated Manifest CLI (`app/cli_features.py`), Pytest Suite (`test_day45_features.py`) & Cross-Platform Verifiers](#55-automated-manifest-cli-appcli_featurespy-pytest-suite-test_day45_featurespy--cross-platform-verifiers)
    - [5.6 Detailed Code Walkthrough: `app/config.py`, `app/schemas.py` & `app/main.py` Day 45 Bindings](#56-detailed-code-walkthrough-appconfigpy-appschemaspy--appmainpy-day-45-bindings)
    - [5.7 Detailed Code Walkthrough: `app/cli_features.py`, `tests/test_day45_features.py` & `verify_day45_features.ps1`](#57-detailed-code-walkthrough-appcli_featurespy-teststest_day45_featurespy--verify_day45_featuresps1)
+   - [5.8 Deep Line-by-Line Dissection: Vectorized `engineer_tabular_features_batch()` & Thread-Safe Redis ZSET Range Engine](#58-deep-line-by-line-dissection-vectorized-engineer_tabular_features_batch--thread-safe-redis-zset-range-engine)
 6. [Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations](#6-empirical-findings-from-real-creditcardcsv-284807---283726-rows--redis-burst-simulations)
+   - [6.2 Complete Observed Moments Audit Across All `7` Day 45 Engineered Columns (`Median, IQR, P95, Skew, Kurtosis, Cohen's d, KS`)](#62-complete-observed-moments-audit-across-all-7-day-45-engineered-columns-median-iqr-p95-skew-kurtosis-cohens-d-ks)
 7. [Interactive Jupyter Companion (`day45_feature_engineering.ipynb`) & Subfolder Docs Sync](#7-interactive-jupyter-companion-day45_feature_engineeringipynb--subfolder-docs-sync)
 8. [Architectural Trade-Off Analysis ("Unified Shared Python Registry + Redis ZSET Wire Parity vs. Heavy Managed Feast Daemon or Separate SQL Lookups")](#8-architectural-trade-off-analysis-unified-shared-python-registry--redis-zset-wire-parity-vs-heavy-managed-feast-daemon-or-separate-sql-lookups)
 9. [Hands-On Beginner Laboratories (`Labs A–E`): Live Parity, Time-Travel Expiry, Supersonic Geo-Hops & HTTP Feature Probing](#9-hands-on-beginner-laboratories-labs-ae-live-parity-time-travel-expiry-supersonic-geo-hops--http-feature-probing)
@@ -140,6 +145,19 @@ Why do real payment networks (`Stripe Radar`, `Adyen RevenueProtect`, `Visa Adva
 4. **Device Identity Composite (`device_risk_composite`):**
    - Fetches hardware reputation (`trust_score`, `0.0 .. 1.0`) and verifies whether `known_payer_id == payer_id` inside `novaris:entity:device:<device_id>`.
    - Risk = `(1.0 - trust_score)` plus an explicit `+0.35` mismatch penalty whenever an unrecognized stranger's browser/emulator touches a victim's wallet (`clamped [0.0, 1.0]`).
+
+---
+
+### 2.3 FinTech Fraud Typology Matrix: Matching Attacker Playbooks Directly to Day 45 Features
+
+To truly understand **why** we chose these exact signals, put yourself inside a real FinTech Fraud Operations Center watching four distinct criminal playbooks hit your API Gateway:
+
+| Criminal Attack Playbook | How the Attacker Operates Live | Why Raw `(Time, Amount)` Fails | Exact Day 45 Features That Stop It Cold |
+| :--- | :--- | :--- | :--- |
+| **1. Automated Card Cracking / BIN Testing** | Bots loop over `500` stolen PAN numbers at `02:30 AM` firing `$0.00` auth checks or `$1–$9` digital gift card probes before liquidating. | Single `$1.00` purchase looks harmless compared to average `$88` spend! | **`tx_count_5m`** + **`velocity_spike_flag`** (`>= 10 tx / 300s`) + **`is_zero_amount`** (`5.29%` fraud vs `0.63%`) + **`is_micro_probe_le_10`** + **`is_night_window`** |
+| **2. Account Takeover (`ATO`) Full-Wallet Drain** | Phisher logs into a victim's compromised account and drains `$1,500+` out immediately on an unrecognized mobile device. | Looks identical to a normal `$1,500` purchase made by a wealthier business account! | **`amount_to_avg_24h_ratio`** (`$1,500 / $25 = 60.0x` personal jump!) + **`device_risk_composite`** (`+0.35` owner mismatch) + **`amount_log1p`** |
+| **3. Stolen Session Token / VPN Credential Jump** | Account legitimately tapped coffee in New York 2 minutes ago; attacker's script replays cookie from Tokyo residential proxy. | Exact valid JWT/HMAC signature & single payment amount pass perimeter checks! | **`geo_hop_distance_km`** (`10,851.75 km`) + **`geo_hop_speed_kmh`** (`325,552 km/h`) + **`geo_hop_risk_flag`** (`>= 100km` & `>= 800km/h`) |
+| **4. Slow-Drip Bot Evasion** | Thief throttles bot scripts cleanly to 1 payment every 45 seconds (`~8` payments per 6 minutes) trying to duck fixed 5-minute alarms. | Fixed 5-minute window only sees `6–7` events; raw ledger ignores hourly rhythm. | **`tx_count_1h`** (tracks 60-min accumulation inside the SAME Redis ZSET!) + **`volume_cents_5m`** |
 
 ---
 
@@ -243,6 +261,22 @@ sequenceDiagram
         API-->>Client: HTTP 200 SAFE DEGRADED (Zero Checkout Outage!)
     end
 ```
+
+---
+
+### 3.8 Complete 7-Stage Production Feature Engineering Methodology (Absolute Scratch -> Model-Ready)
+
+Just like Day 44 formalized EDA into a repeatable 6-Stage medical pre-flight checklist, NOVARIS executes **7 disciplined engineering stages** so no beginner misses the hidden order dependencies:
+
+| Stage | Core Question Answered | Engineering Operation Performed | Why Order Matters (Leakage Rule!) |
+| :---: | :--- | :--- | :--- |
+| **Stage 1: Deduplicate First** | *"Do identical transactions pollute train/test folds?"* | Drop `1,081` exact duplicate rows (`284,807 -> 283,726`) leaving `473` unique frauds | **MUST happen BEFORE train/test split** so duplicate frauds never exist in both folds! |
+| **Stage 2: Domain Threshold Flags** | *"Are sharp attack pockets hidden inside continuous curves?"* | Derive `is_zero_amount`, `is_micro_probe_le_10`, and `is_night_window` (`23:00–05:59`) | Row-pure (`0` dependence on neighbor rows) $\implies$ safe before OR after splitting! |
+| **Stage 3: Tame Heavy Tails** | *"Do rare `$25k` purchases break distances/gradients?"* | Compute `amount_log1p = ln(1 + Amount)` compressing skewness `16.98 -> 0.16` | Eliminates need to clip outliers blindly while preserving monotonic card spend order |
+| **Stage 4: Wrap Cyclic Periodicities** | *"Does `23:59` jump linearly away from `00:01`?"* | Project `(Time % 86400) / 3600` onto `(hour_sin, hour_cos)` unit circle | Fixes midnight wrap discontinuity cleanly for both trees and neural/linear layers |
+| **Stage 5: Personalized Baselines** | *"Is `$1,500` unusual for THIS exact cardholder?"* | Normalize payment against personal 24h average (`amount_to_avg_24h_ratio`) | Beats global population averages (`$22.00`) cleanly when users vary 100x in income |
+| **Stage 6: Streaming Sliding Windows** | *"Did card cracking start seconds ago?"* | Query Redis ZSET `novaris:velocity:<payer>` across `300s` & `3600s` strictly *before* insert | Zero SQL DB scan + continuous window eliminates bucket-boundary evasion! |
+| **Stage 7: Seal & Prove Parity** | *"Do offline DataFrames match live API dicts identically?"* | Hash ordered contract (`schema_sha256`) + run `verify_offline_online_parity(atol=1e-12)` | Mathematically blocks Training-Serving Skew (`max_abs_diff = 0.0`) forever |
 
 ---
 
@@ -435,6 +469,56 @@ Look inside RAM at how ONE key (`novaris:velocity:acct-day45-carding-burst`) ans
 
 ---
 
+### 4.11 Complete Data Science Theory: Monotonic Invariance, Collinearity, Tumbling vs. Sliding Window Spoofing & Algorithm Sensitivity
+
+Now let's bridge **Computer Science** directly to **Statistical Machine Learning Theory** so you understand *exactly how different algorithms react* to Day 45's features on Day 46 and beyond!
+
+#### 1. Why `log1p(Amount)` Changes Linear Models Dramatically Yet Leaves Single-Feature Tree `KS` Unchanged (`0.2655`)!
+Look closely at our empirical table in Section `6.2`:
+- Raw `Amount`: `KS = 0.2655`, `Cohen's d = +0.1416`, `skew = +16.98`
+- `amount_log1p`: `KS = 0.2655`, `Cohen's d = -0.1911`, `skew = +0.16`
+- `amount_to_day44_median_ratio`: `KS = 0.2655`, `Cohen's d = +0.1416`, `skew = +16.98`
+
+Wait — **why did `KS` stay identically `0.2655` across ALL THREE transforms?!**
+Because $f(x) = \ln(1 + x)$ and $g(x) = x / 22.0$ are **strictly monotonically increasing functions** ($x_1 < x_2 \implies f(x_1) < f(x_2)$). Every transaction's **sort rank** remains 100% identical!
+- **Decision Trees (`XGBoost`, `LightGBM`, `Random Forest`)** split purely by sorted threshold rank (`X <= threshold`). So trees achieve *identical* split gain on `Amount` vs `amount_log1p` — **HOWEVER:** adding non-monotonic flags (`is_zero_amount`, `is_micro_probe_le_10`) lets shallow `max_depth=4` trees isolate `$0` card checks in **1 single branch instead of wasting 2 splits (`Amount <= 0.005` AND `Amount >= 0`)**!
+- **Linear Models (`LogisticRegression`), `k-NN`, `SVM`, `PCA`, & Neural Networks** compute weighted sums $w \cdot x$ and Euclidean distances! Without `log1p`, a single `$25,691.16` outlier produces `1,168x` stronger gradient magnitude than a `$22.00` swipe! Compressing skew **`16.98 -> 0.16`** transforms linear log-odds into smooth, well-conditioned convex optimization!
+
+#### 2. Worked Numerical Proof on the 24-Hour Unit Circle (`hour_sin`, `hour_cos`)
+See exact coordinates emitted by `_compute_tabular_derived_scalars(time_sec, amount)` across key hours of the day:
+
+| Clock Time | `Time % 86400` (`hour`) | Angle $\theta$ (Radians) | `hour_sin` ($\sin\theta$) | `hour_cos` ($\cos\theta$) | `is_night_window` | Geometric Quadrant |
+| :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`00:00`** (Midnight) | `0.00 hr` | `0.000` | `0.0000` | `+1.0000` | **`1.0`** | North / Top `(0, +1)` |
+| **`03:00`** (Peak Carding) | `3.00 hr` | $\pi/4$ (`0.785`) | `+0.7071` | `+0.7071` | **`1.0`** | Top-Right |
+| **`06:00`** (Dawn Cutoff) | `6.00 hr` | $\pi/2$ (`1.571`) | `+1.0000` | `0.0000` | `0.0` | East / Right `(+1, 0)` |
+| **`12:00`** (Noon Lunch) | `12.00 hr` | $\pi$ (`3.142`) | `0.0000` | `-1.0000` | `0.0` | Bottom `(0, -1)` |
+| **`18:00`** (Dinner) | `18.00 hr` | $3\pi/2$ (`4.712`) | `-1.0000` | `0.0000` | `0.0` | West / Left `(-1, 0)` |
+| **`23:59`** (1 min before) | `23.98 hr` | `6.279` | `-0.0044` | `+1.0000` | **`1.0`** | 0.0087 rad from `00:01`! |
+| **`00:01`** (1 min after) | `0.02 hr` | `0.004` | `+0.0044` | `+1.0000` | **`1.0`** | **`cos_sim = 0.99996`!** |
+
+Look at `00:00` vs `12:00`: both have **`hour_sin = 0.0000`**, yet **`hour_cos` cleanly separates `+1.0` (Midnight) from `-1.0` (Noon)**! That is why circular features ALWAYS ship as orthogonal `(sin, cos)` pairs!
+
+#### 3. Why Fixed Tumbling Windows Fail Against Attacker Spoofing (`Rolling ZSET` vs `Tumbling Buckets`)
+Suppose a naive engineer tracks 5-minute velocity using fixed clock buckets (`14:00–14:05`, `14:05–14:10`):
+```text
+   TUMBLING BUCKETS (BROKEN!):
+   [14:00:00 ── 9 tx @ 14:04:50 ──|── 9 tx @ 14:05:10 ── 14:10:00]
+     Bucket A = 9 (<10: PASSES!)      Bucket B = 9 (<10: PASSES!)
+     Attacker fired 18 transactions in 20 SECONDS and NEVER triggered threshold >= 10!
+
+   NOVARIS CONTINUOUS SLIDING ZSET (BULLETPROOF!):
+   At t = 14:05:10, window [14:00:10 .. 14:05:10] captures ALL 18 transactions cleanly!
+```
+Using Redis Sorted Sets scored by exact Unix millisecond timestamps (`now_ms - 300_000`) eliminates tumbling boundary blindspots forever!
+
+#### 4. Multicollinearity Awareness & Why Keep `37` + `12` Lean Dimensions (`Curse of Dimensionality`)
+Notice we keep **`37` ordered tabular columns** (adding 7 lean engineered columns onto `30` Kaggle columns) rather than exploding `500` noisy interaction ratios:
+- On Day 46 (`XGBoost`), correlated columns like `Amount` and `amount_log1p` never cause numerical matrix-inversion instability (`tree splits simply pick whichever yields higher gain`). And for Logistic Regression, `Pipeline([("scaler", StandardScaler()), ("clf", LogisticRegression(...))])` uses **L2 regularization (`C=1.0`)**, automatically distributing weight safely across collinear features without weight explosion!
+- Keeping the online runtime vector locked strictly at **`12` scalar floats** lets future `.onnx` runtime pods execute tensor scoring well inside Day 56's **`< 12ms` latency ceiling**.
+
+---
+
 ## 5. Complete Line-by-Line Code Walkthrough: Dissecting Every Day 45 File From Scratch
 
 ### 5.1 Layered Dependency & 12-Factor Redis Configuration (`requirements.txt` & `app/config.py`)
@@ -613,6 +697,45 @@ Both scripts enforce `$ErrorActionPreference = "Stop"` / `set -euo pipefail`, pa
 
 ---
 
+### 5.8 Deep Line-by-Line Dissection: Vectorized `engineer_tabular_features_batch()` & Thread-Safe Redis ZSET Range Engine
+
+#### 1. Vectorized C-Level NumPy/Pandas Transforms (`services/fraud-ml/app/features.py#L345-L370`)
+```python
+    work = df.drop_duplicates().copy() if deduplicate else df.copy()
+
+    safe_amount = np.clip(work["Amount"].to_numpy(dtype=np.float64), 0.0, None)
+    time_arr = work["Time"].to_numpy(dtype=np.float64)
+    hour_float = np.mod(time_arr, SECONDS_PER_DAY) / SECONDS_PER_HOUR
+    angle = TWO_PI_OVER_24 * hour_float
+
+    work["amount_log1p"] = np.log1p(safe_amount)
+    work["is_zero_amount"] = (safe_amount == 0.0).astype(np.float64)
+    work["is_micro_probe_le_10"] = ((safe_amount > 0.0) & (safe_amount <= MICRO_PROBE_MAX_DOLLARS)).astype(np.float64)
+    work["amount_to_day44_median_ratio"] = safe_amount / DAY44_LEGIT_MEDIAN_AMOUNT_DOLLARS
+    work["hour_sin"] = np.sin(angle)
+    work["hour_cos"] = np.cos(angle)
+    work["is_night_window"] = ((hour_float < 6.0) | (hour_float >= 23.0)).astype(np.float64)
+```
+* **Why `.copy()` after slicing/deduping?** Avoids Pandas' notorious `SettingWithCopyWarning` by allocating a clean independent DataFrame block rather than mutating views!
+* **Why `np.clip(..., 0.0, None)` before `np.log1p`?** Shields against corrupted negative test rows (`-5.0`) turning into `NaN` inside `ln(1 - 5)`.
+* **Why vectorize over `.to_numpy(dtype=np.float64)` instead of `df.apply(lambda row: ...)`?** Calling Python `df.apply()` across `284,807` rows incurs `284k` Python stack frame dispatches (`~5–8 seconds`), whereas contiguous IEEE-754 C-array broadcasting computes all 7 features across `284k` rows in **`~25 milliseconds`** (`200x+` faster!) AND agrees with scalar `math.*` down to `0.0`!
+
+#### 2. Exact Redis Exclusive Score Bound & Virtual Clock Emulation (`services/fraud-ml/app/feature_store.py`)
+```python
+def _parse_score_bound(bound: str) -> Tuple[float, bool]:
+    text = str(bound).strip()
+    if text == "-inf":
+        return float("-inf"), False
+    if text == "+inf":
+        return float("inf"), False
+    if text.startswith("("):
+        return float(text[1:]), True
+    return float(text), False
+```
+* Notice how `_Lock` (`threading.RLock()`) wraps every read/write inside `InMemoryRedisBackend`: if two FastAPI async workers (`or pytest parallel threads`) query and mutate virtual timestamps concurrently, ZSET dictionaries stay race-free (`0` `RuntimeError: dictionary changed size during iteration`), and calling `_evict_if_expired_zset(key)` lazily on reads mimics Redis's lazy + active key expiration behavior cleanly!
+
+---
+
 ## 6. Empirical Findings From Real `creditcard.csv` (`284,807` -> `283,726` Rows) & Redis Burst Simulations
 
 Captured directly from [`day45_feature_manifest.json`](../../../services/fraud-ml/reports/day45_feature_manifest.json) and [`day45_feature_report.md`](../../../services/fraud-ml/reports/day45_feature_report.md):
@@ -628,6 +751,28 @@ Captured directly from [`day45_feature_manifest.json`](../../../services/fraud-m
 | **Normal Commute Check (`Redis`)** | `11.2325 km @ 14.98 km/h` -> `geo_hop_risk = 0.0` | Zero false alerts on genuine city travel |
 | **Burst + NYC $\to$ Tokyo Attack (`Redis`)** | `tx_count_5m = 12`, `spike = 1.0`, **`10,851.75 km @ 325,552 km/h`** | Simultaneous velocity burst + impossible-travel detection |
 | **Redis Timeout Fallback (`ADR-0008`)** | **`fallback_used = True`**, `device_risk = 0.30` | Checkout survives Redis outage cleanly |
+
+---
+
+### 6.2 Complete Observed Moments Audit Across All `7` Day 45 Engineered Columns (`Median, IQR, P95, Skew, Kurtosis, Cohen's d, KS`)
+
+Measured directly on ALL **`283,726` deduplicated genuine Kaggle rows** (`283,253` Legit vs. `473` unique Fraud — `19` duplicate frauds cleanly stripped):
+
+| Column | Median (`P50`) | `IQR` (`Q3-Q1`) | `P95` | Skewness ($\gamma_1$) | Excess Kurtosis ($\gamma_2$) | Legit Mean | Fraud Mean | Cohen's $d$ | `KS` Stat |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Amount`** *(raw baseline)* | `22.000` | `71.910` | `365.338` | `16.98` | `844.46` | `88.4136` | `123.8719` | `+0.1416` | `0.2655` |
+| **`amount_log1p`** | **`3.135`** | **`2.476`** | **`5.904`** | **`0.16`** | **`-0.64`** | `3.1543` | `2.8375` | **`-0.1911`** | `0.2655` |
+| **`is_zero_amount`** | `0.000` | `0.000` | `0.000` | `12.41` | `151.93` | `0.0063` | **`0.0529`** | **`+0.5853`** | `0.0466` |
+| **`is_micro_probe_le_10`** | `0.000` | `1.000` | `1.000` | `0.65` | `-1.58` | `0.3453` | **`0.4503`** | `+0.2209` | `0.1050` |
+| **`amount_to_day44_median_ratio`** | `1.000` | `3.269` | `16.606` | `16.98` | `844.46` | `4.0188` | `5.6305` | `+0.1416` | `0.2655` |
+| **`hour_sin`** | `-0.436` | `1.089` | `0.888` | `0.54` | `-1.04` | `-0.2670` | `-0.0730` | **`+0.3088`** | **`0.1676`** |
+| **`hour_cos`** | `-0.312` | `1.435` | `0.980` | `0.31` | `-1.46` | `-0.1411` | `-0.0663` | `+0.1042` | `0.0887` |
+| **`is_night_window`** | `0.000` | `0.000` | `1.000` | `2.30` | `3.31` | `0.1221` | **`0.2791`** | **`+0.4790`** | `0.1569` |
+
+Look at three immediate Data Science proofs revealed by that table:
+1. **`amount_log1p`** shrunk `Amount`'s skewness by **`106x`** (`16.98 -> 0.16`) and tamed its `IQR` cleanly (`71.91 -> 2.48`) while aligning **`Cohen's d = -0.1911`** accurately with lower fraud median probes!
+2. **`is_zero_amount` (`d = +0.5853`)** and **`is_night_window` (`d = +0.4790`)** outperform raw `Amount` (`+0.1416`) by **`3.4x–4.1x`** in standardized linear separation!
+3. **`hour_sin` (`KS = 0.1676`, `d = +0.3088`)** captures the full cyclical circadian daylight vs. midnight surge smoothly without splitting `23:59` from `00:01`!
 
 ---
 
