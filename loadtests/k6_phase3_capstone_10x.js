@@ -107,10 +107,12 @@ export function setup() {
 }
 
 // Scenario A: 10x open-loop multi-stage payment + idempotent replay + velocity flow.
+// Runs at fixed 450 iterations/sec arrival rate (preventing Coordinated Omission queue bias!).
 export function run10xConcurrentFlow() {
   const startedMs = Date.now();
   // Distribute primary load across 250 concurrent accounts for realistic shard fan-out:
   const senderID = pickAccountId(__VU, __ITER, false, 250);
+  // Every checkout needs its own RFC 4122 UUIDv4 Idempotency-Key so retries match deterministically:
   const idempKey = generateUUIDv4();
   const rawBody = JSON.stringify({
     amount_cents: 1200 + ((__ITER % 25) * 100),
@@ -121,6 +123,7 @@ export function run10xConcurrentFlow() {
   let primaryRes = null;
   let txID = '';
 
+  // Step 1: Fire authenticated checkout AND simulate network replay on every 4th request.
   group('Phase3_10x_Payment_And_Replay', function () {
     // Mint JWT HS256 + HMAC-SHA256 headers cleanly per virtual user iteration:
     const headers = buildSignedPaymentHeaders({
@@ -138,6 +141,7 @@ export function run10xConcurrentFlow() {
       tags: { scenario: 'capstone_10x', step: 'payment' },
     });
 
+    // Record raw single-request latency and enforce strict zero 5xx crash invariant:
     paymentPostMs.add(primaryRes.timings.duration);
     server5xxRate.add(primaryRes.status >= 500 ? 1 : 0);
 
@@ -157,6 +161,7 @@ export function run10xConcurrentFlow() {
     }
 
     // Exercise Layer-4 atomic idempotent replay safety on every 4th settled payment:
+    // Reusing `idempKey` + exact payload MUST return identical `transaction_id` & `Idempotent-Replayed=true`.
     if (primaryRes && primaryRes.status === 200 && txID !== '' && __ITER % 4 === 0) {
       const replayHeaders = buildSignedPaymentHeaders({
         merchantId: senderID,

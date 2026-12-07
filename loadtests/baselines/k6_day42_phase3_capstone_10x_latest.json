@@ -1,27 +1,27 @@
 {
   "schema_version": "novaris_day42_phase3_capstone_10x_v1",
-  "captured_at_utc": "2026-12-07T02:59:33.858Z",
+  "captured_at_utc": "2026-12-07T03:41:42.675Z",
   "milestone_target": "Zero race conditions under a 10x concurrent load test.",
   "outcome": "Concurrency safety complete.",
   "scaling_factor": "10x (450 open-loop full flows/sec + 16 concurrent hot-wallet/adversarial VUs)",
   "target_gateway_url": "http://127.0.0.1:18083",
-  "duration_ms": 6020.57,
+  "duration_ms": 6008.99,
   "throughput": {
-    "total_http_requests": 31027,
-    "http_requests_per_sec": 5153.502,
-    "payments_ok_total": 2702,
+    "total_http_requests": 37592,
+    "http_requests_per_sec": 6255.961,
+    "payments_ok_total": 2701,
     "replays_verified_total": 704,
-    "velocity_reads_total": 2702,
-    "hot_wallet_safe_ops_total": 8306,
-    "security_blocks_verified": 8306
+    "velocity_reads_total": 2701,
+    "hot_wallet_safe_ops_total": 10495,
+    "security_blocks_verified": 10495
   },
   "latency_ms": {
-    "http_req_duration_avg": 3.81,
-    "http_req_duration_p95": 9.556,
-    "http_req_duration_p99": 14.052,
-    "full_flow_p95": 19,
-    "full_flow_p99": 26,
-    "payment_post_p95": 11.65
+    "http_req_duration_avg": 3.039,
+    "http_req_duration_p95": 10.444,
+    "http_req_duration_p99": 13.201,
+    "full_flow_p95": 15,
+    "full_flow_p99": 20,
+    "payment_post_p95": 10.512
   },
   "quality": {
     "checks_pass_rate": 1,

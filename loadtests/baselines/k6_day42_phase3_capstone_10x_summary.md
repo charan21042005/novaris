@@ -2,10 +2,10 @@
 
 - **Milestone Target:** Zero race conditions under a 10x concurrent load test.
 - **Outcome:** Concurrency safety complete.
-- **Captured At (UTC):** 2026-12-07T02:59:33.858Z
-- **Total HTTP Requests:** 31027 (5153.502 req/s)
-- **10x Payments / Replays / Velocity:** 2702 / 704 / 2702
-- **Hot-Wallet Safe Ops / Security Blocks:** 8306 / 8306
-- **HTTP P95 / P99 Latency:** 9.556 ms / 14.052 ms
-- **Full-Flow P95 / P99 Latency:** 19 ms / 26 ms
+- **Captured At (UTC):** 2026-12-07T03:41:42.675Z
+- **Total HTTP Requests:** 37592 (6255.961 req/s)
+- **10x Payments / Replays / Velocity:** 2701 / 704 / 2701
+- **Hot-Wallet Safe Ops / Security Blocks:** 10495 / 10495
+- **HTTP P95 / P99 Latency:** 10.444 ms / 13.201 ms
+- **Full-Flow P95 / P99 Latency:** 15 ms / 20 ms
 - **Checks Pass Rate / HTTP 5xx Rate:** 100.00% / 0
