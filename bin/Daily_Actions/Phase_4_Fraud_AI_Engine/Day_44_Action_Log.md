@@ -54,6 +54,7 @@
    - [4.7 Decision Threshold Trade-Offs (`0.20` Review vs. `0.50` vs. `0.85` Auto-Decline)](#47-decision-threshold-trade-offs-020-review-vs-050-vs-085-auto-decline)
    - [4.8 First-Principles ML Mathematics: PCA Intuition, `class_weight='balanced'`, `StandardScaler` Leakage & PR-AUC Integration](#48-first-principles-ml-mathematics-pca-intuition-class_weightbalanced-standardscaler-leakage--pr-auc-integration)
    - [4.9 Advanced Risk Theory: Expected Financial Loss, Base-Rate Fallacy & Why Linear Hyperplanes Hit `6.5%` Precision](#49-advanced-risk-theory-expected-financial-loss-base-rate-fallacy--why-linear-hyperplanes-hit-65-precision)
+   - [4.10 Complete Statistics Textbook: `Cohen's d`, `Hedges' g`, `Welch's t`, `Pearson` vs. `Spearman` / `Kendall` Ranks, `Mann-Whitney U` / `Cliff's Delta`, `KS` & `Skew/Kurtosis`](#410-complete-statistics-textbook-cohens-d-hedges-g-welchs-t-pearson-vs-spearman--kendall-ranks-mann-whitney-u--cliffs-delta-ks--skewkurtosis)
 5. [Dual-Mode Dataset Provenance: Real Kaggle `creditcard.csv` vs. Schema-Identical Offline Validation](#5-dual-mode-dataset-provenance-real-kaggle-creditcardcsv-vs-schema-identical-offline-validation)
 6. [Complete Line-by-Line Code Masterclass: Dissecting Every Day 44 File From Scratch](#6-complete-line-by-line-code-masterclass-dissecting-every-day-44-file-from-scratch)
    - [6.1 Progressive Dependency Addition (`services/fraud-ml/requirements.txt`)](#61-progressive-dependency-addition-servicesfraud-mlrequirementstxt)
@@ -436,6 +437,188 @@ $$\mathbb{E}[\text{Loss}] = (FN \times C_{\text{chargeback}}) + (FP \times C_{\t
 Look at the math inside `LogisticRegression`:
 $$p = \sigma(w_0 + w_{\text{Time}} x_{\text{Time}} + w_1 V_1 + \dots + w_{28} V_{28} + w_{\text{Amt}} x_{\text{Amt}})$$
 Logistic Regression draws **ONE single flat `30`-dimensional hyperplane** splitting legit from fraud! Yet Day 44 showed fraud lives in **multiple distinct islands** (e.g., `$0.00–$9.25` night carding probes vs. `$1,000+` high-value drains with extreme `V17` & `V14`)! On **Day 46**, **XGBoost decision trees** slice curved non-linear axis boxes cleanly around each fraud island without sweeping thousands of innocent normal users into the fraud side!
+
+---
+
+### 4.10 Complete Statistics Textbook: `Cohen's d`, `Hedges' g`, `Welch's t`, `Pearson` vs. `Spearman` / `Kendall` Ranks, `Mann-Whitney U` / `Cliff's Delta`, `KS` & `Skew/Kurtosis`
+
+If someone reads Day 44 from top to bottom and asks: *"Wait — WHY did we rank features using `Cohen's d`, how is `Cohen's d` algebraically wired to `Pearson r`, what breaks when outliers enter `Amount`, and how do **rank correlations** (`Spearman`, `Kendall`), **rank-sum tests** (`Mann-Whitney U`, `Cliff's delta`, `Single-Feature AUC`), `Welch's t`, `KS Statistic`, `Skewness`, and `Kurtosis` fit together as ONE unified toolkit?"* — treat this subsection as your complete, zero-prerequisites **FinTech Data Science Statistics Textbook**.
+
+Every single equation below is verified directly against our real `284,807`-row Kaggle [`creditcard.csv`](../../../services/fraud-ml/data/README.md) dataset (`284,315` Legit vs. `492` Fraud).
+
+---
+
+#### 4.10.1 Deep Mechanics of Parametric Effect Sizes (`Cohen's d`, `Hedges' g`, `Glass's Delta` & `Welch's t`)
+
+When comparing how strongly feature $X$ (say `V17` or `Amount`) separates Legitimate (`group 0`, size $n_1 = 284,315$) from Fraud (`group 1`, size $n_2 = 492$), why can't we just subtract averages $\mu_{\text{fraud}} - \mu_{\text{legit}}$?
+
+- On `Time`, $\mu_{\text{fraud}} - \mu_{\text{legit}} = 80,746.8 - 94,838.2 = \mathbf{-14,091.4}$ seconds.
+- On `V17`, $\mu_{\text{fraud}} - \mu_{\text{legit}} = -6.6658 - 0.0115 = \mathbf{-6.6773}$ PCA units.
+
+Looking at raw gaps alone tricks you into thinking `Time` (`-14,091`) is `2,000x` stronger than `V17` (`-6.68`) — when in reality `Time` barely separates classes while `V17` separates them by **`8.32` standard deviations**! Why? **Units are arbitrary unless divided by noise (spread / standard deviation).**
+
+##### Step 1 — Unbiased Sample Variance (`ddof=1`, Bessel's Correction)
+Before computing noise, both `app/eda.py` and `notebooks/day44_fraud_eda.ipynb` set `ddof=1`:
+
+$$s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2$$
+
+Why divide by $n - 1$ instead of $n$? Because subtracting sample mean $\bar{x}$ instead of the unknown true population mean loses **1 degree of freedom** and systematically underestimates spread unless corrected by $\frac{n}{n-1}$ (vital especially when the Fraud slice is relatively small, $n_2 = 492$).
+
+##### Step 2 — Pooled Standard Deviation ($s_p$) & Exact Hand Calculation for `V17`
+**Cohen's $d$** combines both group variances weighted by their degrees of freedom $(n_k - 1)$:
+
+$$s_p = \sqrt{\frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}}, \qquad d = \frac{\bar{x}_{\text{fraud}} - \bar{x}_{\text{legit}}}{s_p}$$
+
+Plug in our **exact real Kaggle numbers for `V17`** (`n1 = 284,315`, `l_mean = +0.0115`, `l_std = 0.7495`; `n2 = 492`, `f_mean = -6.6658`, `f_std = 6.9706`):
+
+1. Legit weight share: $\frac{284,314}{284,805} = \mathbf{99.8276\%}$, Fraud weight share: $\frac{491}{284,805} = \mathbf{0.1724\%}$.
+2. Pooled variance:
+   $$s_p^2 = \frac{284,314 \times (0.7495)^2 + 491 \times (6.9706)^2}{284,805} \approx 0.5608 + 0.0838 = 0.6446 \implies s_p \approx \mathbf{0.8028}$$
+3. Divide mean gap by pooled spread:
+   $$d_{\text{V17}} = \frac{-6.6658 - 0.0115}{0.8028} = \mathbf{-8.3176}$$
+
+##### Step 3 — Crucial FinTech Subtlety: Comparing `Cohen's d`, `Hedges' g`, `Glass's Delta` & `Welch's t`
+
+Notice something subtle in step 2: **`V17` Fraud variance ($s_2 = 6.9706$) is `9.3x` wider than Legit variance ($s_1 = 0.7495$)**, yet because $n_1 \gg n_2$ (`578:1`), **pooled std $s_p = 0.8028$ almost ignores the massive fraud spread**! Compare the 4 standardizer siblings:
+
+| Effect Size / Statistic | Exact Formula | Denominator Intuition | Behavior on Imbalanced Fraud Data (`578:1`) |
+| :--- | :--- | :--- | :--- |
+| **Cohen's $d$** | $\frac{\bar{x}_2 - \bar{x}_1}{s_p}$ | Degrees-of-freedom pooled std | Hugs the giant Legit std (`0.75` on `V17`); invariant to sample size ratio only via variance weights; ranks **`V17 (-8.32)`** #1 |
+| **Hedges' $g$** | $d \times \left(1 - \frac{3}{4(n_1 + n_2) - 9}\right)$ | Finite-sample bias correction $J$ | At $N = 284,807$, correction factor $J = 0.999997$ — identical to Cohen's $d$ to 5 decimal places! |
+| **Glass's $\Delta$** | $\frac{\bar{x}_2 - \bar{x}_1}{s_{\text{legit}}}$ | Uses ONLY baseline Legit std $s_1$ | Asks *"How many normal shopper sigmas away sits the average thief?"* (`(-6.6658 - 0.0115)/0.7495 = -8.91\sigma` on `V17`!) |
+| **Welch's $t$** | $\frac{\bar{x}_2 - \bar{x}_1}{\sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}}}$ | Standard Error of *mean difference* under unequal variances | Heavily penalizes small sample + huge Fraud variance (`s_2^2 / 492`)! That flips rankings: **`V14 (t = -36.20)`** and **`V4 (t = +35.12)`** smash **`V17 (t = -21.25)`**! |
+
+> [!TIP]
+> **TextBook Takeaway (`Cohen's d` vs. `Welch's t`):** Use **Cohen's $d$** to measure *effect size* (sample-count independent distance between centers in population units — won't artificially blow up just by downloading 10 million more rows). Look at **Welch's $t$** alongside it to see which feature shifts consistently *without* wild Fraud-side spread inflating its score (**`V14` and `V4`** win on Welch!).
+
+---
+
+#### 4.10.2 Linear Correlation (`Pearson's r`) & Exact Point-Biserial Algebra ($r_{pb}$)
+
+Beginners often ask: *"If `V17` has Cohen's $d = -8.32$, why did `df['V17'].corr(df['Class'])` print only `-0.3265`?!"*
+
+Here is the exact algebra taught in mathematical statistics textbooks. Start with standard **Pearson product-moment correlation**:
+
+$$r(X, Y) = \frac{\text{Cov}(X, Y)}{s_X \cdot s_Y} = \frac{\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})}{(n - 1) s_X s_Y}$$
+
+Now plug in a **binary target $Y \in \{0, 1\}$** where $p = P(Y = 1) = \frac{492}{284,807} = 0.0017275$:
+1. The standard deviation of a Bernoulli $\{0,1\}$ variable is $s_Y \approx \sqrt{p(1 - p)} = \sqrt{0.0017275 \times 0.9982725} = \mathbf{0.041527}$.
+2. Algebraic simplification collapses $\text{Cov}(X, Y) / (s_X s_Y)$ directly into **Point-Biserial Correlation ($r_{pb}$)**:
+
+$$r_{pb} = \frac{\bar{x}_1 - \bar{x}_0}{s_{\text{total}}} \sqrt{p(1 - p)}$$
+
+LOOK AT THAT $\sqrt{p(1 - p)} = \mathbf{0.0415}$ MULTIPLIER!!
+- Notice $d \approx \frac{\bar{x}_1 - \bar{x}_0}{s_p}$, so multiplying a huge **`8.32`-sigma shift** by **`0.0415`** mathematically forces `Pearson r` down into **`~ -0.3265`** (even slightly smaller because total std $s_{\text{total}}$ includes between-group spread)!
+- In fact, even an **infinite sample of `3`-sigma separators (`|d| = 3.24` like `V4`)** gets crushed down to **`Pearson r = +0.1334`**!
+- **Lesson:** Never filter fraud features using classic balanced-data thresholds like `|corr| > 0.30` — under extreme imbalance, even top-5 features sit at `0.15`–`0.26`!
+
+---
+
+#### 4.10.3 Rank Correlation (`Spearman's rho` $\rho$ & `Kendall's tau` $\tau$) vs. Parametric Means
+
+Look at two fatal weaknesses of BOTH `Cohen's d` AND `Pearson r`:
+1. Both require computing arithmetic **means and squared deviations ($x - \bar{x})^2$** — so **one extreme outlier (`$25,691.16`) gets squared (`660,035,701`) and hijacks the metric!**
+2. `Pearson r` measures **strictly straight-line proportionality** ($y \approx ax + b$). If risk rises monotonically on a curve (like exponential velocity), Pearson shrinks.
+
+**Non-parametric Rank Correlations** solve both cleanly by throwing away raw dollar amounts and keeping **only sorted order positions (ranks `1 .. N`)**:
+
+1. **Spearman's Rank Correlation ($\rho$):**
+   - Sort all `284,807` values of column $X$ from smallest (`rank 1`) to largest (`rank 284,807`; ties receive average rank). Replace raw numbers with their ranks $R(X)$.
+   - Compute normal Pearson correlation on the **ranks** $R(X)$ and $R(Y)$:
+     $$\rho = \text{Pearson}\bigl(R(X), R(Y)\bigr) = 1 - \frac{6 \sum d_i^2}{n(n^2 - 1)} \quad \text{(when no ties exist)}$$
+2. **Kendall's Rank Correlation ($\tau_b$):**
+   - Pick every possible pair of transactions $(i, j)$ ($\binom{n}{2} \approx 40.5$ billion pairs on full data, or used on stratified subsets/features with heavy ties like `Time` or `$0.00` charges).
+   - Count **concordant pairs $C$** (where higher rank in $X$ agrees with higher class $Y$) vs. **discordant pairs $D$**:
+     $$\tau_b = \frac{C - D}{\sqrt{(C + D + T_X)(C + D + T_Y)}}$$
+   - `Kendall's tau` handles heavy duplicate ties ($T_X, T_Y$, like `27` exact `$0.00` frauds) gracefully and has direct probabilistic meaning: how likely any two chosen transactions preserve the same order!
+
+##### Jaw-Dropping Real Kaggle Proof: The `Amount` Sign Flip!
+Run both parametric and rank correlation on raw **`Amount`** inside [`creditcard.csv`](../../../services/fraud-ml/data/README.md):
+- **Parametric (`Cohen's d` & `Pearson r`):** **`d = +0.1356`**, **`r = +0.0056`** (**POSITIVE!**) because a few large fraud account drains (`mean = $122.21` vs. legit `mean = $88.29`) lift the arithmetic average upward.
+- **Rank (`Spearman rho`):** **`rho = -0.0083`** (**NEGATIVE!!**) because **`249 / 492` (`50.6%`) of all real frauds are tiny `<= $10` carding probes** (`fraud median = $9.25` vs. `legit median = $22.00`), so a typical fraud sits *lower* in the sorted rank ladder than a typical grocery swipe!
+- Without checking **both** mean-based AND rank-based metrics, an analyst misses why **`Amount` behaves oppositely in the middle vs. the upper tail!**
+
+---
+
+#### 4.10.4 Non-Parametric Rank Separability (`Mann-Whitney U` $\iff$ `Cliff's Delta` $\iff$ `Single-Feature ROC-AUC`)
+
+Wait — notice how **`Spearman rho`** ALSO suffers from binary $\sqrt{p(1-p)}$ tie compression when applied to `0/1` (`Class` only has two rank groups: 284,315 zeros tied together vs. 492 ones tied together — compressing `V14`'s `Spearman rho` down to `-0.0646`!).
+
+**How do Data Scientists measure PURE outlier-proof Rank Separation WITHOUT binary imbalance compression?**
+
+Meet the **Golden Trinity of Two-Sample Rank Separation** — three famous textbook metrics that are literally **algebraic transformations of the exact same quantity**:
+
+1. **Mann-Whitney $U$ Statistic (Rank-Sum Test):**
+   Compare every legitimate transaction $x_i^{(0)}$ (`284,315`) against every fraudulent transaction $x_j^{(1)}$ (`492`) — **$139,882,980$ pairwise duels!** Count how often Fraud beats Legit:
+   $$U = \sum_{i=1}^{n_0} \sum_{j=1}^{n_1} \mathbb{I}\bigl(x_j^{(1)} > x_i^{(0)}\bigr) + \frac{1}{2}\mathbb{I}\bigl(x_j^{(1)} = x_i^{(0)}\bigr)$$
+2. **Single-Feature `ROC-AUC`:**
+   Divide $U$ by the total number of pairwise duels $n_0 \cdot n_1$:
+   $$\text{Single-Feature ROC-AUC}(X) = \frac{U}{n_0 \cdot n_1} = P\bigl(X_{\text{fraud}} > X_{\text{legit}}\bigr)$$
+   *(And for negative signals like `V14`/`V17` where fraud is **smaller**, directional $\text{AUC}_{\text{dir}} = \max(\text{AUC}, 1 - \text{AUC})$!)*
+3. **Cliff's Delta ($\delta$ / Rank-Biserial Correlation):**
+   Non-parametric cousin of `Cohen's d`, bounded strictly in **`[-1.0, +1.0]`** regardless of `10:1` or `10,000:1` imbalance:
+   $$\delta = P\bigl(X_{\text{fraud}} > X_{\text{legit}}\bigr) - P\bigl(X_{\text{fraud}} < X_{\text{legit}}\bigr) = 2 \cdot \text{AUC} - 1$$
+   - $\delta = +1.0$: *every single fraud* scores higher than *every single legit transaction*.
+   - $\delta = -1.0$: *every single fraud* scores smaller than *every single legit transaction*.
+   - $\delta = 0.0$: distributions overlap completely in rank order.
+
+##### Real Kaggle Revelation: Why `V14` & `V4` Crush `V17` on Ranks!
+- **`V14`:** `Single-Feature AUC = 0.9492`, `Cliff's delta = -0.8983`! Meaning: **Pick ANY random fraud and ANY random normal swipe from `284,807` transactions — `94.92%` of the time, the fraud has a lower `V14` value!** Using just `V14` *alone* with zero ML model achieves `0.9492` ROC-AUC!
+- **`V17`:** Looks stronger than `V14` under `Cohen's d` (`-8.32` vs `-7.64`) **ONLY** because extreme frauds plunge down to `-25` and inflate its *mean gap* — yet on ranks, **`V17` drops to `AUC = 0.8082` (`Cliff's delta = -0.6164`)** because ~20% of frauds overlap normal `V17` values!
+- **`V4`:** Jumps from **#9 by `Cohen's d` (`+3.24`)** up to **#2 overall by `Single-Feature AUC = 0.9383` (`Cliff's delta = +0.8765`)**! Non-parametric rank analysis just saved us from underestimating `V4`!
+
+---
+
+#### 4.10.5 Distribution Shape (`Skewness`, `Excess Kurtosis`, `IQR`) & CDF / Non-Linear Distances (`KS` & `Mutual Information`)
+
+Even rank statistics compare individual ordering. Four final textbook diagnostics profile **distribution shape, spread robustness, CDF shift, and non-linear curves**:
+
+1. **Interquartile Range (`IQR = Q3 - Q1`) vs. Standard Deviation:**
+   Standard deviation (`$250.11` on legit `Amount`) explodes from outliers. `IQR` measures only the middle `50%` of honest shoppers (`$5.65` to `$77.16` $\implies$ `IQR = $71.51`), forming the basis of `RobustScaler` (`(x - median) / IQR`) and Tukey outlier fences ($Q_3 + 1.5 \cdot \text{IQR}$).
+2. **Skewness ($\gamma_1$, 3rd Standardized Moment) & Excess Kurtosis ($\gamma_2$, 4th Standardized Moment):**
+   $$\gamma_1 = \mathbb{E}\left[\left(\frac{X - \mu}{\sigma}\right)^3\right], \qquad \gamma_2 = \mathbb{E}\left[\left(\frac{X - \mu}{\sigma}\right)^4\right] - 3$$
+   - **Symmetric Bell Curve:** $\gamma_1 = 0$, $\gamma_2 = 0$.
+   - **Real Kaggle `Amount`:** $\gamma_1 = \mathbf{+16.98}$ (massive right tail) and $\gamma_2 = \mathbf{845.08}$ (extreme heavy-tail spikes!).
+   - **Real Kaggle `V17` vs `V14`:** `V17` exhibits $\gamma_2 = \mathbf{94.80}$ (`V7 = 405.60`), explaining why extreme fraud tails stretch parametric `Cohen's d`! *(Motivates Day 45 `log1p(Amount)` transform to tame skew toward Gaussian!)*
+3. **Kolmogorov-Smirnov Two-Sample Statistic ($D_{\text{KS}}$):**
+   Plots the Empirical Cumulative Distribution Function (`ECDF`, $0\% \to 100\%$) separately for Legit ($F_{\text{legit}}(x)$) and Fraud ($F_{\text{fraud}}(x)$), then grabs the **maximum vertical gap** anywhere along the x-axis:
+   $$D_{\text{KS}} = \sup_{x} \bigl|F_{\text{fraud}}(x) - F_{\text{legit}}(x)\bigr| \in [0.0, 1.0]$$
+   - Standard FinTech consumer credit scorecard metric (`KS > 0.40` = strong; **`V14 KS = 0.8428`**, **`V10 KS = 0.8043`**, **`V12 KS = 0.7839`**, **`V4 KS = 0.7664`** = extraordinary!).
+   - **Magic on `Amount`:** `Amount` gives **`KS = 0.2712`** even when `Cohen's d = 0.1356` and `Pearson r = 0.0056` whisper "useless!" — because `F_fraud(x)` jumps early around **`$0–$10`** probes (`50.6%` of frauds vs `<35%` of legit swipes), proving cumulative distribution gaps catch **bimodal clusters** that mean-comparison completely misses!
+4. **Mutual Information ($I(X; Y)$):**
+   Grounded in **Shannon Information Entropy**:
+   $$I(X; Y) = \sum_{y \in \{0,1\}} \int p(x, y) \log\left(\frac{p(x, y)}{p(x)p(y)}\right) dx \ge 0$$
+   - Unlike Pearson (`linear`), Spearman (`monotonic`), and Mann-Whitney (`stochastic dominance`), **Mutual Information detects ANY non-linear dependency** — for example, U-shaped features where frauds cluster at **both** extremes (`$0` probes AND `$2,000` drains while normal coffee purchases sit in the middle around `$22`!). Exact intuition for why non-linear **Day 46 XGBoost decision trees** extract huge precision lift from `Amount` and `Time` combinations that linear `LogisticRegression` ignores!
+
+---
+
+#### 4.10.6 Unified Kaggle Comparison (`Top 10 by |Cohen's d|` vs. `KS & Single-Feature AUC`) & Decision Cheat Sheet
+
+Observe side-by-side how **parametric vs. non-parametric metrics** rank the exact same `284,807` real Kaggle transactions (`services/fraud-ml/notebooks/day44_fraud_eda.ipynb`, Cell 7):
+
+| Feature | `Cohen's d` (Parametric) | `Welch's t` (Unequal Var) | `Pearson r` ($r_{pb}$) | `Spearman` $\rho$ (Rank) | `Single AUC` ($\max(U/n_0 n_1)$) | `Cliff's` $\delta$ ($2\text{AUC}-1$) | `KS Stat` ($D_{\text{KS}}$) | `Skew` ($\gamma_1$) | `Kurtosis` ($\gamma_2$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`V14`** | `-7.6436` (#2) | **`-36.20`** (#1) | `-0.3025` | **`-0.0646`** (#1) | **`0.9492`** (#1) | **`-0.8983`** (#1) | **`0.8428`** (#1) | `-2.00` | `23.88` |
+| **`V10`** | `-5.3500` (#4) | `-25.76` | `-0.2169` | `-0.0596` | `0.9141` | `-0.8281` | **`0.8043`** (#2) | `1.19` | `31.99` |
+| **`V12`** | `-6.4998` (#3) | `-29.88` | `-0.2606` | `-0.0629` | `0.9370` (#3) | `-0.8741` | **`0.7839`** (#3) | `-2.28` | `20.24` |
+| **`V4`** | `+3.2425` (#9) | **`+35.12`** (#2) | `+0.1334` | `+0.0630` (#2) | **`0.9383`** (#2) | **`+0.8765`** (#2) | **`0.7664`** (#4) | `0.68` | `2.64` |
+| **`V11`** | `+3.7750` (#8) | `+31.52` (#3) | `+0.1549` | `+0.0601` | `0.9181` (#4) | `+0.8362` | `0.7561` (#5) | `0.36` | `1.63` |
+| **`V17`** | **`-8.3176`** (#1) | `-21.25` | **`-0.3265`** (#1) | `-0.0443` | `0.8082` | `-0.6164` | `0.7452` (#6) | `-3.84` | **`94.80`** |
+| **`V3`** | `-4.7356` (#6) | `-21.98` | `-0.1930` | `-0.0593` | `0.9121` | `-0.8241` | `0.7037` (#7) | `-2.24` | `26.62` |
+| **`V16`** | `-4.8269` (#5) | `-23.80` | `-0.1965` | `-0.0499` | `0.8471` | `-0.6943` | `0.6865` (#8) | `-1.10` | `10.42` |
+| **`V7`** | `-4.5904` (#7) | `-17.17` | `-0.1873` | `-0.0483` | `0.8358` | `-0.6716` | `0.6606` (#9) | `2.55` | **`405.60`** |
+| **`V2`** | `+2.2075` | `+18.76` | `+0.0913` | `+0.0511` | `0.8550` | `+0.7099` | `0.6332` (#10) | `-4.62` | **`95.77`** |
+| **`Amount`** | `+0.1356` *(+)* | `+2.93` | `+0.0056` *(+)* | **`-0.0083`** *(- flip!)* | `0.5580` | **`-0.1159`** *(- flip!)* | **`0.2712`** *(bimodal!)* | `+16.98` | **`845.08`** |
+| **`Time`** | `-0.2968` | `-6.53` | `-0.0123` | `-0.0117` | `0.5813` | `-0.1626` | `0.1694` | `-0.04` | `-1.29` |
+
+| Question During Fraud EDA | Best Metric to Inspect | Why It Wins Here |
+| :--- | :--- | :--- |
+| *"Which feature's **average** shifts furthest in sigmas?"* | **`Cohen's d`** (with `ddof=1` pooled std) | Scale-invariant across `Time`, `Amount`, `V1..V28` without sample-size inflation (`V17 = -8.32`) |
+| *"Does extreme fraud spread distort the mean shift?"* | **`Welch's t`** + **`Glass's Delta`** | Accounts for `9.3x` unequal fraud variance (`V14 = -36.20` beats `V17 = -21.25`) |
+| *"Why does linear correlation look tiny?"* | **Point-Biserial `Pearson r`** | Understands $\sqrt{p(1-p)} \approx 0.0415$ cap under `578:1` rarity |
+| *"Are outliers (`$25,691`) flipping the true typical direction?"* | **`Spearman` $\rho$** / **`Kendall` $\tau$** | Pure rank transform catches `Amount` sign flip (`+0.0056` vs `-0.0083`) |
+| *"How cleanly can a single column rank fraud above legit?"* | **`Mann-Whitney` / `Single AUC` / `Cliff's` $\delta$** | Imbalance-immune & outlier-proof rank separation (`V14 AUC = 0.9492`, `V4 = 0.9383`) |
+| *"Do frauds cluster at two ends (`$0` probes + `$2k` drains)?"* | **`KS Statistic`** + **`Mutual Info`** | Catches CDF shape gaps (`Amount KS = 0.2712`) & U-shaped curves invisible to means |
 
 ---
 
