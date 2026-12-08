@@ -70,6 +70,13 @@
    - [4.18 Complete Imbalanced Metric & Calibration Parity (`ROC-AUC`, `PR-AUC`, `Log-Loss`, `Brier` & All `4` `ADR-0011` Cutoffs)](#418-complete-imbalanced-metric--calibration-parity-roc-auc-pr-auc-log-loss-brier--all-4-adr-0011-cutoffs)
    - [4.19 Computer Architecture Comparison: Static Ahead-of-Time (`AOT`) Compiled Graphs vs. Dynamic Python Eager Execution](#419-computer-architecture-comparison-static-ahead-of-time-aot-compiled-graphs-vs-dynamic-python-eager-execution)
    - [4.20 Production MLOps Rollout Governance (`Shadow Mode -> Canary Traffic Split -> Blue/Green Hot-Swap`)](#420-production-mlops-rollout-governance-shadow-mode---canary-traffic-split---bluegreen-hot-swap)
+   - [4.21 Inside C++ ONNX Runtime's `TreeEnsembleClassifier` Kernel (`Struct-of-Arrays Traversal, Branch Prediction & NaN Bitmasks`)](#421-inside-c-onnx-runtimes-treeensembleclassifier-kernel-struct-of-arrays-traversal-branch-prediction--nan-bitmasks)
+   - [4.22 Protobuf Binary Wire Format Deep Dive (`Varint Tags`, `Packed Fixed32` & Why `259,998 B -> 115,993 B`)](#422-protobuf-binary-wire-format-deep-dive-varint-tags-packed-fixed32--why-259998-b---115993-b)
+   - [4.23 Opset Versioning Contract & Compatibility Theory (`IR v8`, `ai.onnx=15`, `ai.onnx.ml=1` & Integer-vs-Dict Safety)](#423-opset-versioning-contract--compatibility-theory-ir-v8-aionnx15-aionnxml1--integer-vs-dict-safety)
+   - [4.24 `Protobuf` (Disk Portability) vs. `FlatBuffers` (Zero-Copy C++ Runtime Layouts Inside `onnxruntime`)](#424-protobuf-disk-portability-vs-flatbuffers-zero-copy-c-runtime-layouts-inside-onnxruntime)
+   - [4.25 Calculus Proof of Sigmoid Derivative Contraction (Bounded <= 0.25) Explaining Logit-to-Probability Stability](#425-calculus-proof-of-sigmoid-derivative-contraction-bounded--025-explaining-logit-to-probability-stability)
+   - [4.26 Container Footprint & Runtime Image Decomposition (`Slim ONNX Serving Image` vs `Full ML Training Stack`)](#426-container-footprint--runtime-image-decomposition-slim-onnx-serving-image-vs-full-ml-training-stack)
+   - [4.27 Imbalanced Tail Calibration Theory (`0.1727%` Base Rate, Precision-Recall Invariance & Zero Cutoff Regressions)](#427-imbalanced-tail-calibration-theory-01727-base-rate-precision-recall-invariance--zero-cutoff-regressions)
 5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 47 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-47-file-from-scratch)
    - [5.1 Progressive Dependencies (`requirements.txt`) & Typed ONNX Settings (`app/config.py` Group F)](#51-progressive-dependencies-requirementstxt--typed-onnx-settings-appconfigpy-group-f)
    - [5.2 Immutable Parity & Latency Contracts (`services/fraud-ml/app/onnx_export.py#L64-L141`)](#52-immutable-parity--latency-contracts-servicesfraud-mlapponnx_exportpyl64-l141)
@@ -83,19 +90,27 @@
    - [5.10 Complete Verbatim Styled Dashboard Renderer (`cli_onnx.py#L38-L118`) & Shields/Mermaid Construction](#510-complete-verbatim-styled-dashboard-renderer-cli_onnxpyl38-l118--shieldsmermaid-construction)
    - [5.11 Complete Verbatim Pytest Suite Dissection (`services/fraud-ml/tests/test_day47_onnx.py#L40-L164`)](#511-complete-verbatim-pytest-suite-dissection-servicesfraud-mlteststest_day47_onnxpyl40-l164)
    - [5.12 Practical End-to-End Bash Gate (`verify_day47_onnx.sh`) & Notebook Execution Flow (`day47_onnx_export_parity.ipynb`)](#512-practical-end-to-end-bash-gate-verify_day47_onnxsh--notebook-execution-flow-day47_onnx_export_parityipynb)
+   - [5.13 Complete Verbatim Dissection of `app/config.py#L192-L230` (Group F Bounds & `SettingsConfigDict`)](#513-complete-verbatim-dissection-of-appconfigpyl192-l230-group-f-bounds--settingsconfigdict)
+   - [5.14 Complete Verbatim Dissection of Immutable Telemetry Dataclasses (`app/onnx_export.py#L72-L140`)](#514-complete-verbatim-dissection-of-immutable-telemetry-dataclasses-apponnx_exportpyl72-l140)
+   - [5.15 Line-by-Line Execution Trace: `convert_xgb_to_onnx_model()` Validation (`#L166-L206`) & Batch Timer Core (`#L337-L361`)](#515-line-by-line-execution-trace-convert_xgb_to_onnx_model-validation-l166-l206--batch-timer-core-l337-l361)
+   - [5.16 Complete Verbatim CLI Parser, Entrypoint & Residual Tests (`cli_onnx.py#L143-L219` & `test_day47_onnx.py#L136-L164`)](#516-complete-verbatim-cli-parser-entrypoint--residual-tests-cli_onnxpyl143-l219--test_day47_onnxpyl136-l164)
 6. [Empirical Benchmark Findings Across All `85,118` Real Kaggle Holdout Payments](#6-empirical-benchmark-findings-across-all-85118-real-kaggle-holdout-payments)
    - [6.2 Real-Time Percentile Distribution (`P50 = 0.0503ms`, `P95 = 0.1101ms`, `P99 = 0.2283ms`) vs `< 12ms` SLA Budget](#62-real-time-percentile-distribution-p50--00503ms-p95--01101ms-p99--02283ms-vs-12ms-sla-budget)
    - [6.3 Positional Tensor Alignment Verification (`f0..f36` -> `KAGGLE_MODEL_FEATURE_ORDER`)](#63-positional-tensor-alignment-verification-f0f36---kaggle_model_feature_order)
    - [6.4 Verbatim `xgb_fraud_baseline_v1.onnx.meta.json` Startup Seal & Zero-Drift Guard](#64-verbatim-xgb_fraud_baseline_v1onnxmetajson-startup-seal--zero-drift-guard)
+   - [6.5 Exact Protobuf Byte-Budget & Euler Binary-Tree Identity Proof (`1,802 + 100 = 1,902` Leaves)](#65-exact-protobuf-byte-budget--euler-binary-tree-identity-proof-1802--100--1902-leaves)
+   - [6.6 Production SLA Headroom & Single-Worker Concurrency Envelope (`0.2283 ms` P99 vs `< 12.0 ms` Budget)](#66-production-sla-headroom--single-worker-concurrency-envelope-02283-ms-p99-vs--120-ms-budget)
 7. [Executed Companion Jupyter Notebook (`day47_onnx_export_parity.ipynb`) & Model Registry Update (`models/`)](#7-executed-companion-jupyter-notebook-day47_onnx_export_parityipynb--model-registry-update-models)
    - [7.2 Complete 9-Cell Walkthrough of `day47_onnx_export_parity.ipynb` (`nbformat 4.5`)](#72-complete-9-cell-walkthrough-of-day47_onnx_export_parityipynb-nbformat-45)
 8. [Architectural Trade-Off Analysis ("`onnxmltools` Compiled Graph + `intra_op=1` C++ ORT vs Native Python XGBoost vs TorchScript")](#8-architectural-trade-off-analysis-onnxmltools-compiled-graph--intra_op1-c-ort-vs-native-python-xgboost-vs-torchscript)
 9. [Hands-On Beginner Laboratories (`Labs A–E`): Protobuf Metadata, Standalone Zero-XGBoost Probes & Latency Benchmarks](#9-hands-on-beginner-laboratories-labs-ae-protobuf-metadata-standalone-zero-xgboost-probes--latency-benchmarks)
    - [9.2 Live Binary Inspection Cookbook: Inspecting `TreeEnsembleClassifier` Attributes & Multi-Cutoff Consistency](#92-live-binary-inspection-cookbook-inspecting-treeensembleclassifier-attributes--multi-cutoff-consistency)
+   - [9.3 Extended Protobuf Byte-Anatomy & Euler Tree Invariant Verification Lab](#93-extended-protobuf-byte-anatomy--euler-tree-invariant-verification-lab)
 10. [Common Production ONNX Export Traps (`Symptom -> Root Cause -> Exact Fix`)](#10-common-production-onnx-export-traps-symptom---root-cause---exact-fix)
     - [10.2 Beginner ONNX & Inference Session Cheat Sheet](#102-beginner-onnx--inference-session-cheat-sheet)
 11. [Senior MLOps & Systems Engineering Interview Prep (`25` Deep Q&As)](#11-senior-mlops--systems-engineering-interview-prep-25-deep-qs)
     - [11.2 Complete 47-Day Cross-Phase Continuity Matrix (`Phases 1 -> 2 -> 3 -> Days 43–47`)](#112-complete-47-day-cross-phase-continuity-matrix-phases-1---2---3---days-4347)
+    - [11.3 Production Incident & Schema-Evolution Playbook (`4` Real Failure Drills)](#113-production-incident--schema-evolution-playbook-4-real-failure-drills)
 12. [Complete Verbatim Executed Command Outputs & Telemetry Payloads](#12-complete-verbatim-executed-command-outputs--telemetry-payloads)
     - [12.2 Persisted `day47_onnx_parity_metrics.json` & `xgb_fraud_baseline_v1.onnx.meta.json` Payloads](#122-persisted-day47_onnx_parity_metricsjson--xgb_fraud_baseline_v1onnxmetajson-payloads)
     - [12.3 Complete Verbatim Full Phase 4 `pytest -v` Execution Output (`27/27 PASSED` Across Days 43–47)](#123-complete-verbatim-full-phase-4-pytest--v-execution-output-2727-passed-across-days-4347)
@@ -527,6 +542,118 @@ Even after mathematical equivalence (`max_abs_diff = 3.58e-7`) is certified offl
 1. **Stage 1 — Startup Gate (`Day 48` FastAPI `_lifespan`):** Reads `xgb_fraud_baseline_v1.onnx.meta.json`, recomputes live SHA-256 of `.onnx`, verifies equality against `fde72529...` AND asserts `schema_sha256 == schema_fingerprint()` BEFORE accepting HTTP traffic (`/ready -> 200 OK`).
 2. **Stage 2 — Dark/Shadow Scoring (`Day 48–50`):** Emits ORT scores (`model_mode="onnx-v1"`) alongside telemetry histograms (`X-Process-Time-Ms < 12ms`), guarded behind Phase 3's Go **`ResilientFraudScorer` Circuit Breaker**.
 3. **Stage 3 — Immutable Artifact Versioning (`v1 -> v2`):** Never overwrites `xgb_fraud_baseline_v1.onnx` silently mid-flight; deploys new snapshots side-by-side (`v2.onnx`) cleanly via Blue/Green container rollouts!
+
+---
+
+### 4.21 Inside C++ ONNX Runtime's `TreeEnsembleClassifier` Kernel (`Struct-of-Arrays Traversal, Branch Prediction & NaN Bitmasks`)
+
+How does `onnxruntime` walk `3,704` decision tree nodes inside `xgb_fraud_baseline_v1.onnx` in just `53.7 microseconds` (`0.0537 ms`)? Look at the two memory layouts below from a CPU systems engineer's perspective:
+
+```text
+TRADITIONAL PYTHON OBJECT TREE (Cache-Miss Nightmare):
+  struct Node { double threshold; Node* left; Node* right; int feat; }
+  -> Scattered heap allocations -> Pointer chasing causes L2/L3 RAM stalls!
+
+ONNX STRUCT-OF-ARRAYS (SoA) FLAT ARRAYS INSIDE `TreeEnsembleClassifier`:
+  base_values                    = [-1.9933337]          (1 float scalar)
+  nodes_treeids[0..3703]         = [0, 0, ..., 99]       (contiguous int64)
+  nodes_featureids[0..3703]      = [14, 7, 16, ...]      (contiguous int64)
+  nodes_values[0..3703]          = [-3.619, -0.6865, ...] (contiguous float32)
+  nodes_truenodeids[0..3703]     = [1, 2, 3, ...]        (array jump offsets!)
+  nodes_falsenodeids[0..3703]    = [16, 5, 4, ...]       (array jump offsets!)
+  nodes_modes[0..3703]           = ['BRANCH_LT' | 'LEAF']
+  nodes_missing_value_tracks_true= [0, 0, 0, ...]        (IEEE NaN fallback bit)
+```
+
+For each tree $t \in \{0, 1, \dots, 99\}$, the C++ kernel initializes `node = root[t]` and executes a deterministic tight loop while `nodes_modes[node] != LEAF`:
+1. Loads scalar $v = x[\text{nodes\_featureids}[\text{node}]]$ from the `148-byte` `float32[37]` input buffer (`3` CPU cache lines!).
+2. Evaluates IEEE-754 missingness (`std::isnan(v)`): if NaN, jumps strictly via `nodes_missing_value_tracks_true[node]`; otherwise computes $(v < \text{nodes\_values}[\text{node}])$ (`BRANCH_LT`) directly in a CPU `COMISS` scalar compare instruction!
+3. Updates `node = next_index` using flat array arithmetic (`0` dynamic `malloc` / `new` calls, `0` Python GIL checks, `0` DataFrame string lookups).
+4. Once `LEAF` is hit (average depth `4–5` across trees with `19` to `53` total nodes, mean `37.04` nodes/tree), adds `class_weights[leaf]` (ranging cleanly from `-0.121787` to `+0.715401`) onto accumulator $z = \text{base\_values}[0] + \sum_{t=0}^{99} w_{t,\text{leaf}(x)}$, and calls **one** vectorized `LOGISTIC` sigmoid $\sigma(z) = 1 / (1 + e^{-z})$ to emit `[1 - p, p]`!
+
+---
+
+### 4.22 Protobuf Binary Wire Format Deep Dive (`Varint Tags`, `Packed Fixed32` & Why `259,998 B -> 115,993 B`)
+
+Why does `models/xgb_fraud_baseline_v1.onnx` weigh **`115,993 bytes`** vs. Day 46's **`259,998 bytes`** JSON (`2.24x` compression without even using zip)? Compare how **UTF-8 JSON** vs. **Google Protocol Buffers (`protobuf 7.36.2`)** serialize the exact same `3,704` nodes:
+
+| Storage Component | Day 46 UTF-8 JSON Text (`259,998 B`) | Day 47 Binary Protobuf (`115,993 B`) | Byte-Level Savings |
+| :--- | :--- | :--- | :--- |
+| **Field Keys / Brackets** | Repeated human text `"split_conditions":`, `"left_children":`, quotes & commas | Compact `1–2 byte` **Varint `(field_num << 3) \| wire_type`** tags! | **>90% key overhead removed** |
+| **`nodes_values` (`3,704` thresholds)** | Variable ASCII strings like `-3.619013E0` (`10–14` bytes + `,`) | Exact fixed **4-byte IEEE-754 little-endian** packed floats (`3,704 x 4 = 14,816 B`) | **~3x tighter per threshold** |
+| **`class_weights` (`1,902` leaves)** | ASCII decimals (`8–12` bytes each) + `"base_weights"` arrays | Exact **4-byte packed floats** (`1,902 x 4 = 7,608 B`) | **~2.8x tighter per leaf** |
+| **`nodes_*` integer topology** | Multiple redundant JSON arrays + tree metadata dictionaries | **Packed Varints (`LEB128`)** encoding small ints `0..52` in `1 byte` each! | **~2–3x tighter node wiring** |
+
+In fact, measuring exact `.ByteSize()` directly on `models/xgb_fraud_baseline_v1.onnx` reveals:
+* `onnx_model.graph.node[0].ByteSize()` = **`115,579 bytes`** (`99.64%` of the entire file!).
+* `onnx_model.graph.ByteSize()` = **`115,696 bytes`** (`+117 bytes` for tensor shapes `float_input[None, 37]`, `label[None]`, `probabilities[None, 2]`).
+* `onnx_model.ByteSize()` = **`115,993 bytes`** (`+297 bytes` for `ir_version=8`, opsets `15` & `1`, and `metadata_props` carrying `schema_sha256`!).
+
+---
+
+### 4.23 Opset Versioning Contract & Compatibility Theory (`IR v8`, `ai.onnx=15`, `ai.onnx.ml=1` & Integer-vs-Dict Safety)
+
+An `.onnx` binary pins **three independent version axes**, each governing a distinct compatibility boundary:
+
+1. **`ir_version = 8` (ONNX Intermediate Representation Format):** Defines the outer binary Protobuf schema (`ModelProto`, `GraphProto`, `AttributeProto`, `TypeProto`) understood cleanly by `onnx 1.23.2` and `onnxruntime 1.23.2`.
+2. **Standard Domain `ai.onnx` (empty domain `"" = 15`):** Configured explicitly via `Settings().onnx_target_opset = 15` (`12 <= op <= 21` inside [`app/config.py`](../../../services/fraud-ml/app/config.py#L201-L206)). Pins core tensor semantics across future runtime upgrades.
+3. **Classical ML Domain `ai.onnx.ml = 1`:** Standardizes `TreeEnsembleClassifier`, scalers, and linear classifiers independently of deep-learning CNN/Transformer opsets!
+
+**Why passing integer `target_opset=15` prevented an upstream `onnxmltools` crash:** In multi-domain converters (`skl2onnx`), passing `{"" : 15, "ai.onnx.ml": 1}` is valid; however, inside **`onnxmltools 1.16.0`**, passing a Python `dict` hits an unguarded integer comparison (`target_opset > ...`), raising `TypeError: '>' not supported between instances of 'dict' and 'int'`. Passing integer `target_opset=int(target_opset)` (`15`) lets `onnxmltools` automatically derive both `"" = 15` and `ai.onnx.ml = 1` cleanly!
+
+---
+
+### 4.24 `Protobuf` (Disk Portability) vs. `FlatBuffers` (Zero-Copy C++ Runtime Layouts Inside `onnxruntime`)
+
+Inspecting `pip list` inside `services/fraud-ml/.venv` shows **BOTH** `protobuf 7.36.2` and `flatbuffers 25.12.19`. Why does the ONNX ecosystem ship two binary serialization libraries side by side?
+
+| Property | Protocol Buffers (`protobuf 7.36.2` — `.onnx`) | FlatBuffers (`flatbuffers 25.12.19` — ORT Internal `.ort`) |
+| :--- | :--- | :--- |
+| **Primary Day 47 Role** | **Portable model artifact interchange** saved to [`xgb_fraud_baseline_v1.onnx`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx) | **Zero-copy in-memory / pre-optimized graph layout** used internally by C++ `onnxruntime 1.23.2` |
+| **Deserialization Cost** | Must parse sequential Varint tags & unpack into C++ `Graph` heap objects once during `load_onnx_session()` | Reads fields via direct pointer arithmetic (`vtable` offsets) without allocating/copying intermediate AST trees! |
+| **NOVARIS Trade-Off** | Unpack **ONCE** during Day 48 FastAPI `_lifespan` boot (`~10 ms`), then serve `1,000+ RPS` cleanly out of compiled C++ memory! | Reserved for memory-mapped mobile/edge `.ort` bundles (`ORT` format) if embedded on constrained edge devices later |
+
+Because NOVARIS loads `xgb_fraud_baseline_v1.onnx` **once** during server boot (`load_onnx_session`) and keeps that warm `InferenceSession` pinned in RAM across all incoming requests, standard **`.onnx` Protobuf** gives universal cross-framework tooling compatibility (`onnx.checker`, `metadata_props`, Netron visualization, Go/Rust/Python parity) with **zero** per-request Protobuf parsing overhead!
+
+---
+
+### 4.25 Calculus Proof of Sigmoid Derivative Contraction (Bounded <= 0.25) Explaining Logit-to-Probability Stability
+
+Why did converting ALL `3,704` split values and `1,902` leaf margins from `64-bit` Python XGBoost into `32-bit` `float32` inside ONNX produce a tiny **`mean_abs_diff_prob = 3.056786e-08`** (`< 0.000004%`!) across `85,118` real transactions? Apply elementary differential calculus cleanly to the **`LOGISTIC` post-transform**:
+
+Let $z = \text{base\_value} + \sum_{t=0}^{99} w_t$ denote raw summed tree log-odds, with `float32` accumulation error $|\Delta z| = |z_{\text{ORT}} - z_{\text{XGB}}|$. Since predicted fraud probability is $p(z) = \sigma(z) = \frac{1}{1 + e^{-z}}$, its exact derivative is:
+
+$$\frac{dp}{dz} = \sigma'(z) = \sigma(z)\bigl(1 - \sigma(z)\bigr) \le \frac{1}{4} \quad \forall z \in \mathbb{R}$$
+
+By the **Mean Value Theorem**, probability drift obeys a **strict Lipschitz contraction**:
+
+$$|\hat{p}_{\text{ORT}} - \hat{p}_{\text{XGB}}| \le \max_{\xi} \sigma'(\xi) \cdot |\Delta z| \le \frac{1}{4}|\Delta z|$$
+
+Even better for imbalanced fraud data (`0.1727%` positives): for legitimate transactions where $\hat{p} \approx 0.0002$ ($\sigma'(z) \approx 0.0002$) or confident fraud where $\hat{p} \approx 0.99$, the sigmoid derivative shrinks raw float rounding noise by **`100x` to `5,000x`**, concentrating the `75–99th` percentile probability errors cleanly around `3e-8`–`7e-8`!
+
+---
+
+### 4.26 Container Footprint & Runtime Image Decomposition (`Slim ONNX Serving Image` vs `Full ML Training Stack`)
+
+Look at why separating **training/conversion** (`Day 46` + `app/onnx_export.py`) from **inference** (`Day 47/48` `load_onnx_session`) transforms production container engineering cleanly inside Kubernetes (`deployments/k8s`):
+
+| Deployment Layer / Package Group | Training & Evaluation Container (`Day 44–46`) | **Production Inference Container (`Day 47/48+` Target)** | Systems Engineering Payoff |
+| :--- | :---: | :---: | :--- |
+| **`xgboost` (`2.1.4`) + `scipy` + `scikit-learn` + `pandas`** | ✅ **Installed** *(Hundreds of MB of C++ wheels, BLAS, DataFrame parsers)* | ❌ **NOT NEEDED at Runtime!** | Slashes container image size, cold pull time & CVE surface area! |
+| **`jupyter` + `matplotlib` + `seaborn` + `pytest`** | ✅ **Installed** *(Research notebooks & offline reports)* | ❌ **Excluded from Serving** | Zero notebook or visualization bloat in live autoscaling pods! |
+| **`onnxruntime` (`1.23.2`) + `numpy` + `fastapi` + `uvicorn`** | ✅ Shared core | ✅ **ONLY Required Runtime Core!** | Lean stateless scoring pods scaling cleanly under `< 12 ms` P99 SLA! |
+| **Serialized Model Weights** | `xgb_fraud_baseline_v1.json` (`259,998 B`) | **`xgb_fraud_baseline_v1.onnx` (`115,993 B`)** | **`2.24x` smaller weight payload** + SHA-256 startup seal! |
+
+---
+
+### 4.27 Imbalanced Tail Calibration Theory (`0.1727%` Base Rate, Precision-Recall Invariance & Zero Cutoff Regressions)
+
+On heavily skewed FinTech data (`84,976` legitimate swipes vs `142` frauds in the `85,118`-row holdout split), why can we NEVER rely purely on unweighted accuracy (`99.83%` even for an all-zero classifier!) to validate an `.onnx` conversion? Because if `142` fraud probabilities shifted downward by `0.02`, overall accuracy would look `99.9%` identical while **catastrophically missing real chargebacks**!
+
+Day 47 verifies **three orthogonal imbalanced invariants** instead:
+1. **Pointwise Supremum Norm (`L_infinity <= 1e-5`):** Guarantees even the single worst-case row among all `85,118` holdout swipes drifts by at most **`3.576e-07`**, preventing silent tail degradation inside high-risk fraud alerts.
+2. **Threshold-Free Ranking & Proper Scoring Rules (`PR-AUC`, `ROC-AUC`, `Log-Loss`, `Brier`):** Empirically preserves **`PR-AUC = 0.845239`** vs `0.845240` (`0.000001` delta!), **`Log-Loss = 0.002382`** (`0.000000` delta), and **`Brier = 0.000373`** (`0.000000` delta).
+3. **Full Operational Band Sweep (`0.20`, `0.50`, `0.70`, `0.90`):** Proves **exact `0` decision flips** across NOVARIS `CLEARED`, `REVIEW`, and `DECLINED` policies defined in [`ADR-0011`](../../../docs/adr/0011-phase2-capstone-signoff-and-phase3-fraud-ml-blueprint.md)!
 
 ---
 
@@ -997,6 +1124,246 @@ echo " STATUS: DAY_47_ONNX_EXPORT_VERIFIED (ONNX model loads and predicts correc
 
 ---
 
+### 5.13 Complete Verbatim Dissection of `app/config.py#L192-L230` (Group F Bounds & `SettingsConfigDict`)
+
+Beyond Group F's four ONNX fields, examine how [`services/fraud-ml/app/config.py#L192-L230`](../../../services/fraud-ml/app/config.py#L192-L230) locks runtime configuration against malformed environment variables using **Pydantic v2** `SettingsConfigDict`:
+
+```python
+# services/fraud-ml/app/config.py#L192-L230
+    # Group F: Deterministic `.onnx` Export & Numerical Parity Settings (`Day 47`)
+    onnx_model_path: str = Field(
+        default="models/xgb_fraud_baseline_v1.onnx",
+        description="Relative path to compiled Day 47 `.onnx` fraud model artifact.",
+    )
+    onnx_target_opset: int = Field(
+        default=15, ge=12, le=21,
+        description="Target ONNX standard opset passed to `onnxmltools.convert_xgboost`.",
+    )
+    onnx_parity_atol: float = Field(
+        default=1e-5, gt=0.0, le=1e-2,
+        description="Maximum absolute fraud probability drift permitted vs original XGBoost.",
+    )
+    onnx_input_tensor_name: str = Field(
+        default="float_input", min_length=1,
+        description="Canonical ONNX input tensor binding matching `(None, 37)` float32 rows.",
+    )
+
+    model_config = SettingsConfigDict(
+        env_prefix="NOVARIS_FRAUD_ML_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+```
+
+1. **`ge=12, le=21` on `onnx_target_opset`:** Rejects obsolete pre-12 opsets or unvalidated future opsets cleanly at startup with a descriptive `ValidationError`.
+2. **`gt=0.0, le=1e-2` on `onnx_parity_atol`:** Prevents anyone from accidentally setting `NOVARIS_FRAUD_ML_ONNX_PARITY_ATOL=0.5` and silently passing broken conversions!
+3. **`frozen=True` + `env_prefix="NOVARIS_FRAUD_ML_"`:** Allows clean Kubernetes ConfigMap overrides (`NOVARIS_FRAUD_ML_ONNX_MODEL_PATH=...`) while forbidding mid-request Python attribute mutation!
+
+---
+
+### 5.14 Complete Verbatim Dissection of Immutable Telemetry Dataclasses (`app/onnx_export.py#L72-L140`)
+
+Examine every typed field inside [`services/fraud-ml/app/onnx_export.py#L72-L140`](../../../services/fraud-ml/app/onnx_export.py#L72-L140) defining the machine-readable schema persisted inside `day47_onnx_parity_metrics.json`:
+
+```python
+# services/fraud-ml/app/onnx_export.py#L72-L140
+@dataclass(frozen=True)
+class ONNXParityMetrics:
+    """Numerical equality proof comparing compiled C++ ONNX Runtime vs original XGBoost."""
+    sample_count: int
+    max_abs_diff_prob: float
+    mean_abs_diff_prob: float
+    p99_abs_diff_prob: float
+    label_agreement_rate: float
+    label_mismatches: int
+    parity_tolerance: float
+    parity_passed: bool
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ONNXBenchmarkLatency:
+    """Side-by-side latency comparison motivating Day 48 ONNX FastAPI deployment."""
+    warmup_runs: int
+    benchmark_runs: int
+    batch_rows: int
+    xgb_batch_infer_ms: float
+    onnx_batch_infer_ms: float
+    xgb_single_row_df_mean_ms: float
+    onnx_single_row_mean_ms: float
+    onnx_single_row_p50_ms: float
+    onnx_single_row_p95_ms: float
+    onnx_single_row_p99_ms: float
+    single_row_speedup_x: float
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ONNXExportReport:
+    """Complete reproducible record of Day 47 `.onnx` serialization, validation & parity."""
+    day: int
+    generated_at_utc: str
+    dataset_source: str
+    feature_store_version: str
+    schema_sha256: str
+    feature_count: int
+    source_xgb_model_path: str
+    source_xgb_bytes: int
+    onnx_model_path: str
+    onnx_model_sha256: str
+    onnx_model_bytes: int
+    compression_ratio_vs_json: float
+    opset_version: int
+    ml_opset_version: int
+    ir_version: int
+    graph_nodes_count: int
+    input_tensor_name: str
+    input_tensor_shape: str
+    output_names: List[str]
+    onnx_execution_providers: List[str]
+    parity: ONNXParityMetrics
+    latency: ONNXBenchmarkLatency
+    outcome_certified: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize nested dataclasses cleanly into JSON primitives."""
+        return asdict(self)
+```
+
+Notice why **`@dataclass(frozen=True)` + nested `dataclasses.asdict()`** is a clean systems design: once `verify_xgb_vs_onnx_parity()` and `benchmark_single_row_and_batch_latency()` return their immutable reports, no downstream CLI formatter can mutate `max_abs_diff_prob` or `parity_passed` before JSON serialization!
+
+---
+
+### 5.15 Line-by-Line Execution Trace: `convert_xgb_to_onnx_model()` Validation (`#L166-L206`) & Batch Timer Core (`#L337-L361`)
+
+Look closely at two critical guardrails inside [`services/fraud-ml/app/onnx_export.py`](../../../services/fraud-ml/app/onnx_export.py#L166-L361):
+
+```python
+# 1. Fail-fast metadata stamping & Protobuf linter inside convert_xgb_to_onnx_model (#L175-L205)
+    if feature_count < 1:
+        raise ValueError(f"feature_count must be >= 1, got {feature_count}")
+
+    cloned_model = _clone_booster_with_onnx_feature_names(model, num_features=feature_count)
+    initial_types = [(input_name, FloatTensorType([None, int(feature_count)]))]
+    onnx_model = onnxmltools.convert_xgboost(
+        cloned_model, initial_types=initial_types, target_opset=int(target_opset),
+    )
+    props = {
+        "novaris.day": "47",
+        "novaris.feature_store_version": FEATURE_STORE_VERSION,
+        "novaris.schema_sha256": schema_fingerprint(),
+        "novaris.feature_count": str(feature_count),
+    }
+    if extra_metadata:
+        props.update({str(k): str(v) for k, v in extra_metadata.items()})
+    onnx_helper.set_model_props(onnx_model, props)
+    onnx.checker.check_model(onnx_model)
+    return onnx_model
+
+# 2. Vectorized 85k Batch Timing Header + Division-by-Zero Guard (#L347-L388)
+    resolved_input = input_name or ort_session.get_inputs()[0].name
+    X64 = X_frame.astype(np.float64)
+    X32 = np.ascontiguousarray(X_frame.to_numpy(dtype=np.float32), dtype=np.float32)
+
+    t0 = time.perf_counter_ns()
+    _ = xgb_model.predict_proba(X64)[:, 1]
+    xgb_batch_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
+
+    t1 = time.perf_counter_ns()
+    _ = ort_session.run(None, {resolved_input: X32})
+    onnx_batch_ms = (time.perf_counter_ns() - t1) / 1_000_000.0
+    ...
+    speedup = xgb_mean / max(ort_mean, 1e-6)
+```
+
+* **`onnx_helper.set_model_props` BEFORE `onnx.checker.check_model`:** Ensures even our custom governance tags (`novaris.schema_sha256`) pass official Protobuf type validation before touching disk!
+* **`max(ort_mean, 1e-6)`:** Prevents `ZeroDivisionError` on ultra-fast synthetic CI unit tests (`5–20` trees) where single-row C++ execution completes faster than coarse virtual-machine clock resolution!
+
+---
+
+### 5.16 Complete Verbatim CLI Parser, Entrypoint & Residual Tests (`cli_onnx.py#L143-L219` & `test_day47_onnx.py#L136-L164`)
+
+Walk through the complete CLI option binder and terminal certification summary inside [`services/fraud-ml/app/cli_onnx.py#L143-L219`](../../../services/fraud-ml/app/cli_onnx.py#L143-L219):
+
+```python
+# services/fraud-ml/app/cli_onnx.py#L143-L219
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Configure CLI arguments for isolated experiments or full production ONNX compilation."""
+    parser = argparse.ArgumentParser(
+        description="NOVARIS Day 47 XGBoost-to-ONNX Export & Numerical Parity Verifier"
+    )
+    parser.add_argument("--csv", type=str, default=None, help="Explicit path to Kaggle creditcard.csv.")
+    parser.add_argument("--rows", type=int, default=12_000, help="Offline synthetic row count fallback.")
+    parser.add_argument("--seed", type=int, default=46, help="Split seed matching Day 46 holdout partition.")
+    parser.add_argument("--xgb-in", type=str, default=str(_service_root() / "models" / "xgb_fraud_baseline_v1.json"))
+    parser.add_argument("--onnx-out", type=str, default=str(_service_root() / "models" / "xgb_fraud_baseline_v1.onnx"))
+    parser.add_argument("--out-dir", type=str, default=str(_service_root() / "reports"))
+    parser.add_argument("--json", action="store_true", help="Print structured JSON output to stdout.")
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """Execute Day 47 `.onnx` compilation, C++ reload parity proof & artifact export."""
+    args = build_arg_parser().parse_args(argv)
+    settings = get_settings()
+
+    report = export_and_verify_day47_onnx(
+        xgb_model_path=Path(args.xgb_in),
+        onnx_out_path=Path(args.onnx_out),
+        csv_path=args.csv,
+        synthetic_rows=args.rows,
+        seed=args.seed,
+        target_opset=settings.onnx_target_opset,
+        parity_atol=settings.onnx_parity_atol,
+        input_tensor_name=settings.onnx_input_tensor_name,
+    )
+    json_path, md_path = write_onnx_artifacts(report, Path(args.out_dir))
+
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+        return 0
+    ...
+    print(f"Outcome Gate     : {report.outcome_certified}")
+    return 0
+```
+
+And complete the remaining two automated regression guards inside [`services/fraud-ml/tests/test_day47_onnx.py#L136-L164`](../../../services/fraud-ml/tests/test_day47_onnx.py#L136-L164):
+
+```python
+# services/fraud-ml/tests/test_day47_onnx.py#L136-L164
+def test_day47_artifacts_export_creates_styled_report_and_json(tmp_path: Path) -> None:
+    """Confirm Day 47 CLI artifact writer emits parity JSON and SVG-styled Markdown report."""
+    sample_df = generate_synthetic_kaggle_sample(num_rows=2000, fraud_rate=0.008, seed=47)
+    csv_path = tmp_path / "credit.csv"
+    sample_df.to_csv(csv_path, index=False)
+
+    report = export_and_verify_day47_onnx(
+        xgb_model_path=tmp_path / "models" / "src.json",
+        onnx_out_path=tmp_path / "models" / "dst.onnx",
+        csv_path=csv_path, seed=47, warmup_runs=2, benchmark_runs=10,
+    )
+    json_path, md_path = write_onnx_artifacts(report, tmp_path / "reports")
+    assert json_path.exists() and md_path.exists()
+    parsed = json.loads(json_path.read_text(encoding="utf-8"))
+    assert parsed["outcome_certified"] == "ONNX model loads and predicts correctly."
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "banner.svg" in md_text and "footer.svg" in md_text
+
+
+def test_day47_missing_onnx_artifact_fails_clearly(tmp_path: Path) -> None:
+    """Ensure attempting to load a missing `.onnx` graph raises FileNotFoundError explicitly."""
+    with pytest.raises(FileNotFoundError):
+        load_onnx_session(tmp_path / "nonexistent_fraud_model.onnx")
+```
+
+---
+
 ## 6. Empirical Benchmark Findings Across All `85,118` Real Kaggle Holdout Payments
 
 Captured verbatim from [`day47_onnx_parity_metrics.json`](../../../services/fraud-ml/reports/day47_onnx_parity_metrics.json):
@@ -1070,6 +1437,28 @@ Captured verbatim from [`services/fraud-ml/models/xgb_fraud_baseline_v1.onnx.met
   "onnx_model_bytes": 115993
 }
 ```
+
+---
+
+### 6.5 Exact Protobuf Byte-Budget & Euler Binary-Tree Identity Proof (`1,802 + 100 = 1,902` Leaves)
+
+Inspecting the live compiled [`models/xgb_fraud_baseline_v1.onnx`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx) Protobuf buffer directly confirms both tree graph completeness and binary layout overhead:
+
+| Measured Graph Component | Live Observed Value (`xgb_fraud_baseline_v1.onnx`) | Mathematical / Systems Verification |
+| :--- | :---: | :--- |
+| **Total Trees (`nodes_treeids` unique)** | **`100`** (`min=19`, `max=53`, `mean=37.04` nodes/tree) | Matches Day 46's exact `n_estimators=100` hyperparameter! |
+| **Euler Binary-Tree Identity ($B + T = L$)** | **`1,802` branch nodes + `100` trees = `1,902` leaf nodes** | Proves zero truncated splits or dangling branches during export! |
+| **Total Graph Nodes (`total_nodes`)** | **`3,704`** (`1,802` internal + `1,902` leaves) | Matches Day 46's exact JSON booster topology node-for-node! |
+| **Compiled `base_values[0]` & Leaf Range** | **`-1.993334`**, leaves in **`[-0.121787, +0.715401]`** | $\sigma(-1.993334) = 0.119905$ (exact Day 46 prior margin!) |
+| **Serialized `.ByteSize()` Budget** | **`115,579 B` node + `117 B` graph + `297 B` header = `115,993 B`** | `99.64%` pure tree weights (`0.36%` metadata & tensor descriptors!) |
+
+---
+
+### 6.6 Production SLA Headroom & Single-Worker Concurrency Envelope (`0.2283 ms` P99 vs `< 12.0 ms` Budget)
+
+Look at what **`0.0537 ms` mean / `0.2283 ms` P99** ONNX scoring gives NOVARIS before Day 48 HTTP wiring begins:
+* **SLA Headroom Remaining:** Out of NOVARIS's **`12.0 ms`** end-to-end `/v1/score` fraud inference budget, C++ ONNX Runtime consumes only **`0.45%` at mean (`0.0537 / 12.0`)** and **`1.90%` at P99 (`0.2283 / 12.0`)**, reserving **over `11.77 ms` (`98.1%`)** cleanly for JSON parsing, Pydantic validation, Redis Feast lookup, and network serialization!
+* **Single-Core Theoretical Throughput Ceiling:** Inside a single `intra_op_num_threads=1` FastAPI worker, pure ONNX evaluation runs at $1000 / 0.0537 \approx 18,622$ **scores/sec/worker** in CPU C++ (`> 5x` NOVARIS's `3,500 TPS` Phase 2 Go gateway ceiling)!
 
 ---
 
@@ -1152,6 +1541,30 @@ _, p_o = predict_proba_onnx(load_onnx_session(Path('models/xgb_fraud_baseline_v1
 for thr in [0.20, 0.50, 0.70, 0.90]:
     flips = int(np.sum((p_x >= thr) != (p_o >= thr)))
     print(f"thr={thr:.2f} -> flips={flips}, max_diff={np.max(np.abs(p_x - p_o)):.3e}")
+'@ | .\.venv\Scripts\python.exe -
+```
+
+---
+
+### 9.3 Extended Protobuf Byte-Anatomy & Euler Tree Invariant Verification Lab
+
+Run this beginner verification probe inside `services/fraud-ml` to verify the exact **`1,802` branches + `100` trees = `1,902` leaves** Euler identity and exact `node/graph/model.ByteSize()` hierarchy directly from disk:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+@'
+import onnx, numpy as np
+m = onnx.load("models/xgb_fraud_baseline_v1.onnx")
+n = m.graph.node[0]
+attrs = {a.name: a for a in n.attribute}
+modes = [s.decode() for s in attrs["nodes_modes"].strings]
+trees = set(attrs["nodes_treeids"].ints)
+leaves = sum(1 for x in modes if x == "LEAF")
+branches = len(modes) - leaves
+assert branches + len(trees) == leaves, "Euler tree invariant failed!"
+print(f"Trees={len(trees)} Branches={branches} Leaves={leaves} Total={len(modes)}")
+print(f"ByteSizes: node={n.ByteSize()}B graph={m.graph.ByteSize()}B model={m.ByteSize()}B")
+print(f"LeafWeightRange=[{min(attrs['class_weights'].floats):.6f}, {max(attrs['class_weights'].floats):.6f}]")
 '@ | .\.venv\Scripts\python.exe -
 ```
 
@@ -1246,6 +1659,19 @@ for thr in [0.20, 0.50, 0.70, 0.90]:
 | **Days 43–45** | FastAPI core, Kaggle EDA (`0.1727%`), `37`-feature SHA-256 lock | Contract sealed inside `.onnx` `metadata_props` & `.onnx.meta.json` |
 | **Day 46** | `XGBClassifier` Baseline (`P=0.9339, PR-AUC=0.8452, 259 KB JSON`) | Source tree booster compiled cleanly today into `.onnx` |
 | **Day 47 (`TODAY`)** | **`xgb_fraud_baseline_v1.onnx` (`115 KB`, `3.58e-7` parity, `0.0537ms`)** | **Loaded directly by Day 48 FastAPI `/v1/score`!** |
+
+---
+
+### 11.3 Production Incident & Schema-Evolution Playbook (`4` Real Failure Drills)
+
+How does NOVARIS defend production deployments when ONNX artifacts evolve from **Day 47 (`v1`)** -> **Day 51+ (`v2`, tuned thresholds, Feast feature additions)**?
+
+| Production Incident Scenario | Automatic Detection Trigger | Exact Engineered Defense & Recovery |
+| :--- | :--- | :--- |
+| **1. Corrupted `.onnx` Binary Uploaded** | Startup `sha256` fails to match `xgb_fraud_baseline_v1.onnx.meta.json` (`fde72529...`) | Abort FastAPI `_lifespan` boot before `/ready` turns `200`; Kubernetes retains healthy old pod! |
+| **2. Go/Feast Feature Order Mismatch (`37` cols)** | `novaris.schema_sha256` inside `metadata_props` differs from live `schema_fingerprint()` | Re-export `.onnx` cleanly from matched feature schema (`make verify-day47`), never reorder tensors ad hoc! |
+| **3. Uvicorn Latency Spike Under `5k` TPS** | `onnxruntime` OpenMP worker thread oversubscription causes tail `P99 > 12 ms` | Keep `opts.intra_op_num_threads = 1` + `inter_op_num_threads = 1` in `load_onnx_session()` & scale via processes! |
+| **4. Retrained Nightly XGBoost Drifts > `1e-5`** | CI `verify_day47_onnx.ps1` catches `parity.parity_passed == False` (`exit != 0`) | Block promotion automatically at GitHub Actions gate before stale or malformed opsets touch production! |
 
 ---
 
