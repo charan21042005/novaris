@@ -66,9 +66,11 @@ from app.schemas import FraudDecision, FraudScoreRequest, FraudScoreResponse
 
 def _create_pure_ort_session(onnx_path: Path, *, intra_op_threads: int = 1) -> ort.InferenceSession:
     """Instantiate compiled `.onnx` strictly with C++ `onnxruntime` (no `xgboost` dependency)."""
+    # Pin single intra-op thread to eliminate OpenMP wakeup locks on tiny single-row HTTP calls
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = int(max(intra_op_threads, 1))
     opts.inter_op_num_threads = 1
+    # Apply constant folding & kernel fusion ONCE at startup before HTTP requests arrive
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     return ort.InferenceSession(
         str(onnx_path),
@@ -79,11 +81,13 @@ def _create_pure_ort_session(onnx_path: Path, *, intra_op_threads: int = 1) -> o
 
 def _extract_fraud_probability(outputs: Any) -> float:
     """Extract scalar fraud probability cleanly from dense `[1, 2]` OR ZipMap ORT output."""
+    # ORT emits outputs=[labels[N], probabilities[N, 2]] (or list[dict] if legacy ZipMap used)
     raw_probs = outputs[1]
     if isinstance(raw_probs, list):
         return float(raw_probs[0][1])
     prob_arr = np.asarray(raw_probs, dtype=np.float64)
     if prob_arr.ndim == 2 and prob_arr.shape[1] >= 2:
+        # Column 1 holds P(Class=1 | fraud); Column 0 holds P(Class=0 | legitimate)
         return float(prob_arr[0, 1])
     return float(prob_arr.ravel()[0])
 
@@ -120,8 +124,10 @@ class LatencyMetricsTracker:
     """
 
     def __init__(self, *, sla_budget_ms: float = 12.0, window_size: int = 2048) -> None:
+        # Mutex guards shared deque & cumulative counters across concurrent async worker hits
         self._lock = threading.Lock()
         self.sla_budget_ms = float(sla_budget_ms)
+        # Bounded ring buffers cap telemetry memory cleanly at O(1) (~32KB) forever
         self._ort_samples_ms: Deque[float] = deque(maxlen=window_size)
         self._e2e_samples_ms: Deque[float] = deque(maxlen=window_size)
         self._total_scored: int = 0
@@ -132,6 +138,7 @@ class LatencyMetricsTracker:
         """Record one completed scoring request safely under mutex protection."""
         inf = float(max(0.0, inference_ms))
         e2e = float(max(0.0, e2e_ms))
+        # Hold lock only for ~1 microsecond pointer append + integer increments
         with self._lock:
             self._total_scored += 1
             if e2e <= self.sla_budget_ms:
@@ -143,6 +150,7 @@ class LatencyMetricsTracker:
 
     def snapshot(self) -> Dict[str, Any]:
         """Return consistent point-in-time percentile telemetry without locking writers."""
+        # Copy buffers quickly under lock, then compute NumPy percentiles lock-free outside mutex
         with self._lock:
             ort_list = list(self._ort_samples_ms)
             e2e_list = list(self._e2e_samples_ms)

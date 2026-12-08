@@ -79,24 +79,28 @@ class ServingLatencyReport:
         return asdict(self)
 
 
+def _to_tabular_payload(row: pd.Series) -> Dict[str, float]:
+    """Convert one pandas Series row into plain JSON-safe float scalars cleanly."""
+    cols = ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
+    return {c: float(row[c]) for c in cols}
+
+
 def _build_optional_kaggle_samples(csv_path: Path) -> tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
     """Load 1 real legitimate and 1 real fraudulent Kaggle row cleanly if CSV exists."""
+    # Allow offline CI containers without 150MB Kaggle CSV to run Gateway tests seamlessly
     if not csv_path.exists():
         return None, None
-    # Read bounded head + scan sparsely so CLI stays snappy (~1s) while finding a real fraud row
+    # Read bounded head chunk first so CLI finishes in < 1s when finding a genuine fraud row
     chunk = pd.read_csv(csv_path, nrows=10_000)
     legit_rows = chunk[chunk["Class"] == 0]
     fraud_rows = chunk[chunk["Class"] == 1]
     if legit_rows.empty or fraud_rows.empty:
+        # Fallback full scan only if custom CSV contains frauds strictly past row 10,000
         full_df = pd.read_csv(csv_path)
         legit_rows = full_df[full_df["Class"] == 0]
         fraud_rows = full_df[full_df["Class"] == 1]
 
-    def _to_tabular(row: pd.Series) -> Dict[str, float]:
-        cols = ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
-        return {c: float(row[c]) for c in cols}
-
-    return _to_tabular(legit_rows.iloc[0]), _to_tabular(fraud_rows.iloc[0])
+    return _to_tabular_payload(legit_rows.iloc[0]), _to_tabular_payload(fraud_rows.iloc[0])
 
 
 def run_serving_benchmark(
@@ -110,6 +114,7 @@ def run_serving_benchmark(
     csv_path = _service_root() / "data" / "creditcard.csv"
     kaggle_legit_raw, kaggle_fraud_raw = _build_optional_kaggle_samples(csv_path)
 
+    # Canonical Go Gateway CLEARED ($45, low burst) and DECLINED ($15k, emulator) payloads
     gateway_low_payload = {
         "transaction_id": "tx-day48-bench-cleared",
         "account_id": "c0000000-0000-0000-0000-000000000001",
@@ -132,11 +137,13 @@ def run_serving_benchmark(
     kaggle_fraud_resp: Optional[Dict[str, Any]] = None
 
     if base_url:
+        # Mode A: Measure live external Uvicorn process over real persistent TCP keep-alive sockets
         target_mode = f"live-http:{base_url.rstrip('/')}"
         clean_base = base_url.rstrip("/")
 
         # Reuse persistent HTTP/1.1 keep-alive TCP socket cleanly (avoids 500 wasted handshakes)
         with httpx.Client(base_url=clean_base, timeout=5.0) as http_client:
+            # Fail fast if live server `/ready` still hasn't loaded SHA-256 verified ONNX session
             ready_r = http_client.get("/ready")
             ready_r.raise_for_status()
             low_sample = http_client.post("/v1/score", json=gateway_low_payload).json()
@@ -161,10 +168,11 @@ def run_serving_benchmark(
                     },
                 ).json()
 
-            # Short warm-up over live keep-alive TCP socket before recording P50/P95/P99
+            # Warm live HTTP/1.1 keep-alive TCP buffers before timing P50/P95/P99
             for w in range(min(10, num_requests)):
                 _ = http_client.post("/v1/score", json={**gateway_low_payload, "transaction_id": f"tx-warm-{w}"})
 
+            # Measure caller-side end-to-end TCP round-trip using monotonic nanosecond hardware clock
             for i in range(num_requests):
                 body = {**gateway_low_payload, "transaction_id": f"tx-day48-live-{i}"}
                 t0 = time.perf_counter_ns()
@@ -172,8 +180,10 @@ def run_serving_benchmark(
                 elapsed = (time.perf_counter_ns() - t0) / 1_000_000.0
                 r.raise_for_status()
                 http_times_ms.append(elapsed)
+            # Fetch exact server-recorded pure C++ ORT + ASGI handler percentiles
             telemetry = http_client.get("/v1/metrics/latency").json()
     else:
+        # Mode B: Hermetic in-process ASGI benchmark (spins isolated FastAPI `_lifespan` cleanly)
         target_mode = "asgi-testclient"
         test_cfg = Settings(
             service_name=cfg.service_name,
@@ -214,6 +224,7 @@ def run_serving_benchmark(
                     },
                 ).json()
 
+            # Execute N sequential requests and capture per-call ASGI latency
             for i in range(num_requests):
                 body = {**gateway_low_payload, "transaction_id": f"tx-day48-asgi-{i}"}
                 t0 = time.perf_counter_ns()
@@ -225,6 +236,7 @@ def run_serving_benchmark(
 
             telemetry = client.get("/v1/metrics/latency").json()
 
+    # Enforce strict NOVARIS < 12ms SLA gate on BOTH C++ ORT compute AND FastAPI ASGI E2E P99
     http_arr = np.asarray(http_times_ms, dtype=np.float64)
     http_p99 = round(float(np.percentile(http_arr, 99)), 4)
     inf_p99 = float(telemetry["inference_p99_ms"])
@@ -371,6 +383,7 @@ def write_serving_artifacts(report: ServingLatencyReport, out_dir: Path) -> tupl
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
+    """Define CLI flags supporting isolated tmp outputs or live Uvicorn URL targets."""
     parser = argparse.ArgumentParser(
         description="NOVARIS Day 48 ONNX Runtime HTTP Serving Latency Benchmarker"
     )
@@ -382,10 +395,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Execute Day 48 HTTP + ORT benchmark, save reports & exit non-zero on SLA breach."""
+    # Parse CLI flags cleanly so automated `.ps1` / `.sh` runners pass `--url` effortlessly
     args = build_arg_parser().parse_args(argv)
     report = run_serving_benchmark(num_requests=args.requests, base_url=args.url)
     json_path, md_path = write_serving_artifacts(report, Path(args.out_dir))
 
+    # Support headless JSON telemetry inspection when `--json` is passed
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
         return 0

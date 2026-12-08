@@ -38,6 +38,7 @@ from app.main import create_app
 
 
 def _onnx_test_settings(**overrides) -> Settings:
+    """Build hermetic Day 48 Settings isolated from external .env overrides."""
     defaults = dict(
         service_name="novaris-fraud-ml",
         service_version="0.2.0-day48",
@@ -57,9 +58,11 @@ def test_day48_lifespan_prewarms_onnx_and_gates_ready_endpoint() -> None:
     """Verify `/ready` fails closed pre-lifespan (`503`) then exposes verified SHA-256 seal."""
     app = create_app(_onnx_test_settings())
 
+    # Without `with TestClient(app)`, `_lifespan` has not run -> orchestrators MUST receive 503
     unstarted = TestClient(app)
     assert unstarted.get("/ready").status_code == 503
 
+    # Entering context triggers SHA-256 verification + dual-path ORT warmup BEFORE `/ready=200`
     with TestClient(app) as client:
         ready = client.get("/ready")
         assert ready.status_code == 200
@@ -70,6 +73,7 @@ def test_day48_lifespan_prewarms_onnx_and_gates_ready_endpoint() -> None:
         assert body["onnx_sha256_prefix"] is not None
         assert body["schema_sha256_prefix"] is not None
 
+        # Confirm service discovery advertises Day 48's live `/v1/metrics/latency` endpoint
         root = client.get("/")
         assert root.status_code == 200
         assert "/v1/metrics/latency" in root.json()["routes"]
@@ -163,6 +167,7 @@ def test_day48_score_endpoint_runs_real_onnx_and_records_latency() -> None:
 def test_day48_pydantic_rejects_bad_feature_length_and_non_finite_values() -> None:
     """Confirm Pydantic returns HTTP 422 before corrupted vectors touch C++ ORT."""
     with TestClient(create_app(_onnx_test_settings())) as client:
+        # Short vector (`10` != `37`) must fail fast with 422 BEFORE numpy reshape/ORT
         bad_len = client.post(
             "/v1/score",
             json={
@@ -174,6 +179,7 @@ def test_day48_pydantic_rejects_bad_feature_length_and_non_finite_values() -> No
         )
         assert bad_len.status_code == 422
 
+        # Negative cent exploit (`amount_cents < 0`) must fail schema guard with 422
         bad_amount = client.post(
             "/v1/score",
             json={
