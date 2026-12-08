@@ -46,6 +46,7 @@
    - [2.2 Replacing Day 43's Deterministic Stub With C++ `onnxruntime` Without Breaking Go Gateway Contracts](#22-replacing-day-43s-deterministic-stub-with-c-onnxruntime-without-breaking-go-gateway-contracts)
    - [2.3 Real-World Latency Traps Solved Today: `xgboost` Module Bloat (`0` Imports), Cold CPU Cache Misses & Ephemeral TCP Sockets](#23-real-world-latency-traps-solved-today-xgboost-module-bloat-0-imports-cold-cpu-cache-misses--ephemeral-tcp-sockets)
 3. [Absolute Beginner's ASGI, Concurrent Serving & Latency Telemetry Lexicon (`24` Terms Explained From Scratch)](#3-absolute-beginners-asgi-concurrent-serving--latency-telemetry-lexicon-24-terms-explained-from-scratch)
+   - [3.1b Complete Day 48 Serving Tech Stack (`fastapi 0.162.5`, `uvicorn 0.54.0`, `pydantic-core 2.50.5` Rust, `onnxruntime 1.23.2`, `httpx 0.29.0`)](#31b-complete-day-48-serving-tech-stack-fastapi-01625-uvicorn-0540-pydantic-core-2505-rust-onnxruntime-1232-httpx-0290)
    - [3.2 Complete Day 48 Code, Verifier Script & Telemetry Artifact Inventory](#32-complete-day-48-code-verifier-script--telemetry-artifact-inventory)
    - [3.3 End-to-End FastAPI Lifespan, SHA-256 Lock, Dual-Path Scoring & Latency Architecture Diagram (Mermaid)](#33-end-to-end-fastapi-lifespan-sha-256-lock-dual-path-scoring--latency-architecture-diagram-mermaid)
 4. [First-Principles Systems Theory & Mathematics of Real-Time HTTP ML Inference](#4-first-principles-systems-theory--mathematics-of-real-time-http-ml-inference)
@@ -71,6 +72,12 @@
    - [4.20 Starlette Middleware Execution Model ("Onion Wrapping") & Nanosecond Budget Attribution](#420-starlette-middleware-execution-model-onion-wrapping--nanosecond-budget-attribution)
    - [4.21 Memory Safety & Contiguous Arena Lifetimes Across Sequential `ort.InferenceSession.run()` Invocations](#421-memory-safety--contiguous-arena-lifetimes-across-sequential-ortinferencesessionrun-invocations)
    - [4.22 Production Multi-Worker Deployment Sizing (`uvicorn --workers` vs Go Gateway `MaxIdleConnsPerHost` Tuning)](#422-production-multi-worker-deployment-sizing-uvicorn---workers-vs-go-gateway-maxidleconnsperhost-serving)
+   - [4.23 FinTech Fraud Domain Knowledge: Auth-Time SLAs, Chargeback Asymmetry (`$15–$50` Penalties) & Card-Testing Economics](#423-fintech-fraud-domain-knowledge-auth-time-slas-chargeback-asymmetry-1550-penalties--card-testing-economics)
+   - [4.24 End-to-End Data Science & ML Serving Foundations: Immutable Feature Constants, Skew Immunity & Concept Drift Telemetry](#424-end-to-end-data-science--ml-serving-foundations-immutable-feature-constants-skew-immunity--concept-drift-telemetry)
+   - [4.25 Step-by-Step Numerical Worked Example: Tracing One Payment From TCP Bytes -> Rust Pydantic -> C++ ONNX -> JSON Verdict](#425-step-by-step-numerical-worked-example-tracing-one-payment-from-tcp-bytes---rust-pydantic---c-onnx---json-verdict)
+   - [4.26 M/M/1 Queueing Theory & Saturation Curve Under `3,500+ TPS` Sustained Load](#426-mm1-queueing-theory--saturation-curve-under-3500-tps-sustained-load)
+   - [4.27 Principal Component Analysis (`V1..V28`) Manifold Intuition & Day 44 `Cohen's d` Gateway Projection Geometry](#427-principal-component-analysis-v1v28-manifold-intuition--day-44-cohens-d-gateway-projection-geometry)
+   - [4.28 `asyncio` Event-Loop Cooperative Scheduling vs Blocking CPU Operations (`Why 0.12 ms ORT Never Starves Coroutines`)](#428-asyncio-event-loop-cooperative-scheduling-vs-blocking-cpu-operations-why-012-ms-ort-never-starves-coroutines)
 5. [Complete Line-by-Line Code Walkthrough: Every Day 48 Module, Route, Test & Verifier Explained](#5-complete-line-by-line-code-walkthrough-every-day-48-module-route-test--verifier-explained)
    - [5.1 Group G Settings (`app/config.py#L219-L258`), Version Bump (`app/__init__.py`) & Dockerfile Weights (`COPY models`)](#51-group-g-settings-appconfigpyl219-l258-version-bump-app__init__py--dockerfile-weights-copy-models)
    - [5.2 Extended Backward-Compatible Pydantic v2 Contracts (`services/fraud-ml/app/schemas.py`)](#52-extended-backward-compatible-pydantic-v2-contracts-servicesfraud-mlappschemaspy)
@@ -86,6 +93,7 @@
    - [5.12 Complete Verbatim Remaining Unit Tests (`tests/test_day48_serving.py#L40-L195`)](#512-complete-verbatim-remaining-unit-tests-teststest_day48_servingpyl40-l195)
    - [5.13 Complete Verbatim Styled Report Renderer (`cli_serve_bench.py#L254-L361`)](#513-complete-verbatim-styled-report-renderer-cli_serve_benchpyl254-l361)
    - [5.14 Complete Verbatim Live `GET /v1/metrics/latency` Handler (`app/main.py#L355-L382`) & `Dockerfile`](#514-complete-verbatim-live-get-v1metricslatency-handler-appmainpyl355-l382--dockerfile)
+   - [5.15 Complete Verbatim Bash CI Verifier (`scripts/fraud_ml/verify_day48_serving.sh`) & Architecture Boundary (`0` Training Imports)](#515-complete-verbatim-bash-ci-verifier-scriptsfraud_mlverify_day48_servingpsh--architecture-boundary-0-training-imports)
 6. [Empirical Benchmark Findings Across `514` Live TCP HTTP Requests (`127.0.0.1:18090`)](#6-empirical-benchmark-findings-across-514-live-tcp-http-requests-12700118090)
    - [6.2 Live Kaggle Real Transaction Verdicts & Go Gateway Smoke Tests Over HTTP](#62-live-kaggle-real-transaction-verdicts--go-gateway-smoke-tests-over-http)
    - [6.3 Boot-Time Overhead Breakdown (`26.050 ms` Cold Load + `0.939 ms` 5 Warmups = `26.989 ms`) vs Hot Path](#63-boot-time-overhead-breakdown-26050-ms-cold-load--0939-ms-5-warmups--26989-ms-vs-hot-path)
@@ -95,6 +103,7 @@
    - [7.2 Verbatim Cell Outputs (`Cells 1–4`) Confirming Zero-`xgboost` Execution](#72-verbatim-cell-outputs-cells-14-confirming-zero-xgboost-execution)
 8. [Architectural Trade-Off Analysis ("Pre-Warmed In-Process C++ `onnxruntime` vs Per-Request Loading vs External Triton/TFServing")](#8-architectural-trade-off-analysis-pre-warmed-in-process-c-onnxruntime-vs-per-request-loading-vs-external-tritontfserving)
 9. [Hands-On Beginner Laboratories (`Labs A–D`): Live Uvicorn Probes, Header Inspection & SHA-256 Tamper Drills](#9-hands-on-beginner-laboratories-labs-ad-live-uvicorn-probes-header-inspection--sha-256-tamper-drills)
+   - [9.2 Extended Live Probes: Testing HTTP `422` Guardrails, Emergency `day43-stub` Rollback & Real Kaggle Row `#0` Scoring](#92-extended-live-probes-testing-http-422-guardrails-emergency-day43-stub-rollback--real-kaggle-row-0-scoring)
 10. [Common Production HTTP ML Serving Traps (`Symptom -> Root Cause -> Exact Fix`)](#10-common-production-http-ml-serving-traps-symptom---root-cause---exact-fix)
 11. [Spaced Recall Revisited (`Curriculum Day 48 Mandate`): Day 36 Chaos Engineering & Day 39 `go tool pprof` Flame-Graph Synthesis](#11-spaced-recall-revisited-curriculum-day-48-mandate-day-36-chaos-engineering--day-39-go-tool-pprof-flame-graph-synthesis)
     - [11.2 Deep Question 1: Describe One Chaos Experiment You Ran (`Day 36`) and What It Proved](#112-deep-question-1-describe-one-chaos-experiment-you-ran-day-36-and-what-it-proved)
@@ -204,6 +213,24 @@ Building and benchmarking Day 48 live against Uvicorn uncovered **three genuine 
 | **22** | **Gateway Projection Mode (`gateway-projected-37d`)** | Adapter projecting Phase 3 Go Gateway `{amount_cents, velocity_5m, device_trust, ip_latitude/longitude}` along Day 44 fraud PCA axes into C++ ORT. | Keeps Go's `ResilientFraudScorer` JSON 100% plug-and-play! |
 | **23** | **Graceful Shutdown Drain (`finally: ready = False`)** | Stopping new Kubernetes load-balancer traffic (`/ready -> 503`) and releasing ORT handles cleanly before terminating the Uvicorn worker. | Runs automatically inside `_lifespan`'s `finally:` block. |
 | **24** | **`go tool pprof` vs Timer (Spaced Recall)** | Difference between wall-clock timer (only total elapsed ms) vs statistical CPU/Heap sampling showing *exact functions & allocations* causing stalls. | Revisited explicitly in Section 11 (Days 36–39 Spaced Recall). |
+
+---
+
+### 3.1b Complete Day 48 Serving Tech Stack (`fastapi 0.162.5`, `uvicorn 0.54.0`, `pydantic-core 2.50.5` Rust, `onnxruntime 1.23.2`, `httpx 0.29.0`)
+
+Every single library running inside `services/fraud-ml/.venv` on Day 48 performs a concrete low-latency systems responsibility — completely **excluding** heavy training runtimes like `xgboost`:
+
+| Package (`Exact Installed Version`) | Execution Layer (Language) | Exact Systems & ML Serving Responsibility on Day 48 |
+| :--- | :--- | :--- |
+| **`uvicorn` (`0.54.0`)** | ASGI Socket Server (`C`/`Python`) | Accepts raw TCP connections (`:8090` / `:18090`), parses HTTP/1.1 framing, drives `_lifespan` startup/shutdown hooks, & keeps worker loops alive |
+| **`starlette` (`1.7.0`)** | ASGI Toolkit (`Python`) | Implements HTTP routing, middleware stack (`attach_telemetry_headers`), `HTTPException` (`422`/`503`), and `TestClient` ASGI transport |
+| **`fastapi` (`0.162.5`)** | Web API Layer (`Python`) | Binds Pydantic v2 request/response schemas to `/v1/score` & `/v1/metrics/latency`, auto-renders Swagger UI `/docs` + OpenAPI 3.1 JSON |
+| **`pydantic` (`2.14.4`) + `pydantic-core` (`2.50.5`)** | Compiled Rust Validator (`Rust`) | Parses JSON strings into strongly typed structs & validates `amount_cents > 0`, `len(features) == 37`, and `math.isfinite()` in sub-ms native Rust! |
+| **`pydantic-settings` (`2.15.0`)** | 12-Factor Config (`Python`) | Reads `NOVARIS_FRAUD_ML_*` ENV vars (`Group G` ONNX settings) into immutable `frozen=True` configuration cached via `@lru_cache(maxsize=1)` |
+| **`onnxruntime` (`1.23.2`)** | Inference Engine (`C++ SIMD`) | Loads `xgb_fraud_baseline_v1.onnx` once at boot (`ORT_ENABLE_ALL`), runs `CPUExecutionProvider` (`intra_op=1`), & scores `1` row in `0.0994 ms` P50! |
+| **`numpy` (`2.2.6`)** | Dense Memory (`C`/`Fortran`) | Enforces C-order contiguous `np.float32[1, 37]` buffers & computes thread-safe P50/P95/P99 latency percentiles on `LatencyMetricsTracker` |
+| **`httpx` (`0.29.0`)** | HTTP Client (`Python`) | Powers both Starlette `TestClient` AND `cli_serve_bench.py`'s persistent HTTP/1.1 keep-alive connection pool (`6.7473 ms` live TCP P99!) |
+| **`pytest` (`8.4.2`)** | Test Harness (`Python`) | Executes all `32/32` unit & integration checks across Days 43–48 (`5/5` Day 48 `/ready`, `/v1/score`, tamper SHA-256 & SLA assertions) |
 
 ---
 
@@ -477,6 +504,79 @@ How do you configure **Day 48 `services/fraud-ml`** and **Day 50 Go Gateway** to
 | **ORT `intra_op_num_threads`** | **`1`** (pinned in Group G `config.py#L225`) | Setting `4–8` causes OpenMP barrier wakeups on 1-row HTTP calls (`10x` latency inflation!) |
 | **Uvicorn `--workers`** | **`CPU_cores`** (`e.g. 4` independent ASGI processes behind Kubernetes Service) | `1` worker caps throughput at one asyncio loop (~`6,365 RPS` CPU ceiling) |
 | **Go `http.Transport.MaxIdleConnsPerHost`** | **`64–128`** matching persistent HTTP/1.1 keep-alive connections (`Day 50`) | Default Go value (`2` idle conns!) closes `99%` of sockets per call, triggering `137 ms` handshake tails! |
+
+---
+
+### 4.23 FinTech Fraud Domain Knowledge: Auth-Time SLAs, Chargeback Asymmetry (`$15–$50` Penalties) & Card-Testing Economics
+
+Why does a real payment processor like **NOVARIS** fight over **single-digit milliseconds (`< 12 ms` ML budget inside `< 40 ms` P99 total settlement)**?
+1. **Authorization-Time vs. Settlement-Time Window:** Once a cardholder taps a POS terminal or clicks "Pay Now", the issuing/acquiring network holds the TCP authorization socket open for ~`200–500 ms` worldwide. After subtracting mobile network transit (`~80 ms`), Go Gateway HMAC/rate-limit verification, Kafka outbox write, and Redis velocity lookup, **less than `12–15 ms`** remains for adaptive fraud scoring! If ONNX takes `50 ms`, payments either time out at checkout (**lost merchant sales**) or Trip Open into degraded rules!
+2. **Asymmetric FinTech Cost Matrix:** Denote a missed fraud as a **False Negative (`FN`)** and a wrongly blocked legitimate customer as a **False Positive (`FP`)**:
+   $$\text{Expected Daily Loss}(t) = \underbrace{FN(t) \cdot \bigl(\text{Amount} + C_{\text{chargeback}}\bigr)}_{\text{Direct theft + } \$15\text{–}\$50\text{ network dispute fee}} + \underbrace{FP(t) \cdot \bigl(M_{\text{gross}} + C_{\text{churn}}\bigr)}_{\text{Lost merchant margin + cardholder insult}}$$
+   * If chargeback ratios exceed Visa/Mastercard monitoring limits (**`~0.9%–1.0%`**), acquirers levy crippling monthly compliance fines or revoke merchant processing!
+   * Conversely, declining legitimate regulars (**"False Positive Insult"**) drives immediate customer abandonment to competitors.
+   * That exact economic asymmetry explains **NOVARIS's three-tier `ADR-0011` triage (`< 70 CLEARED`, `70..89 REVIEW`, `>= 90 DECLINED`)** computed live today inside `classify_probability_to_decision()`!
+
+---
+
+### 4.24 End-to-End Data Science & ML Serving Foundations: Immutable Feature Constants, Skew Immunity & Concept Drift Telemetry
+
+Beginners often ask: *"Why doesn't the FastAPI server dynamically normalize `Amount` using the median of incoming live HTTP requests instead of hardcoding `DAY44_LEGIT_MEDIAN_AMOUNT_DOLLARS = 22.00`?"*
+
+1. **Distribution Anchoring Invariant:** During **Day 46 training**, every single tree split threshold inside `xgb_fraud_baseline_v1.onnx` (`3,704` nodes!) was learned relative to fixed reference scales (`DAY44_LEGIT_MEDIAN_AMOUNT_DOLLARS = 22.00`, `SECONDS_PER_DAY = 86400.0`). If live HTTP requests shifted the normalization constant dynamically (`e.g. $22 -> $95` during Black Friday), every tree split ratio (`amount_to_day44_median_ratio`) would silently deform — destroying calibration (**Training-Serving Skew**)!
+2. **Covariate Shift & Concept Drift (`Day 51+` Telemetry Guard):** In fraud detection, attackers adapt continuously (**Adversarial Concept Drift**). While weights stay immutable inside `.onnx`, [`GET /v1/metrics/latency`](../../../services/fraud-ml/app/main.py#L355-L382) tracks operational inference health cleanly today (`P50 / P95 / P99`, `sla_compliance_rate`) so latency regressions caused by covariate payload anomalies trigger alerts before outages cascade.
+
+---
+
+### 4.25 Step-by-Step Numerical Worked Example: Tracing One Payment From TCP Bytes -> Rust Pydantic -> C++ ONNX -> JSON Verdict
+
+Trace **actual real numbers** observed on Day 48 across **`sample_kaggle_fraud` (`tx-kaggle-fraud-0`)** and **`sample_gateway_cleared` (`tx-day48-bench-cleared`)** end-to-end:
+
+1. **Step 1 — Wire JSON Arrival (`POST /v1/score`):**
+   Go Gateway sends `{ "transaction_id": "tx-day48-bench-cleared", "account_id": "c0000000-...001", "amount_cents": 4500, "velocity_5m": 1, "velocity_1h": 2, "device_trust": "trusted" }`.
+2. **Step 2 — Rust `pydantic-core 2.50.5` Validation:**
+   Asserts `amount_cents = 4500 > 0`, `velocity_5m = 1 >= 0`, strips whitespace, checks optional `features` if supplied (`math.isfinite`). Starts monotonic `start_ns = time.perf_counter_ns()`.
+3. **Step 3 — Contiguous `float32[1, 37]` Assembly (`build_onnx_feature_tensor()`):**
+   * Converts integer cents cleanly: $\text{Amount} = 4500 / 100.0 = \$45.00$.
+   * Computes Day 45 scalars: $\text{amount\_log1p} = \ln(1 + 45.0) = 3.82864$, `is_zero_amount = 0.0`, `is_micro_probe_le_10 = 0.0`, `amount_to_day44_median_ratio = 45.0 / 22.0 = 2.04545`, `hour_float = 43200 / 3600 = 12.0` (`hour_sin = sin(pi) = 0.0`, `hour_cos = cos(pi) = -1.0`, `is_night_window = 0.0`).
+   * Gateway telemetry stress = `0.0` (`$45 < $1,000`, `vel=1 < 5`, `trusted`), leaving `V1..V28 = 0.0` (`148 bytes` total C-order `np.float32` buffer!).
+4. **Step 4 — C++ `onnxruntime` Tree Ensemble Execution (`0.2081 ms`):**
+   * Walks all `100` serialized trees inside `TreeEnsembleClassifier`, summing leaf margins plus `base_values[0] = -1.993334` to raw log-odds $z \approx -10.483$.
+   * Applies C++ `LOGISTIC` sigmoid:
+     $$p_{\text{ORT}} = \sigma(-10.483) = \frac{1}{1 + e^{10.483}} \approx \mathbf{0.000028}$$
+5. **Step 5 — Verdict Calibration & Telemetry Lock:**
+   `risk_score = round(0.000028 * 100.0, 4) = 0.0028` $\implies$ `< 70.0` $\implies$ **`FraudDecision.CLEARED`**! Records `(ort_ms=0.2081, e2e_ms)` inside `LatencyMetricsTracker` under mutex and stamps `X-Inference-Time-Ms: 0.2081` + `X-Model-Mode: onnx-runtime` cleanly onto HTTP response JSON!
+
+---
+
+### 4.26 M/M/1 Queueing Theory & Saturation Curve Under `3,500+ TPS` Sustained Load
+
+Why can a small 4-worker cluster of Day 48 Python pods handle NOVARIS's full Phase 2 **`3,500 TPS`** gateway traffic smoothly? Compute exact **M/M/1 queueing wait delay** across a 4-worker cluster ($\lambda_{\text{per worker}} = 3500 / 4 = \mathbf{875\text{ RPS}}$):
+* Observed server handler mean service time $S = 0.1571\text{ ms} \implies$ per-worker service capacity rate $\mu = \frac{1000}{0.1571} \approx \mathbf{6,365.4\text{ RPS}}$.
+* Per-worker utilization factor:
+  $$\rho = \frac{\lambda_{\text{worker}}}{\mu} = \frac{875}{6365.4} \approx \mathbf{0.1375}\quad (\text{only } 13.75\%\text{ saturated!})$$
+* Expected average waiting delay in worker queue before CPU service starts:
+  $$W_q = \frac{\rho}{\mu(1 - \rho)} = \frac{0.1375}{6365.4 \times (1 - 0.1375)} \approx \mathbf{0.025\text{ ms}}\quad (25\text{ microseconds!})$$
+Notice the dramatic queueing law margin: even at full **`3,500 TPS`** across 4 workers, queueing + compute delay sums to $0.025 + 0.1571 \approx \mathbf{0.182\text{ ms}}$ — leaving **`98.5%`** of our `12.0 ms` SLA intact!
+
+---
+
+### 4.27 Principal Component Analysis (`V1..V28`) Manifold Intuition & Day 44 `Cohen's d` Gateway Projection Geometry
+
+Why does Kaggle `creditcard.csv` represent spending behavior via `V1..V28` instead of raw cardholder names or merchant ZIP codes?
+* Banks run **Principal Component Analysis (PCA)** — computing orthogonal eigenvectors $u_1, u_2, \dots, u_{28}$ of standardized privacy-sensitive transaction tensors so each $V_k = u_k^\top (x - \mu)$ preserves variance statistically while anonymizing confidential PII!
+* Because standard normal PCA features center at mean $\approx 0$ for normal payments (`Origin all-zero risk = 0.0045` = `CLEARED`!), Day 44 discovered statistically separated fraud clusters (`V14` `|Cohen's d|`, `V12`, `V10`, `V17`, `V4` positive).
+* When an HTTP request omits explicit `V1..V28` (`Gateway Mode`), `build_onnx_feature_tensor()` scales telemetry stress smoothly along `_GATEWAY_PCA_RISK_DIRECTIONS` so real tree boundaries inside `xgb_fraud_baseline_v1.onnx` trigger authentic `CLEARED` (`0.0028`) and `DECLINED` (`98.2935`) classifications rather than bypassing the ML graph!
+
+---
+
+### 4.28 `asyncio` Event-Loop Cooperative Scheduling vs Blocking CPU Operations (`Why 0.12 ms ORT Never Starves Coroutines`)
+
+In `FastAPI` + `Uvicorn`, all HTTP I/O runs cooperatively inside one single-threaded **`asyncio` event loop**: if a synchronous `def` or heavy `async def` executes a slow **250 ms CPU loop**, it freezes EVERY concurrent websocket/healthcheck on that worker (`Head-of-Line Event Loop Starvation`).
+On Day 48:
+* Pure C++ `onnxruntime` takes **`0.0994 ms` P50** (`0.1201 ms` mean) and releases Python's GIL (`py::gil_scoped_release`) during C++ kernel execution.
+* FastAPI middleware + handler overhead adds just **`0.0370 ms`**.
+* Result: **thousands of concurrent health probes (`/healthz`, `/ready`), telemetry reads (`/v1/metrics/latency`), and `POST /v1/score` calls interleave seamlessly** cleanly under **`0.4120 ms` Server `P99`**!
 
 ---
 
@@ -1015,6 +1115,52 @@ Examine how [`services/fraud-ml/app/main.py#L355-L382`](../../../services/fraud-
 
 ---
 
+### 5.15 Complete Verbatim Bash CI Verifier (`scripts/fraud_ml/verify_day48_serving.sh`) & Architecture Boundary (`0` Training Imports)
+
+Examine how Linux/macOS/WSL2 CI runs the exact same 5-step live Uvicorn + `500`-request TCP verification cleanly inside [`scripts/fraud_ml/verify_day48_serving.sh`](../../../scripts/fraud_ml/verify_day48_serving.sh):
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+SERVICE_DIR="${REPO_ROOT}/services/fraud-ml"
+PORT=18090
+BASE_URL="http://127.0.0.1:${PORT}"
+
+if [[ -x "${SERVICE_DIR}/.venv/bin/python" ]]; then
+  PY_CMD="${SERVICE_DIR}/.venv/bin/python"
+else
+  PY_CMD="python3"
+fi
+
+cd "${SERVICE_DIR}"
+"${PY_CMD}" -m pytest tests/test_day43_app.py tests/test_day48_serving.py
+
+# Boot live Uvicorn background worker & register `trap` cleanup so failures never orphan ports!
+"${PY_CMD}" -m uvicorn app.main:app --host 127.0.0.1 --port "${PORT}" --log-level warning &
+UVICORN_PID=$!
+trap 'kill "${UVICORN_PID}" 2>/dev/null || true' EXIT
+
+READY_OK=0
+for _ in $(seq 1 40); do
+  sleep 0.3
+  if "${PY_CMD}" -c "import urllib.request, json; d=json.loads(urllib.request.urlopen('${BASE_URL}/ready', timeout=2).read()); assert d['ready'] and d['onnx_loaded']" 2>/dev/null; then
+    READY_OK=1; break
+  fi
+done
+[[ "${READY_OK}" -eq 1 ]] || { echo "ERROR: Uvicorn failed /ready" >&2; exit 1; }
+
+"${PY_CMD}" -m app.cli_serve_bench --requests 500 --url "${BASE_URL}"
+test -f "${SERVICE_DIR}/reports/day48_onnx_serving_metrics.json"
+test -f "${SERVICE_DIR}/reports/day48_onnx_serving_report.md"
+echo " STATUS: DAY_48_ONNX_HTTP_SERVING_VERIFIED (Inference latency measured.)"
+```
+
+Notice the critical CI hygiene detail: `trap 'kill "${UVICORN_PID}" 2>/dev/null || true' EXIT` guarantees even if any step exits non-zero, port `18090` is released cleanly immediately on exit!
+
+---
+
 ## 6. Empirical Benchmark Findings Across `514` Live TCP HTTP Requests (`127.0.0.1:18090`)
 
 Captured verbatim from [`day48_onnx_serving_metrics.json`](../../../services/fraud-ml/reports/day48_onnx_serving_metrics.json) (executed against live Uvicorn on `127.0.0.1:18090` at `2026-12-08T11:07:42Z`):
@@ -1125,6 +1271,21 @@ Invoke-WebRequest -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentTyp
 
 # Lab C: Run standalone CLI profiler into tmp/ without altering reports/
 .\.venv\Scripts\python.exe -m app.cli_serve_bench --requests 200 --out-dir .\tmp\day48_probe --json
+```
+
+---
+
+### 9.2 Extended Live Probes: Testing HTTP `422` Guardrails, Emergency `day43-stub` Rollback & Real Kaggle Row `#0` Scoring
+
+```powershell
+# Lab D-1: Verify instant ENV ConfigMap rollback to Day 43 stub without editing one line of code!
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+$env:NOVARIS_FRAUD_ML_MODEL_MODE = "day43-stub"
+.\.venv\Scripts\python.exe -c "from fastapi.testclient import TestClient; from app.main import create_app; c=TestClient(create_app()); c.__enter__(); print(c.post('/v1/score', json={'transaction_id':'drill-rb','account_id':'a1','amount_cents':2500}).json()); c.__exit__(None,None,None)"
+Remove-Item Env:\NOVARIS_FRAUD_ML_MODEL_MODE
+
+# Lab D-2: Score REAL Kaggle Row #0 (Legitimate) over ASGI & confirm exact Day 47 parity (0.0096 CLEARED)
+.\.venv\Scripts\python.exe -c "import pandas as pd; from fastapi.testclient import TestClient; from app.main import create_app; df=pd.read_csv('data/creditcard.csv', nrows=1000); r=df[df['Class']==0].iloc[0]; cols=['Time']+[f'V{i}' for i in range(1,29)]+['Amount']; c=TestClient(create_app()); c.__enter__(); print(c.post('/v1/score', json={'transaction_id':'k-legit-0','account_id':'ak','amount_cents':14962,'raw_tabular':{x:float(r[x]) for x in cols}}).json()); c.__exit__(None,None,None)"
 ```
 
 ---
