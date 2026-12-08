@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_47_ONNX_Export_Ready-00E5FF?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Day 47" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_48_ONNX_HTTP_Serving_Live-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 48" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -44,7 +44,7 @@ flowchart LR
 
 | File | Responsibility | Key Public Symbols & Invariants | Link |
 | :--- | :--- | :--- | :---: |
-| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.1.0-day43"` | [`__init__.py`](./__init__.py) |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.0-day48"` | [`__init__.py`](./__init__.py) |
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
@@ -57,6 +57,8 @@ flowchart LR
 | **`cli_train.py`** | CLI runner training Day 46 XGBoost baseline & exporting JSON/Markdown benchmark artifacts | `build_arg_parser()`, `write_baseline_artifacts`, `render_baseline_report_markdown`, `main()` (`python -m app.cli_train`) | [`cli_train.py`](./cli_train.py) |
 | **`onnx_export.py`** | Day 47 deterministic `XGBClassifier` $\to$ `.onnx` compiler (`onnxmltools`), `onnx.checker` validator, C++ `onnxruntime` loader & numerical parity auditor | `convert_xgb_to_onnx_model`, `save_onnx_artifact`, `load_onnx_session`, `predict_proba_onnx`, `verify_xgb_vs_onnx_parity`, `export_and_verify_day47_onnx` | [`onnx_export.py`](./onnx_export.py) |
 | **`cli_onnx.py`** | CLI runner compiling `.onnx`, proving `<= 1e-5` holdout parity outside Python XGBoost & writing styled Markdown + JSON reports | `build_arg_parser()`, `write_onnx_artifacts`, `render_onnx_parity_markdown`, `main()` (`python -m app.cli_onnx`) | [`cli_onnx.py`](./cli_onnx.py) |
+| **`onnx_serving.py`** | Day 48 pre-warmed C++ ONNX serving engine (`0` `xgboost` imports), SHA-256 tamper gate & lock-safe percentile recorder | `LoadedOnnxEngine`, `LatencyMetricsTracker`, `load_verified_onnx_engine`, `build_onnx_feature_tensor`, `score_request_via_onnx` | [`onnx_serving.py`](./onnx_serving.py) |
+| **`cli_serve_bench.py`** | Day 48 HTTP + C++ ORT latency profiler benchmarking `N` keep-alive requests & exporting JSON/Markdown reports | `ServingLatencyReport`, `run_serving_benchmark`, `render_serving_latency_markdown`, `write_serving_artifacts`, `main()` | [`cli_serve_bench.py`](./cli_serve_bench.py) |
 
 ---
 

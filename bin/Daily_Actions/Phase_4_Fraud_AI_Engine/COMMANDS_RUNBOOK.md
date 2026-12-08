@@ -18,6 +18,8 @@
   <img src="https://img.shields.io/badge/Day_44-VERIFIED_(EDA_%2B_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
   <img src="https://img.shields.io/badge/Day_45-VERIFIED_(Feast_%2B_Redis_Velocity_%2B_Geo--Hop)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
   <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_PR--AUC_0.8452_%7C_P_0.9339)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
+  <img src="https://img.shields.io/badge/Day_47-VERIFIED_(ONNX_Parity_3.58e--7_%7C_2.24x)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 Verified" />
+  <img src="https://img.shields.io/badge/Day_48-VERIFIED_(ORT_HTTP_P99_0.34ms_%7C_100%25_SLA)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48 Verified" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -75,8 +77,17 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 4.3 Train XGBoost Baseline (`app.cli_train`), Inspect Model & Reports + Open Notebook
    - 4.4 Single-Transaction Inference Timing, Threshold Sweeps & Gain Probes
    - 4.5 Full End-to-End Automated Day 46 Certification Runner (`verify_day46_baseline.ps1` / `.sh`)
-5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`](#5-day-47--deterministic-onnx-serialization--parity-proof-pending)
-6. [Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`](#6-day-48--onnx-runtime-http-scoring--12ms-local-latency-sla-pending)
+5. [Day 47 — Deterministic `.onnx` Serialization & Parity Proof ✅](#5-day-47--deterministic-onnx-serialization--parity-proof-)
+   - 5.1 Verify `onnx`, `onnxruntime` & `onnxmltools` + Inspect `NOVARIS_FRAUD_ML_ONNX_*` Settings
+   - 5.2 Execute Combined Pytest Suite (`27/27 PASSED`) & Day 47 ONNX Targeted Tests
+   - 5.3 Compile `.onnx` Artifact (`app.cli_onnx`), Verify Parity Reports & Inspect Notebook
+   - 5.4 Interactive Protobuf Binary Inspection & Multi-Cutoff Parity Probes (`0.20 .. 0.90`)
+6. [Day 48 — ONNX Runtime HTTP Serving (`< 12ms` Local Latency SLA) ✅](#6-day-48--onnx-runtime-http-serving--12ms-local-latency-sla-)
+   - 6.1 Inspect `NOVARIS_FRAUD_ML_ONNX_*` Group G Runtime Settings & Verify Zero-XGBoost Import
+   - 6.2 Execute Full Phase 4 Pytest Suite (`32/32 PASSED`) & Day 48 HTTP Serving Tests
+   - 6.3 Boot Live Uvicorn Server (`:8090` / `:18090`) & Probe `/ready` + `POST /v1/score` (`CLEARED` / `DECLINED` / Real Kaggle)
+   - 6.4 Measure & Record `500`-Request TCP Benchmark (`app.cli_serve_bench`) & Inspect `/v1/metrics/latency`
+   - 6.5 Run Automated End-to-End Day 48 Verifier (`verify_day48_serving.ps1` / `.sh`) & Execute Notebook
 7. [Day 49 — Week 7 Buffer, Review & Readiness Audit `[Pending]`](#7-day-49--week-7-buffer-review--readiness-audit-pending)
 8. [Day 50 — Fallback Scoring + Go Circuit Breaker Integration `[Pending]`](#8-day-50--fallback-scoring--go-circuit-breaker-integration-pending)
 9. [Days 51–55 — TreeSHAP Explainability, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`](#9-days-5155--treeshap-explainability-kafka-novaristxenriched-triage--integration-pending)
@@ -897,9 +908,109 @@ cd services/fraud-ml
 
 ---
 
-## 6. Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`
+## 6. Day 48 — ONNX Runtime HTTP Serving (`< 12ms` Local Latency SLA) ✅
 
-*Commands for booting FastAPI with pre-warmed `onnxruntime.InferenceSession` and verifying `< 12ms` scoring latency will be added here on Day 48.*
+### 6.1 Inspect `NOVARIS_FRAUD_ML_ONNX_*` Group G Runtime Settings & Verify Zero-XGBoost Import
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import sys; from app.config import Settings; from app.onnx_serving import load_verified_onnx_engine; s=Settings(); eng=load_verified_onnx_engine(s); print(f'mode={s.model_mode} threads={s.onnx_intra_op_threads} warmups={eng.warmup_iterations} cold_ms={eng.cold_load_ms} xgb_loaded={\"xgboost\" in sys.modules}')"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -c "import sys; from app.config import Settings; from app.onnx_serving import load_verified_onnx_engine; s=Settings(); eng=load_verified_onnx_engine(s); print(f'mode={s.model_mode} threads={s.onnx_intra_op_threads} warmups={eng.warmup_iterations} cold_ms={eng.cold_load_ms} xgb_loaded={\"xgboost\" in sys.modules}')"
+```
+
+---
+
+### 6.2 Execute Full Phase 4 Pytest Suite (`32/32 PASSED`) & Day 48 HTTP Serving Tests
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run full Phase 4 regression suite (`Days 43-48`: 32/32 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Run Day 48 HTTP Serving & SHA-256 tamper guard tests only (`5/5 PASSED`)
+.\.venv\Scripts\python.exe -m pytest -k "day48" -v
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest -k "day48" -v
+```
+
+---
+
+### 6.3 Boot Live Uvicorn Server (`:8090` / `:18090`) & Probe `/ready` + `POST /v1/score` (`CLEARED` / `DECLINED` / Real Kaggle)
+
+#### Windows PowerShell:
+```powershell
+# Terminal 1: Boot live FastAPI worker with pre-warmed C++ ONNX session
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
+
+# Terminal 2: Probe SHA-256 locked /ready & score real Go Gateway transactions
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/ready" -Method Get
+
+$clearedBody = @{ transaction_id="tx-probe-low"; account_id="acct-1"; amount_cents=4500; velocity_5m=1; velocity_1h=2; device_trust="trusted" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $clearedBody
+
+$declinedBody = @{ transaction_id="tx-probe-high"; account_id="acct-1"; amount_cents=1500000; velocity_5m=20; velocity_1h=45; device_trust="emulator" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $declinedBody
+
+# Inspect live bounded percentile metrics (`inference_p50_ms`, `inference_p99_ms`, `sla_compliance_rate`)
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/metrics/latency" -Method Get
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+curl -s http://127.0.0.1:8090/ready | jq .
+curl -s -X POST http://127.0.0.1:8090/v1/score \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-probe-low","account_id":"acct-1","amount_cents":4500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}' | jq .
+curl -s http://127.0.0.1:8090/v1/metrics/latency | jq .
+```
+
+---
+
+### 6.4 Measure & Record `500`-Request TCP Benchmark (`app.cli_serve_bench`) & Inspect Reports
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Against running Uvicorn server (TCP keep-alive) or standalone in-process ASGI (`omit --url`)
+.\.venv\Scripts\python.exe -m app.cli_serve_bench --requests 500 --url http://127.0.0.1:8090
+.\.venv\Scripts\python.exe -m app.cli_serve_bench --requests 500 --json
+
+# Inspect generated JSON metrics & inspect interactive companion notebook
+Get-Content .\reports\day48_onnx_serving_metrics.json
+code .\notebooks\day48_onnx_http_serving.ipynb
+```
+
+---
+
+### 6.5 Run Automated End-to-End Day 48 Verifier (`verify_day48_serving.ps1` / `.sh`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day48_serving.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/fraud_ml/verify_day48_serving.sh
+```
+
+*Expected verification stamp:* `STATUS: DAY_48_ONNX_HTTP_SERVING_VERIFIED (Inference latency measured.)`
 
 ---
 

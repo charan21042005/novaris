@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_47_ONNX_Reports-00E5FF?style=flat-square&logo=onnx&logoColor=white" alt="Day 47" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_48_ONNX_Serving_Reports-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -36,6 +36,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day46_xgb_baseline_report.md`** | **Day 46** | Styled NOVARIS Markdown report proving `17.1x` Precision leap & `99.65%` false-alarm elimination over linear regression | [`day46_xgb_baseline_report.md`](./day46_xgb_baseline_report.md) |
 | **`day47_onnx_parity_metrics.json`** | **Day 47** | Machine-readable JSON telemetry sealing `.onnx` SHA-256 (`fde72529...`), byte compression (`2.24x`), `85,118`-row parity (`max_abs_diff=3.58e-7`), & ORT 1-row percentiles | [`day47_onnx_parity_metrics.json`](./day47_onnx_parity_metrics.json) |
 | **`day47_onnx_parity_report.md`** | **Day 47** | Styled ONNX Architecture & Parity audit report comparing Python `XGBClassifier` (`32.55ms`) vs C++ `onnxruntime` (`0.0537ms`) | [`day47_onnx_parity_report.md`](./day47_onnx_parity_report.md) |
+| **`day48_onnx_serving_metrics.json`** | **Day 48** | Machine-readable JSON HTTP latency telemetry (`514` live Uvicorn TCP calls: ORT `P99=0.3402ms`, Server `P99=0.4120ms`, `100%` `< 12ms` SLA) | [`day48_onnx_serving_metrics.json`](./day48_onnx_serving_metrics.json) |
+| **`day48_onnx_serving_report.md`** | **Day 48** | Styled NOVARIS Day 48 ONNX Runtime HTTP Serving & Latency Benchmark report | [`day48_onnx_serving_report.md`](./day48_onnx_serving_report.md) |
 
 ```powershell
 # Regenerate Day 44 EDA, Day 45 Features, Day 46 XGBoost & Day 47 ONNX Parity reports cleanly anytime
@@ -44,6 +46,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day46_baseline.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day47_onnx.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day48_serving.ps1
 ```
 
 ---

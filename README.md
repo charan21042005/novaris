@@ -238,15 +238,15 @@ novaris/
 │   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming
 │   ├── settlement/                   # Async Kafka Settlement Worker (main.go, consumer.go, pprof.go)
 │   ├── enrichment/                   # Real-Time Kafka -> Redis Feast Feature Enricher (Dockerfile, consumer.go)
-│   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, XGBoost)
-│       ├── app/                      # FastAPI server, Pydantic v2, EDA, Feast features & XGBoost trainer
+│   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, ONNX Runtime)
+│       ├── app/                      # FastAPI server, Pydantic v2, EDA, Feast, XGBoost, ONNX export & HTTP serving
 │       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
-│       ├── models/                   # Serialized xgb_fraud_baseline_v1.json + SHA-256 .meta.json
-│       ├── notebooks/                # Executed notebooks (Day 44 EDA, Day 45 Features, Day 46 XGBoost)
-│       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML benchmark reports
-│       ├── tests/                    # Automated pytest suite (22/22 tests across Days 43–46)
-│       ├── Dockerfile                # Container image definition for services/fraud-ml
-│       └── requirements.txt          # Pinned Python ML & FastAPI dependencies
+│       ├── models/                   # Serialized xgb_fraud_baseline_v1.{json,onnx} + SHA-256 .meta.json
+│       ├── notebooks/                # Executed notebooks (Days 44–48: EDA, Features, XGBoost, ONNX Parity & Serving)
+│       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX latency reports
+│       ├── tests/                    # Automated pytest suite (32/32 tests across Days 43–48)
+│       ├── Dockerfile                # Unprivileged runtime container bundling app/ + models/
+│       └── requirements.txt          # Pinned Python ML, FastAPI & ONNX Runtime dependencies
 ├── go.work                           # Multi-module Go workspace across gateway, settlement & enrichment
 └── README.md
 ```
@@ -297,7 +297,7 @@ Every milestone across the 84-day curriculum is documented with textbook-grade d
 | **Phase 1** | Days 01–14 | PostgreSQL 16 Double-Entry Ledger, Go API Gateway, HMAC, Rate Limiting, OCC, Idempotency & Capstone Audit | [Phase 1 Vault](bin/Daily_Actions/Phase_1_Design_and_Ledger/README.md) • [Runbook](bin/Daily_Actions/Phase_1_Design_and_Ledger/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 2** | Days 15–28 | Distributed Streaming Core, Apache Kafka KRaft, Transactional Outbox Relay, DLQ Routing, Redlock & Event-Driven Settlement | [Phase 2 Vault](bin/Daily_Actions/Phase_2_Streaming_Core/README.md) • [Runbook](bin/Daily_Actions/Phase_2_Streaming_Core/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 3** | Days 29–42 | Concurrency Safety (`CAP`, 5-Node Redlock, MVCC OCC, Circuit Breaker, Live `k6` 10x Load, Red-Team Double-Spend Block, Chaos Recovery, `pprof`, `ADR-002`) | [Phase 3 Vault](bin/Daily_Actions/Phase_3_Concurrency_Safety/README.md) • [Runbook](bin/Daily_Actions/Phase_3_Concurrency_Safety/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
-| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *In Progress (Day 47: .onnx Verified — 0.054ms ORT)* |
+| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *In Progress (Day 48: Live ONNX Serving — 0.34ms ORT P99)* |
 | **Phase 5** | Days 57–70 | Merchant Dashboard, Live Fraud Triage Portal & End-to-End MLOps Observability | `bin/Daily_Actions/Phase_5_Observability/` | 📅 *Upcoming* |
 | **Phase 6** | Days 71–84 | Production Cloud Infrastructure, Chaos Engineering, Failure Injections & Production Capstone | `bin/Daily_Actions/Phase_6_Capstone/` | 📅 *Upcoming* |
 
