@@ -61,6 +61,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0014](./0014-pprof-cpu-memory-bottlenecks-and-findings.md)** | **Go `pprof` CPU & Memory Profiling Bottlenecks & Optimization Blueprint (`Day 39`)** | 2026-12-06 | ✅ **Accepted** | Performance Profiling (`go tool pprof`), Gateway & Settlement Bottlenecks |
 | **[ADR-0015 (`ADR-002`)](./0015-concurrency-design-decisions-adr002.md)** | **Phase 3 Concurrency Design Decisions & Safety Invariants ([`docs/ADR-002`](../ADR-002-concurrency-design-decisions.md))** | 2026-12-06 | ✅ **Accepted** | Phase 3 Concurrency Architecture (`CAP`, `Redlock`, `OCC`, `CircuitBreaker`, `Idempotency`, `pprof`) |
 | **[ADR-0016 (`Phase 3 Capstone`)](./0016-phase3-capstone-signoff-and-phase4-fraud-ai-blueprint.md)** | **Phase 3 Capstone Sign-Off (`Day 42`) & Weeks 7–8 Fraud AI Engine Architecture Blueprint** | 2026-12-07 | ✅ **Accepted** | Phase 3 Capstone Sign-Off, `10x` Zero-Race Milestone, Phase 4 FastAPI/ONNX/SHAP Handoff |
+| **[ADR-0017 (`Week 7 Review`)](./0017-week7-fraud-ai-review-and-onnx-serving-readiness.md)** | **Week 7 Fraud AI Review (`Day 49`), Class-Imbalance Proof, ONNX vs Python Rationale & Stability Gate** | 2026-12-08 | ✅ **Accepted** | Phase 4 Week 7 Sign-Off, `3.58e-7` ONNX Parity Re-Run, Zero-`xgboost` Serving & Day 50 Readiness |
 
 ---
 

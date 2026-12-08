@@ -1,0 +1,178 @@
+{
+  "day": 49,
+  "milestone": "Week 7 Buffer & Review (Days 43-48 Retro)",
+  "generated_at_utc": "2026-12-08T13:07:47Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+  "total_stages": 6,
+  "passed_stages": 6,
+  "all_passed": true,
+  "stages": [
+    {
+      "stage_id": "W7-AUD-01",
+      "day_ref": 43,
+      "name": "FastAPI Contracts, Fail-Closed /ready & Zero-Training Isolation",
+      "passed": true,
+      "summary": "Pre-boot=503, live=/ready 200 onnx_loaded=True, leaked_training_imports=[]",
+      "details": {
+        "pre_boot_ready_status": 503,
+        "live_ready_status": 200,
+        "openapi_routes": 8,
+        "leaked_training_imports": [],
+        "ready_payload": {
+          "ready": true,
+          "service": "novaris-fraud-ml",
+          "model_mode": "onnx-runtime",
+          "sla_budget_ms": 12.0,
+          "onnx_loaded": true,
+          "onnx_sha256_prefix": "fde725299700db6f",
+          "schema_sha256_prefix": "e4daf4861c024f1d"
+        }
+      }
+    },
+    {
+      "stage_id": "W7-AUD-02",
+      "day_ref": 44,
+      "name": "Fraud Imbalance (<1%) & Accuracy Paradox Recall Proof",
+      "passed": true,
+      "summary": "Fraud=0.1727% (577.9:1) | Dummy Acc=0.9983 / Recall=0.0000 vs LR PR-AUC=0.7437",
+      "details": {
+        "dataset_source": "kaggle-csv:creditcard.csv",
+        "total_rows": 284807,
+        "fraud_rows": 492,
+        "fraud_rate_pct": 0.1727,
+        "imbalance_ratio": 577.88,
+        "dummy_accuracy": 0.9983,
+        "dummy_recall": 0.0,
+        "dummy_pr_auc": 0.0017,
+        "logistic_recall": 0.9122,
+        "logistic_pr_auc": 0.7437
+      }
+    },
+    {
+      "stage_id": "W7-AUD-03",
+      "day_ref": 45,
+      "name": "Feast Contract SHA-256, Zero-Skew Parity & Redis/Geo-Hop Checks",
+      "passed": true,
+      "summary": "Schema=feast-novaris-v1.0 (37 cols, e4daf4861c02...) | max_abs_diff=0.0e+00 | NYC->Tokyo risk=True | ZSET 5m=1/1h=2",
+      "details": {
+        "feature_count": 37,
+        "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+        "offline_online_max_abs_diff": 0.0,
+        "geo_hop_km": 10851.75,
+        "geo_hop_speed_kmh": 65110.49,
+        "redis_zset_tx_count_5m": 1,
+        "redis_zset_tx_count_1h": 2
+      }
+    },
+    {
+      "stage_id": "W7-AUD-04",
+      "day_ref": 46,
+      "name": "XGBoost Baseline Holdout Integrity & Metadata Seal",
+      "passed": true,
+      "summary": "Trees=100 | Holdout N=85,118 | Precision=0.9339, Recall=0.7958, ROC-AUC=0.9825, PR-AUC=0.8452 (FP=8)",
+      "details": {
+        "xgb_model_bytes": 259998,
+        "holdout_rows": 85118,
+        "precision": 0.9339,
+        "recall": 0.7958,
+        "roc_auc": 0.9825,
+        "pr_auc": 0.8452,
+        "tp": 113,
+        "fp": 8,
+        "fn": 29
+      }
+    },
+    {
+      "stage_id": "W7-AUD-05",
+      "day_ref": 47,
+      "name": "Re-Run ONNX vs Original XGBoost Comparison (All Holdout Tiers)",
+      "passed": true,
+      "summary": "N=85,118 | max_diff=3.576e-07 <= 1e-05 | flips@(0.50/0.70/0.90)=(0/0/0) | ORT 1-row=0.0272ms (269.2x faster)",
+      "details": {
+        "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+        "onnx_model_bytes": 115993,
+        "sha256_sidecar_match": true,
+        "holdout_rows": 85118,
+        "max_abs_diff_prob": 3.576278687e-07,
+        "mean_abs_diff_prob": 3.056786406e-08,
+        "p99_abs_diff_prob": 7.28177838e-08,
+        "parity_tolerance": 1e-05,
+        "flips_at_0_50": 0,
+        "flips_at_0_70_review": 0,
+        "flips_at_0_90_declined": 0,
+        "xgb_1row_mean_ms": 7.3086,
+        "ort_1row_mean_ms": 0.0272,
+        "ort_1row_p99_ms": 0.0377,
+        "single_row_speedup_x": 269.16
+      }
+    },
+    {
+      "stage_id": "W7-AUD-06",
+      "day_ref": 48,
+      "name": "Live FastAPI Serving Stability, HTTP=Offline Parity & <12ms SLA",
+      "passed": true,
+      "summary": "HTTP risk=0.0085 vs ORT=0.0085 (diff=0.000000) | Scored=153 | ORT P99=0.3135ms | Server P99=0.4071ms (SLA=100.00%)",
+      "details": {
+        "total_scored": 153,
+        "inference_p50_ms": 0.121,
+        "inference_p99_ms": 0.3135,
+        "e2e_mean_ms": 0.1781,
+        "e2e_p99_ms": 0.4071,
+        "sla_budget_ms": 12.0,
+        "sla_compliance_rate": 1.0,
+        "expected_offline_risk_score": 0.0085,
+        "http_risk_score": 0.0085,
+        "http_vs_offline_risk_diff": 0.0,
+        "gateway_low_decision": "CLEARED",
+        "gateway_high_decision": "DECLINED"
+      }
+    }
+  ],
+  "imbalance_snapshot": {
+    "dataset_source": "kaggle-csv:creditcard.csv",
+    "total_rows": 284807,
+    "fraud_rows": 492,
+    "fraud_rate_pct": 0.1727,
+    "imbalance_ratio": 577.88,
+    "dummy_accuracy": 0.9983,
+    "dummy_recall": 0.0,
+    "dummy_pr_auc": 0.0017,
+    "logistic_recall": 0.9122,
+    "logistic_pr_auc": 0.7437
+  },
+  "xgb_vs_onnx_rerun": {
+    "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+    "onnx_model_bytes": 115993,
+    "sha256_sidecar_match": true,
+    "holdout_rows": 85118,
+    "max_abs_diff_prob": 3.576278687e-07,
+    "mean_abs_diff_prob": 3.056786406e-08,
+    "p99_abs_diff_prob": 7.28177838e-08,
+    "parity_tolerance": 1e-05,
+    "flips_at_0_50": 0,
+    "flips_at_0_70_review": 0,
+    "flips_at_0_90_declined": 0,
+    "xgb_1row_mean_ms": 7.3086,
+    "ort_1row_mean_ms": 0.0272,
+    "ort_1row_p99_ms": 0.0377,
+    "single_row_speedup_x": 269.16
+  },
+  "serving_stability": {
+    "total_scored": 153,
+    "inference_p50_ms": 0.121,
+    "inference_p99_ms": 0.3135,
+    "e2e_mean_ms": 0.1781,
+    "e2e_p99_ms": 0.4071,
+    "sla_budget_ms": 12.0,
+    "sla_compliance_rate": 1.0,
+    "expected_offline_risk_score": 0.0085,
+    "http_risk_score": 0.0085,
+    "http_vs_offline_risk_diff": 0.0,
+    "gateway_low_decision": "CLEARED",
+    "gateway_high_decision": "DECLINED"
+  },
+  "outcome_certified": "Model + serving path stable"
+}
