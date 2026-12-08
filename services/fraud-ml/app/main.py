@@ -60,6 +60,12 @@ from app.features import (
     TABULAR_ENGINEERED_FEATURES,
     schema_fingerprint,
 )
+from app.onnx_serving import (
+    LatencyMetricsTracker,
+    LoadedOnnxEngine,
+    load_verified_onnx_engine,
+    score_request_via_onnx,
+)
 from app.schemas import (
     FeatureExtractionRequest,
     FeatureSchemaResponse,
@@ -67,6 +73,7 @@ from app.schemas import (
     FraudScoreRequest,
     FraudScoreResponse,
     HealthResponse,
+    LatencyTelemetryResponse,
     OnlineFeatureVectorResponse,
     ReadyResponse,
     RootServiceInfoResponse,
@@ -123,27 +130,37 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     Execution Order Guaranteed by ASGI / Starlette:
       1. Code BEFORE `yield` runs strictly BEFORE HTTP traffic is accepted by `/ready`.
-         -> On Day 48, `onnxruntime.InferenceSession` loads and warms up here!
+         -> On Day 48, `load_verified_onnx_engine()` validates `.onnx` SHA-256 + Feast
+            `schema_sha256`, instantiates C++ `onnxruntime.InferenceSession`, and warms
+            up CPU L1/L2 caches BEFORE flipping `app.state.ready = True`.
       2. Server serves concurrent live requests while suspended at `yield`.
       3. Code inside `finally:` runs on SIGTERM/SIGINT so load balancers stop routing
-         traffic cleanly (`ready = False`) during graceful container teardown.
+         traffic cleanly (`ready = False`) and releases ORT runtime handles.
     """
+    cfg: Settings = app.state.settings
     app.state.started_at = time.monotonic()
+
+    if cfg.model_mode.lower() != "day43-stub" and getattr(app.state, "onnx_engine", None) is None:
+        app.state.onnx_engine = load_verified_onnx_engine(cfg)
+
     app.state.ready = True
     try:
         yield
     finally:
         app.state.ready = False
+        app.state.onnx_engine = None
 
 
 def create_app(
     custom_settings: Optional[Settings] = None,
     feature_store: Optional[NovarisOnlineFeatureStore] = None,
+    onnx_engine: Optional[LoadedOnnxEngine] = None,
 ) -> FastAPI:
     """Construct and configure an isolated FastAPI application instance.
 
-    Passing explicit `custom_settings` or `feature_store` makes tests completely
-    deterministic without mutating OS environment variables across parallel workers.
+    Passing explicit `custom_settings`, `feature_store`, or `onnx_engine` makes
+    tests completely deterministic without mutating OS environment variables across
+    parallel workers.
     """
     settings = custom_settings or get_settings()
 
@@ -161,8 +178,9 @@ def create_app(
         title="NOVARIS Adaptive Fraud AI Engine",
         description=(
             "Phase 4 Python ML scoring microservice (`services/fraud-ml`). "
-            "Day 43 stands up the FastAPI ASGI core, health/readiness probes, "
-            "and Pydantic contracts aligned with Go's Circuit Breaker."
+            "Serves pre-warmed C++ ONNX Runtime XGBoost fraud inference under "
+            "`< 12ms` SLA with Pydantic v2 validation, SHA-256 contract locks, "
+            "and Go Circuit Breaker parity."
         ),
         version=settings.service_version,
         lifespan=_lifespan,
@@ -172,6 +190,10 @@ def create_app(
     # never module-global!). Notice `ready` starts `False` until `_lifespan` activates.
     application.state.settings = settings
     application.state.feature_store = resolved_store
+    application.state.onnx_engine = onnx_engine
+    application.state.latency_tracker = LatencyMetricsTracker(
+        sla_budget_ms=settings.inference_sla_ms
+    )
     application.state.started_at = time.monotonic()
     application.state.ready = False
 
@@ -209,9 +231,14 @@ def create_app(
     async def root(request: Request) -> RootServiceInfoResponse:
         """Return active service identity, Phase 4 milestone badge, and registered routes."""
         cfg: Settings = request.app.state.settings
+        phase_label = (
+            "Phase 4: Fraud AI Engine (Day 43)"
+            if cfg.model_mode.lower() == "day43-stub"
+            else "Phase 4: Fraud AI Engine (Day 48 — ONNX Runtime HTTP Serving)"
+        )
         return RootServiceInfoResponse(
             service=cfg.service_name,
-            phase="Phase 4: Fraud AI Engine (Day 43)",
+            phase=phase_label,
             status="online",
             model_mode=cfg.model_mode,
             docs_url="/docs",
@@ -250,7 +277,9 @@ def create_app(
     async def ready(request: Request) -> ReadyResponse:
         """Return HTTP 200 when initialized, or fail closed with HTTP 503 during startup."""
         cfg: Settings = request.app.state.settings
-        if not bool(getattr(request.app.state, "ready", False)):
+        engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        requires_onnx = cfg.model_mode.lower() != "day43-stub"
+        if not bool(getattr(request.app.state, "ready", False)) or (requires_onnx and engine is None):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="fraud-ml service is not yet ready to accept traffic",
@@ -260,6 +289,9 @@ def create_app(
             service=cfg.service_name,
             model_mode=cfg.model_mode,
             sla_budget_ms=cfg.inference_sla_ms,
+            onnx_loaded=engine is not None,
+            onnx_sha256_prefix=engine.onnx_sha256[:16] if engine is not None else None,
+            schema_sha256_prefix=engine.schema_sha256[:16] if engine is not None else None,
         )
 
     # --------------------------------------------------------------------------
@@ -269,35 +301,85 @@ def create_app(
         "/v1/score",
         response_model=FraudScoreResponse,
         tags=["Fraud Scoring"],
-        summary="Score a payment transaction (Day 43 deterministic FastAPI stub -> ONNX Day 48)",
+        summary="Score a payment transaction via pre-warmed C++ ONNX Runtime (< 12ms SLA)",
     )
     async def score_transaction(
-        payload: FraudScoreRequest, request: Request
+        payload: FraudScoreRequest,
+        request: Request,
+        response: Response,
     ) -> FraudScoreResponse:
         """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict.
 
-        Note on `payload: FraudScoreRequest`:
-          FastAPI sees this Pydantic type annotation, parses the JSON HTTP body
-          cleanly via `pydantic-core`, validates integer bounds & blank strings,
-          and either rejects bad inputs automatically (`422`) or delivers a clean,
-          trusted `payload` instance right into this function!
+        Runs real compiled `.onnx` C++ `onnxruntime` scoring (`source="ml-onnx-model"`)
+        when `model_mode="onnx-runtime"`, while preserving exact Day 43 stub mode
+        whenever `Settings(model_mode="day43-stub")` is explicitly configured.
         """
         cfg: Settings = request.app.state.settings
+        tracker: LatencyMetricsTracker = request.app.state.latency_tracker
         start_ns = time.perf_counter_ns()
 
-        risk_score, decision = compute_day43_stub_score(payload)
+        if cfg.model_mode.lower() == "day43-stub":
+            risk_score, decision = compute_day43_stub_score(payload)
+            inference_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 4)
+            tracker.record(inference_ms=inference_ms, e2e_ms=inference_ms)
+            response.headers["X-Inference-Time-Ms"] = f"{inference_ms:.4f}"
+            response.headers["X-Model-Mode"] = cfg.model_mode
+            return FraudScoreResponse(
+                transaction_id=payload.transaction_id,
+                risk_score=risk_score,
+                decision=decision,
+                fallback_used=False,
+                source="day43-fastapi-stub",
+                model_version=cfg.service_version,
+                inference_ms=inference_ms,
+            )
 
-        # Measure compute execution latency in milliseconds (sub-ms locally today;
-        # `< 12ms` Day 56 Milestone SLA once `.onnx` matrix inference lands on Day 48!)
-        inference_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 4)
-        return FraudScoreResponse(
-            transaction_id=payload.transaction_id,
-            risk_score=risk_score,
-            decision=decision,
-            fallback_used=False,
-            source="day43-fastapi-stub",
-            model_version=cfg.service_version,
-            inference_ms=inference_ms,
+        engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        if engine is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="ONNX InferenceSession not initialized; service not ready",
+            )
+
+        store: NovarisOnlineFeatureStore = request.app.state.feature_store
+        scored, ort_ms = score_request_via_onnx(
+            engine,
+            payload,
+            settings=cfg,
+            feature_store=store,
+            tracker=tracker,
+            request_start_ns=start_ns,
+        )
+        response.headers["X-Inference-Time-Ms"] = f"{ort_ms:.4f}"
+        response.headers["X-Model-Mode"] = cfg.model_mode
+        return scored
+
+    # --------------------------------------------------------------------------
+    # Route 4b: Live Recorded Inference Latency Telemetry (`GET /v1/metrics/latency`)
+    # --------------------------------------------------------------------------
+    @application.get(
+        "/v1/metrics/latency",
+        response_model=LatencyTelemetryResponse,
+        tags=["Observability"],
+        summary="Inspect recorded Day 48 ONNX inference latency percentiles & SLA compliance",
+    )
+    async def get_latency_telemetry(request: Request) -> LatencyTelemetryResponse:
+        """Return live recorded P50/P95/P99 latency metrics from bounded runtime history."""
+        cfg: Settings = request.app.state.settings
+        tracker: LatencyMetricsTracker = request.app.state.latency_tracker
+        engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        snap = tracker.snapshot()
+        return LatencyTelemetryResponse(
+            model_mode=cfg.model_mode,
+            onnx_loaded=engine is not None,
+            onnx_model_path=str(engine.model_path.name) if engine is not None else cfg.onnx_model_path,
+            onnx_model_sha256=engine.onnx_sha256 if engine is not None else "",
+            schema_sha256=engine.schema_sha256 if engine is not None else schema_fingerprint(),
+            sla_budget_ms=cfg.inference_sla_ms,
+            warmup_iterations=engine.warmup_iterations if engine is not None else 0,
+            cold_load_ms=engine.cold_load_ms if engine is not None else 0.0,
+            warmup_total_ms=engine.warmup_total_ms if engine is not None else 0.0,
+            **snap,
         )
 
     # --------------------------------------------------------------------------
