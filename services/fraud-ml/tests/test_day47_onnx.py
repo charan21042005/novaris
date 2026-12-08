@@ -80,7 +80,7 @@ def test_day47_onnx_export_reloads_and_matches_xgb_within_1e_5(tmp_path: Path) -
 
 def test_day47_converter_does_not_mutate_xgb_names_and_supports_1d_vectors(tmp_path: Path) -> None:
     """Confirm converter keeps original booster feature names intact & scores 1D/2D buffers cleanly."""
-    df = generate_synthetic_kaggle_sample(num_rows=1200, fraud_rate=0.01, seed=11)
+    df = generate_synthetic_kaggle_sample(num_rows=1200, fraud_rate=0.008, seed=11)
     feat_df = engineer_tabular_features_batch(df, deduplicate=True)
     cols = list(KAGGLE_MODEL_FEATURE_ORDER)
     X = feat_df[cols].astype(np.float64)
@@ -109,7 +109,7 @@ def test_day47_converter_does_not_mutate_xgb_names_and_supports_1d_vectors(tmp_p
 
 def test_day47_standalone_ort_predicts_without_xgb_in_memory(tmp_path: Path) -> None:
     """Verify `.onnx` binary loads & scores cleanly even after deleting Python XGBoost model."""
-    df = generate_synthetic_kaggle_sample(num_rows=1500, fraud_rate=0.01, seed=77)
+    df = generate_synthetic_kaggle_sample(num_rows=1500, fraud_rate=0.008, seed=77)
     feat_df = engineer_tabular_features_batch(df, deduplicate=True)
     X = feat_df[list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64)
     y = feat_df[TARGET_COLUMN].to_numpy(dtype=np.int64)
@@ -131,7 +131,7 @@ def test_day47_standalone_ort_predicts_without_xgb_in_memory(tmp_path: Path) -> 
 
 def test_day47_artifacts_export_creates_styled_report_and_json(tmp_path: Path) -> None:
     """Confirm Day 47 CLI artifact writer emits parity JSON and SVG-styled Markdown report."""
-    sample_df = generate_synthetic_kaggle_sample(num_rows=2000, fraud_rate=0.01, seed=47)
+    sample_df = generate_synthetic_kaggle_sample(num_rows=2000, fraud_rate=0.008, seed=47)
     csv_path = tmp_path / "credit.csv"
     sample_df.to_csv(csv_path, index=False)
 
