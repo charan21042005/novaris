@@ -153,6 +153,8 @@ def _clone_booster_with_onnx_feature_names(
     We export raw JSON bytes in-memory and reload into a fresh XGBClassifier so the
     caller's model object (carrying human names like `V14` for SHAP) stays untouched.
     """
+    # Clone in memory via raw UTF-8 JSON bytes (`save_raw("json")`) so we NEVER mutate
+    # the caller's trained XGBClassifier `feature_names` needed by Day 51 TreeSHAP!
     raw_booster_json = bytearray(model.get_booster().save_raw("json"))
     cloned = XGBClassifier()
     cloned.load_model(raw_booster_json)
@@ -173,18 +175,21 @@ def convert_xgb_to_onnx_model(
     if feature_count < 1:
         raise ValueError(f"feature_count must be >= 1, got {feature_count}")
 
+    # Step 1: Isolate a clean positional copy (`f0..f{D-1}`) safe for onnxmltools XML translation
     cloned_model = _clone_booster_with_onnx_feature_names(model, num_features=feature_count)
     # Dynamic batch axis (`None`) lets ONE `.onnx` binary serve both 1-row live traffic & 85k batches
     initial_types = [(input_name, FloatTensorType([None, int(feature_count)]))]
 
-    # Invoke onnxmltools translator; note int target_opset works cleanly across v1.12–v1.16+
+    # Step 2: Compile trees into ONNX `ai.onnx.ml.TreeEnsembleClassifier`.
+    # Note: pass integer `target_opset=15` (`onnxmltools 1.16.0` rejects dict opsets cleanly!).
     onnx_model = onnxmltools.convert_xgboost(
         cloned_model,
         initial_types=initial_types,
         target_opset=int(target_opset),
     )
 
-    # Stamp immutable NOVARIS governance metadata inside the `.onnx` Protobuf properties cleanly
+    # Step 3: Stamp immutable NOVARIS governance metadata inside `.onnx` Protobuf properties cleanly
+    # so even standalone `.onnx` copies retain their exact Day 45 `schema_sha256` lock!
     props = {
         "novaris.day": "47",
         "novaris.feature_store_version": FEATURE_STORE_VERSION,
@@ -195,7 +200,7 @@ def convert_xgb_to_onnx_model(
         props.update({str(k): str(v) for k, v in extra_metadata.items()})
     onnx_helper.set_model_props(onnx_model, props)
 
-    # Strict official Protobuf structural validation: checks opset types, edges, shapes & nodes!
+    # Step 4: Strict official Protobuf structural validation: checks opset types, edges, shapes & nodes!
     onnx.checker.check_model(onnx_model)
     return onnx_model
 
@@ -207,9 +212,11 @@ def save_onnx_artifact(
     sidecar_metadata: Optional[Dict[str, Any]] = None,
 ) -> Tuple[int, str]:
     """Write validated `.onnx` graph to disk cleanly, returning `(byte_size, sha256_hex)`."""
+    # Ensure destination `models/` folder exists before writing binary Protobuf weights
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
     onnx.save_model(onnx_model, str(onnx_path))
 
+    # Hash exact serialized `.onnx` file bytes for Day 48 startup integrity checks
     raw_bytes = onnx_path.read_bytes()
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
     size_bytes = len(raw_bytes)
@@ -238,6 +245,7 @@ def load_onnx_session(
     intra_op_threads: int = 1,
 ) -> ort.InferenceSession:
     """Load compiled `.onnx` model into C++ `onnxruntime.InferenceSession` cleanly from disk."""
+    # Fail loudly if binary missing so serving pods never boot half-initialized (`/ready = 503`)
     if not onnx_path.exists():
         raise FileNotFoundError(f"Serialized ONNX fraud model not found: {onnx_path}")
 
@@ -245,6 +253,7 @@ def load_onnx_session(
     # Pin single-thread execution per session for ultra-low single-row latency without OpenMP contention!
     opts.intra_op_num_threads = int(max(intra_op_threads, 1))
     opts.inter_op_num_threads = 1
+    # Run constant folding, layout optimization & tree fusion ONCE during session creation
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
     return ort.InferenceSession(
@@ -261,12 +270,15 @@ def predict_proba_onnx(
     input_name: Optional[str] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Execute ONNX Runtime inference cleanly and extract `(labels_int64, fraud_probs_float64)`."""
+    # Auto-detect ONNX input tensor slot (`"float_input"`) if caller omits explicit name
     resolved_input = input_name or session.get_inputs()[0].name
+    # Cast cleanly into contiguous C-order `float32` so C++ ORT avoids runtime strides or copies
     if isinstance(features, pd.DataFrame):
         x32 = np.ascontiguousarray(features.to_numpy(dtype=np.float32), dtype=np.float32)
     else:
         x32 = np.ascontiguousarray(features, dtype=np.float32)
 
+    # Seamlessly promote single-transaction 1D vectors `(37,)` -> 2D batch shape `(1, 37)`
     if x32.ndim == 1:
         x32 = x32.reshape(1, -1)
 
@@ -294,15 +306,17 @@ def verify_xgb_vs_onnx_parity(
     input_name: Optional[str] = None,
 ) -> ONNXParityMetrics:
     """Prove mathematical prediction equality across every holdout transaction."""
+    # Compute Python float64 baseline probabilities vs standalone C++ ORT float32 probabilities
     xgb_probs = xgb_model.predict_proba(X_frame.astype(np.float64))[:, 1]
     _, ort_probs = predict_proba_onnx(ort_session, X_frame, input_name=input_name)
 
+    # Measure pointwise absolute probability differences across all N holdout transactions
     abs_diffs = np.abs(ort_probs - xgb_probs)
     max_diff = float(np.max(abs_diffs))
     mean_diff = float(np.mean(abs_diffs))
     p99_diff = float(np.percentile(abs_diffs, 99))
 
-    # Verify thresholded hard decisions (`>= threshold`) match cleanly as well
+    # Verify thresholded hard decisions (`>= threshold`) match cleanly with zero boundary flips!
     xgb_labels = (xgb_probs >= threshold).astype(np.int64)
     ort_labels = (ort_probs >= threshold).astype(np.int64)
     mismatches = int(np.sum(xgb_labels != ort_labels))
@@ -330,11 +344,12 @@ def benchmark_single_row_and_batch_latency(
     input_name: Optional[str] = None,
 ) -> ONNXBenchmarkLatency:
     """Measure vectorized batch vs single-row real-time runtime speedup cleanly."""
+    # Prepare both float64 DataFrame (Python XGBoost) & C-order float32 array (ONNX Runtime)
     resolved_input = input_name or ort_session.get_inputs()[0].name
     X64 = X_frame.astype(np.float64)
     X32 = np.ascontiguousarray(X_frame.to_numpy(dtype=np.float32), dtype=np.float32)
 
-    # Batch inference comparison over entire holdout frame
+    # Batch inference comparison over entire holdout frame using nanosecond clock precision
     t0 = time.perf_counter_ns()
     _ = xgb_model.predict_proba(X64)[:, 1]
     xgb_batch_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
@@ -350,7 +365,7 @@ def benchmark_single_row_and_batch_latency(
         _ = xgb_model.predict_proba(row_df)
         _ = ort_session.run(None, {resolved_input: row_32})
 
-    # Measure Python/pandas XGBoost single-row overhead across repeated requests
+    # Measure Python/pandas XGBoost single-row overhead across repeated requests (cap 50 due to ~30ms/row)
     xgb_runs = min(benchmark_runs, 50)
     xgb_times: List[float] = []
     for _ in range(xgb_runs):
@@ -365,6 +380,7 @@ def benchmark_single_row_and_batch_latency(
         _ = ort_session.run(None, {resolved_input: row_32})
         ort_times.append((time.perf_counter_ns() - s) / 1_000_000.0)
 
+    # Aggregate mean, percentiles & speedup factor motivating Day 48 FastAPI ONNX integration
     ort_arr = np.asarray(ort_times, dtype=np.float64)
     xgb_mean = float(np.mean(xgb_times))
     ort_mean = float(np.mean(ort_arr))

@@ -63,6 +63,8 @@
    - [4.12 C++ `onnxruntime` Compilation Pipeline (`ORT_ENABLE_ALL`: Constant Folding, Node Fusion & Memory Planning)](#412-c-onnxruntime-compilation-pipeline-ort_enable_all-constant-folding-node-fusion--memory-planning)
    - [4.13 Contiguous C-Order Memory Layouts (`np.ascontiguousarray`) & Why Pandas Strides Waste Microseconds](#413-contiguous-c-order-memory-layouts-npascontiguousarray--why-pandas-strides-waste-microseconds)
    - [4.14 Probability Calibration & Triage Consistency Across `ADR-0011` Cutoffs (`CLEARED` / `REVIEW` / `DECLINED`)](#414-probability-calibration--triage-consistency-across-adr-0011-cutoffs-cleared--review--declined)
+   - [4.15 Protobuf Binary Wire Format (`Varint` + Packed `float32` Arrays) vs. UTF-8 Text JSON (`2.24x` Reduction)](#415-protobuf-binary-wire-format-varint--packed-float32-arrays-vs-utf-8-text-json-224x-reduction)
+   - [4.16 Uvicorn Multi-Worker Concurrency & Thread-Pool Tuning (`intra_op=1` Preventing OpenMP Thrashing)](#416-uvicorn-multi-worker-concurrency--thread-pool-tuning-intra_op1-preventing-openmp-thrashing)
 5. [Complete Line-by-Line Code Walkthrough: Dissecting Every Day 47 File From Scratch](#5-complete-line-by-line-code-walkthrough-dissecting-every-day-47-file-from-scratch)
    - [5.1 Progressive Dependencies (`requirements.txt`) & Typed ONNX Settings (`app/config.py` Group F)](#51-progressive-dependencies-requirementstxt--typed-onnx-settings-appconfigpy-group-f)
    - [5.2 Immutable Parity & Latency Contracts (`services/fraud-ml/app/onnx_export.py#L64-L141`)](#52-immutable-parity--latency-contracts-servicesfraud-mlapponnx_exportpyl64-l141)
@@ -72,10 +74,13 @@
    - [5.6 CLI Runner & Stylized Report Renderer (`services/fraud-ml/app/cli_onnx.py`)](#56-cli-runner--stylized-report-renderer-servicesfraud-mlappcli_onnxpy)
    - [5.7 Pytest Verification Harness (`tests/test_day47_onnx.py`) & Cross-Platform Scripts (`verify_day47_onnx.{ps1,sh}`)](#57-pytest-verification-harness-teststest_day47_onnxpy--cross-platform-scripts-verify_day47_onnxps1sh)
    - [5.8 Complete Verbatim End-to-End Orchestrator (`export_and_verify_day47_onnx`) & PowerShell Gate (`verify_day47_onnx.ps1`)](#58-complete-verbatim-end-to-end-orchestrator-export_and_verify_day47_onnx--powershell-gate-verify_day47_onnxps1)
+   - [5.9 Verbatim Benchmarking Core (`benchmark_single_row_and_batch_latency`), CLI Entrypoint (`cli_onnx.py#L160-L213`) & Bash Verifier (`verify_day47_onnx.sh`)](#59-verbatim-benchmarking-core-benchmark_single_row_and_batch_latency-cli-entrypoint-cli_onnxpyl160-l213--bash-verifier-verify_day47_onnxsh)
 6. [Empirical Benchmark Findings Across All `85,118` Real Kaggle Holdout Payments](#6-empirical-benchmark-findings-across-all-85118-real-kaggle-holdout-payments)
    - [6.2 Real-Time Percentile Distribution (`P50 = 0.0503ms`, `P95 = 0.1101ms`, `P99 = 0.2283ms`) vs `< 12ms` SLA Budget](#62-real-time-percentile-distribution-p50--00503ms-p95--01101ms-p99--02283ms-vs-12ms-sla-budget)
    - [6.3 Positional Tensor Alignment Verification (`f0..f36` -> `KAGGLE_MODEL_FEATURE_ORDER`)](#63-positional-tensor-alignment-verification-f0f36---kaggle_model_feature_order)
+   - [6.4 Verbatim `xgb_fraud_baseline_v1.onnx.meta.json` Startup Seal & Zero-Drift Guard](#64-verbatim-xgb_fraud_baseline_v1onnxmetajson-startup-seal--zero-drift-guard)
 7. [Executed Companion Jupyter Notebook (`day47_onnx_export_parity.ipynb`) & Model Registry Update (`models/`)](#7-executed-companion-jupyter-notebook-day47_onnx_export_parityipynb--model-registry-update-models)
+   - [7.2 Complete 9-Cell Walkthrough of `day47_onnx_export_parity.ipynb` (`nbformat 4.5`)](#72-complete-9-cell-walkthrough-of-day47_onnx_export_parityipynb-nbformat-45)
 8. [Architectural Trade-Off Analysis ("`onnxmltools` Compiled Graph + `intra_op=1` C++ ORT vs Native Python XGBoost vs TorchScript")](#8-architectural-trade-off-analysis-onnxmltools-compiled-graph--intra_op1-c-ort-vs-native-python-xgboost-vs-torchscript)
 9. [Hands-On Beginner Laboratories (`Labs A–E`): Protobuf Metadata, Standalone Zero-XGBoost Probes & Latency Benchmarks](#9-hands-on-beginner-laboratories-labs-ae-protobuf-metadata-standalone-zero-xgboost-probes--latency-benchmarks)
    - [9.2 Live Binary Inspection Cookbook: Inspecting `TreeEnsembleClassifier` Attributes & Multi-Cutoff Consistency](#92-live-binary-inspection-cookbook-inspecting-treeensembleclassifier-attributes--multi-cutoff-consistency)
@@ -90,6 +95,7 @@
     - [13.2 Live Interactive Companion Notebook Output (`day47_onnx_export_parity.ipynb`)](#132-live-interactive-companion-notebook-output-day47_onnx_export_parityipynb)
     - [13.3 CLI Flag Reference Matrix (`--csv`, `--rows`, `--seed`, `--xgb-in`, `--onnx-out`, `--out-dir`, `--json`)](#133-cli-flag-reference-matrix---csv---rows---seed---xgb-in---onnx-out---out-dir---json)
 14. [Day 47 Certification Matrix, Outlook to Day 48 (`FastAPI /v1/score < 12ms` Integration) & Sign-Off Stamp](#14-day-47-certification-matrix-outlook-to-day-48-fastapi-v1score--12ms-integration--sign-off-stamp)
+    - [14.2 Remaining Phase 4 Milestones Roadmap (`Days 43 -> 56`)](#142-remaining-phase-4-milestones-roadmap-days-43---56)
 
 ---
 
@@ -405,6 +411,25 @@ When FastAPI or pandas holds a DataFrame with mixed columns added sequentially (
 Wait: what about NOVARIS's real policy thresholds **above** `0.50` (`REVIEW >= 70`, `DECLINED >= 90`) and aggressive capture (`0.20`)?
 * With **`max_abs_diff = 3.576e-07`**, a transaction would only ever cross `0.70` or `0.90` differently between Python XGBoost and C++ ONNX if its exact true score fell inside `[0.69999964, 0.70000036]` (`a 7e-7 window`)!
 * Across **all `85,118` real unseen Kaggle transactions**, both binary accuracy (`0` mismatches) and continuous log-odds ranking (`100.00%` agreement) confirm safe deterministic deployment onto **Day 48 FastAPI endpoints**!
+
+---
+
+### 4.15 Protobuf Binary Wire Format (`Varint` + Packed `float32` Arrays) vs. UTF-8 Text JSON (`2.24x` Reduction)
+
+Why does binary Protobuf cut storage sharply by **`2.24x`** (`259,998 bytes -> 115,993 bytes`) while parsing faster at pod startup?
+* **Inside `xgb_fraud_baseline_v1.json`:** Every threshold like `"-3.6190131664276123"` requires `20` UTF-8 bytes plus quoted JSON keys (`"split_conditions"`, `"base_weights"`, `"left_children"`, `"right_children"`) repeated cleanly across all `100` trees, followed at load time by slow ASCII-to-float `strtod()` text parsing!
+* **Inside `xgb_fraud_baseline_v1.onnx` (`Protocol Buffers`):**
+  1. **Packed Repeated `float` Fields:** All `3,704` split thresholds pack back-to-back as raw **`4`-byte IEEE-754 little-endian scalars** (`3,704 x 4 B = 14.8 KB`!).
+  2. **Variable-Length `Varint` Integers:** Tree IDs (`0..99`) and child node offsets compress into `1–2` bytes each instead of fixed ASCII digits + commas!
+  3. **Zero-Parse mmap Mapping:** C++ `onnxruntime` maps packed binary arrays straight into typed C++ `std::vector<float>` / `int64_t` buffers during session construction!
+
+---
+
+### 4.16 Uvicorn Multi-Worker Concurrency & Thread-Pool Tuning (`intra_op=1` Preventing OpenMP Thrashing)
+
+Imagine running `4` parallel Uvicorn worker processes (`--workers 4`) on a `4`-vCPU container handling live checkouts:
+* **If `intra_op_num_threads` stayed default (`4` threads per session):** Four workers $\times$ four threads = **`16` competing threads** battling over `4` physical CPU cores! Thread context-switching and futex spin-locks push single-row `P99` spikes past `5–15 ms` under burst concurrency!
+* **Our Day 47 Setting (`intra_op_num_threads=1, inter_op_num_threads=1`):** Each FastAPI worker owns **1 dedicated deterministic execution thread** running `TreeEnsembleClassifier` straight through L1/L2 cache in **`0.0537 ms` mean / `0.2283 ms P99`** — allowing zero-contention horizontal throughput scaling on Day 48!
 
 ---
 
@@ -756,6 +781,39 @@ try {
 
 ---
 
+### 5.9 Verbatim Benchmarking Core (`benchmark_single_row_and_batch_latency`), CLI Entrypoint (`cli_onnx.py#L160-L213`) & Bash Verifier (`verify_day47_onnx.sh`)
+
+Examine how [`benchmark_single_row_and_batch_latency`](../../../services/fraud-ml/app/onnx_export.py#L319-L362) isolates cold startup from hot single-transaction serving latency cleanly using monotonic `time.perf_counter_ns()`:
+
+```python
+# services/fraud-ml/app/onnx_export.py#L334-L360
+    # Warm-up CPU instruction caches for fair single-transaction API simulation
+    row_df = X64.iloc[[0]]
+    row_32 = X32[[0]]
+    for _ in range(warmup_runs):
+        _ = xgb_model.predict_proba(row_df)
+        _ = ort_session.run(None, {resolved_input: row_32})
+
+    # Measure Python/pandas XGBoost single-row overhead across repeated requests
+    xgb_runs = min(benchmark_runs, 50)
+    xgb_times: List[float] = []
+    for _ in range(xgb_runs):
+        s = time.perf_counter_ns()
+        _ = xgb_model.predict_proba(row_df)
+        xgb_times.append((time.perf_counter_ns() - s) / 1_000_000.0)
+
+    # Measure C++ ONNX Runtime single-row inference latency over raw `float32[1, 37]` slice
+    ort_times: List[float] = []
+    for _ in range(benchmark_runs):
+        s = time.perf_counter_ns()
+        _ = ort_session.run(None, {resolved_input: row_32})
+        ort_times.append((time.perf_counter_ns() - s) / 1_000_000.0)
+```
+
+And inside [`services/fraud-ml/app/cli_onnx.py#L160-L213`](../../../services/fraud-ml/app/cli_onnx.py), CLI `main()` wires `Settings` Group F parameters (`onnx_target_opset`, `onnx_parity_atol`, `onnx_input_tensor_name`) straight into `export_and_verify_day47_onnx()`, emits both `day47_onnx_parity_metrics.json` & `day47_onnx_parity_report.md`, and prints the exact certification banner matched by both `.ps1` and `.sh` CI gates!
+
+---
+
 ## 6. Empirical Benchmark Findings Across All `85,118` Real Kaggle Holdout Payments
 
 Captured verbatim from [`day47_onnx_parity_metrics.json`](../../../services/fraud-ml/reports/day47_onnx_parity_metrics.json):
@@ -804,6 +862,34 @@ Why is strict column ordering checked by BOTH `.meta.json` and `schema_sha256` (
 
 ---
 
+### 6.4 Verbatim `xgb_fraud_baseline_v1.onnx.meta.json` Startup Seal & Zero-Drift Guard
+
+Captured verbatim from [`services/fraud-ml/models/xgb_fraud_baseline_v1.onnx.meta.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx.meta.json) — providing every immutable startup check needed by Day 48's FastAPI `_lifespan` loader:
+
+```json
+{
+  "day": 47,
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "feature_names": [
+    "Time", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10",
+    "V11", "V12", "V13", "V14", "V15", "V16", "V17", "V18", "V19", "V20",
+    "V21", "V22", "V23", "V24", "V25", "V26", "V27", "V28", "Amount",
+    "amount_log1p", "is_zero_amount", "is_micro_probe_le_10",
+    "amount_to_day44_median_ratio", "hour_sin", "hour_cos", "is_night_window"
+  ],
+  "input_tensor_name": "float_input",
+  "input_shape": ["batch", 37],
+  "target_opset": 15,
+  "parity_tolerance": 1e-05,
+  "source_xgb_model": "xgb_fraud_baseline_v1.json",
+  "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+  "onnx_model_bytes": 115993
+}
+```
+
+---
+
 ## 7. Executed Companion Jupyter Notebook (`day47_onnx_export_parity.ipynb`) & Model Registry Update (`models/`)
 
 Inspect every step interactively inside **[`services/fraud-ml/notebooks/day47_onnx_export_parity.ipynb`](../../../services/fraud-ml/notebooks/day47_onnx_export_parity.ipynb)** (`9` cells / `4` live-executed Python code cells with simple line-by-line `#` beginner comments), verifying standalone C++ `onnxruntime` parity across all `85,118` holdout rows (`3.576e-7` max diff, `0` label flips, and live `0.0330 ms` ORT mean vs `17.7412 ms` Python XGBoost inside the interactive kernel!).
@@ -811,6 +897,22 @@ Inspect every step interactively inside **[`services/fraud-ml/notebooks/day47_on
 Meanwhile [`services/fraud-ml/models/`](../../../services/fraud-ml/models/README.md) now stores BOTH:
 * [`xgb_fraud_baseline_v1.json`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.json) + `.meta.json` (Day 46 Python tree source & Day 51 TreeSHAP weights)
 * [`xgb_fraud_baseline_v1.onnx`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx) + `.onnx.meta.json` (Day 47 compiled production C++ inference graph)
+
+---
+
+### 7.2 Complete 9-Cell Walkthrough of `day47_onnx_export_parity.ipynb` (`nbformat 4.5`)
+
+| Cell Index | Cell Type | Execution | Purpose Inside [`day47_onnx_export_parity.ipynb`](../../../services/fraud-ml/notebooks/day47_onnx_export_parity.ipynb) |
+| :---: | :---: | :---: | :--- |
+| **Cell `0`** | `Markdown` | — | Title banner & Day 47 `TreeEnsembleClassifier` parity objective |
+| **Cell `1`** | `Code` | `[1]` | Imports `onnx 1.23.2`, `onnxruntime 1.23.2`, Day 45 schema helpers & Day 47 converter functions (`line-by-line # commented`) |
+| **Cell `2`** | `Markdown` | — | Step 1: Load Kaggle dataset & recreate exact `85,118` holdout slice (`seed=46`) |
+| **Cell `3`** | `Code` | `[2]` | Deduplicates `creditcard.csv`, slices `X_test (85,118, 37)` & reloads Day 46 JSON booster (`100` trees) |
+| **Cell `4`** | `Markdown` | — | Step 2: Inspect Protobuf `.onnx` graph (`IR v8`, tensor signatures) |
+| **Cell `5`** | `Code` | `[3]` | Converts non-mutating clone, runs `onnx.checker.check_model`, loads `load_onnx_session(intra_op=1)` & prints `[label, probabilities]` shapes |
+| **Cell `6`** | `Markdown` | — | Step 3: Verify `<= 1e-5` drift & measure live 1-row ORT speedup |
+| **Cell `7`** | `Code` | `[4]` | Audits all `85,118` rows (`max_diff=3.576e-7`, `0` flips) & compares `17.7412ms` XGBoost vs `0.0330ms` ORT (`537.6x`) |
+| **Cell `8`** | `Markdown` | — | Step 4 takeaways preparing cleanly for **Day 48 FastAPI `< 12ms` live serving** |
 
 ---
 
@@ -1157,6 +1259,21 @@ Single-row speedup: 537.6x faster!
 
 ### Outlook to Day 48 — FastAPI ONNX Runtime `< 12ms` Local SLA HTTP Serving
 Tomorrow on **Day 48**, [`services/fraud-ml/app/main.py`](../../../services/fraud-ml/app/main.py) replaces the Day 43 heuristic inside `POST /v1/score` with pre-warmed [`xgb_fraud_baseline_v1.onnx`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx) loaded during FastAPI `_lifespan` startup — converting real `37`-feature vectors into `CLEARED` / `REVIEW` / `DECLINED` HTTP JSON verdicts cleanly under **`< 12 ms` local P99 latency**!
+
+---
+
+### 14.2 Remaining Phase 4 Milestones Roadmap (`Days 43 -> 56`)
+
+| Day | Phase 4 Milestone | Verified Output / Planned Target | Current Status |
+| :---: | :--- | :--- | :---: |
+| **Day 43** | FastAPI Service Core (`services/fraud-ml`) | `/healthz`, `/ready`, `/v1/score` (`Pydantic v2`, `6/6` tests) | ✅ *COMPLETE* |
+| **Day 44** | Kaggle Fraud EDA & Imbalance Analysis | `284,807` txns (`0.1727%`), Accuracy Paradox proof (`6/6` tests) | ✅ *COMPLETE* |
+| **Day 45** | Feature Engineering & Redis/Feast Parity | `37`-col `feast-novaris-v1.0` contract (`max_abs_diff = 0.0`, `6/6` tests) | ✅ *COMPLETE* |
+| **Day 46** | Baseline `XGBoost` Model | `P=0.9339, R=0.7958, PR-AUC=0.8452, FP=8` (`4/4` tests) | ✅ *COMPLETE* |
+| **Day 47** | **ONNX Serialization Export (`TODAY`)** | **`115,993 B` `.onnx`, `3.576e-7` drift (`0` flips), `0.0537ms` ORT (`5/5` tests)** | ✅ ***COMPLETE*** |
+| **Day 48** | ONNX Runtime HTTP `/v1/score` (`< 12ms` SLA) | Pre-warmed C++ `InferenceSession` wired into FastAPI `_lifespan` | 📅 *NEXT UP* |
+| **Days 49–50** | Week 7 Review + Go Circuit Breaker Integration | Live `ResilientFraudScorer` $\leftrightarrow$ Python `services/fraud-ml` HTTP bridge | 📅 *UPCOMING* |
+| **Days 51–56** | TreeSHAP Attribution, Kafka Enriched Triage & Phase 4 Sign-Off | Explainable SHAP factors + `< 12ms` synthetic load milestone (`27`+ tests) | 📅 *UPCOMING* |
 
 ```text
 ╔════════════════════════════════════════════════════════════════════════════════════════╗

@@ -864,6 +864,39 @@ bash ./scripts/fraud_ml/verify_day47_onnx.sh
 
 ---
 
+### 5.6 Custom Isolated Parity Flags & Multi-Cutoff Consistency Probe
+
+```powershell
+# Isolated export probe into tmp folder without touching models/ or reports/
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m app.cli_onnx --rows 5000 --seed 99 --onnx-out .\tmp\exp.onnx --out-dir .\tmp\reports --json
+
+# Compare predictions at ALL FOUR ADR-0011 thresholds (0.20, 0.50, 0.70, 0.90) on holdout sample
+@'
+import numpy as np, pandas as pd
+from pathlib import Path
+from app.features import KAGGLE_MODEL_FEATURE_ORDER, engineer_tabular_features_batch
+from app.train_baseline import load_xgb_baseline_model
+from app.onnx_export import load_onnx_session, predict_proba_onnx
+
+df = engineer_tabular_features_batch(pd.read_csv('data/creditcard.csv', nrows=2000), deduplicate=True)
+X = df[list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64)
+p_x = load_xgb_baseline_model(Path('models/xgb_fraud_baseline_v1.json')).predict_proba(X)[:, 1]
+_, p_o = predict_proba_onnx(load_onnx_session(Path('models/xgb_fraud_baseline_v1.onnx')), X)
+for thr in [0.20, 0.50, 0.70, 0.90]:
+    flips = int(np.sum((p_x >= thr) != (p_o >= thr)))
+    print(f"thr={thr:.2f} -> flips={flips}, max_diff={np.max(np.abs(p_x - p_o)):.3e}")
+'@ | .\.venv\Scripts\python.exe -
+```
+
+```bash
+# Linux / macOS / WSL2 clean tmp parity check without mutating models/
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_onnx --rows 5000 --seed 99 --onnx-out /tmp/exp.onnx --out-dir /tmp/reports --json | jq '.parity'
+```
+
+---
+
 ## 6. Day 48 — ONNX Runtime HTTP Scoring (`< 12ms` Local Latency SLA) `[Pending]`
 
 *Commands for booting FastAPI with pre-warmed `onnxruntime.InferenceSession` and verifying `< 12ms` scoring latency will be added here on Day 48.*

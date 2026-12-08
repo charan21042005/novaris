@@ -43,6 +43,7 @@ from app.onnx_export import (
 
 def test_day47_onnx_export_reloads_and_matches_xgb_within_1e_5(tmp_path: Path) -> None:
     """Verify full Day 47 export pipeline validates `.onnx`, reloads & satisfies <= 1e-5 parity."""
+    # Use < 1% synthetic fraud prevalence cleanly matching Day 44 domain guard (`< 0.01`)
     sample_df = generate_synthetic_kaggle_sample(num_rows=4500, fraud_rate=0.008, seed=47)
     csv_path = tmp_path / "synthetic_creditcard.csv"
     sample_df.to_csv(csv_path, index=False)
@@ -50,6 +51,7 @@ def test_day47_onnx_export_reloads_and_matches_xgb_within_1e_5(tmp_path: Path) -
     xgb_path = tmp_path / "models" / "xgb_test.json"
     onnx_path = tmp_path / "models" / "xgb_test.onnx"
 
+    # End-to-end compile -> save `.onnx` + `.onnx.meta.json` -> reload ORT -> verify holdout parity
     report = export_and_verify_day47_onnx(
         xgb_model_path=xgb_path,
         onnx_out_path=onnx_path,
@@ -61,6 +63,7 @@ def test_day47_onnx_export_reloads_and_matches_xgb_within_1e_5(tmp_path: Path) -
         benchmark_runs=20,
     )
 
+    # Assert contract metadata, exact probability drift bounds & zero binary label flips
     assert report.day == 47
     assert report.feature_count == 37
     assert report.schema_sha256 == schema_fingerprint()
@@ -124,6 +127,7 @@ def test_day47_standalone_ort_predicts_without_xgb_in_memory(tmp_path: Path) -> 
     del clf
     gc.collect()
 
+    # Load fresh C++ runtime strictly from `.onnx` file & assert identical predictions
     sess = load_onnx_session(onnx_file, intra_op_threads=1)
     _, actual_probs = predict_proba_onnx(sess, X.iloc[:20])
     assert np.allclose(actual_probs, expected_probs, atol=1e-5)
@@ -143,6 +147,7 @@ def test_day47_artifacts_export_creates_styled_report_and_json(tmp_path: Path) -
         warmup_runs=2,
         benchmark_runs=10,
     )
+    # Verify both structured telemetry JSON & top/bottom SVG-bannered Markdown render cleanly
     json_path, md_path = write_onnx_artifacts(report, tmp_path / "reports")
     assert json_path.exists()
     assert md_path.exists()
@@ -154,5 +159,6 @@ def test_day47_artifacts_export_creates_styled_report_and_json(tmp_path: Path) -
 
 def test_day47_missing_onnx_artifact_fails_clearly(tmp_path: Path) -> None:
     """Ensure attempting to load a missing `.onnx` graph raises FileNotFoundError explicitly."""
+    # Guarantees fail-fast serving startup if `.onnx` artifact was omitted from image
     with pytest.raises(FileNotFoundError):
         load_onnx_session(tmp_path / "nonexistent_fraud_model.onnx")

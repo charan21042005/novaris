@@ -33,11 +33,13 @@ def _service_root() -> Path:
 
 def render_onnx_parity_markdown(report: ONNXExportReport) -> str:
     """Render stylized NOVARIS Day 47 ONNX Export & Numerical Parity Report."""
+    # Unpack nested parity & runtime benchmarks for clean table rendering
     p = report.parity
     lat = report.latency
     providers_joined = ", ".join(report.onnx_execution_providers)
     outputs_joined = ", ".join(report.output_names)
     gate_badge = "PASS" if p.parity_passed else "FAIL"
+    # Double minus signs in scientific notation (`3.58e--07`) so Shields.io renders hyphens literally!
     diff_badge = f"{p.max_abs_diff_prob:.2e}".replace("-", "--")
 
     return f"""<div align="center">
@@ -132,6 +134,7 @@ def write_onnx_artifacts(
     json_path = out_dir / "day47_onnx_parity_metrics.json"
     md_path = out_dir / "day47_onnx_parity_report.md"
 
+    # Emit machine-readable JSON telemetry for CI verifiers alongside bannered Markdown report
     json_path.write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_onnx_parity_markdown(report), encoding="utf-8")
     return json_path, md_path
@@ -139,6 +142,7 @@ def write_onnx_artifacts(
 
 def build_arg_parser() -> argparse.ArgumentParser:
     """Configure CLI arguments for isolated experiments or full production ONNX compilation."""
+    # Exposes explicit CLI overrides so tests & CI jobs never mutate default production models
     parser = argparse.ArgumentParser(
         description="NOVARIS Day 47 XGBoost-to-ONNX Export & Numerical Parity Verifier"
     )
@@ -170,6 +174,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[List[str]] = None) -> int:
     """Execute Day 47 `.onnx` compilation, C++ reload parity proof & artifact export."""
     args = build_arg_parser().parse_args(argv)
+    # Load centralized Group F ONNX opset, tolerance & tensor name settings cleanly
     settings = get_settings()
 
     report = export_and_verify_day47_onnx(
@@ -184,6 +189,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     json_path, md_path = write_onnx_artifacts(report, Path(args.out_dir))
 
+    # Optional `--json` mode lets shell/CI scripts parse structured parity output directly
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
         return 0
