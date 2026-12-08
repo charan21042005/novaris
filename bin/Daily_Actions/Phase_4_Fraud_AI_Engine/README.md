@@ -19,14 +19,14 @@
   <img src="https://img.shields.io/badge/Day_44-VERIFIED_(%3C1%25_Imbalance_%2B_PR--AUC)-00C853?style=flat-square&logo=kaggle&logoColor=white" alt="Day 44 Verified" />
   <img src="https://img.shields.io/badge/Day_45-VERIFIED_(Feast_%2B_Redis_Velocity_%2B_Geo--Hop)-00C853?style=flat-square&logo=redis&logoColor=white" alt="Day 45 Verified" />
   <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_P%3D0.9339_%7C_PR--AUC_0.8452)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
-  <img src="https://img.shields.io/badge/Day_47-UPCOMING-FFB300?style=flat-square&logo=onnx&logoColor=white" alt="Day 47" />
+  <img src="https://img.shields.io/badge/Day_47-VERIFIED_(ONNX_Parity_3.58e--7_%7C_0.054ms)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 Verified" />
   <img src="https://img.shields.io/badge/Day_48-UPCOMING-FFB300?style=flat-square&logo=speedtest&logoColor=white" alt="Day 48" />
   <img src="https://img.shields.io/badge/Day_49-UPCOMING_(Week_7_Review)-FFB300?style=flat-square&logo=gitbook&logoColor=white" alt="Day 49" />
   <img src="https://img.shields.io/badge/Day_50-UPCOMING_(Circuit_Breaker_Link)-FFB300?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 50" />
   <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(TreeSHAP_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_46_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_47_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -91,7 +91,7 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | **Day 44** | **Dataset & EDA** | Real Kaggle `creditcard.csv` (`284,807` txns, `492` frauds = `0.1727%`, `577.9:1`), Accuracy Paradox proof (`Dummy` `99.83%` / `0.0` Recall vs `LR` `0.7437` PR-AUC / `0.9122` Recall), `1,081` duplicates & styled reports | [Day 44 Action Log](./Day_44_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 45** | **Feature Engineering** | Finalized Feast-parity `feast-novaris-v1.0` contract (`37` Kaggle + `12` Redis signals, SHA-256 sealed), `max_abs_diff = 0.0` offline/online skew, `amount_log1p` (`16.98 -> 0.16`), cyclical night waves, Phase 2 ZSET velocity & Haversine NYC $\to$ Tokyo geo-hop trap | [Day 45 Action Log](./Day_45_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 46** | **Baseline Model (`XGBoost`)** | Train `XGBClassifier` (`n=100, depth=5, hist`) on `283,726` dedup Kaggle rows; record Precision (`0.9339`), Recall (`0.7958`), ROC-AUC (`0.9825`), PR-AUC (`0.8452`, `FP: 2,255 -> 8`), threshold sweep & `xgb_fraud_baseline_v1.json` | [Day 46 Action Log](./Day_46_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 47** | **ONNX Serialization Export** | Export trained XGBoost ensemble cleanly to `.onnx` and prove numerical parity (`max_abs_diff < 1e-5`) outside training libs | *Pending (`Day_47_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 47** | **ONNX Serialization Export** | Compile `xgb_fraud_baseline_v1.json` $\to$ `.onnx` (`115,993 B`, `2.24x` smaller), validate `onnx.checker`, prove `max_abs_diff = 3.58e-7` (`0` flips across `85,118` holdout rows) & `0.0537 ms` C++ ORT 1-row speed | [Day 47 Action Log](./Day_47_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 48** | **ONNX Runtime HTTP Scoring** | Wire pre-warmed C++ `onnxruntime.InferenceSession` inside FastAPI `/score` verifying `< 12ms` single-digit latency | *Pending (`Day_48_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 49** | **Buffer & Review (Week 7)** | Days 43–48 EDA, feature parity, ONNX numerical equality & latency spaced recall gate before distributed service wiring | *Pending (`Day_49_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 50** | **Fallback Scoring + Circuit Breaker** | Connect Phase 3 Go `ResilientFraudScorer` (`CLOSED`/`OPEN`/`HALF_OPEN`) directly to Python `/score` & prove crash survival | *Pending (`Day_50_Action_Log.md`)* | 📅 *Upcoming* |

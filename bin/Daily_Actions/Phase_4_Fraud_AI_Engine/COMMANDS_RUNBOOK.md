@@ -747,9 +747,120 @@ bash ./scripts/fraud_ml/verify_day46_baseline.sh
 
 ---
 
-## 5. Day 47 — Deterministic `.onnx` Serialization & Parity Proof `[Pending]`
+## 5. Day 47 — Deterministic `.onnx` Serialization & Parity Proof ✅
 
-*Commands for exporting the XGBoost ensemble to `.onnx` and running numerical parity assertions (`max_abs_diff < 1e-5`) will be added here on Day 47.*
+### 5.1 Verify `onnx`, `onnxruntime` & `onnxmltools` + Inspect `NOVARIS_FRAUD_ML_ONNX_*` Settings
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import onnx, onnxruntime as ort, onnxmltools; from app.config import Settings; s=Settings(); print(f'onnx={onnx.__version__} ort={ort.__version__} path={s.onnx_model_path} opset={s.onnx_target_opset} atol={s.onnx_parity_atol}')"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -c "import onnx, onnxruntime as ort, onnxmltools; from app.config import Settings; s=Settings(); print(f'onnx={onnx.__version__} ort={ort.__version__} path={s.onnx_model_path} opset={s.onnx_target_opset} atol={s.onnx_parity_atol}')"
+```
+
+*Expected output:* `onnx=1.23.2 ort=1.23.2 path=models/xgb_fraud_baseline_v1.onnx opset=15 atol=1e-05`
+
+---
+
+### 5.2 Execute Combined Pytest Suite (`27/27 PASSED`) & Day 47 ONNX Targeted Tests
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Full Phase 4 regression suite (`Days 43-47`: 27/27 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Day 47 ONNX export, parity & standalone ORT suite only (`5/5 PASSED`)
+.\.venv\Scripts\python.exe -m pytest -k "day47" -v
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest -k "day47" -v
+```
+
+---
+
+### 5.3 Compile `.onnx` Artifact (`app.cli_onnx`), Verify Parity Reports & Inspect Notebook
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Export XGBoost -> .onnx, prove <= 1e-5 parity across 85,118 holdout txns & generate reports
+.\.venv\Scripts\python.exe -m app.cli_onnx
+.\.venv\Scripts\python.exe -m app.cli_onnx --json
+
+# Inspect compiled ONNX parity metrics, sidecar metadata & interactive notebook
+(Get-Content .\reports\day47_onnx_parity_metrics.json -Raw | ConvertFrom-Json).parity
+(Get-Content .\reports\day47_onnx_parity_metrics.json -Raw | ConvertFrom-Json).latency
+Get-Content .\models\xgb_fraud_baseline_v1.onnx.meta.json
+code .\notebooks\day47_onnx_export_parity.ipynb
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_onnx
+./.venv/bin/python -m app.cli_onnx --json | jq '.parity, .latency'
+cat models/xgb_fraud_baseline_v1.onnx.meta.json
+```
+
+*Expected CLI summary:* `Max Abs Prob Diff: 3.57627869e-07 (Tolerance <= 1.0e-05) -> PASS` | `Label Agreement: 100.0000% (Mismatches=0)` | `Outcome Gate: ONNX model loads and predicts correctly.`
+
+---
+
+### 5.4 Standalone Zero-XGBoost C++ `onnxruntime` Probe & Protobuf Metadata Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Prove compiled .onnx runs completely outside Python XGBoost & inspect stamped Protobuf props
+@'
+import time, onnx, numpy as np
+from pathlib import Path
+from app.onnx_export import load_onnx_session, predict_proba_onnx
+
+m = onnx.load("models/xgb_fraud_baseline_v1.onnx")
+onnx.checker.check_model(m)
+print("Props :", {p.key: p.value for p in m.metadata_props})
+print("Nodes :", [n.op_type for n in m.graph.node])
+
+sess = load_onnx_session(Path("models/xgb_fraud_baseline_v1.onnx"), intra_op_threads=1)
+x32 = np.zeros((1, 37), dtype=np.float32)
+t0 = time.perf_counter_ns()
+lbl, prob = predict_proba_onnx(sess, x32)
+print(f"Zero-row ORT label={int(lbl[0])}, prob={float(prob[0]):.6f}, latency={(time.perf_counter_ns()-t0)/1e6:.4f} ms")
+'@ | .\.venv\Scripts\python.exe -
+```
+
+---
+
+### 5.5 Full End-to-End Automated Day 47 Certification Runner (`verify_day47_onnx.ps1` / `.sh`) & Troubleshooting
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day47_onnx.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/fraud_ml/verify_day47_onnx.sh
+```
+
+> [!TIP]
+> **Quick Troubleshooting (`XGBoost feature_names` & `target_opset`):** `onnxmltools` requires positional feature names (`f0..f36`) and an integer `target_opset=15` (`dict` opset triggers a `TypeError` in `onnxmltools 1.16.0`). Use `app.onnx_export.convert_xgb_to_onnx_model()` which clones raw booster JSON safely without touching your original Day 46 model weights!
 
 ---
 
