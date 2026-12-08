@@ -33,6 +33,7 @@
 # ==============================================================================
 
 from enum import Enum
+import math
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -57,7 +58,7 @@ class RootServiceInfoResponse(BaseModel):
     service: str = Field(..., examples=["novaris-fraud-ml"])
     phase: str = Field(..., examples=["Phase 4: Fraud AI Engine (Day 43)"])
     status: str = Field(..., examples=["online"])
-    model_mode: str = Field(..., examples=["day43-stub"])
+    model_mode: str = Field(..., examples=["onnx-runtime"])
     docs_url: str = Field(..., examples=["/docs"])
     routes: List[str] = Field(
         default_factory=lambda: [
@@ -65,6 +66,7 @@ class RootServiceInfoResponse(BaseModel):
             "/healthz",
             "/ready",
             "/v1/score",
+            "/v1/metrics/latency",
             "/v1/features/schema",
             "/v1/features/extract",
             "/v1/features/{account_id}",
@@ -97,8 +99,12 @@ class ReadyResponse(BaseModel):
 
     ready: bool = Field(..., examples=[True])
     service: str = Field(..., examples=["novaris-fraud-ml"])
-    model_mode: str = Field(..., examples=["day43-stub"])
+    model_mode: str = Field(..., examples=["onnx-runtime"])
     sla_budget_ms: float = Field(..., gt=0.0, examples=[12.0])
+    # Day 48 optional readiness provenance confirming `.onnx` weights loaded cleanly
+    onnx_loaded: bool = Field(default=False, examples=[True])
+    onnx_sha256_prefix: Optional[str] = Field(default=None, examples=["fde725299700db6f"])
+    schema_sha256_prefix: Optional[str] = Field(default=None, examples=["e4daf4861c024f1d"])
 
 
 class FraudScoreRequest(BaseModel):
@@ -169,6 +175,38 @@ class FraudScoreRequest(BaseModel):
         le=180.0,
         description="Optional WGS-84 longitude for Day 45 impossible-travel geo-hop calculation.",
     )
+    time_seconds: float = Field(
+        default=43200.0,
+        ge=0.0,
+        description="Transaction elapsed clock offset in seconds used for cyclical night/hour features.",
+    )
+    features: Optional[List[float]] = Field(
+        default=None,
+        min_length=37,
+        max_length=37,
+        description=(
+            "Optional pre-assembled 37-float tensor matching `KAGGLE_MODEL_FEATURE_ORDER` "
+            "(bypasses telemetry projection to score exact offline/online parity vectors)."
+        ),
+    )
+    raw_tabular: Optional[Dict[str, float]] = Field(
+        default=None,
+        description=(
+            "Optional raw Kaggle/Feast dictionary containing `Time`, `V1..V28`, and `Amount`; "
+            "server executes Day 45 `engineer_tabular_feature_row()` cleanly before ONNX."
+        ),
+    )
+
+    @field_validator("features")
+    @classmethod
+    def features_must_be_finite(cls, value: Optional[List[float]]) -> Optional[List[float]]:
+        """Block NaN or Inf IEEE-754 floats at Pydantic validation before reaching C++ ORT."""
+        if value is None:
+            return None
+        for idx, item in enumerate(value):
+            if not math.isfinite(float(item)):
+                raise ValueError(f"features[{idx}] must be a finite number (got {item})")
+        return value
 
     @field_validator("transaction_id", "account_id")
     @classmethod
@@ -264,3 +302,28 @@ class FeatureSchemaResponse(BaseModel):
     tabular_engineered_features: List[str]
     kaggle_model_feature_order: List[str]
     feast_views: List[Dict[str, Any]]
+
+
+class LatencyTelemetryResponse(BaseModel):
+    """Live recorded Day 48 ONNX Runtime inference latency telemetry (`GET /v1/metrics/latency`)."""
+
+    model_mode: str
+    onnx_loaded: bool
+    onnx_model_path: str
+    onnx_model_sha256: str
+    schema_sha256: str
+    sla_budget_ms: float
+    warmup_iterations: int
+    cold_load_ms: float
+    warmup_total_ms: float
+    total_scored: int = Field(..., ge=0)
+    within_sla_count: int = Field(..., ge=0)
+    sla_compliance_rate: float = Field(..., ge=0.0, le=1.0)
+    inference_mean_ms: float = Field(..., ge=0.0)
+    inference_p50_ms: float = Field(..., ge=0.0)
+    inference_p95_ms: float = Field(..., ge=0.0)
+    inference_p99_ms: float = Field(..., ge=0.0)
+    inference_max_ms: float = Field(..., ge=0.0)
+    e2e_mean_ms: float = Field(..., ge=0.0)
+    e2e_p99_ms: float = Field(..., ge=0.0)
+    recent_samples_ms: List[float]

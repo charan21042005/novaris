@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.1.0-day43",
+        default="0.2.0-day48",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -100,10 +100,10 @@ class Settings(BaseSettings):
     # Keeping `model_mode` & `inference_sla_ms` typed here lets Day 48 flip cleanly
     # from `day43-stub` -> `onnx-runtime` via config without changing routes!
     model_mode: str = Field(
-        default="day43-stub",
+        default="onnx-runtime",
         description=(
-            "Active inference backend identifier. Day 43 boots `day43-stub`; "
-            "Day 48 switches cleanly to `onnx-runtime` without breaking HTTP routes."
+            "Active inference backend identifier. Day 43 booted `day43-stub`; "
+            "Day 48 runs pre-warmed C++ `onnx-runtime` directly in FastAPI."
         ),
     )
     inference_sla_ms: float = Field(
@@ -214,6 +214,34 @@ class Settings(BaseSettings):
         default="float_input",
         min_length=1,
         description="Canonical ONNX input tensor binding matching `(None, 37)` float32 rows.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group G: ONNX Runtime HTTP Serving & Latency Telemetry Settings (`Day 48`)
+    # --------------------------------------------------------------------------
+    # Controls startup pre-warming, SHA-256 tamper protection, and recorded
+    # latency profiling inside FastAPI `_lifespan` & `/v1/metrics/latency`.
+    onnx_intra_op_threads: int = Field(
+        default=1,
+        ge=1,
+        le=32,
+        description="Intra-op CPU threads inside C++ ORT (`1` eliminates OpenMP wake locks on 1-row HTTP calls).",
+    )
+    onnx_warmup_iterations: int = Field(
+        default=5,
+        ge=0,
+        le=100,
+        description="Dummy `float32[1, 37]` warm-up passes run before `/ready` returns HTTP 200.",
+    )
+    onnx_verify_sha256: bool = Field(
+        default=True,
+        description="Verify compiled `.onnx` SHA-256 & `schema_sha256` against `.onnx.meta.json` during boot.",
+    )
+    onnx_benchmark_requests: int = Field(
+        default=500,
+        ge=10,
+        le=10_000,
+        description="Default sample size used by Day 48 CLI HTTP latency benchmarker.",
     )
 
     # Declarative Pydantic v2 Settings binder:
