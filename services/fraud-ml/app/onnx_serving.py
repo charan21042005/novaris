@@ -253,11 +253,16 @@ def load_verified_onnx_engine(settings: Settings) -> LoadedOnnxEngine:
     # Resolve input binding name cleanly and verify expected 37-column dimensionality
     session_input_name = settings.onnx_input_tensor_name or session.get_inputs()[0].name
     feature_dim = len(KAGGLE_MODEL_FEATURE_ORDER)
-    dummy_row = np.zeros((1, feature_dim), dtype=np.float32)
+    dummy_legit = np.zeros((1, feature_dim), dtype=np.float32)
+    dummy_fraud = np.zeros((1, feature_dim), dtype=np.float32)
+    for col_name, fraud_direction in _GATEWAY_PCA_RISK_DIRECTIONS:
+        dummy_fraud[0, _FEATURE_INDEX[col_name]] = float(fraud_direction)
 
+    # Warm BOTH normal and fraud branch paths through all 100 trees before `/ready` returns 200 OK
     warmup_start_ns = time.perf_counter_ns()
-    for _ in range(int(settings.onnx_warmup_iterations)):
-        _ = session.run(None, {session_input_name: dummy_row})
+    for step_idx in range(int(settings.onnx_warmup_iterations)):
+        probe = dummy_legit if step_idx % 2 == 0 else dummy_fraud
+        _ = session.run(None, {session_input_name: probe})
     warmup_total_ms = (time.perf_counter_ns() - warmup_start_ns) / 1_000_000.0
 
     return LoadedOnnxEngine(
