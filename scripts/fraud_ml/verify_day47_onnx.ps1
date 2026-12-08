@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 4: FRAUD AI ENGINE (Phase 4, Day 47: ONNX Export & Numerical Parity)
 # FILE: scripts/fraud_ml/verify_day47_onnx.ps1
