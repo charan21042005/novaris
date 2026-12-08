@@ -38,6 +38,7 @@ def render_onnx_parity_markdown(report: ONNXExportReport) -> str:
     providers_joined = ", ".join(report.onnx_execution_providers)
     outputs_joined = ", ".join(report.output_names)
     gate_badge = "PASS" if p.parity_passed else "FAIL"
+    diff_badge = f"{p.max_abs_diff_prob:.2e}".replace("-", "--")
 
     return f"""<div align="center">
 
@@ -54,7 +55,7 @@ def render_onnx_parity_markdown(report: ONNXExportReport) -> str:
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Phase_4-Day_47_ONNX_Export-00E5FF?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 ONNX" />
-  <img src="https://img.shields.io/badge/Parity_Max_Diff-{p.max_abs_diff_prob:.2e}_(%3C_1e--5)-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Parity" />
+  <img src="https://img.shields.io/badge/Parity_Max_Diff-{diff_badge}_(%3C_1e--5)-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Parity" />
   <img src="https://img.shields.io/badge/Label_Agreement-100.00%25_(0_Flips)-00E676?style=flat-square&logo=target&logoColor=white" alt="Agreement" />
   <img src="https://img.shields.io/badge/ORT_1--Row_Mean-{lat.onnx_single_row_mean_ms:.4f}_ms_({lat.single_row_speedup_x:.1f}x_Faster)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Latency" />
   <img src="https://img.shields.io/badge/Outcome-ONNX_model_loads_and_predicts_correctly.-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Outcome" />
@@ -98,7 +99,7 @@ flowchart LR
 
 | Benchmark Mode (`Holdout N = {lat.batch_rows:,}`) | Python `XGBClassifier` | C++ `onnxruntime` | NOVARIS Architectural Impact |
 | :--- | :---: | :---: | :--- |
-| **Full Holdout Batch (`{lat.batch_rows:,}` rows)** | `{lat.xgb_batch_infer_ms:.3f} ms` | **`{lat.onnx_batch_infer_ms:.3f} ms`** | Vectorized C++ tree scoring without pandas allocations |
+| **Full Holdout Batch (`{lat.batch_rows:,}` rows)** | `{lat.xgb_batch_infer_ms:.3f} ms` (`n_jobs=4`) | **`{lat.onnx_batch_infer_ms:.3f} ms`** (`1`-thread) | Multi-core OpenMP helps offline 85k batch; single-thread ORT targets live 1-row APIs |
 | **Single-Transaction Live Request Mean** | `{lat.xgb_single_row_df_mean_ms:.4f} ms` *(Exceeds 12ms SLA!)* | **`{lat.onnx_single_row_mean_ms:.4f} ms`** | **`{lat.single_row_speedup_x:.1f}x` speedup!** Leaves `>98%` margin inside `< 12ms` SLA |
 | **Single-Row Percentiles (`P50 / P95 / P99`)** | — | **`{lat.onnx_single_row_p50_ms:.4f}` / `{lat.onnx_single_row_p95_ms:.4f}` / `{lat.onnx_single_row_p99_ms:.4f} ms`** | Ready for Day 48 FastAPI `/v1/score` lifespan injection! |
 

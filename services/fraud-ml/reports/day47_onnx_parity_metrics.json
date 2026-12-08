@@ -1,0 +1,51 @@
+{
+  "day": 47,
+  "generated_at_utc": "2026-12-08T10:13:48Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "feature_count": 37,
+  "source_xgb_model_path": "xgb_fraud_baseline_v1.json",
+  "source_xgb_bytes": 259998,
+  "onnx_model_path": "xgb_fraud_baseline_v1.onnx",
+  "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+  "onnx_model_bytes": 115993,
+  "compression_ratio_vs_json": 2.24,
+  "opset_version": 15,
+  "ml_opset_version": 1,
+  "ir_version": 8,
+  "graph_nodes_count": 1,
+  "input_tensor_name": "float_input",
+  "input_tensor_shape": "[None, 37]",
+  "output_names": [
+    "label",
+    "probabilities"
+  ],
+  "onnx_execution_providers": [
+    "CPUExecutionProvider"
+  ],
+  "parity": {
+    "sample_count": 85118,
+    "max_abs_diff_prob": 3.576278687e-07,
+    "mean_abs_diff_prob": 3.056786406e-08,
+    "p99_abs_diff_prob": 7.28177838e-08,
+    "label_agreement_rate": 1.0,
+    "label_mismatches": 0,
+    "parity_tolerance": 1e-05,
+    "parity_passed": true
+  },
+  "latency": {
+    "warmup_runs": 25,
+    "benchmark_runs": 250,
+    "batch_rows": 85118,
+    "xgb_batch_infer_ms": 204.429,
+    "onnx_batch_infer_ms": 1438.556,
+    "xgb_single_row_df_mean_ms": 32.5509,
+    "onnx_single_row_mean_ms": 0.0537,
+    "onnx_single_row_p50_ms": 0.0503,
+    "onnx_single_row_p95_ms": 0.1101,
+    "onnx_single_row_p99_ms": 0.2283,
+    "single_row_speedup_x": 605.91
+  },
+  "outcome_certified": "ONNX model loads and predicts correctly."
+}
