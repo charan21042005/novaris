@@ -189,6 +189,33 @@ class Settings(BaseSettings):
         description="Default probability cutoff separating predicted legitimate vs. fraud.",
     )
 
+    # --------------------------------------------------------------------------
+    # Group F: Deterministic `.onnx` Export & Numerical Parity Settings (`Day 47`)
+    # --------------------------------------------------------------------------
+    # Seals the compiled TreeEnsemble ONNX binary graph path, opset version, and
+    # strict numerical equality tolerance (`<= 1e-5`) before Day 48 HTTP serving!
+    onnx_model_path: str = Field(
+        default="models/xgb_fraud_baseline_v1.onnx",
+        description="Relative path to compiled Day 47 `.onnx` fraud model artifact.",
+    )
+    onnx_target_opset: int = Field(
+        default=15,
+        ge=12,
+        le=21,
+        description="Target ONNX standard opset passed to `onnxmltools.convert_xgboost`.",
+    )
+    onnx_parity_atol: float = Field(
+        default=1e-5,
+        gt=0.0,
+        le=1e-2,
+        description="Maximum absolute fraud probability drift permitted vs original XGBoost.",
+    )
+    onnx_input_tensor_name: str = Field(
+        default="float_input",
+        min_length=1,
+        description="Canonical ONNX input tensor binding matching `(None, 37)` float32 rows.",
+    )
+
     # Declarative Pydantic v2 Settings binder:
     # - `env_prefix`: maps `NOVARIS_FRAUD_ML_PORT` -> `port` automatically.
     # - `env_file`: loads optional local `.env` secrets/overrides cleanly if present.
