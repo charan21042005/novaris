@@ -20,6 +20,7 @@
   <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_PR--AUC_0.8452_%7C_P_0.9339)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
   <img src="https://img.shields.io/badge/Day_47-VERIFIED_(ONNX_Parity_3.58e--7_%7C_2.24x)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 Verified" />
   <img src="https://img.shields.io/badge/Day_48-VERIFIED_(ORT_HTTP_P99_0.34ms_%7C_100%25_SLA)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48 Verified" />
+  <img src="https://img.shields.io/badge/Server_ASGI_P99-0.4120ms_(96.6%25_SLA_Margin)-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Server ASGI P99" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
@@ -88,6 +89,9 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
    - 6.3 Boot Live Uvicorn Server (`:8090` / `:18090`) & Probe `/ready` + `POST /v1/score` (`CLEARED` / `DECLINED` / Real Kaggle)
    - 6.4 Measure & Record `500`-Request TCP Benchmark (`app.cli_serve_bench`) & Inspect `/v1/metrics/latency`
    - 6.5 Run Automated End-to-End Day 48 Verifier (`verify_day48_serving.ps1` / `.sh`) & Execute Notebook
+   - 6.6 Pydantic `422` Guardrail Probes, Fail-Closed `503` Verification & Header Inspection
+   - 6.7 Production Docker Image Build (`COPY models ./models`) & Container `HEALTHCHECK` Probe
+   - 6.8 Isolated `tmp/` Benchmark Sandboxes & Day 48 Troubleshooting Playbook
 7. [Day 49 — Week 7 Buffer, Review & Readiness Audit `[Pending]`](#7-day-49--week-7-buffer-review--readiness-audit-pending)
 8. [Day 50 — Fallback Scoring + Go Circuit Breaker Integration `[Pending]`](#8-day-50--fallback-scoring--go-circuit-breaker-integration-pending)
 9. [Days 51–55 — TreeSHAP Explainability, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`](#9-days-5155--treeshap-explainability-kafka-novaristxenriched-triage--integration-pending)
@@ -1011,6 +1015,71 @@ bash ./scripts/fraud_ml/verify_day48_serving.sh
 ```
 
 *Expected verification stamp:* `STATUS: DAY_48_ONNX_HTTP_SERVING_VERIFIED (Inference latency measured.)`
+
+---
+
+### 6.6 Pydantic `422` Guardrail Probes, Fail-Closed `503` Verification & Header Inspection
+
+#### Windows PowerShell:
+```powershell
+# 1. Inspect custom pure-compute vs middleware latency headers (`X-Inference-Time-Ms` vs `X-Process-Time-Ms`)
+$okBody = @{ transaction_id="tx-hdr-01"; account_id="acct-1"; amount_cents=4500; velocity_5m=1; device_trust="trusted" } | ConvertTo-Json
+$hdrResp = Invoke-WebRequest -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $okBody
+$hdrResp.Headers["X-Inference-Time-Ms"], $hdrResp.Headers["X-Process-Time-Ms"], $hdrResp.Headers["X-Model-Mode"], $hdrResp.Headers["X-Request-ID"]
+
+# 2. Verify Pydantic blocks invalid 10-element feature vectors cleanly with HTTP 422 before ORT
+$badVec = @{ transaction_id="tx-bad-len"; account_id="acct-1"; amount_cents=500; features=@(0.0)*10 } | ConvertTo-Json
+try {
+    Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $badVec
+} catch {
+    "StatusCode=" + $_.Exception.Response.StatusCode.value__
+}
+
+# 3. Revert temporarily to Day 43 stub via ENV without code changes (Instant Rollback Drill!)
+$env:NOVARIS_FRAUD_ML_MODEL_MODE = "day43-stub"
+.\.venv\Scripts\python.exe -c "from fastapi.testclient import TestClient; from app.main import create_app; c=TestClient(create_app()); c.__enter__(); print(c.post('/v1/score', json={'transaction_id':'rb-1','account_id':'a1','amount_cents':2500}).json()); c.__exit__(None,None,None)"
+Remove-Item Env:\NOVARIS_FRAUD_ML_MODEL_MODE
+```
+
+---
+
+### 6.7 Production Docker Image Build (`COPY models ./models`) & Container `HEALTHCHECK` Probe
+
+#### Windows PowerShell / Linux Bash:
+```bash
+# Build non-root runtime image bundling BOTH app/ AND SHA-256 locked models/ (.onnx + .meta.json)
+cd services/fraud-ml
+docker build -t novaris-fraud-ml:day48 .
+
+# Boot detached container cleanly on port 8090 & verify /ready ONNX SHA-256 seal inside container
+docker run -d --name novaris-fraud-ml-day48 -p 8090:8090 novaris-fraud-ml:day48
+sleep 3
+curl -s http://127.0.0.1:8090/ready
+curl -s http://127.0.0.1:8090/v1/metrics/latency
+
+# Verify non-root execution & clean up container
+docker exec novaris-fraud-ml-day48 id
+docker rm -f novaris-fraud-ml-day48
+```
+
+---
+
+### 6.8 Isolated `tmp/` Benchmark Sandboxes & Day 48 Troubleshooting Playbook
+
+#### Windows PowerShell:
+```powershell
+# Run custom request-count sweep into tmp/ without overwriting committed reports/
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m app.cli_serve_bench --requests 200 --out-dir .\tmp\day48_bench --json
+
+# Check live Kaggle real transaction scoring over HTTP cleanly
+.\.venv\Scripts\python.exe -c "import pandas as pd; from fastapi.testclient import TestClient; from app.main import create_app; df=pd.read_csv('data/creditcard.csv', nrows=1000); r=df[df['Class']==0].iloc[0]; cols=['Time']+[f'V{i}' for i in range(1,29)]+['Amount']; c=TestClient(create_app()); c.__enter__(); print(c.post('/v1/score', json={'transaction_id':'k0','account_id':'ak','amount_cents':14962,'raw_tabular':{x:float(r[x]) for x in cols}}).json()); c.__exit__(None,None,None)"
+```
+
+#### Troubleshooting Checklist:
+* **Symptom:** `RuntimeError: ONNX binary SHA-256 mismatch` at boot -> **Fix:** Re-run `.\.venv\Scripts\python.exe -m app.cli_onnx` cleanly so `xgb_fraud_baseline_v1.onnx.meta.json` seals the latest compiled binary digest.
+* **Symptom:** `FileNotFoundError: ONNX model artifact missing` -> **Fix:** Run `verify_day47_onnx.ps1` first OR verify `NOVARIS_FRAUD_ML_ONNX_MODEL_PATH` points accurately to `models/xgb_fraud_baseline_v1.onnx`.
+* **Symptom:** High TCP loopback tail in custom scripts -> **Fix:** Replace per-request `urllib.request.urlopen()` with a persistent `httpx.Client` / Go `http.Transport` keep-alive pool!
 
 ---
 
