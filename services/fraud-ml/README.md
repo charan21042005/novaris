@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Ready_for_ML)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_48_ONNX_HTTP_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 48" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_49_Week_7_Audit_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 49" />
   <img src="https://img.shields.io/badge/Language-Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Framework-FastStream_+_AsyncIO-00ADD8?style=flat-square&logo=fastapi&logoColor=white" alt="FastStream" />
   <img src="https://img.shields.io/badge/ML_Engine-XGBoost_•_LightGBM-FF6D00?style=flat-square&logo=scikitlearn&logoColor=white" alt="ML" />
@@ -78,6 +78,8 @@ services/fraud-ml/
 │   ├── cli_onnx.py      # CLI runner (`python -m app.cli_onnx`) proving <= 1e-5 drift & 605x speedup
 │   ├── onnx_serving.py  # Day 48 pre-warmed zero-XGBoost C++ ORT serving engine & latency tracker
 │   ├── cli_serve_bench.py# Day 48 HTTP + ORT latency profiler & SLA compliance reporter
+│   ├── week7_audit.py   # Day 49 6-stage Week 7 Stability & Spaced Recall auditor (`W7-AUD-01..06`)
+│   ├── cli_week7_audit.py# Day 49 CLI certifier exporting Week 7 JSON + Markdown scorecards
 │   └── README.md        # Package index & architecture documentation
 ├── models/              # Serialized XGBoost / ONNX model binaries & schema sidecars (see models/README.md)
 │   ├── xgb_fraud_baseline_v1.json
@@ -91,6 +93,7 @@ services/fraud-ml/
 │   ├── day46_xgboost_baseline.ipynb
 │   ├── day47_onnx_export_parity.ipynb
 │   ├── day48_onnx_http_serving.ipynb
+│   ├── day49_week7_review_stability.ipynb
 │   └── README.md
 ├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
 │   ├── day44_eda_summary.json
@@ -103,6 +106,8 @@ services/fraud-ml/
 │   ├── day47_onnx_parity_report.md
 │   ├── day48_onnx_serving_metrics.json
 │   ├── day48_onnx_serving_report.md
+│   ├── day49_week7_audit_metrics.json
+│   ├── day49_week7_audit_report.md
 │   └── README.md        # Telemetry & analysis reports directory index
 ├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
@@ -112,6 +117,7 @@ services/fraud-ml/
 │   ├── test_day46_xgb_baseline.py # XGBClassifier baseline metrics, weight parity & JSON/MD export checks
 │   ├── test_day47_onnx.py       # `.onnx` compilation, Protobuf check, <= 1e-5 parity & ORT standalone checks
 │   ├── test_day48_serving.py    # FastAPI `_lifespan` ORT warm-up, SHA-256 lock, `/v1/metrics/latency` & `<12ms` SLA
+│   ├── test_day49_week7_audit.py# Week 7 6-stage retro gate, AST zero-training guard & ONNX parity re-run
 │   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata

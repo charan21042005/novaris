@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Days_43--48_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Days 43-48" />
+  <img src="https://img.shields.io/badge/Phase_4-Days_43--49_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Days 43-49" />
 </p>
 
 </div>
@@ -27,12 +27,14 @@ End-to-end Windows PowerShell and Bash verification runners for **Phase 4 (`Frau
 - [`verify_day46_baseline.ps1`](./verify_day46_baseline.ps1) & [`verify_day46_baseline.sh`](./verify_day46_baseline.sh) — Trains Day 46 `XGBClassifier` (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`) & exports `xgb_fraud_baseline_v1.json`.
 - [`verify_day47_onnx.ps1`](./verify_day47_onnx.ps1) & [`verify_day47_onnx.sh`](./verify_day47_onnx.sh) — Compiles `.onnx` (`115,993 B`), proves `<= 1e-5` holdout parity across `85,118` transactions & `605.9x` speedup.
 - [`verify_day48_serving.ps1`](./verify_day48_serving.ps1) & [`verify_day48_serving.sh`](./verify_day48_serving.sh) — Boots live Uvicorn `:18090`, verifies SHA-256 `/ready` lock, benchmarks `500` TCP requests (`ORT P99=0.34ms`, `< 12ms` SLA) & writes Day 48 reports.
+- [`verify_day49_week7.ps1`](./verify_day49_week7.ps1) & [`verify_day49_week7.sh`](./verify_day49_week7.sh) — Master Week 7 Buffer & Review gate: runs `37/37` pytest suite, executes `cli_week7_audit` (`6/6` stages), validates `ADR-0017`, audits all Jupyter notebooks (`0` errors), and verifies Go `internal/resilience` Day 50 readiness.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day44_eda.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day47_onnx.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day48_serving.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
 ```
 
 ---
