@@ -63,6 +63,8 @@ from app.features import (
 from app.onnx_serving import (
     LatencyMetricsTracker,
     LoadedOnnxEngine,
+    build_onnx_feature_tensor,
+    classify_probability_to_decision,
     load_verified_onnx_engine,
     score_request_via_onnx,
 )
@@ -77,6 +79,14 @@ from app.schemas import (
     OnlineFeatureVectorResponse,
     ReadyResponse,
     RootServiceInfoResponse,
+    ShapExplainRequest,
+    ShapExplainResponse,
+)
+from app.shap_explainer import (
+    LoadedShapEngine,
+    compute_shap_explanation,
+    explain_day43_stub_request,
+    load_verified_shap_engine,
 )
 
 
@@ -142,6 +152,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     if cfg.model_mode.lower() != "day43-stub" and getattr(app.state, "onnx_engine", None) is None:
         app.state.onnx_engine = load_verified_onnx_engine(cfg)
+    if (
+        cfg.model_mode.lower() != "day43-stub"
+        and cfg.shap_enabled
+        and getattr(app.state, "shap_engine", None) is None
+    ):
+        app.state.shap_engine = load_verified_shap_engine(cfg)
 
     app.state.ready = True
     try:
@@ -149,12 +165,14 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         app.state.ready = False
         app.state.onnx_engine = None
+        app.state.shap_engine = None
 
 
 def create_app(
     custom_settings: Optional[Settings] = None,
     feature_store: Optional[NovarisOnlineFeatureStore] = None,
     onnx_engine: Optional[LoadedOnnxEngine] = None,
+    shap_engine: Optional[LoadedShapEngine] = None,
 ) -> FastAPI:
     """Construct and configure an isolated FastAPI application instance.
 
@@ -191,6 +209,7 @@ def create_app(
     application.state.settings = settings
     application.state.feature_store = resolved_store
     application.state.onnx_engine = onnx_engine
+    application.state.shap_engine = shap_engine
     application.state.latency_tracker = LatencyMetricsTracker(
         sla_budget_ms=settings.inference_sla_ms
     )
@@ -234,7 +253,7 @@ def create_app(
         phase_label = (
             "Phase 4: Fraud AI Engine (Day 43)"
             if cfg.model_mode.lower() == "day43-stub"
-            else "Phase 4: Fraud AI Engine (Day 48 — ONNX Runtime HTTP Serving)"
+            else "Phase 4: Fraud AI Engine (Day 50 — ONNX Runtime + Exact TreeSHAP)"
         )
         return RootServiceInfoResponse(
             service=cfg.service_name,
@@ -292,6 +311,7 @@ def create_app(
             onnx_loaded=engine is not None,
             onnx_sha256_prefix=engine.onnx_sha256[:16] if engine is not None else None,
             schema_sha256_prefix=engine.schema_sha256[:16] if engine is not None else None,
+            shap_loaded=getattr(request.app.state, "shap_engine", None) is not None,
         )
 
     # --------------------------------------------------------------------------
@@ -320,9 +340,11 @@ def create_app(
 
         if cfg.model_mode.lower() == "day43-stub":
             risk_score, decision = compute_day43_stub_score(payload)
+            stub_expl = explain_day43_stub_request(payload, risk_score)
             inference_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000.0, 4)
             tracker.record(inference_ms=inference_ms, e2e_ms=inference_ms)
             response.headers["X-Inference-Time-Ms"] = f"{inference_ms:.4f}"
+            response.headers["X-Explain-Time-Ms"] = f"{stub_expl.explanation_ms:.4f}"
             response.headers["X-Model-Mode"] = cfg.model_mode
             return FraudScoreResponse(
                 transaction_id=payload.transaction_id,
@@ -332,6 +354,13 @@ def create_app(
                 source="day43-fastapi-stub",
                 model_version=cfg.service_version,
                 inference_ms=inference_ms,
+                shap_base_value=stub_expl.base_value,
+                shap_baseline_risk_pct=stub_expl.baseline_risk_pct,
+                shap_total_log_odds=stub_expl.total_log_odds,
+                shap_additivity_error=stub_expl.additivity_error,
+                explanation_factors=stub_expl.top_factors,
+                explanation_summary=stub_expl.explanation_summary,
+                explanation_ms=stub_expl.explanation_ms,
             )
 
         engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
@@ -342,6 +371,7 @@ def create_app(
             )
 
         store: NovarisOnlineFeatureStore = request.app.state.feature_store
+        shap_eng: Optional[LoadedShapEngine] = getattr(request.app.state, "shap_engine", None)
         scored, ort_ms = score_request_via_onnx(
             engine,
             payload,
@@ -349,10 +379,82 @@ def create_app(
             feature_store=store,
             tracker=tracker,
             request_start_ns=start_ns,
+            shap_engine=shap_eng,
         )
         response.headers["X-Inference-Time-Ms"] = f"{ort_ms:.4f}"
+        response.headers["X-Explain-Time-Ms"] = f"{scored.explanation_ms:.4f}"
         response.headers["X-Model-Mode"] = cfg.model_mode
         return scored
+
+    # --------------------------------------------------------------------------
+    # Route 4c: Dedicated Full 37-Feature SHAP Attribution Route (`POST /v1/explain`)
+    # --------------------------------------------------------------------------
+    @application.post(
+        "/v1/explain",
+        response_model=ShapExplainResponse,
+        tags=["Explainable AI (Day 50)"],
+        summary="Compute full 37-dimension exact Lundberg TreeSHAP explanation vector",
+    )
+    async def explain_transaction(
+        req_body: ShapExplainRequest,
+        request: Request,
+    ) -> ShapExplainResponse:
+        """Return full 37-feature SHAP breakdown + ranked compliance drivers cleanly."""
+        cfg: Settings = request.app.state.settings
+        shap_eng: Optional[LoadedShapEngine] = getattr(request.app.state, "shap_engine", None)
+        if shap_eng is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="TreeSHAP explainability engine not initialized; enable shap_enabled=True",
+            )
+
+        store: NovarisOnlineFeatureStore = request.app.state.feature_store
+        engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        feature_matrix, fidelity = build_onnx_feature_tensor(
+            req_body.payload,
+            feature_store=store,
+        )
+
+        # Score exact probability cleanly through pre-warmed C++ ONNX session when available.
+        if engine is not None:
+            outputs = engine.session.run(None, {engine.input_name: feature_matrix})
+            raw_probs = outputs[1]
+            prob = float(raw_probs[0][1]) if isinstance(raw_probs, list) else float(raw_probs[0, 1])
+            risk_score, decision = classify_probability_to_decision(prob)
+        else:
+            risk_score, decision = compute_day43_stub_score(req_body.payload)
+
+        expl = compute_shap_explanation(
+            shap_eng,
+            feature_matrix,
+            predicted_risk_score=risk_score,
+            top_k=req_body.top_k,
+            gateway_context={
+                "input_fidelity": fidelity,
+                "amount_cents": req_body.payload.amount_cents,
+                "velocity_5m": req_body.payload.velocity_5m,
+                "velocity_1h": req_body.payload.velocity_1h,
+                "device_trust": req_body.payload.device_trust,
+                "geo_hop_risk": bool(
+                    req_body.payload.ip_latitude is not None
+                    and req_body.payload.ip_longitude is not None
+                ),
+            },
+        )
+        return ShapExplainResponse(
+            transaction_id=req_body.payload.transaction_id,
+            risk_score=risk_score,
+            decision=decision,
+            shap_base_value=expl.base_value,
+            shap_baseline_risk_pct=expl.baseline_risk_pct,
+            shap_total_log_odds=expl.total_log_odds,
+            shap_additivity_error=expl.additivity_error,
+            top_factors=expl.top_factors,
+            all_shap_values=expl.shap_values,
+            explanation_summary=expl.explanation_summary,
+            explanation_ms=expl.explanation_ms,
+            input_fidelity=fidelity,
+        )
 
     # --------------------------------------------------------------------------
     # Route 4b: Live Recorded Inference Latency Telemetry (`GET /v1/metrics/latency`)

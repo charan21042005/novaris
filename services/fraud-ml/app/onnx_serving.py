@@ -57,6 +57,7 @@ from app.features import (
     schema_fingerprint,
 )
 from app.schemas import FraudDecision, FraudScoreRequest, FraudScoreResponse
+from app.shap_explainer import LoadedShapEngine, compute_shap_explanation
 
 
 # ==============================================================================
@@ -391,23 +392,55 @@ def score_request_via_onnx(
     feature_store: Optional[NovarisOnlineFeatureStore] = None,
     tracker: Optional[LatencyMetricsTracker] = None,
     request_start_ns: Optional[int] = None,
+    shap_engine: Optional[LoadedShapEngine] = None,
 ) -> Tuple[FraudScoreResponse, float]:
     """Score one HTTP transaction inside compiled C++ ONNX Runtime under `< 12ms` SLA.
 
-    Returns `(FraudScoreResponse, pure_ort_inference_ms)` so handlers can stamp
-    `X-Inference-Time-Ms` alongside middleware `X-Process-Time-Ms`.
+    When `shap_engine` is supplied (Day 50+), attaches exact Lundberg TreeSHAP
+    feature attribution factors cleanly alongside ORT risk score & timing!
+    Returns `(FraudScoreResponse, pure_ort_inference_ms)`.
     """
     t0_ns = request_start_ns or time.perf_counter_ns()
-    feature_matrix, _ = build_onnx_feature_tensor(payload, feature_store=feature_store)
+    feature_matrix, fidelity = build_onnx_feature_tensor(payload, feature_store=feature_store)
 
     ort_start_ns = time.perf_counter_ns()
     outputs = engine.session.run(None, {engine.input_name: feature_matrix})
     fraud_prob = _extract_fraud_probability(outputs)
     ort_ms = (time.perf_counter_ns() - ort_start_ns) / 1_000_000.0
-    e2e_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
 
     risk_score, decision = classify_probability_to_decision(fraud_prob)
 
+    # Day 50: Compute exact additive TreeSHAP feature attribution factors cleanly
+    shap_kwargs: Dict[str, Any] = {}
+    if shap_engine is not None and settings.shap_enabled:
+        gw_ctx = {
+            "input_fidelity": fidelity,
+            "amount_cents": payload.amount_cents,
+            "velocity_5m": payload.velocity_5m,
+            "velocity_1h": payload.velocity_1h,
+            "device_trust": payload.device_trust,
+            "geo_hop_risk": bool(
+                payload.ip_latitude is not None and payload.ip_longitude is not None
+            ),
+        }
+        expl = compute_shap_explanation(
+            shap_engine,
+            feature_matrix,
+            predicted_risk_score=risk_score,
+            top_k=settings.shap_top_k_factors,
+            gateway_context=gw_ctx,
+        )
+        shap_kwargs = {
+            "shap_base_value": expl.base_value,
+            "shap_baseline_risk_pct": expl.baseline_risk_pct,
+            "shap_total_log_odds": expl.total_log_odds,
+            "shap_additivity_error": expl.additivity_error,
+            "explanation_factors": expl.top_factors,
+            "explanation_summary": expl.explanation_summary,
+            "explanation_ms": expl.explanation_ms,
+        }
+
+    e2e_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
     if tracker is not None:
         tracker.record(inference_ms=ort_ms, e2e_ms=e2e_ms)
 
@@ -419,5 +452,6 @@ def score_request_via_onnx(
         source="ml-onnx-model",
         model_version=settings.service_version,
         inference_ms=round(ort_ms, 4),
+        **shap_kwargs,
     )
     return response, ort_ms
