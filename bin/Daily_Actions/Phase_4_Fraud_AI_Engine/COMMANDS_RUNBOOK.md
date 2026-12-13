@@ -1180,6 +1180,54 @@ go test -v -race ./internal/resilience/...
 
 ---
 
+### 7.5 Static AST Isolation Check, Kernel Audit & Notebook Diagnostic Probes
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run static `ast.parse()` serving isolation guard (`[]` empty leaks expected)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; print('AST Violations:', audit_serving_ast_excludes_training_imports())"
+
+# 2. Verify all 6 Jupyter notebooks (`Days 44-49`) carry 0 errors, 13 PNG charts & `novaris-fraud-ml` kernel
+.\.venv\Scripts\python.exe -c "import json, pathlib; [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error')), 'kernel='+d['metadata']['kernelspec']['name']) for f in sorted(pathlib.Path('notebooks').glob('*.ipynb')) for d in [json.loads(f.read_text('utf-8'))]]"
+
+# 3. Verify registered `novaris-fraud-ml` Jupyter kernelspec is active in VS Code / Jupyter
+.\.venv\Scripts\python.exe -m jupyter kernelspec list
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; assert audit_serving_ast_excludes_training_imports() == []"
+```
+
+---
+
+### 7.6 Interactive Multi-Threshold ONNX Parity & Live FastAPI `row0` Cross-Check
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Re-verify float64 XGBoost vs float32 ONNX flips across ALL 3 ADR-0011 gates (`0.50`, `0.70 REVIEW`, `0.90 DECLINED`)
+.\.venv\Scripts\python.exe -c "import numpy as np; from pathlib import Path; from sklearn.model_selection import train_test_split; from app.eda import load_fraud_dataset; from app.features import KAGGLE_MODEL_FEATURE_ORDER, engineer_tabular_features_batch; from app.train_baseline import load_xgb_baseline_model; from app.onnx_export import load_onnx_session, predict_proba_onnx; df,_=load_fraud_dataset(); f=engineer_tabular_features_batch(df, deduplicate=True); X=f[list(KAGGLE_MODEL_FEATURE_ORDER)].astype(np.float64); y=f['Class'].to_numpy(dtype=np.int64); _,Xt,_,_=train_test_split(X,y,test_size=0.30,random_state=46,stratify=y); xm=load_xgb_baseline_model(Path('models/xgb_fraud_baseline_v1.json')); sess=load_onnx_session(Path('models/xgb_fraud_baseline_v1.onnx')); px=xm.predict_proba(Xt)[:,1]; _,po=predict_proba_onnx(sess,Xt); [print(f'Threshold {t:.2f} flips:', int(np.sum((px>=t)!=(po>=t)))) for t in (0.50, 0.70, 0.90)]; print('Max abs diff:', float(np.max(np.abs(po-px))))"
+
+# Verify HTTP `POST /v1/score` (`row0`) matches offline `.onnx` (`0.0085 == 0.0085`) & version equals `0.2.1-day49`
+.\.venv\Scripts\python.exe -c "import numpy as np; from pathlib import Path; from fastapi.testclient import TestClient; from app.eda import load_fraud_dataset; from app.features import KAGGLE_MODEL_FEATURE_ORDER, engineer_tabular_features_batch; from app.onnx_export import load_onnx_session, predict_proba_onnx; from app.main import create_app; from app.config import Settings; df,_=load_fraud_dataset(); f=engineer_tabular_features_batch(df, deduplicate=True); row=f[list(KAGGLE_MODEL_FEATURE_ORDER)].iloc[0].to_numpy(dtype=np.float32); sess=load_onnx_session(Path('models/xgb_fraud_baseline_v1.onnx')); _,p=predict_proba_onnx(sess,row); c=TestClient(create_app(Settings(environment='test', model_mode='onnx-runtime'))); c.__enter__(); r=c.post('/v1/score', json={'transaction_id':'probe-d49','account_id':'acct-1','amount_cents':100,'features':row.tolist()}).json(); c.__exit__(None,None,None); print('Offline:', round(float(p[0])*100,4), '| HTTP:', r)"
+```
+
+---
+
+### 7.7 Day 49 Week 7 Troubleshooting Checklist
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`ModuleNotFoundError: xgboost` in VS Code Jupyter** | VS Code defaulted to global Python instead of `services/fraud-ml/.venv` | Pick kernel **`Python 3.10 (.venv NOVARIS fraud-ml)`** or re-pull latest `Cell 1` auto-fallback (`a0dd4bf`) |
+| **`W7-AUD-01` reports leaked training module** | `pandas` / `sklearn` / `xgboost` imported in `app/main.py` or `app/onnx_serving.py` | Keep training/EDA deps strictly inside `eda.py`, `train_baseline.py`, `onnx_export.py`, or `week7_audit.py` |
+| **`verify_day49_week7.ps1` fails on `W7-AUD-05` SHA check** | `xgb_fraud_baseline_v1.onnx` re-exported without updating `.onnx.meta.json` | Run `.\.venv\Scripts\python.exe -m app.cli_onnx` cleanly to re-seal both binary & sidecar |
+
+---
+
 ## 8. Day 50 — Fallback Scoring + Go Circuit Breaker Integration `[Pending]`
 
 *Commands for wiring `services/gateway/internal/resilience.ResilientFraudScorer` to live `services/fraud-ml` and chaos-testing pod kills will be added here on Day 50.*

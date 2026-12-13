@@ -47,6 +47,7 @@
 2. [From-Scratch Week 7 Story Bridge (`Days 43 -> 49`): Six Interlocking Fraud Engine Guarantees](#2-from-scratch-week-7-story-bridge-days-43---49-six-interlocking-fraud-engine-guarantees)
    - [2.2 How Each Week 7 Layer Protects Week 8 Distributed Wiring (`Days 50–56`)](#22-how-each-week-7-layer-protects-week-8-distributed-wiring-days-5056)
 3. [Absolute Beginner's Computer Science, ML Audit & Serving Stability Lexicon (`25` Terms Explained Clearly)](#3-absolute-beginners-computer-science-ml-audit--serving-stability-lexicon-25-terms-explained-clearly)
+   - [3.1b Complete Day 49 Verification, AST Audit & Notebook Tech Stack (`12` Libraries)](#31b-complete-day-49-verification-ast-audit--notebook-tech-stack-12-libraries)
    - [3.2 Complete Day 49 Deliverables, Test Suite, Verifier Scripts, Reports & Notebook Inventory](#32-complete-day-49-deliverables-test-suite-verifier-scripts-reports--notebook-inventory)
    - [3.3 Unified Week 7 End-to-End Stability Flow & Day 50 Go Circuit-Breaker Handoff Diagram (Mermaid)](#33-unified-week-7-end-to-end-stability-flow--day-50-go-circuit-breaker-handoff-diagram-mermaid)
 4. [First-Principles Data Science, ML Mathematics & Distributed Systems Theory of Day 49](#4-first-principles-data-science-ml-mathematics--distributed-systems-theory-of-day-49)
@@ -63,6 +64,11 @@
    - [4.11 Queueing Theory, Little's Law & Tail Latency Headroom Ahead of Day 50 Go Circuit Breakers](#411-queueing-theory-littles-law--tail-latency-headroom-ahead-of-day-50-go-circuit-breakers)
    - [4.12 Separation of Hot-Path Scoring (`.onnx`) vs Cold-Path Explainability (`Day 51 TreeSHAP`)](#412-separation-of-hot-path-scoring-onnx-vs-cold-path-explainability-day-51-treeshap)
    - [4.13 Jupyter Environment Reproducibility (`.venv` `novaris-fraud-ml` Kernel + Self-Resolving `Cell 1`)](#413-jupyter-environment-reproducibility-venv-novaris-fraud-ml-kernel--self-resolving-cell-1)
+   - [4.14 Confusion Matrix Algebra & Operating Point Shift Across `Logistic`, `XGB Default (spw=1)` & `XGB Weighted (spw=599)`](#414-confusion-matrix-algebra--operating-point-shift-across-logistic-xgb-default-spw1--xgb-weighted-spw599)
+   - [4.15 Bit-Level IEEE-754 Anatomy (`1 + 8 + 23` Mantissa Rounding) Explaining Our `3.576e-7` Bound Geometrically](#415-bit-level-ieee-754-anatomy-1--8--23-mantissa-rounding-explaining-our-3576e-7-bound-geometrically)
+   - [4.16 Stratified Sampling Variance Bound ($\text{Var}(\hat{p}) = p(1-p)/N$) & Why Dropping `1,081` Duplicates First Is Non-Negotiable](#416-stratified-sampling-variance-bound-textvarhatp--p1-pn--why-dropping-1081-duplicates-first-is-non-negotiable)
+   - [4.17 Static AST Security Scanning (`ast.parse`) vs Naive `grep` Regex vs Runtime `sys.modules`](#417-static-ast-security-scanning-astparse-vs-naive-grep-regex-vs-runtime-sysmodules)
+   - [4.18 Cumulative Week 7 Engineering Trajectory Matrix (`Day 43` -> `Day 49`)](#418-cumulative-week-7-engineering-trajectory-matrix-day-43---day-49)
 5. [Complete Line-by-Line Code Walkthrough: Every Day 49 Module, CLI, Test, Script & Notebook](#5-complete-line-by-line-code-walkthrough-every-day-49-module-cli-test-script--notebook)
    - [5.1 Version Bump (`app/__init__.py`, `app/config.py`) & `ADR-0017` Formal Architectural Sign-Off](#51-version-bump-app__init__py-appconfigpy--adr-0017-formal-architectural-sign-off)
    - [5.2 Static AST Isolation Guard & Stage Contracts (`app/week7_audit.py#L79-L185`)](#52-static-ast-isolation-guard--stage-contracts-appweek7_auditpyl79-l185)
@@ -75,6 +81,9 @@
    - [5.9 Executed Interactive Notebook & Visual Plots (`day49_week7_review_stability.ipynb`)](#59-executed-interactive-notebook--visual-plots-day49_week7_review_stabilityipynb)
    - [5.10 Complete Verbatim Test Suite (`test_day49_week7_audit.py`) & Verifier Scripts (`verify_day49_week7.{ps1,sh}`)](#510-complete-verbatim-test-suite-test_day49_week7_auditpy--verifier-scripts-verify_day49_week7ps1sh)
    - [5.11 Week 7 -> Day 50 Go Circuit-Breaker Contract Matrix (`fraud_scorer.go` <-> `schemas.py`)](#511-week-7---day-50-go-circuit-breaker-contract-matrix-fraud_scorergo---schemaspy)
+   - [5.12 Complete Verbatim Scorecard Renderer (`app/week7_audit.py#L624-L735`) & Package Version Bump](#512-complete-verbatim-scorecard-renderer-appweek7_auditpyl624-l735--package-version-bump)
+   - [5.13 Complete Verbatim Linux/CI Gate (`verify_day49_week7.sh#L1-L65`) & Interactive Notebook Code (`Cells 1–4`)](#513-complete-verbatim-linuxci-gate-verify_day49_week7shl1-l65--interactive-notebook-code-cells-14)
+   - [5.14 Complete Verbatim Archive of Certified JSON Metrics (`day49_week7_audit_metrics.json`)](#514-complete-verbatim-archive-of-certified-json-metrics-day49_week7_audit_metricsjson)
 6. [Observed Execution Logs, `37/37` Pytest Proof & Re-Run Telemetry (`2026-12-13T10:59:11Z`)](#6-observed-execution-logs-3737-pytest-proof--re-run-telemetry-2026-12-13t105911z)
    - [6.2 Exact Saved JSON Scorecard (`reports/day49_week7_audit_metrics.json`) Dissected](#62-exact-saved-json-scorecard-reportsday49_week7_audit_metricsjson-dissected)
    - [6.3 Cross-Week Visualization Summary (`13` Multi-Panel Seaborn/Matplotlib PNGs Across 6 Notebooks)](#63-cross-week-visualization-summary-13-multi-panel-seabornmatplotlib-pngs-across-6-notebooks)
@@ -176,6 +185,25 @@ Imagine NOVARIS is building a **high-speed automated airport passport & baggage 
 | 23 | **Architecture Decision Record (`ADR`)** | A permanent timestamped engineering document explaining Context, Options, Trade-offs, and Accepted Contracts (`ADR-0017` seals Week 7 -> Week 8). | **`docs/adr/0017-...md`** |
 | 24 | **Circuit Breaker (`Closed / Open / Half-Open`)** | Day 32 Go state machine wrapping calls to Python `fraud-ml`: if latency exceeds `15 ms` or pods crash, trips `OPEN` and runs instant local rules safely. | **`services/gateway/internal/resilience`** |
 | 25 | **Jupyter Kernelspec (`novaris-fraud-ml`)** | Named Jupyter configuration pinning `.ipynb` notebooks directly to `services/fraud-ml/.venv`, paired with Cell 1 path fallbacks so notebooks never hit missing packages. | **`notebooks/` (`6/6`, `err=0`)** |
+
+---
+
+### 3.1b Complete Day 49 Verification, AST Audit & Notebook Tech Stack (`12` Libraries)
+
+| Layer | Package / Tool | Role in Day 49 Week 7 Stability Certification |
+| :--- | :--- | :--- |
+| **Static Code Auditor** | Python stdlib `ast` (`ast.parse`, `ast.walk`) | Parses `app/main.py` & `app/onnx_serving.py` into syntax trees without code execution, guaranteeing `0` training imports |
+| **C++ Inference Runtime** | `onnxruntime 1.23.2` (`CPUExecutionProvider`) | Executes `.onnx` `TreeEnsembleClassifier` graphs cleanly on contiguous `float32[1, 37]` buffers (`0.0269 ms` 1-row mean, `0.2019 ms` HTTP P99) |
+| **HTTP ASGI Framework** | `fastapi` + `uvicorn` + `starlette.testclient` | Hosts `POST /v1/score`, `/ready` fail-closed gate (`503 -> 200`), and `/v1/metrics/latency` percentiles |
+| **Rust Schema Engine** | `pydantic` / `pydantic-core` | Validates finite floats, 37-element tensor length & minor-unit cents bounds in Rust C-ABI before C++ ORT runs |
+| **Reference Model** | `xgboost 2.1.4` (`XGBClassifier`) | Reloads `xgb_fraud_baseline_v1.json` strictly during offline audit (`W7-AUD-04`, `W7-AUD-05`) to prove `<= 3.58e-7` ONNX equivalence |
+| **Classical ML Baselines** | `scikit-learn` (`DummyClassifier`, `LogisticRegression`) | Re-proves `577.88:1` Accuracy Paradox (`99.83%` vs `0.0` Recall) and executes stratified `seed=46` `70/30` splits |
+| **Vector & Frame Math** | `numpy` & `pandas` | Performs vectorized threshold sweeps (`0.50`, `0.70`, `0.90`), Kaggle CSV ingestion & deduplication (`1,081` dupes dropped) |
+| **ONNX Graph Validator** | `onnx 1.23.2` + `hashlib` (`sha256`) | Verifies `.onnx` Protobuf binary digest matches `.onnx.meta.json` tamper lock (`fde72529...`) |
+| **Notebook Plotting** | `matplotlib 3.10.9` + `seaborn 0.13.2` | Generates `13` crisp multi-panel PNG figures across all `6` Week 7 walkthrough notebooks |
+| **Notebook Kernel** | `ipykernel 7.3.0` (`novaris-fraud-ml`) | Binds all `.ipynb` files deterministically to `services/fraud-ml/.venv` alongside Cell 1 path fallbacks |
+| **Automated Test Runner** | `pytest 8.4.2` (`37` cases) | Executes all Day 43–49 unit, contract, AST, parity, and CLI integration tests inside `54.07s` |
+| **Day 50 Go Caller** | Go `services/gateway/internal/resilience` (`go test`) | Verifies Day 32 `ResilientFraudScorer` & `CircuitBreaker` compile cleanly and pass (`1.116s`) ahead of live Day 50 wiring |
 
 ---
 
@@ -408,6 +436,64 @@ During Day 48/49 interactive notebook refinement across Days 44–49, a classic 
 * **Two-Layer Permanent Fix Certified on Day 49:**
   1. Installed `ipykernel 7.3.0` inside `.venv`, registered user Jupyter kernelspec **`novaris-fraud-ml`** (`Python 3.10 (.venv NOVARIS fraud-ml)`), and bound all 6 notebooks (`day44` through `day49`) to `novaris-fraud-ml` cleanly (plus `.vscode/settings.json`).
   2. Embedded an automatic `4`-line `Cell 1` fallback resolving `.venv/Lib/site-packages` and `services/fraud-ml/` on `sys.path` automatically—proving end-to-end execution works identically under BOTH `.venv` AND fallback global Python 3.10 (`FULL DAY46 GLOBAL PYTHON PASS!`), with **`6/6` notebooks passing `err=0`** and **`13` embedded Matplotlib/Seaborn PNG plots**!
+
+---
+
+### 4.14 Confusion Matrix Algebra & Operating Point Shift Across `Logistic`, `XGB Default (spw=1)` & `XGB Weighted (spw=599)`
+
+Every binary threshold decision partitions the `85,118` holdout payments into a $2 \times 2$ contingency matrix $\mathbf{C}$ satisfying $TP + FP + FN + TN = 85,118$ with $TP + FN = 142$ genuine frauds and $FP + TN = 84,976$ honest cardholders:
+
+| Model Track (Verified Week 7 Holdout) | `TP` (Thieves Caught) | `FP` (Honest Blocked) | `FN` (Thieves Missed) | `TN` (Honest Cleared) | Precision | Recall | `PR-AUC` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Blind Majority (`Dummy`)** | `0` | `0` | `142` | `84,976` | `0.0000` | `0.0000` | `0.0017` |
+| **Balanced Linear (`LogisticRegression`)** | `130` | `2,255` | `12` | `82,721` | `0.0545` | `0.9155` | `0.7054` |
+| **`XGBoost Default (spw = 1)`** | **`113`** | **`8`** | `29` | **`84,968`** | **`0.9339`** | `0.7958` | **`0.8452`** |
+| **`XGBoost Weighted (spw = 599)`** | `124` | `64` | `18` | `84,912` | `0.6596` | `0.8732` | `0.8374` |
+
+**Algebraic Intuition Behind Why `XGB Default (spw=1)` Feeds `ADR-0011` Cleanly:**
+Changing `spw` from `1 -> 599` applies an additive prior log-odds shift $+\ln(599.02) \approx +6.395$ to leaf predictions, pushing recall up `11` frauds (`113 -> 124`) at the cost of `56` extra false positives (`8 -> 64`) at fixed cutoff `0.50`. Rather than distorting tree leaf calibration globally, NOVARIS keeps **calibrated probabilities (`spw=1`, `PR-AUC = 0.8452`)** inside `xgb_fraud_baseline_v1.onnx` and simply adjusts **deployment decision cutoffs (`0.70 REVIEW` vs `0.90 DECLINED`)** transparently!
+
+---
+
+### 4.15 Bit-Level IEEE-754 Anatomy (`1 + 8 + 23` Mantissa Rounding) Explaining Our `3.576e-7` Bound Geometrically
+
+Why did ALL `85,118` holdout predictions stay below **`3.576e-07`** instead of diverging across `100` decision trees? Look inside IEEE-754 floating-point storage bit-by-bit:
+* **`float64` (Python `XGBClassifier`):** `1` sign bit + `11` exponent bits + **`52` mantissa bits** ($\approx 15.95$ base-10 digits).
+* **`float32` (C++ `.onnx` `TreeEnsembleClassifier`):** `1` sign bit + `8` exponent bits + **`23` mantissa bits** ($\approx 7.22$ base-10 digits, unit roundoff $u = 2^{-24} \approx 5.96 \times 10^{-8}$).
+
+Because every Kaggle PCA input (`V1..V28`) and XGBoost leaf weight has moderate magnitude ($|x| < 10^2$), converting `float64 -> float32` alters split threshold comparisons only if a raw input feature happens to fall inside $[s - 6\times 10^{-8}|s|,\, s + 6\times 10^{-8}|s|]$. Across `85,118` continuous transactions, nearly zero features hug a split boundary within $10^{-7}$, so every sample follows the **exact same 100 leaf paths** in C++ ORT as in Python `XGBClassifier`, leaving only benign `23`-bit mantissa leaf-sum accumulation (`mean = 3.057e-8`, `P99 = 7.282e-8`, `max = 3.576e-7`)!
+
+---
+
+### 4.16 Stratified Sampling Variance Bound ($\text{Var}(\hat{p}) = p(1-p)/N$) & Why Dropping `1,081` Duplicates First Is Non-Negotiable
+
+Suppose a developer skips `deduplicate=True` or omits `stratify=y` during a `70/30` split on rare `p = 0.001727` fraud data:
+1. **Stratification Stability:** Without `stratify=y`, binomial sample variance on $N_{\text{test}} = 85,443$ yields standard deviation $\sigma = \sqrt{p(1-p) N_{\text{test}}} \approx \sqrt{147.3} \approx 12.1$ frauds ($\pm 24$ frauds at $95\%$ CI = $\pm 16\%$ swing in evaluation denominator!). `stratify=y` locks $N_{\text{fraud, test}} \equiv 142$ identically across every run.
+2. **Duplicate Memorization Leak Prevention:** Kaggle `creditcard.csv` contains **`1,081` exact duplicate rows** (burst replays / batch artifacts). Splitting *before* deduplicating puts identical feature vectors in both `X_train` and `X_test`, letting deep trees memorize test targets artificially (`PR-AUC` inflation!). Running `engineer_tabular_features_batch(raw_df, deduplicate=True)` *before* `train_test_split` enforces **`0` cross-split duplicates** (`284,807 -> 283,726`).
+
+---
+
+### 4.17 Static AST Security Scanning (`ast.parse`) vs Naive `grep` Regex vs Runtime `sys.modules`
+
+| Detection Technique | Example Violation Caught / Missed | False Positives? | NOVARIS Production Guarantee |
+| :--- | :--- | :---: | :--- |
+| **1. Plain Regex (`grep "xgboost"`)** | Matches beginner **comments** (`# zero xgboost imports here!`), failing tests whenever engineers document architecture! | **High** | Rejected for CI |
+| **2. Runtime `sys.modules` Check** | Only sees modules imported on executed lines; misses lazy `import xgboost` inside unvisited `except:` or rare query branches | Zero (false negatives risk) | Good runtime smoke check |
+| **3. Python `ast.parse()` + `ast.walk()` (NOVARIS `W7-AUD-01`)** | Ignores all comments/docstrings automatically; visits EVERY real `Import` and `ImportFrom` node across all nested scopes statically! | **Zero** | **Enforced in CI (`37/37`)** |
+
+---
+
+### 4.18 Cumulative Week 7 Engineering Trajectory Matrix (`Day 43` -> `Day 49`)
+
+| Day | Milestone Name | Primary Artifact / Output | Quantitative Proof Locked on Day 49 |
+| :---: | :--- | :--- | :--- |
+| **Day 43** | FastAPI Service Setup | `services/fraud-ml/app/main.py`, `schemas.py`, `config.py` | Fail-closed `/ready` (`503 -> 200`), `8` OpenAPI routes, HTTP `422` validation |
+| **Day 44** | Dataset & Fraud EDA | `app/eda.py`, `day44_fraud_eda.ipynb` (`3` PNGs) | `284,807` txns, `0.1727%` (`577.88:1`), Dummy `99.83%`/`0.0` Recall vs LR `0.7437` PR-AUC |
+| **Day 45** | Feature Engineering | `app/features.py`, `feature_store.py`, `day45_*.ipynb` (`2` PNGs) | `37` cols (`e4daf486...`), `0.0` batch/row skew, `ZSET 5m=1/1h=2`, `65,110.5 km/h` geo-hop |
+| **Day 46** | XGBoost Baseline Model | `app/train_baseline.py`, `.json`, `day46_*.ipynb` (`2` PNGs) | `100` trees on `85,118` dedup holdout: `P=0.9339`, `R=0.7958`, **`PR-AUC=0.8452` (`FP=8`)** |
+| **Day 47** | ONNX Serialization | `app/onnx_export.py`, `.onnx` (`115,993 B`), `day47_*.ipynb` (`2` PNGs) | **`2.24x` smaller**, `max_diff=3.58e-7 <= 1e-5`, **`0` flips**, `0.0269 ms` ORT (`294.2x`) |
+| **Day 48** | ONNX HTTP Serving | `app/onnx_serving.py`, `cli_serve_bench.py`, `day48_*.ipynb` (`2` PNGs) | Live Uvicorn `514` TCP calls: ORT `P99=0.3402ms`, **`100% <12ms`**, `0` `xgboost` RAM |
+| **Day 49** | **Week 7 Buffer & Review** | `week7_audit.py`, `ADR-0017`, `verify_day49_week7.ps1`, `day49_*.ipynb` (`2` PNGs) | **`6/6` Stages**, **`37/37` Pytest**, `0/0/0` flips (`0.5/0.7/0.9`), HTTP=Offline `0.0`, Go `1.116s` |
 
 ---
 
@@ -1267,6 +1353,163 @@ Before Day 50 writes a live `net/http` client inside `services/gateway`, verify 
 | **Response (`<- Python`)** | `Decision` (`CLEARED / REVIEW / DECLINED`) | `decision: FraudDecision` | Exact `ADR-0011` string enum match |
 | **Response (`<- Python`)** | `FallbackUsed` (`bool`), `Source` (`string`) | `fallback_used: bool`, `source: "ml-onnx-model"` | Distinguish ORT hits vs `circuit-fallback-guard` |
 | **Latency Timeout (`Day 50`)** | `callTimeout = 15 * time.Millisecond` | `ORT P99 = 0.2019 ms`, `Server P99 = 0.2627 ms` | **~`57x` timing safety headroom** before circuit trips! |
+
+---
+
+### 5.12 Complete Verbatim Scorecard Renderer (`app/week7_audit.py#L624-L735`) & Package Version Bump
+
+[`app/week7_audit.py#L624-L735`](../../../services/fraud-ml/app/week7_audit.py#L624-L735) formats all 6 stages cleanly into branded Markdown with NOVARIS top/bottom SVG banners, shields.io telemetry badges, Mermaid pipeline diagram, and JSON/Markdown dual persistence:
+
+```python
+def render_week7_audit_markdown(report: Week7AuditReport) -> str:
+    """Format Day 49 Week 7 Stability Audit Scorecard into styled NOVARIS Markdown."""
+    stage_rows = "\n".join(
+        f"| `{st.stage_id}` | Day {st.day_ref} | **{st.name}** | {'PASS' if st.passed else 'FAIL'} | `{st.summary}` |"
+        for st in report.stages
+    )
+    imb = report.imbalance_snapshot
+    rr = report.xgb_vs_onnx_rerun
+    srv = report.serving_stability
+    return f"""<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🛡️ NOVARIS Day 49 — Week 7 Buffer, Spaced Recall & Stability Audit Report
+### End-to-End Verification of Days 43–48 (`FastAPI -> EDA -> Feast -> XGBoost -> ONNX -> HTTP Serving`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Milestone-Day_49_of_84_(Week_7_Review)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 49" />
+  <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-7C4DFF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
+  <img src="https://img.shields.io/badge/Audit_Stages-{report.passed_stages}%2F{report.total_stages}_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Stages" />
+  <img src="https://img.shields.io/badge/ONNX_Parity_Re--Run-{rr['max_abs_diff_prob']:.2e}_(%3C_1e--5)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Parity" />
+  <img src="https://img.shields.io/badge/Decision_Flips-0_Across_0.50%2F0.70%2F0.90-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Zero Flips" />
+  <img src="https://img.shields.io/badge/Outcome-Model_%2B_serving_path_stable-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+...
+def write_week7_audit_artifacts(
+    report: Week7AuditReport,
+    out_dir: Path,
+) -> Tuple[Path, Path]:
+    """Persist machine-readable JSON + styled Markdown Day 49 audit artifacts."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "day49_week7_audit_metrics.json"
+    md_path = out_dir / "day49_week7_audit_report.md"
+
+    json_path.write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
+    md_path.write_text(render_week7_audit_markdown(report), encoding="utf-8")
+    return json_path, md_path
+```
+
+And version provenance inside [`services/fraud-ml/app/__init__.py`](../../../services/fraud-ml/app/__init__.py) and [`services/fraud-ml/app/config.py#L62-L66`](../../../services/fraud-ml/app/config.py#L62-L66):
+
+```python
+# services/fraud-ml/app/__init__.py
+__version__ = "0.2.1-day49"
+
+# services/fraud-ml/app/config.py
+    service_version: str = Field(
+        default="0.2.1-day49",
+        description="Semantic build tag tracking current Phase 4 implementation milestone.",
+    )
+```
+
+---
+
+### 5.13 Complete Verbatim Linux/CI Gate (`verify_day49_week7.sh#L1-L65`) & Interactive Notebook Code (`Cells 1–4`)
+
+[`scripts/fraud_ml/verify_day49_week7.sh`](../../../scripts/fraud_ml/verify_day49_week7.sh) mirrors every PowerShell check cleanly on Linux, macOS, and CI containers:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SERVICE_DIR="${REPO_ROOT}/services/fraud-ml"
+GATEWAY_DIR="${REPO_ROOT}/services/gateway"
+VENV_PY="${SERVICE_DIR}/.venv/bin/python"
+if [[ -x "${VENV_PY}" ]]; then PY_CMD="${VENV_PY}"; else PY_CMD="python3"; fi
+
+cd "${SERVICE_DIR}"
+"${PY_CMD}" -m pytest -v
+"${PY_CMD}" -m app.cli_week7_audit --requests 150
+test -f "${REPO_ROOT}/docs/adr/0017-week7-fraud-ai-review-and-onnx-serving-readiness.md"
+"${PY_CMD}" -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); errs=[(f.name, sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error')) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]; bad=[x for x in errs if x[1]>0]; assert not bad, f'Notebook errors: {bad}'; print('Notebooks clean:', len(errs))"
+if command -v go >/dev/null 2>&1; then (cd "${GATEWAY_DIR}" && go test ./internal/resilience/...); fi
+echo "[5/5] STATUS: DAY_49_WEEK7_AUDIT_VERIFIED (Model + serving path stable)"
+```
+
+Meanwhile, `Cells 2`–`4` of [`services/fraud-ml/notebooks/day49_week7_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day49_week7_review_stability.ipynb) run the live 6-stage scorecard and generate **Visual 1A** and **Visual 2A**:
+
+```python
+# Cell 2 output summary:
+Audit Result: 6/6 PASSED | Outcome: Model + serving path stable
+    Stage  Day                                                           Gate  Pass
+W7-AUD-01   43   FastAPI Contracts, Fail-Closed /ready & Zero-Training Isolation  True
+W7-AUD-02   44          Fraud Imbalance (<1%) & Accuracy Paradox Recall Proof     True
+W7-AUD-03   45   Feast Contract SHA-256, Zero-Skew Parity & Redis/Geo-Hop Checks  True
+W7-AUD-04   46                 XGBoost Baseline Holdout Integrity & Metadata Seal True
+W7-AUD-05   47       Re-Run ONNX vs Original XGBoost Comparison (All Holdout Tiers) True
+W7-AUD-06   48         Live FastAPI Serving Stability, HTTP=Offline Parity & <12ms SLA True
+```
+
+---
+
+### 5.14 Complete Verbatim Archive of Certified JSON Metrics (`day49_week7_audit_metrics.json`)
+
+Verbatim payload persisted at [`services/fraud-ml/reports/day49_week7_audit_metrics.json`](../../../services/fraud-ml/reports/day49_week7_audit_metrics.json) cleanly after the `2026-12-13` verification sweep:
+
+```json
+{
+  "day": 49,
+  "milestone": "Week 7 Buffer & Review (Days 43-48 Retro)",
+  "generated_at_utc": "2026-12-13T10:59:11Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "onnx_model_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
+  "total_stages": 6,
+  "passed_stages": 6,
+  "all_passed": true,
+  "xgb_vs_onnx_rerun": {
+    "onnx_model_bytes": 115993,
+    "sha256_sidecar_match": true,
+    "holdout_rows": 85118,
+    "max_abs_diff_prob": 3.576278687e-07,
+    "mean_abs_diff_prob": 3.056786406e-08,
+    "p99_abs_diff_prob": 7.28177838e-08,
+    "parity_tolerance": 1e-05,
+    "flips_at_0_50": 0,
+    "flips_at_0_70_review": 0,
+    "flips_at_0_90_declined": 0,
+    "xgb_1row_mean_ms": 7.9241,
+    "ort_1row_mean_ms": 0.0269,
+    "ort_1row_p99_ms": 0.0382,
+    "single_row_speedup_x": 294.18
+  },
+  "serving_stability": {
+    "total_scored": 153,
+    "inference_p50_ms": 0.0599,
+    "inference_p99_ms": 0.2019,
+    "e2e_mean_ms": 0.1007,
+    "e2e_p99_ms": 0.2627,
+    "sla_budget_ms": 12.0,
+    "sla_compliance_rate": 1.0,
+    "expected_offline_risk_score": 0.0085,
+    "http_risk_score": 0.0085,
+    "http_vs_offline_risk_diff": 0.0,
+    "gateway_low_decision": "CLEARED",
+    "gateway_high_decision": "DECLINED"
+  },
+  "outcome_certified": "Model + serving path stable"
+}
+```
 
 ---
 
