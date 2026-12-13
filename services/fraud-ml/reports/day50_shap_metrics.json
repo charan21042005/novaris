@@ -1,7 +1,7 @@
 {
   "day": 50,
   "milestone": "SHAP Explainability",
-  "generated_utc": "2026-12-13T11:58:15Z",
+  "generated_utc": "2026-12-13T12:13:27Z",
   "dataset_source": "kaggle-csv:creditcard.csv",
   "feature_store_version": "feast-novaris-v1.0",
   "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
@@ -251,7 +251,7 @@
       "is_night_window": 7.6e-05
     },
     "explanation_summary": "baseline=0.04% -> score=0.01% | top drivers: V14 (-0.02 pp / -0.731 logit), hour_cos (+0.00 pp / +0.236 logit), V8 (+0.00 pp / +0.208 logit)",
-    "explanation_ms": 0.2736,
+    "explanation_ms": 0.4034,
     "input_fidelity": "exact-vector-37d"
   },
   "showcase_fraud": {
@@ -394,7 +394,7 @@
       "is_night_window": 0.003841
     },
     "explanation_summary": "baseline=0.04% -> score=98.94% | top drivers: V14 (+46.72 pp / +5.856 logit), V17 (+14.16 pp / +1.775 logit), V10 (+11.44 pp / +1.434 logit)",
-    "explanation_ms": 0.511,
+    "explanation_ms": 0.3837,
     "input_fidelity": "exact-vector-37d"
   },
   "http_serving_metrics": {
@@ -403,14 +403,14 @@
     "burst_scored_requests": 200,
     "every_score_had_factors": true,
     "max_http_additivity_error": 1.776e-14,
-    "ort_mean_ms": 0.0763,
-    "ort_p95_ms": 0.1463,
-    "ort_p99_ms": 0.2384,
-    "server_e2e_mean_ms": 0.4533,
-    "server_e2e_p99_ms": 0.9486,
-    "client_asgi_mean_ms": 2.1772,
-    "client_asgi_p95_ms": 3.3227,
-    "client_asgi_p99_ms": 4.0823,
+    "ort_mean_ms": 0.0784,
+    "ort_p95_ms": 0.1252,
+    "ort_p99_ms": 0.1708,
+    "server_e2e_mean_ms": 0.5957,
+    "server_e2e_p99_ms": 1.1059,
+    "client_asgi_mean_ms": 2.3384,
+    "client_asgi_p95_ms": 2.9722,
+    "client_asgi_p99_ms": 3.7326,
     "sla_budget_ms": 12.0,
     "sla_compliance_rate": 1.0
   },
@@ -447,8 +447,8 @@
         "max_diff_vs_xgb": 2.752e-06,
         "max_additivity_error": 1.776e-14,
         "max_numba_vs_python_diff": 4.441e-16,
-        "runtime_explain_mean_ms": 0.2352,
-        "shap_pkg_batch_total_ms": 14.81
+        "runtime_explain_mean_ms": 0.328,
+        "shap_pkg_batch_total_ms": 22.45
       }
     },
     {
@@ -555,21 +555,21 @@
       "stage_id": "D50-HTTP-04",
       "name": "Live FastAPI `/v1/score` + `/v1/explain` Attribution Coverage & `< 12ms` SLA",
       "passed": true,
-      "summary": "Scored=200 | 100% explainable=True | Server E2E (ORT+SHAP) Mean=0.453ms, P99=0.949ms (<12ms) | SLA=100.00%",
+      "summary": "Scored=200 | 100% explainable=True | Server E2E (ORT+SHAP) Mean=0.596ms, P99=1.106ms (<12ms) | SLA=100.00%",
       "details": {
         "ready_onnx_loaded": true,
         "ready_shap_loaded": true,
         "burst_scored_requests": 200,
         "every_score_had_factors": true,
         "max_http_additivity_error": 1.776e-14,
-        "ort_mean_ms": 0.0763,
-        "ort_p95_ms": 0.1463,
-        "ort_p99_ms": 0.2384,
-        "server_e2e_mean_ms": 0.4533,
-        "server_e2e_p99_ms": 0.9486,
-        "client_asgi_mean_ms": 2.1772,
-        "client_asgi_p95_ms": 3.3227,
-        "client_asgi_p99_ms": 4.0823,
+        "ort_mean_ms": 0.0784,
+        "ort_p95_ms": 0.1252,
+        "ort_p99_ms": 0.1708,
+        "server_e2e_mean_ms": 0.5957,
+        "server_e2e_p99_ms": 1.1059,
+        "client_asgi_mean_ms": 2.3384,
+        "client_asgi_p95_ms": 2.9722,
+        "client_asgi_p99_ms": 3.7326,
         "sla_budget_ms": 12.0,
         "sla_compliance_rate": 1.0
       }

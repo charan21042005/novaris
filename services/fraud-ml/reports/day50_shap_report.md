@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-7C4DFF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
   <img src="https://img.shields.io/badge/SHAP_Gates-4%2F4_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="SHAP Gates" />
   <img src="https://img.shields.io/badge/Parity_vs_shap_TreeExplainer-2.75e-06-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="SHAP Parity" />
-  <img src="https://img.shields.io/badge/Server_E2E_P99_(ORT+SHAP)-0.949_ms_(%3C12ms)-00E676?style=flat-square&logo=speedtest&logoColor=white" alt="Server P99" />
+  <img src="https://img.shields.io/badge/Server_E2E_P99_(ORT+SHAP)-1.106_ms_(%3C12ms)-00E676?style=flat-square&logo=speedtest&logoColor=white" alt="Server P99" />
   <img src="https://img.shields.io/badge/SLA_Compliance-100.00%25-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="SLA" />
   <img src="https://img.shields.io/badge/Outcome-Every_score_has_explainable_factors.-00C853?style=flat-square&logo=shield&logoColor=white" alt="Outcome" />
 </p>
@@ -22,7 +22,7 @@
 
 </div>
 
-> **Generated UTC:** `2026-12-13T11:58:15Z` | **Dataset:** `kaggle-csv:creditcard.csv`  
+> **Generated UTC:** `2026-12-13T12:13:27Z` | **Dataset:** `kaggle-csv:creditcard.csv`  
 > **Runtime Engine:** `numba-lundberg-treeshap` (`100` trees, `3,704` nodes) | **Official Ref:** `shap v0.49.1`  
 > **Baseline Log-Odds (`phi_0`):** `-7.858410` (`0.0386%` base fraud rate) | **Outcome:** **`Every score has explainable factors.`**
 
@@ -49,7 +49,7 @@ flowchart LR
 | `D50-AST-01` | Zero-Training & Zero-SHAP-Pkg Serving AST Isolation | **PASS** | `Scanned main.py, onnx_serving.py, shap_explainer.py -> leaked_imports=[]` |
 | `D50-MATH-02` | Exact TreeSHAP Parity (`shap.TreeExplainer` + `xgb pred_contribs`) & Additivity | **PASS** | `N=500 (142 frauds) | max|diff vs shap|=2.75e-06 | max|diff vs xgb|=2.75e-06 | max_add_err=1.78e-14 | base phi_0=-7.85841` |
 | `D50-GLOB-03` | Global Mean |SHAP| Importance vs XGBoost Split Gain Alignment | **PASS** | `#1 Global Driver=V14 (mean|SHAP|=1.7183, 27.5% share | Fraud mean|SHAP|=4.3394)` |
-| `D50-HTTP-04` | Live FastAPI `/v1/score` + `/v1/explain` Attribution Coverage & `< 12ms` SLA | **PASS** | `Scored=200 | 100% explainable=True | Server E2E (ORT+SHAP) Mean=0.453ms, P99=0.949ms (<12ms) | SLA=100.00%` |
+| `D50-HTTP-04` | Live FastAPI `/v1/score` + `/v1/explain` Attribution Coverage & `< 12ms` SLA | **PASS** | `Scored=200 | 100% explainable=True | Server E2E (ORT+SHAP) Mean=0.596ms, P99=1.106ms (<12ms) | SLA=100.00%` |
 
 ---
 
@@ -87,7 +87,7 @@ flowchart LR
 
 ### A. Canonical Real Fraud Transaction (`day50-showcase-fraud-541` -> Score `98.9422%`, Decision `DECLINED`)
 > **Summary:** `baseline=0.04% -> score=98.94% | top drivers: V14 (+46.72 pp / +5.856 logit), V17 (+14.16 pp / +1.775 logit), V10 (+11.44 pp / +1.434 logit)`  
-> **Additivity Error:** `1.066e-14` | **Compute Time:** `0.511 ms`
+> **Additivity Error:** `1.066e-14` | **Compute Time:** `0.3837 ms`
 
 | Rank | Feature | Human Explanation Label | Input Value | SHAP Log-Odds (`phi_j`) | Risk Delta (`pp`) | Share | Direction |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -102,7 +102,7 @@ flowchart LR
 
 ### B. Canonical Normal Legitimate Transaction (`day50-showcase-legit-0` -> Score `0.0096%`, Decision `CLEARED`)
 > **Summary:** `baseline=0.04% -> score=0.01% | top drivers: V14 (-0.02 pp / -0.731 logit), hour_cos (+0.00 pp / +0.236 logit), V8 (+0.00 pp / +0.208 logit)`  
-> **Additivity Error:** `1.776e-15` | **Compute Time:** `0.2736 ms`
+> **Additivity Error:** `1.776e-15` | **Compute Time:** `0.4034 ms`
 
 | Rank | Feature | Human Explanation Label | Input Value | SHAP Log-Odds (`phi_j`) | Risk Delta (`pp`) | Share | Direction |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -123,9 +123,9 @@ flowchart LR
 | :--- | :---: | :---: |
 | **`/ready` Probe Status** | `onnx_loaded=True`, `shap_loaded=True` | Fail-closed pre-warm |
 | **100% Explainable Factor Coverage** | **`True`** (`max_http_add_err=1.776e-14`) | Every score annotated |
-| **C++ ORT Mean / P95 / P99 Compute** | `0.0763 ms` / `0.1463 ms` / `0.2384 ms` | Sub-millisecond model |
-| **FastAPI Server E2E (`ORT + TreeSHAP`) Mean / P99** | **`0.4533 ms`** / **`0.9486 ms`** | **`< 12.0 ms`** (`100.00%`) |
-| **TestClient Loopback Mean / P95 / P99** | `2.1772 ms` / `3.3227 ms` / `4.0823 ms` | Full HTTP round-trip |
+| **C++ ORT Mean / P95 / P99 Compute** | `0.0784 ms` / `0.1252 ms` / `0.1708 ms` | Sub-millisecond model |
+| **FastAPI Server E2E (`ORT + TreeSHAP`) Mean / P99** | **`0.5957 ms`** / **`1.1059 ms`** | **`< 12.0 ms`** (`100.00%`) |
+| **TestClient Loopback Mean / P95 / P99** | `2.3384 ms` / `2.9722 ms` / `3.7326 ms` | Full HTTP round-trip |
 
 ---
 
