@@ -66,6 +66,7 @@ class RootServiceInfoResponse(BaseModel):
             "/healthz",
             "/ready",
             "/v1/score",
+            "/v1/explain",
             "/v1/metrics/latency",
             "/v1/features/schema",
             "/v1/features/extract",
@@ -105,6 +106,8 @@ class ReadyResponse(BaseModel):
     onnx_loaded: bool = Field(default=False, examples=[True])
     onnx_sha256_prefix: Optional[str] = Field(default=None, examples=["fde725299700db6f"])
     schema_sha256_prefix: Optional[str] = Field(default=None, examples=["e4daf4861c024f1d"])
+    # Day 50 readiness flag confirming exact TreeSHAP engine compiled & warmed cleanly
+    shap_loaded: bool = Field(default=False, examples=[True])
 
 
 class FraudScoreRequest(BaseModel):
@@ -217,6 +220,40 @@ class FraudScoreRequest(BaseModel):
         return value
 
 
+class ShapFeatureFactor(BaseModel):
+    """One explainable SHAP feature attribution attached to a prediction (`Day 50`).
+
+    Satisfies NOVARIS regulatory & compliance defensibility: instead of an opaque
+    scalar score like `87.0%`, analysts inspect ranked feature impacts cleanly!
+    """
+
+    feature: str = Field(..., examples=["V14"])
+    human_label: str = Field(..., examples=["Behavioral Velocity Anomaly (V14 PCA)"])
+    feature_value: float = Field(..., examples=[-6.5905])
+    shap_log_odds: float = Field(
+        ...,
+        description="Exact additive TreeSHAP contribution (`phi_j`) in log-odds space.",
+        examples=[3.4125],
+    )
+    probability_delta_pct: float = Field(
+        ...,
+        description="Calibrated probability-point contribution (`+pp` / `-pp`) summing to `risk_score - baseline`.",
+        examples=[41.82],
+    )
+    abs_importance_share_pct: float = Field(
+        ...,
+        ge=0.0,
+        le=100.0,
+        description="Normalized magnitude share `|phi_j| / sum(|phi|) * 100` across all 37 features.",
+        examples=[34.25],
+    )
+    direction: str = Field(
+        ...,
+        description="Qualitative risk nudge direction: `risk_increasing`, `risk_decreasing`, or `neutral`.",
+        examples=["risk_increasing"],
+    )
+
+
 class FraudScoreResponse(BaseModel):
     """Structured fraud verdict returned by `POST /v1/score` (`< 12ms` Day 56 target)."""
 
@@ -239,16 +276,81 @@ class FraudScoreResponse(BaseModel):
     )
     source: str = Field(
         ...,
-        description="Scoring engine provenance (`day43-fastapi-stub` today -> `ml-onnx-model` Day 48+).",
-        examples=["day43-fastapi-stub"],
+        description="Scoring engine provenance (`day43-fastapi-stub` -> `ml-onnx-model` -> `+shap`).",
+        examples=["ml-onnx-model"],
     )
-    model_version: str = Field(..., examples=["0.1.0-day43"])
+    model_version: str = Field(..., examples=["0.2.2-day50"])
     inference_ms: float = Field(
         ...,
         ge=0.0,
-        description="Server-side scoring compute latency in milliseconds.",
+        description="Server-side ONNX scoring compute latency in milliseconds.",
         examples=[0.21],
     )
+    # Day 50 Game-Theoretic TreeSHAP Explainability Payload ("Every score has explainable factors.")
+    shap_base_value: float = Field(
+        default=0.0,
+        description="Expected baseline model log-odds margin (`phi_0`) over training population.",
+        examples=[-7.85841],
+    )
+    shap_baseline_risk_pct: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Baseline average risk probability `sigmoid(phi_0) * 100` before observing features.",
+        examples=[0.0386],
+    )
+    shap_total_log_odds: float = Field(
+        default=0.0,
+        description="Verified sum `phi_0 + sum(phi_j)` equaling raw booster margin (`Efficiency Axiom`).",
+        examples=[-10.017376],
+    )
+    shap_additivity_error: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="Absolute verification gap `|(phi_0 + sum(phi_j)) - raw_margin|` (`< 1e-5`).",
+        examples=[0.0],
+    )
+    explanation_factors: List[ShapFeatureFactor] = Field(
+        default_factory=list,
+        description="Top-K ranked SHAP feature drivers explaining why this risk score was issued.",
+    )
+    explanation_summary: str = Field(
+        default="",
+        description="Human-readable compliance explanation naming top fraud drivers cleanly.",
+        examples=["baseline=0.04%; top drivers: V14 (+42.10 pp), geo-hop/V12 (+28.40 pp)"],
+    )
+    explanation_ms: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="TreeSHAP attribution compute latency in milliseconds.",
+        examples=[1.42],
+    )
+
+
+class ShapExplainRequest(BaseModel):
+    """Dedicated Day 50 request for full 37-feature SHAP attribution breakdown (`POST /v1/explain`)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    payload: FraudScoreRequest
+    top_k: int = Field(default=10, ge=1, le=37)
+
+
+class ShapExplainResponse(BaseModel):
+    """Full 37-dimension TreeSHAP explanation audit response (`POST /v1/explain`)."""
+
+    transaction_id: str
+    risk_score: float = Field(..., ge=0.0, le=100.0)
+    decision: FraudDecision
+    shap_base_value: float
+    shap_baseline_risk_pct: float
+    shap_total_log_odds: float
+    shap_additivity_error: float
+    top_factors: List[ShapFeatureFactor]
+    all_shap_values: Dict[str, float]
+    explanation_summary: str
+    explanation_ms: float
+    input_fidelity: str
 
 
 class FeatureExtractionRequest(BaseModel):
