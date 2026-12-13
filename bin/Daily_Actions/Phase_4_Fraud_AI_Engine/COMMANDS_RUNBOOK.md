@@ -1083,9 +1083,100 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
-## 7. Day 49 — Week 7 Buffer, Review & Readiness Audit `[Pending]`
+## 7. Day 49 — Week 7 Buffer, Review & Stability Audit (`Model + serving path stable`)
 
-*Week 7 spaced recall verification commands and audit CLI invocations will be added here on Day 49.*
+### 7.1 Run Complete Phase 4 Week 7 Automated Pytest Suite (`37/37 PASSED` — Days 43–49)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run ALL 37 automated verification tests covering Days 43–49 (FastAPI, EDA, Feast, XGBoost, ONNX, Serving & Week 7 Audit)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Run strictly Day 49 Week 7 Stability & Zero-Training AST Isolation suite (`5/5 PASSED`)
+.\.venv\Scripts\python.exe -m pytest tests/test_day49_week7_audit.py -v
+
+# Run AST training-dependency exclusion check standalone (`[]` expected)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; print('Leaks:', audit_serving_ast_excludes_training_imports())"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest tests/test_day49_week7_audit.py -v
+```
+
+---
+
+### 7.2 Execute 6-Stage Week 7 Audit CLI (`W7-AUD-01 .. W7-AUD-06`) & Re-Run ONNX Parity (`Do`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Execute all 6 audit stages (`FastAPI AST`, `577.9:1 Imbalance`, `37D Feast/ZSET`, `XGB Holdout`, `ONNX 0.50/0.70/0.90 Re-Run`, `HTTP=Offline SLA`)
+.\.venv\Scripts\python.exe -m app.cli_week7_audit --requests 150
+
+# Machine-readable JSON stdout mode or custom staging folder without overwriting canonical reports/
+.\.venv\Scripts\python.exe -m app.cli_week7_audit --requests 150 --json
+.\.venv\Scripts\python.exe -m app.cli_week7_audit --requests 50 --out-dir .\tmp\day49_audit
+
+# Inspect persisted Day 49 scorecard artifacts
+Get-Content .\reports\day49_week7_audit_metrics.json
+Get-Content ..\..\docs\adr\0017-week7-fraud-ai-review-and-onnx-serving-readiness.md -TotalCount 40
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_week7_audit --requests 150
+cat ./reports/day49_week7_audit_metrics.json | jq .
+```
+
+---
+
+### 7.3 Master Automated Day 49 End-to-End Gate (`verify_day49_week7.{ps1,sh}`) & Notebook Audit
+
+#### Windows PowerShell:
+```powershell
+# Runs: [1/5] 37/37 pytest -> [2/5] cli_week7_audit 6/6 -> [3/5] ADR-0017 & Days 44-49 Notebook 0-error check -> [4/5] Go internal/resilience -> [5/5] Outcome Gate
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
+
+# Open Day 49 Week 7 Review interactive notebook (with 2 multi-panel Seaborn/Matplotlib charts)
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+code .\notebooks\day49_week7_review_stability.ipynb
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/fraud_ml/verify_day49_week7.sh
+```
+
+---
+
+### 7.4 Re-Run Individual Week 7 Verifiers (`Days 43–48` Clean Regression Sweep) & Day 50 Go Circuit-Breaker Check
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Sequential regression across all Week 7 daily milestone scripts
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day44_eda.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day45_features.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day46_baseline.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day47_onnx.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day48_serving.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
+
+# Verify Go Phase 3 Circuit Breaker caller package ready for Day 50 live HTTP link
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -race ./internal/resilience/...
+```
+
+*Expected Day 49 Certification Stamp:* `STATUS: DAY_49_WEEK7_AUDIT_VERIFIED (Model + serving path stable)`
 
 ---
 

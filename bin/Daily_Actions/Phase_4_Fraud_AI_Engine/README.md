@@ -21,12 +21,12 @@
   <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_P%3D0.9339_%7C_PR--AUC_0.8452)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
   <img src="https://img.shields.io/badge/Day_47-VERIFIED_(ONNX_Parity_3.58e--7_%7C_0.054ms)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 Verified" />
   <img src="https://img.shields.io/badge/Day_48-VERIFIED_(ORT_HTTP_P99_0.34ms_%7C_100%25_SLA)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48 Verified" />
-  <img src="https://img.shields.io/badge/Day_49-UPCOMING_(Week_7_Review)-FFB300?style=flat-square&logo=gitbook&logoColor=white" alt="Day 49" />
+  <img src="https://img.shields.io/badge/Day_49-VERIFIED_(Week_7_6%2F6_Audit_%2B_0_Flips)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 49 Verified" />
   <img src="https://img.shields.io/badge/Day_50-UPCOMING_(Circuit_Breaker_Link)-FFB300?style=flat-square&logo=circuitverse&logoColor=white" alt="Day 50" />
   <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(TreeSHAP_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(DAY_48_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-WEEK_7_CERTIFIED_(DAY_49_COMPLETE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -93,7 +93,7 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | **Day 46** | **Baseline Model (`XGBoost`)** | Train `XGBClassifier` (`n=100, depth=5, hist`) on `283,726` dedup Kaggle rows; record Precision (`0.9339`), Recall (`0.7958`), ROC-AUC (`0.9825`), PR-AUC (`0.8452`, `FP: 2,255 -> 8`), threshold sweep & `xgb_fraud_baseline_v1.json` | [Day 46 Action Log](./Day_46_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 47** | **ONNX Serialization Export** | Compile `xgb_fraud_baseline_v1.json` $\to$ `.onnx` (`115,993 B`, `2.24x` smaller), validate `onnx.checker`, prove `max_abs_diff = 3.58e-7` (`0` flips across `85,118` holdout rows) & `0.0537 ms` C++ ORT 1-row speed | [Day 47 Action Log](./Day_47_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 48** | **ONNX Runtime HTTP Serving** | Pre-warmed C++ `onnxruntime` wired into FastAPI `_lifespan` (`/ready` SHA-256 lock, `/v1/score` `ml-onnx-model`, `/v1/metrics/latency`, `514` live TCP requests: ORT `P99=0.3402ms`, `100%` `< 12ms` SLA, `5/5` tests) | [Day 48 Action Log](./Day_48_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 49** | **Buffer & Review (Week 7)** | Days 43–48 EDA, feature parity, ONNX numerical equality & latency spaced recall gate before distributed service wiring | *Pending (`Day_49_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 49** | **Buffer & Review (Week 7)** | `6/6` Week 7 Stability audit (`W7-AUD-01..06`), `ast.parse()` zero-training serving isolation, `85,118`-row `0.50/0.70/0.90` ONNX parity re-run (`3.58e-7` drift, `0` flips), `37/37` pytest & [`ADR-0017`](../../../docs/adr/0017-week7-fraud-ai-review-and-onnx-serving-readiness.md) | [Day 49 Action Log](./Day_49_Action_Log.md) | ✅ *Completed (Week 7 Certified)* |
 | **Day 50** | **Fallback Scoring + Circuit Breaker** | Connect Phase 3 Go `ResilientFraudScorer` (`CLOSED`/`OPEN`/`HALF_OPEN`) directly to Python `/score` & prove crash survival | *Pending (`Day_50_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 51** | **Week 8 ML Pipeline Stage 1** | Per-prediction **TreeSHAP** explainability factor extraction + latency profiling *(updated progressively as Day 51 kicks off)* | *Pending (`Day_51_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 52** | **Week 8 ML Pipeline Stage 2** | Kafka `novaris.tx.enriched` consumer group & scoring event contract (`fraud_cleared` / `fraud_reviews` / `tx.declined`) | *Pending (`Day_52_Action_Log.md`)* | 📅 *Upcoming* |
