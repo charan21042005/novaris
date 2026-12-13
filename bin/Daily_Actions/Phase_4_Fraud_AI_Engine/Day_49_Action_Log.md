@@ -1155,7 +1155,7 @@ Both [`scripts/fraud_ml/verify_day49_week7.ps1`](../../../scripts/fraud_ml/verif
 
 ### 5.9 Executed Interactive Notebook & Visual Plots (`day49_week7_review_stability.ipynb`)
 
-[`services/fraud-ml/notebooks/day49_week7_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day49_week7_review_stability.ipynb) (`9` cells / `4` code cells / **`2` multi-panel PNGs** / **`err=0`** / bound to **`novaris-fraud-ml`**) pairs beginner explanations with live visual charts:
+[`services/fraud-ml/notebooks/day49_week7_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day49_week7_review_stability.ipynb) (`15` cells / `7` code cells / **`5` multi-panel PNGs (`15` subplots total)** / **`err=0`** / bound to **`novaris-fraud-ml`**) pairs beginner explanations with rich Seaborn/Matplotlib visual charts:
 * **Visual 1A (`3`-Panel Figure):**
   1. **Left (`Imbalance 577.88:1 -> Accuracy Paradox`):** Side-by-side bar comparison showing `Dummy Accuracy (0.9983)` vs `Dummy Recall (0.0000)` vs `Logistic Recall (0.9122)`.
   2. **Middle (`Week 7 Fraud Detection Progression (PR-AUC)`):** Visualizes the `0.0017` -> `0.7437` -> `0.8452` leap from blind baseline to linear to `XGBClassifier`.
@@ -1164,6 +1164,18 @@ Both [`scripts/fraud_ml/verify_day49_week7.ps1`](../../../scripts/fraud_ml/verif
   1. **Left (`85,118-Row Parity Re-Run (log10 |p_ort - p_xgb|)`):** Plots Mean (`3.06e-08`), P99 (`7.28e-08`), and Max (`3.58e-07`) drift cleanly orders of magnitude below the `-5.0` (`1e-5`) CI failure ceiling.
   2. **Middle (`Decision Flips Across ADR-0011 Cutoffs`):** Confirms **`0` flips** across `0.50 Standard`, `0.70 REVIEW`, and `0.90 DECLINED`.
   3. **Right (`Serving Latency Speedup vs 12 ms SLA`):** Contrasts `Python XGB 1-Row Mean (7.924 ms)` -> `Live FastAPI Server P99 (0.263 ms)` -> `C++ ORT HTTP P99 (0.202 ms)` inside the `12.000 ms` SLA bar.
+* **Visual 3A (`3`-Panel Figure — False-Decline Collapse, Multi-Cutoff Scatter & Drift ECDF):**
+  1. **Left:** Visualizes log-scale customer false-alarm reduction (`Logistic 2,255 FP` -> `XGBoost 8 FP`, capturing `113` real frauds).
+  2. **Middle:** Full `float64` vs `float32` holdout parity scatter overlaid with dashed `0.50`, `0.70 REVIEW`, and `0.90 DECLINED` crosshairs showing zero decision boundary crossings.
+  3. **Right:** Empirical Cumulative Distribution Function (`ECDF`) across all `85,118` holdout swipes confirming `100%` stay `28x` safer than the `1e-5` CI ceiling.
+* **Visual 4A (`3`-Panel Figure — Feast 37D Contract, Haversine Physics & Redis ZSET Window):**
+  1. **Left:** Composition breakdown of the `37` canonical features (`28` PCA + `7` Day 45 engineered + `2` core) + `12` Redis online signals (`0.0` batch/row skew).
+  2. **Middle:** Log-scale velocity speed comparison contrasting local jitter (`36 km/h`), `800 km/h` commercial jet threshold, and `NYC -> Tokyo` `600s` fraud hop (`65,110 km/h`).
+  3. **Right:** Phase 2 Go Redis `ZSET` virtual-clock eviction trace (`5m=1, 1h=2` after `+400s` advance).
+* **Visual 5A (`3`-Panel Figure — Artifact Compression, HTTP=Offline Equivalence & Day 50 Circuit-Breaker Headroom):**
+  1. **Left:** Disk artifact reduction (`253.9 KB` `.json` kept for Day 51 TreeSHAP vs `113.3 KB` `.onnx` binary = `2.24x` compact).
+  2. **Middle:** Offline `.onnx` `row0` (`0.0085`) vs Live `POST /v1/score` (`0.0085`, `diff=0.0`) vs Emulator High (`98.2935 DECLINED`) across `ADR-0011` colored zones.
+  3. **Right:** Sub-millisecond ORT/Server `P99` reserve against both the `12.0 ms` ML SLA and Day 50 Go's `15.0 ms` `ResilientFraudScorer` Circuit-Breaker timeout.
 
 ---
 
@@ -1598,7 +1610,7 @@ Full machine-readable telemetry saved at [`services/fraud-ml/reports/day49_week7
 
 ---
 
-### 6.3 Cross-Week Visualization Summary (`13` Multi-Panel Seaborn/Matplotlib PNGs Across 6 Notebooks)
+### 6.3 Cross-Week Visualization Summary (`16` Multi-Panel Seaborn/Matplotlib PNGs Across 6 Notebooks)
 
 | Notebook | Curriculum Day | Cells / Code / PNG Plots | Error Check | Registered Kernel |
 | :--- | :---: | :---: | :---: | :---: |
@@ -1607,7 +1619,7 @@ Full machine-readable telemetry saved at [`services/fraud-ml/reports/day49_week7
 | [`day46_xgboost_baseline.ipynb`](../../../services/fraud-ml/notebooks/day46_xgboost_baseline.ipynb) | Day 46 | `13` / `6` / **`2` PNGs** | `err=0` | `novaris-fraud-ml` |
 | [`day47_onnx_export_parity.ipynb`](../../../services/fraud-ml/notebooks/day47_onnx_export_parity.ipynb) | Day 47 | `13` / `6` / **`2` PNGs** | `err=0` | `novaris-fraud-ml` |
 | [`day48_onnx_http_serving.ipynb`](../../../services/fraud-ml/notebooks/day48_onnx_http_serving.ipynb) | Day 48 | `13` / `6` / **`2` PNGs** | `err=0` | `novaris-fraud-ml` |
-| [`day49_week7_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day49_week7_review_stability.ipynb) | Day 49 | `9` / `4` / **`2` PNGs** | `err=0` | `novaris-fraud-ml` |
+| [`day49_week7_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day49_week7_review_stability.ipynb) | Day 49 | `15` / `7` / **`5` PNGs** | `err=0` | `novaris-fraud-ml` |
 
 ---
 

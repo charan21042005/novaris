@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_49_Visualized_(13_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 49 Notebook" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_49_Visualized_(16_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 49 Notebook" />
   <img src="https://img.shields.io/badge/Dataset-Kaggle_creditcard.csv_(284%2C807_Txns)-FF6D00?style=flat-square&logo=kaggle&logoColor=white" alt="Kaggle Dataset" />
 </p>
 
@@ -22,7 +22,7 @@
 
 ## 📌 Directory Overview
 
-This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **13 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
+This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **16 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
 
 ### Notebook Index
 
@@ -33,7 +33,7 @@ This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simp
 | **`day46_xgboost_baseline.ipynb`** | **Day 46** | End-to-end XGBoost baseline notebook (`13` cells / `6` code cells) benchmarking `Dummy`, `Balanced Logistic`, `XGBoost Default` (`P=0.9339`, `R=0.7958`, `PR-AUC=0.8452`), & `XGBoost Weighted`, `ADR-0011` threshold sweeps, and Top-10 Split Gain features | **2 Multi-Panel PNGs** (`Visual 2A`, `3A`) | [`day46_xgboost_baseline.ipynb`](./day46_xgboost_baseline.ipynb) |
 | **`day47_onnx_export_parity.ipynb`** | **Day 47** | Step-by-step `.onnx` compilation (`13` cells / `6` code cells), `onnx.checker` inspection, standalone `onnxruntime` C++ scoring (`<= 1e-5` parity, `0` flips across `85,118` holdout rows), `~2.2x` `.onnx` compression, and single-row C++ speedup vs Python XGBoost | **2 Multi-Panel PNGs** (`Visual 3A`, `3B`) | [`day47_onnx_export_parity.ipynb`](./day47_onnx_export_parity.ipynb) |
 | **`day48_onnx_http_serving.ipynb`** | **Day 48** | Pre-warmed FastAPI `_lifespan` SHA-256 boot gate (`13` cells / `6` code cells, `/ready` `503 -> 200`), Go Gateway & real Kaggle HTTP scoring with `xgboost` unloaded (`0 MB`), live `X-Inference-Time-Ms` telemetry, and `ADR-0011` policy band plot | **2 Multi-Panel PNGs** (`Visual 3A`, `3B`) | [`day48_onnx_http_serving.ipynb`](./day48_onnx_http_serving.ipynb) |
-| **`day49_week7_review_stability.ipynb`** | **Day 49** | Interactive 6-stage Week 7 Stability & Spaced Recall review (`9` cells / `4` code cells): AST zero-training check (`xgboost=0`), `577.9:1` Accuracy Paradox + PR-AUC leap (`Dummy -> LR -> XGB`), `85,118`-row ONNX parity re-run (`0.50/0.70/0.90` zero flips) & `< 12ms` SLA budget | **2 Multi-Panel PNGs** (`Visual 1A`, `2A`) | [`day49_week7_review_stability.ipynb`](./day49_week7_review_stability.ipynb) |
+| **`day49_week7_review_stability.ipynb`** | **Day 49** | Interactive 6-stage Week 7 Stability & Spaced Recall review (`15` cells / `7` code cells): AST zero-training check (`xgboost=0`), Accuracy Paradox + FP collapse (`2,255 -> 8`), `85,118`-row `0.50/0.70/0.90` ONNX parity scatter + ECDF, 37D Feast/ZSET/Haversine physics, `.onnx` compression (`2.24x`) & Day 50 Go Circuit-Breaker SLA headroom | **5 Multi-Panel PNGs** (`Visual 1A`–`5A`) | [`day49_week7_review_stability.ipynb`](./day49_week7_review_stability.ipynb) |
 
 ```powershell
 # Open directly in VS Code / Jupyter (ensure optional plotting deps matplotlib & seaborn are installed in .venv)
