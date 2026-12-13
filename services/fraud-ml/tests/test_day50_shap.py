@@ -86,6 +86,7 @@ def _sample_canonical_fraud_vector() -> np.ndarray:
 def test_day50_ast_excludes_training_and_shap_libs_from_serving() -> None:
     """Live Day 50 runtime (`main.py`, `onnx_serving.py`, `shap_explainer.py`) imports zero ML trainers."""
     root = _service_root()
+    # Parse source ASTs statically without importing them so container slimness stays guaranteed.
     leaked = audit_serving_ast_excludes_training_imports(
         root / "app",
         target_files=("main.py", "onnx_serving.py", "shap_explainer.py"),
@@ -103,7 +104,7 @@ def test_day50_shap_efficiency_additivity_and_baseline_math() -> None:
     assert -8.5 < engine.base_margin < -7.0
     assert 0.01 < engine.baseline_risk_pct < 0.15
 
-    # Test three distinct inputs including zero vector, Fraud-like vector, and `$0.77` boundary!
+    # Construct an explicit IEEE-754 `$0.77` boundary vector to guard against float64 JSON split drift.
     boundary_vec = np.zeros(len(KAGGLE_MODEL_FEATURE_ORDER), dtype=np.float32)
     boundary_vec[KAGGLE_MODEL_FEATURE_ORDER.index("Amount")] = np.float32(0.77)
     boundary_vec[KAGGLE_MODEL_FEATURE_ORDER.index("amount_log1p")] = np.float32(np.log1p(0.77))
@@ -116,6 +117,7 @@ def test_day50_shap_efficiency_additivity_and_baseline_math() -> None:
 
     for vec in probes:
         comp = compute_shap_explanation(engine, vec, top_k=5)
+        # Golden Shapley Efficiency conservation: `|phi_0 + sum(phi_j) - raw_margin(x)| <= 1e-10`.
         assert comp.additivity_error <= 1e-10
         assert len(comp.top_factors) == 5
         assert len(comp.shap_values) == 37
@@ -151,6 +153,7 @@ def test_day50_runtime_shap_matches_official_shap_and_xgb_contribs() -> None:
     """Confirm zero-dependency `shap_explainer.py` matches `shap.TreeExplainer` & XGB `pred_contribs`."""
     cfg = _day50_onnx_shap_settings()
     engine = load_verified_shap_engine(cfg)
+    # Load official C++ `XGBClassifier` + `shap.TreeExplainer` strictly inside this offline test oracle.
     booster = load_xgb_baseline_model(Path(cfg.shap_model_path)).get_booster()
     ref_explainer = shap.TreeExplainer(booster)
 
@@ -165,9 +168,11 @@ def test_day50_runtime_shap_matches_official_shap_and_xgb_contribs() -> None:
 
     ref_shap = np.asarray(ref_explainer.shap_values(probe_matrix), dtype=np.float64)
     if ref_shap.ndim == 3:
+        # Handle binary 3D return shape defensively across different `shap` library releases.
         ref_shap = ref_shap[:, :, 1]
     ref_base = float(np.asarray(ref_explainer.expected_value).ravel()[-1])
 
+    # Cross-check against XGBoost's independent native C++ `pred_contribs=True` tree explainer.
     dmat = xgb.DMatrix(probe_matrix, feature_names=list(KAGGLE_MODEL_FEATURE_ORDER))
     xgb_contribs = np.asarray(booster.predict(dmat, pred_contribs=True), dtype=np.float64)[:, :37]
 
@@ -175,6 +180,7 @@ def test_day50_runtime_shap_matches_official_shap_and_xgb_contribs() -> None:
     for idx in range(len(probe_matrix)):
         comp = compute_shap_explanation(engine, probe_matrix[idx], top_k=5)
         rt_vec = np.asarray([comp.shap_values[col] for col in KAGGLE_MODEL_FEATURE_ORDER], dtype=np.float64)
+        # Assert tight float32 tolerance against BOTH independent external ground truths.
         assert float(np.max(np.abs(rt_vec - ref_shap[idx]))) <= 1e-5
         assert float(np.max(np.abs(rt_vec - xgb_contribs[idx]))) <= 1e-5
         assert comp.additivity_error <= 1e-5
