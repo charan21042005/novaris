@@ -1228,74 +1228,156 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
-## 8. Day 50 — Exact TreeSHAP Explainability (`POST /v1/score` & `/v1/explain`)
+## 8. Day 50 — Exact Game-Theoretic TreeSHAP Explainability (`Every score has explainable factors.`)
 
-### 8.1 Full Automated Day 50 CI Gate (Recommended One-Shot Verifier)
+### 8.1 Complete Phase 4 Pytest Regression Suite (`42/42 PASSED`) & Static AST Isolation
 
-**PowerShell (Windows):**
+#### Windows PowerShell:
 ```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run ALL 42 automated verification tests covering Days 43–50 (`FastAPI -> EDA -> Feast -> XGB -> ONNX -> Serving -> Week7 -> SHAP`)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Run strictly Day 50 Exact TreeSHAP, Efficiency Axiom, Official `shap.TreeExplainer` Parity & Endpoint Suite (`5/5 PASSED`)
+.\.venv\Scripts\python.exe -m pytest tests/test_day50_shap.py -v
+
+# Run static `ast.parse()` isolation guard across ALL three live serving files (`[]` expected — zero `shap`/`xgboost`/`pandas`)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('Zero-Training AST Leaks:', leaks)"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest tests/test_day50_shap.py -v
+./.venv/bin/python -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('Zero-Training AST Leaks:', leaks)"
+```
+
+---
+
+### 8.2 Offline Reference Parity (`shap.TreeExplainer` + `xgb pred_contribs`), Global Drivers & HTTP SLA CLI (`app.cli_shap`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run all 4 Day 50 SHAP certification stages (`D50-AST-01 .. D50-HTTP-04`) across 500 holdout rows (all 142 frauds + 358 legit) & 200 HTTP requests
+.\.venv\Scripts\python.exe -m app.cli_shap --samples 500 --requests 200
+
+# Machine-readable JSON telemetry mode (or write to custom staging directory safely)
+.\.venv\Scripts\python.exe -m app.cli_shap --samples 500 --requests 200 --json
+.\.venv\Scripts\python.exe -m app.cli_shap --samples 150 --requests 60 --out-dir .\tmp\day50_audit
+
+# Inspect persisted JSON KPIs & styled Markdown scorecard
+Get-Content .\reports\day50_shap_metrics.json
+Get-Content .\reports\day50_shap_report.md -TotalCount 50
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_shap --samples 500 --requests 200
+cat ./reports/day50_shap_metrics.json | jq '{all_passed, max_diff_vs_shap_tree_explainer, max_diff_vs_xgb_pred_contribs, max_additivity_error, http: .http_serving_metrics}'
+```
+
+*Expected Output:* `[PASS] D50-AST-01..D50-HTTP-04` -> `max|diff vs shap|=2.75e-06 | max|diff vs xgb|=2.75e-06 | max_add_err=1.78e-14 | Server E2E P99=0.949ms (<12ms) | SLA=100.00%`.
+
+---
+
+### 8.3 Master Cross-Platform Day 50 End-to-End CI Gate (`verify_day50_shap.{ps1,sh}`)
+
+#### Windows PowerShell:
+```powershell
+# Runs: [1/5] 42/42 pytest -> [2/5] cli_shap (500 rows / 200 reqs) -> [3/5] live Uvicorn (:18090) /ready + /v1/score + /v1/explain -> [4/5] 7/7 notebooks -> [5/5] SLA/Parity audit
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day50_shap.ps1
 ```
 
-**Bash (Linux / macOS / WSL2):**
+#### Linux / macOS / WSL2 Bash:
 ```bash
-bash scripts/fraud_ml/verify_day50_shap.sh
+bash ./scripts/fraud_ml/verify_day50_shap.sh
 ```
 
-> **What this certifies (`5` stages):**  
-> 1. Full `42/42` Phase 4 pytest regression suite (`tests/test_day43..test_day50_shap.py`)  
-> 2. Offline-vs-runtime `cli_shap` parity proof against `shap.TreeExplainer` (`0.49.1`) & `xgb pred_contribs=True` (`<= 2.75e-6`, `add_err = 1.78e-14`)  
-> 3. Live Uvicorn TCP smoke checks hitting `GET /ready` (`shap_loaded=True`), `POST /v1/score`, and `POST /v1/explain` (`37/37` features + `< 12ms` SLA)  
-> 4. All `7/7` Phase 4 Jupyter notebooks audited (`0` error cells)  
-> 5. Emits `DAY_50_SHAP_EXPLAINABILITY_VERIFIED (Every score has explainable factors.)`
+*Expected Day 50 Certification Stamp:* `STATUS: DAY_50_SHAP_EXPLAINABILITY_VERIFIED (Every score has explainable factors.)`
 
 ---
 
-### 8.2 Offline Parity, Efficiency Axiom & Global Mean `|SHAP|` CLI (`app.cli_shap`)
+### 8.4 Live Uvicorn HTTP Probes: `POST /v1/score` (`top_k=5`) & `POST /v1/explain` (`37/37` Waterfall)
+
+```powershell
+# Terminal 1 — Start pre-warmed FastAPI + C++ ORT + Numba TreeSHAP server
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --log-level info
+
+# Terminal 2 — Probe readiness, score high-risk payment & inspect full 37-feature waterfall explanation
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/ready" -Method Get
+
+$scoreReq = @{
+  transaction_id = "manual-day50-score-01"
+  account_id = "acct-analyst-demo"
+  amount_cents = 150000
+  velocity_5m = 8
+  velocity_1h = 15
+  device_trust = "untrusted"
+  ip_latitude = 35.6762
+  ip_longitude = 139.6503
+} | ConvertTo-Json
+$scoreResp = Invoke-WebRequest -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $scoreReq
+$scoreResp.Headers["X-Inference-Time-Ms"], $scoreResp.Headers["X-Explain-Time-Ms"]
+($scoreResp.Content | ConvertFrom-Json) | Select-Object risk_score, decision, shap_base_value, shap_additivity_error, explanation_summary
+
+$explainReq = @{ payload = ($scoreReq | ConvertFrom-Json); top_k = 10 } | ConvertTo-Json -Depth 4
+(Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/explain" -Method Post -ContentType "application/json" -Body $explainReq).top_factors | Format-Table
+```
+
+**Equivalent Linux/macOS `curl` Probe:**
+```bash
+curl -s http://127.0.0.1:8090/ready | jq '{ready, onnx_loaded, shap_loaded, model_mode}'
+curl -s -X POST http://127.0.0.1:8090/v1/explain \
+  -H "Content-Type: application/json" \
+  -d '{"payload":{"transaction_id":"curl-d50","account_id":"acct-1","amount_cents":150000,"velocity_5m":8,"device_trust":"untrusted"},"top_k":5}' | jq '{risk_score, decision, shap_additivity_error, explanation_summary, top_factors}'
+```
+
+---
+
+### 8.5 Mathematical Spot Probes: Efficiency Axiom, `$0.77` Float32 Boundary & Numba vs Pure-Python Identity
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# Export reports/day50_shap_metrics.json + branded reports/day50_shap_report.md
-.\.venv\Scripts\python.exe -m app.cli_shap --samples 500 --requests 200
+# 1. Verify exact Efficiency Axiom + IEEE-754 `$0.77` boundary alignment against official `shap.TreeExplainer`
+.\.venv\Scripts\python.exe -c "import numpy as np, shap; from pathlib import Path; from app.config import Settings; from app.features import KAGGLE_MODEL_FEATURE_ORDER; from app.shap_explainer import load_verified_shap_engine, compute_shap_explanation; from app.train_baseline import load_xgb_baseline_model; v=np.zeros(37, dtype=np.float32); v[1]=0.77; v[2]=np.log1p(0.77); eng=load_verified_shap_engine(Settings(shap_model_path='models/xgb_fraud_baseline_v1.json')); bst=load_xgb_baseline_model(Path('models/xgb_fraud_baseline_v1.json')).get_booster(); ref=shap.TreeExplainer(bst).shap_values(v.reshape(1,-1))[0]; rt=compute_shap_explanation(eng, v); phi=np.array([rt.shap_values[c] for c in KAGGLE_MODEL_FEATURE_ORDER]); print('Max diff on $0.77:', float(np.max(np.abs(phi - ref))), '| add_err:', rt.additivity_error)"
 
-# Optional: inspect machine-readable JSON telemetry directly
-.\.venv\Scripts\python.exe -m app.cli_shap --json
+# 2. Verify iterative Numba kernel matches pure-Python fallback kernel (`<= 1e-12`) AND Day 43 stub mode ships factors
+.\.venv\Scripts\python.exe -c "import numpy as np; from fastapi.testclient import TestClient; from app.config import Settings; from app.main import create_app; from app.shap_explainer import load_verified_shap_engine, _explain_numba_batch, _explain_pure_python; eng=load_verified_shap_engine(Settings(shap_model_path='models/xgb_fraud_baseline_v1.json')); x=np.zeros(37, dtype=np.float32); d=float(np.max(np.abs(_explain_numba_batch(eng.left_children,eng.right_children,eng.split_indices,eng.split_conditions,eng.base_weights,eng.sum_hessian,x,37)-_explain_pure_python(eng.left_children,eng.right_children,eng.split_indices,eng.split_conditions,eng.base_weights,eng.sum_hessian,x,37)))); c=TestClient(create_app(Settings(environment='test', model_mode='day43-stub'))); c.__enter__(); r=c.post('/v1/score', json={'transaction_id':'s1','account_id':'a1','amount_cents':1500000,'velocity_5m':12,'device_trust':'untrusted'}).json(); c.__exit__(None,None,None); print('Numba vs Py diff:', d, '| Stub summary:', r['explanation_summary'])"
 ```
 
 ---
 
-### 8.3 Targeted Day 50 Pytest Suite & Static AST Isolation Verification
-
-```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-
-# Run just Day 50 TreeSHAP & endpoint explainability tests (5 tests)
-.\.venv\Scripts\python.exe -m pytest tests/test_day50_shap.py -v
-
-# Independently confirm zero training / shap / xgboost imports inside serving files
-.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('AST Leaks:', leaks)"
-```
-
----
-
-### 8.4 Interactive Jupyter Research Notebook (`day50_shap_explainability.ipynb`)
+### 8.6 Interactive Jupyter Notebook Execution & All `7/7` Notebook Chart Audit
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks"
+
+# Re-execute Day 50 notebook cleanly in-place with all 4 Matplotlib/Seaborn multi-panel figures
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 day50_shap_explainability.ipynb
+
+# Verify ALL 7 notebooks (Days 44–50) have zero errors and 20 embedded PNG visualizations
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json, pathlib; [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in sorted(pathlib.Path('notebooks').glob('*.ipynb')) for d in [json.loads(f.read_text('utf-8'))]]"
 ```
 
 ---
 
-### 8.5 Day 50 Troubleshooting Checklist
+### 8.7 Day 50 Troubleshooting Matrix
 
 | Symptom Observed | Root Cause | Clean Fix |
 | :--- | :--- | :--- |
-| **`POST /v1/explain` returns `503 TreeSHAP explainability engine not initialized`** | Running `model_mode=day43-stub` or `NOVARIS_FRAUD_ML_SHAP_ENABLED=false` | Ensure `NOVARIS_FRAUD_ML_MODEL_MODE=onnx-runtime` and `shap_enabled=True` cleanly |
-| **`HTTP 422` when testing `$0.00` card probe on `/v1/score`** | Pydantic validates `amount_cents > 0` at gateway edge | Send `amount_cents >= 1` alongside raw 37D `features` tensor when testing Kaggle `$0.00` parity rows |
-| **Manual `$0.77` probe shows `0.36` margin difference in custom script** | Parsing XGBoost JSON thresholds as `float64` instead of IEEE-754 `float32` | Use `app.shap_explainer.load_verified_shap_engine()` (`dtype=np.float32` split conditions) |
+| **`POST /v1/explain` returns `503 TreeSHAP explainability engine not initialized`** | Service running in `model_mode=day43-stub` or `NOVARIS_FRAUD_ML_SHAP_ENABLED=false` | Ensure `model_mode=onnx-runtime` & `shap_enabled=True` cleanly (`default`) |
+| **`HTTP 422` when sending `$0.00` card probe on `/v1/score` or `/v1/explain`** | Gateway `FraudScoreRequest` requires `amount_cents > 0` (`gt=0` anti-zero-probe edge rule) | Keep `amount_cents >= 1` while passing raw 37D Kaggle `features` vector (`Amount=0.0`, `is_zero_amount=1.0`) |
+| **Manual script shows `0.36` margin difference on `$0.77` transaction** | Reading `split_conditions` as `float64` (`0.77000000000000002`) vs IEEE `float32` (`0.769999981`) | Load via `load_verified_shap_engine()` which locks `C` to `dtype=np.float32` cleanly |
+| **Numba thread SEH fault if writing custom recursive JIT kernels** | Recursive `@njit(cache=True)` inside small-stack AnyIO worker threads | Use our bounded non-recursive iterative DFS (`cache=False`) guarded by `_NUMBA_COMPILE_LOCK` |
 
 ---
 
