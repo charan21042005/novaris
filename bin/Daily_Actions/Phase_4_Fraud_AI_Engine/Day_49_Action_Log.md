@@ -95,6 +95,12 @@
 12. [Worked End-to-End Numerical Verification Trace: One Holdout Row (`X_test.iloc[0]`) From Day 44 -> Day 49](#12-worked-end-to-end-numerical-verification-trace-one-holdout-row-x_testiloc0-from-day-44---day-49)
 13. [Copy-Paste Master Day 49 Verification & Regression Runbook (PowerShell & Bash)](#13-copy-paste-master-day-49-verification--regression-runbook-powershell--bash)
 14. [Week 7 Certification Matrix, Preview of Day 50 (`Go Circuit Breaker <-> FastAPI /v1/score`) & Official Stamp](#14-week-7-certification-matrix-preview-of-day-50-go-circuit-breaker---fastapi-v1score--official-stamp)
+15. [Deep Data Science Compendium: Second-Order `XGBoost` Mathematics, Split Gain Ranking & Regularization](#15-deep-data-science-compendium-second-order-xgboost-mathematics-split-gain-ranking--regularization)
+16. [Deep Binary Systems Compendium: Inside `.onnx` Protobuf Encoding & C++ SIMD Tree Evaluation](#16-deep-binary-systems-compendium-inside-onnx-protobuf-encoding--c-simd-tree-evaluation)
+17. [Calibration & Risk Economics Deep Dive: Log-Odds, Brier Score & Continuous Risk Band Mapping](#17-calibration--risk-economics-deep-dive-log-odds-brier-score--continuous-risk-band-mapping)
+18. [Complete End-to-End Code Interlock Walkthrough (`Day 44 -> Day 45 -> Day 47 -> Day 48 -> Day 49 -> Day 50`)](#18-complete-end-to-end-code-interlock-walkthrough-day-44---day-45---day-47---day-48---day-49---day-50)
+19. [Production Drift Monitoring Theory Heading Into Week 8 (`Days 51–56`): PSI, KS & Concept Drift](#19-production-drift-monitoring-theory-heading-into-week-8-days-5156-psi-ks--concept-drift)
+20. [Beginner-to-Principal Complete Week 7 Oral Defense Blueprint (`7`-Step Architecture Walkthrough)](#20-beginner-to-principal-complete-week-7-oral-defense-blueprint-7-step-architecture-walkthrough)
 
 ---
 
@@ -1770,6 +1776,140 @@ cd services/fraud-ml && ./.venv/bin/python -m pytest -v
 
 **What Opens Next on Day 50 (`Week 8 Kickoff` — Fallback Scoring + Go Circuit Breaker Integration):**
 With [`services/fraud-ml`](../../../services/fraud-ml/README.md) mathematically sealed and serving C++ ONNX predictions in `0.2019 ms` P99, **Day 50** implements an HTTP `FraudScoringClient` inside Go (`services/gateway/internal/resilience`) calling `POST http://fraud-ml:8090/v1/score` behind the hardened `CircuitBreaker` (`<= 15 ms` timeout)—proving live container kills fail open smoothly into `circuit-fallback-guard` with zero dropped shopper checkouts!
+
+---
+
+## 15. Deep Data Science Compendium: Second-Order `XGBoost` Mathematics, Split Gain Ranking & Regularization
+
+Even though Week 7 trained `XGBClassifier` on Day 46 and verified its compiled `.onnx` mirror on Days 47–49, understanding **exactly what optimization equations sit inside `xgb_fraud_baseline_v1.onnx`** empowers any engineer to diagnose feature drift, threshold sensitivity, and Day 51 `TreeSHAP` attributions cleanly from scratch.
+
+### 15.1 Exact Additive Ensemble & Logistic Loss Derivatives (`g_i` Gradient & `h_i` Hessian)
+
+Given $N = 198,608$ deduplicated training swipes $(x_i, y_i)$ with $x_i \in \mathbb{R}^{37}$ and $y_i \in \{0, 1\}$, `XGBClassifier` learns $T = 100$ regression trees $f_t(x)$ whose raw sum forms log-odds $\hat{z}_i$:
+
+$$\hat{z}_i^{(t)} = \hat{z}_i^{(t-1)} + \eta \cdot f_t(x_i), \qquad \hat{p}_i = \sigma(\hat{z}_i) = \frac{1}{1 + e^{-\hat{z}_i}}$$
+
+where NOVARIS sets learning rate $\eta = 0.1$ and depth limit `max_depth = 5`. Under binary cross-entropy loss $l(y_i, \hat{z}_i) = -y_i \ln(\hat{p}_i) - (1 - y_i)\ln(1 - \hat{p}_i)$, differentiating twice with respect to logit $\hat{z}_i$ gives remarkably clean **first-order gradient $g_i$** and **second-order curvature (Hessian) $h_i$**:
+
+$$g_i = \frac{\partial l(y_i, \hat{z}_i)}{\partial \hat{z}_i} = \hat{p}_i - y_i, \qquad h_i = \frac{\partial^2 l(y_i, \hat{z}_i)}{\partial \hat{z}_i^2} = \hat{p}_i (1 - \hat{p}_i)$$
+
+Look at what $g_i$ and $h_i$ mean physically in fraud detection:
+* When an obvious fraud ($y_i = 1$) currently receives low score $\hat{p}_i = 0.05$, residual error is large negative ($g_i = -0.95$) — pulling the next tree sharply upward!
+* Notice curvature $h_i = \hat{p}_i(1-\hat{p}_i)$ peaks at $\hat{p}_i = 0.5$ (`h = 0.25`, maximum decision uncertainty!) and shrinks toward zero when the model is already confident (`0.999 * 0.001`), preventing confident transactions from overshooting wildly!
+
+### 15.2 Second-Order Taylor Objective & Closed-Form Optimal Leaf Weight ($w_j^*$)
+
+To add tree $t$, `XGBoost` expands loss around current predictions via a **second-order Taylor series** plus $L_2$ leaf shrinkage ($\lambda$) and leaf-count penalty ($\gamma$):
+
+$$\tilde{\mathcal{L}}^{(t)} = \sum_{j=1}^{L} \left[ \left(\sum_{i \in I_j} g_i\right) w_j + \frac{1}{2} \left(\sum_{i \in I_j} h_i + \lambda\right) w_j^2 \right] + \gamma L$$
+
+Setting $\frac{\partial \tilde{\mathcal{L}}^{(t)}}{\partial w_j} = 0$ solves the exact **Newton-step optimal leaf value** inside leaf $j$ directly in closed form (zero inner gradient loops needed!):
+
+$$w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \text{Minimized Leaf Loss} = -\frac{1}{2} \frac{\left(\sum_{i \in I_j} g_i\right)^2}{\sum_{i \in I_j} h_i + \lambda}$$
+
+### 15.3 Exact Split Gain Formula Explaining NOVARIS's Top-10 Features (`V14 = 50.4847`, `amount_to_day44_median_ratio = 5.8201`)
+
+When deciding whether to split leaf $I = I_L \cup I_R$ on feature $k$ at threshold $s$, `XGBoost` computes exact loss reduction (**Split Gain**):
+
+$$\text{Gain}(I_L, I_R) = \frac{1}{2} \left[ \frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda} \right] - \gamma$$
+
+where $G_L = \sum_{i \in I_L} g_i$ and $H_L = \sum_{i \in I_L} h_i$. Why did **`V14` achieve mean split gain `50.4847`** while **`amount_to_day44_median_ratio` reached `5.8201`** on our real Kaggle holdout? Because `V14` cleanly partitions extreme negative fraud waves (`mean = -6.97` fraud vs `0.0` legit!) so $G_L$ concentrates negative residuals cleanly in one child while $H_L$ stays compact—maximizing $\frac{G_L^2}{H_L + \lambda}$ every time `histogram` binning (`tree_method="hist"`) scans thresholds!
+
+---
+
+## 16. Deep Binary Systems Compendium: Inside `.onnx` Protobuf Encoding & C++ SIMD Tree Evaluation
+
+Why does a `115,993`-byte `.onnx` file outperform a `259,998`-byte JSON file by **`287x–294x`** on live single-row API calls? Look directly inside the **binary Protobuf graph** emitted by `convert_xgb_to_onnx_model()` on Day 47 and audited on Day 49.
+
+### 16.1 How JSON Nested Trees Become Flat Parallel Integer Arrays Inside `ai.onnx.ml.TreeEnsembleClassifier`
+
+In Python `xgb_fraud_baseline_v1.json`, every tree is stored as human-readable UTF-8 JSON dictionaries with string keys (`"split_conditions"`, `"left_children"`, `"base_weights"`). Inside compiled **`xgb_fraud_baseline_v1.onnx`** (`IR v8`, `opset=15`, domain `ai.onnx.ml`), `onnxmltools` compiles all `100` trees into **dense flat Protobuf attribute arrays**:
+
+| Protobuf Attribute (`TreeEnsembleClassifier`) | Data Type | What It Encodes Inside `.onnx` Memory |
+| :--- | :---: | :--- |
+| **`nodes_treeids`** | `int64[]` | Tree ownership index `0 .. 99` for every internal & leaf node |
+| **`nodes_nodeids`** | `int64[]` | Contiguous per-tree node ID (`0` = root) eliminating pointer chasing |
+| **`nodes_featureids`** | `int64[]` | Positional tensor column index `0 .. 36` (`f0=Time .. f36=is_night_window`) |
+| **`nodes_values`** | `float32[]` | IEEE-754 single-precision threshold $s$ evaluated cleanly via CPU `ucomiss` instruction |
+| **`nodes_truenodeids` / `falsenodeids`** | `int64[]` | Direct array index offsets for `x[f] <= s` vs `>` branches (plus `nodes_missing_value_tracks_true`) |
+| **`nodes_modes`** | `string[]` | Comparison mode (`"BRANCH_LEQ"` at internal nodes, `"LEAF"` at terminals) |
+| **`class_weights`** | `float32[]` | Exact Newton-step leaf value $w_j^*$ summed across all 100 root-to-leaf paths |
+| **`post_transform`** | `string` | `"LOGISTIC"` — triggers vectorized C++ `1 / (1 + exp(-z))` emitting `[P(0), P(1)]` directly! |
+
+### 16.2 Why `intra_op_threads = 1` + Contiguous `float32[1, 37]` Wins Microsecond Latency
+
+Beginners often assume `intra_op_threads = 8` makes AI faster. On **batch inference (`85,118` rows)**, multi-threading parallelizes across rows cleanly. On **live HTTP payment API inference (`batch_size = 1`, depth `<= 5`)**:
+1. Traversing 100 tiny depth-5 trees (`<= 500` scalar float comparisons total!) takes **~5–15 microseconds** of pure arithmetic.
+2. Waking 7 sleeping OpenMP worker threads via OS kernel futexes / spinning barriers costs **50–300 microseconds**—more than **10x slower** than just executing all 100 branches on **1 pinned CPU core (`intra_op_threads = 1`)** whose **32 KB L1 Instruction/Data cache** already holds the warmed `float32` tree arrays from `_lifespan` boot!
+
+---
+
+## 17. Calibration & Risk Economics Deep Dive: Log-Odds, Brier Score & Continuous Risk Band Mapping
+
+Because `POST /v1/score` multiplies C++ ORT's raw fraud probability $p \in [0, 1]$ by `100.0` (`classify_probability_to_decision()`), probability **calibration quality** directly governs [`ADR-0011`](../../../docs/adr/0011-phase2-capstone-signoff-and-phase3-fraud-ml-blueprint.md)'s revenue preservation:
+
+| Score Range (`risk_score = 100 * p`) | Implied Fraud Odds $p / (1 - p)$ | Automated NOVARIS Action | Financial & Audit Consequence |
+| :---: | :---: | :--- | :--- |
+| **`0.0000 .. 69.9999`** | `< 2.33 : 1` | **`CLEARED`** | Proceeds smoothly to Phase 2 Kafka + Double-Entry Ledger settlement |
+| **`70.0000 .. 89.9999`** | `2.33 : 1` .. `8.99 : 1` | **`REVIEW`** | Held cleanly inside PostgreSQL `fraud_reviews` + Day 51 `TreeSHAP` compliance panel |
+| **`90.0000 .. 100.0000`** | `>= 9.00 : 1` | **`DECLINED`** | Instant pre-auth rejection (`97.12%` empirical precision, only `3` FPs out of `85,118` rows!) |
+
+### Why Calibration (`Brier Score` vs Rank Metrics) Breaks When Over-Weighting Blindly
+
+Rank-only metrics (`ROC-AUC`, `PR-AUC`) are invariant under any strictly monotonic distortion of probabilities (for example, $p \mapsto p^{0.1}$ never changes `PR-AUC`!). However, **Brier Score** measures exact probability calibration accuracy:
+
+$$\text{Brier Score} = \frac{1}{N} \sum_{i=1}^{N} (\hat{p}_i - y_i)^2$$
+
+Notice why `XGBoost Default (spw = 1)` pairs cleanly with NOVARIS's `0.70 / 0.90` cutoffs while `spw = 599` shifts probabilities sharply upward (`+6.395` log-odds bias): unweighted logistic regression / GBDT minimizes **proper scoring rule** Binary Cross-Entropy directly against true empirical fraud incidence $\hat{p}_i \approx P(Y=1 \mid X=x_i)$, keeping `risk_score = 98.9422` (`Kaggle Fraud`) and `risk_score = 0.0085` (`Holdout Legit`) genuinely calibrated!
+
+---
+
+## 18. Complete End-to-End Code Interlock Walkthrough (`Day 44 -> Day 45 -> Day 47 -> Day 48 -> Day 49 -> Day 50`)
+
+Tracing how Python and Go helper modules interlock without circular dependencies or schema drift gives a clear blueprint of NOVARIS Phase 4 modularity:
+
+### 18.1 Cross-Language Wire & Feature Derivation Chain
+
+1. **Go Phase 2 Producer (`services/enrichment`):** Writes Redis `ZSET` members using exact wire template `<payment_id>:<amount_cents>:<unix_timestamp_ns>` inside `novaris:velocity:<payer_id>`.
+2. **Python Feast Contract ([`app/features.py`](../../../services/fraud-ml/app/features.py)):** Parses that identical member string in `parse_go_velocity_member()`, converts integers cleanly (`timestamp_nano // 1_000_000`), and locks `37` ordered columns under `schema_fingerprint()` (`e4daf486...`).
+3. **Training & Export Boundary ([`app/onnx_export.py`](../../../services/fraud-ml/app/onnx_export.py)):** Calls `_clone_booster_with_onnx_feature_names()` to copy raw booster weights in memory, sets `f0..f36` ONLY on the temporary clone, stamps `novaris.schema_sha256` inside ONNX Protobuf properties (`set_model_props()`), writes `xgb_fraud_baseline_v1.onnx`, and seals its `256`-bit SHA-256 hash into `.onnx.meta.json`.
+4. **Live Serving Runtime ([`app/onnx_serving.py`](../../../services/fraud-ml/app/onnx_serving.py)):** Imports **zero** training libraries (`ast.parse()` proven on Day 49!), verifies BOTH `onnx_model_sha256` and `schema_sha256` at FastAPI `_lifespan` boot before `/ready` turns `200`, maps HTTP requests cleanly via `build_onnx_feature_tensor()`, times pure C++ execution in nanoseconds (`X-Inference-Time-Ms`), and updates bounded thread-safe `collections.deque(maxlen=2048)` percentile windows.
+5. **Day 49 Stability Certifier ([`app/week7_audit.py`](../../../services/fraud-ml/app/week7_audit.py)):** Imports `eda`, `features`, `feature_store`, `train_baseline`, `onnx_export`, `main`, and Python's stdlib `ast` module solely inside audit/offline validation—certifying all `6` stages (`W7-AUD-01..06`) without ever polluting the live `app/main.py` dependency graph!
+6. **Day 50 Go Circuit Breaker Caller ([`services/gateway/internal/resilience/fraud_scorer.go`](../../../services/gateway/internal/resilience/fraud_scorer.go)):** Sends `FraudScoreRequest` over HTTP with `callTimeout = 15ms`, tripping `CLOSED -> OPEN` smoothly in `< 1 µs` via atomic CAS locks (`breaker.go`) and invoking deterministic fallback rules (`EvaluateWithFallback`) if `services/fraud-ml` restarts or slows.
+
+---
+
+## 19. Production Drift Monitoring Theory Heading Into Week 8 (`Days 51–56`): PSI, KS & Concept Drift
+
+Why does freezing `schema_sha256` and saving PostgreSQL `feature_snapshots` (`Day 53`) matter **after** model launch? Because real payment fraud is an adversarial, non-stationary system where two distinct forms of decay happen over weeks:
+
+| Drift Type | Mathematical Definition | Concrete FinTech Payment Example | Week 7/8 Detection Hook |
+| :--- | :--- | :--- | :--- |
+| **Covariate Shift ($P(X)$ changes)** | Input feature distribution $P_t(X)$ shifts away from training distribution $P_0(X)$ while $P(Y \mid X)$ stays fixed | Holiday shopping spikes transaction `Amount` 3x globally, pushing `amount_to_day44_median_ratio` right without extra fraud | **Population Stability Index (`PSI`)** or **Two-Sample Kolmogorov-Smirnov (`KS`)** comparing Day 53 `feature_snapshots` vs Kaggle quantiles |
+| **Concept Drift ($P(Y \mid X)$ changes)** | Fraudsters invent a new attack vector so previously safe feature patterns suddenly carry fraud | Organized bots switch from `$1,500` emulator bursts to slow `$4.99` card probes spread across trusted ASNs | Delayed chargeback label join against historical `feature_snapshots.feature_data` triggering offline re-training (`cli_train` + `cli_onnx`)! |
+
+### Population Stability Index (`PSI`) Formula for Weekly Drift Alerts
+
+$$\text{PSI} = \sum_{b=1}^{B} \left(P_{\text{live}, b} - P_{\text{train}, b}\right) \ln\left(\frac{P_{\text{live}, b}}{P_{\text{train}, b}}\right)$$
+
+* `PSI < 0.10`: Stable feature distribution (`GREEN`).
+* `0.10 <= PSI < 0.25`: Moderate shift — alert ML on-call & monitor `REVIEW` queue volume (`AMBER`).
+* `PSI >= 0.25`: Severe distribution drift — re-train `XGBClassifier`, re-run **`W7-AUD-05` (`0/0/0` parity gate!)**, and deploy sealed `.onnx` cleanly with zero downtime!
+
+---
+
+## 20. Beginner-to-Principal Complete Week 7 Oral Defense Blueprint (`7`-Step Architecture Walkthrough)
+
+When presenting Week 7 (`Days 43–49`) cleanly in a technical interview or capstone demo, walk through these **seven exact quantified links**:
+1. *"First, we profiled `284,807` real card swipes (`Day 44`) and proved why raw `Accuracy` fails under `577.88:1` (`0.1727%`) skew: a blind model scores `99.83%` Accuracy at `0.0` Recall."*
+2. *"Second, we dropped `1,081` exact duplicate rows BEFORE splitting (`284,807 -> 283,726`) and locked a `37`-feature Feast contract (`feast-novaris-v1.0`, `schema_sha256 = e4daf486...`) matching Phase 2 Go Redis `ZSET` wires with `0.0` offline-online skew (`Day 45`)."*
+3. *"Third, we beat linear regression (`2,255` innocent false declines) using non-linear `XGBClassifier` (`Day 46`), cutting false alarms by `99.65%` down to `8` (`Precision = 0.9339`, `Recall = 0.7958`, `PR-AUC = 0.8452`)."*
+4. *"Fourth, we exported those 100 trees without mutating `.json` feature names (`Day 47`), shrinking footprint `2.24x` (`259,998 B -> 115,993 B` `.onnx`) and proving `<= 3.576e-7` drift across all `85,118` holdout rows."*
+5. *"Fifth, we wired `.onnx` into pre-warmed FastAPI `_lifespan` with fail-closed SHA-256 locks and zero `xgboost` runtime imports (`Day 48`), achieving `0.20–0.34 ms` ORT `P99` (`100% < 12ms` SLA)."*
+6. *"Sixth, on Day 49 (`Week 7 Review`), we automated all `6` gates (`cli_week7_audit`), proved `0` boundary flips across `0.50`, `0.70 REVIEW`, and `0.90 DECLINED`, enforced `ast.parse()` static exclusion of training libraries, and certified `37/37` Python + Go `internal/resilience` readiness."*
+7. *"Seventh, tomorrow on Day 50 (`Week 8`), Go's Circuit Breaker calls `POST /v1/score` cleanly within `15 ms`, backed by async `Day 51 TreeSHAP` explanations and `Day 52–56` Kafka streaming triage."*
+
+---
 
 ```text
 ╔════════════════════════════════════════════════════════════════════════════════════════╗
