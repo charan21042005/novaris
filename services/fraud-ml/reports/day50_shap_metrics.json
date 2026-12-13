@@ -1,0 +1,578 @@
+{
+  "day": 50,
+  "milestone": "SHAP Explainability",
+  "generated_utc": "2026-12-13T11:58:15Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "xgb_model_sha256": "7ece0f14304d7b059db08059f025ffc53c97608902405c59f8d1560197aa5ce5",
+  "onnx_model_sha256": "unknown",
+  "shap_package_version": "0.49.1",
+  "runtime_backend": "numba-lundberg-treeshap",
+  "tree_count": 100,
+  "total_nodes": 3704,
+  "expected_base_margin": -7.85841,
+  "baseline_risk_pct": 0.0386,
+  "evaluated_rows": 500,
+  "holdout_frauds_included": 142,
+  "max_diff_vs_shap_tree_explainer": 2.752e-06,
+  "max_diff_vs_xgb_pred_contribs": 2.752e-06,
+  "max_additivity_error": 1.776e-14,
+  "max_numba_vs_python_diff": 4.441e-16,
+  "global_top_features": [
+    {
+      "feature": "V14",
+      "human_label": "Top Global Fraud Anomaly Component V14",
+      "mean_abs_shap_all": 1.71832,
+      "mean_abs_shap_share_pct": 27.46,
+      "mean_abs_shap_fraud": 4.33937,
+      "mean_abs_shap_legit": 0.67869,
+      "xgb_gain_share_pct": 24.11
+    },
+    {
+      "feature": "V4",
+      "human_label": "High-Risk Fraud Elevation Factor V4",
+      "mean_abs_shap_all": 0.75994,
+      "mean_abs_shap_share_pct": 12.14,
+      "mean_abs_shap_fraud": 1.00771,
+      "mean_abs_shap_legit": 0.66167,
+      "xgb_gain_share_pct": 3.11
+    },
+    {
+      "feature": "V17",
+      "human_label": "Primary Deep-Fraud Indicator V17",
+      "mean_abs_shap_all": 0.4628,
+      "mean_abs_shap_share_pct": 7.39,
+      "mean_abs_shap_fraud": 1.37944,
+      "mean_abs_shap_legit": 0.09922,
+      "xgb_gain_share_pct": 5.08
+    },
+    {
+      "feature": "V12",
+      "human_label": "Primary Card-Testing Signal V12",
+      "mean_abs_shap_all": 0.38364,
+      "mean_abs_shap_share_pct": 6.13,
+      "mean_abs_shap_fraud": 0.74823,
+      "mean_abs_shap_legit": 0.23902,
+      "xgb_gain_share_pct": 5.38
+    },
+    {
+      "feature": "V10",
+      "human_label": "Strong Fraud Separation Component V10",
+      "mean_abs_shap_all": 0.37753,
+      "mean_abs_shap_share_pct": 6.03,
+      "mean_abs_shap_fraud": 1.0847,
+      "mean_abs_shap_legit": 0.09704,
+      "xgb_gain_share_pct": 7.12
+    },
+    {
+      "feature": "V8",
+      "human_label": "Anonymized Pattern Component V8",
+      "mean_abs_shap_all": 0.21395,
+      "mean_abs_shap_share_pct": 3.42,
+      "mean_abs_shap_fraud": 0.25143,
+      "mean_abs_shap_legit": 0.19908,
+      "xgb_gain_share_pct": 1.9
+    },
+    {
+      "feature": "V7",
+      "human_label": "Cardholder Baseline Deviation Signal V7",
+      "mean_abs_shap_all": 0.2086,
+      "mean_abs_shap_share_pct": 3.33,
+      "mean_abs_shap_fraud": 0.45285,
+      "mean_abs_shap_legit": 0.11172,
+      "xgb_gain_share_pct": 9.05
+    },
+    {
+      "feature": "hour_sin",
+      "human_label": "Cyclical Diurnal Clock Phase (Sine)",
+      "mean_abs_shap_all": 0.17109,
+      "mean_abs_shap_share_pct": 2.73,
+      "mean_abs_shap_fraud": 0.24198,
+      "mean_abs_shap_legit": 0.14297,
+      "xgb_gain_share_pct": 1.62
+    },
+    {
+      "feature": "V11",
+      "human_label": "Account Burst Correlation Factor V11",
+      "mean_abs_shap_all": 0.16571,
+      "mean_abs_shap_share_pct": 2.65,
+      "mean_abs_shap_fraud": 0.24467,
+      "mean_abs_shap_legit": 0.13439,
+      "xgb_gain_share_pct": 1.41
+    },
+    {
+      "feature": "V16",
+      "human_label": "Cross-Channel Risk Correlation V16",
+      "mean_abs_shap_all": 0.16408,
+      "mean_abs_shap_share_pct": 2.62,
+      "mean_abs_shap_fraud": 0.40306,
+      "mean_abs_shap_legit": 0.06929,
+      "xgb_gain_share_pct": 2.07
+    }
+  ],
+  "showcase_legit": {
+    "transaction_id": "day50-showcase-legit-0",
+    "risk_score": 0.0096,
+    "decision": "CLEARED",
+    "shap_base_value": -7.85841,
+    "shap_baseline_risk_pct": 0.0386,
+    "shap_total_log_odds": -9.252472,
+    "shap_additivity_error": 1.776e-15,
+    "top_factors": [
+      {
+        "feature": "V14",
+        "human_label": "Top Global Fraud Anomaly Component V14",
+        "feature_value": -0.311169,
+        "shap_log_odds": -0.730743,
+        "probability_delta_pct": -0.0152,
+        "abs_importance_share_pct": 22.71,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "hour_cos",
+        "human_label": "Cyclical Diurnal Midnight Wrap (Cosine)",
+        "feature_value": 1.0,
+        "shap_log_odds": 0.235808,
+        "probability_delta_pct": 0.0049,
+        "abs_importance_share_pct": 7.33,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V8",
+        "human_label": "Anonymized Pattern Component V8",
+        "feature_value": 0.098698,
+        "shap_log_odds": 0.207709,
+        "probability_delta_pct": 0.0043,
+        "abs_importance_share_pct": 6.46,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V11",
+        "human_label": "Account Burst Correlation Factor V11",
+        "feature_value": -0.5516,
+        "shap_log_odds": -0.182235,
+        "probability_delta_pct": -0.0038,
+        "abs_importance_share_pct": 5.66,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "V3",
+        "human_label": "Merchant Category Shift Signal V3",
+        "feature_value": 2.536347,
+        "shap_log_odds": -0.14984,
+        "probability_delta_pct": -0.0031,
+        "abs_importance_share_pct": 4.66,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "V5",
+        "human_label": "Anonymized Pattern Component V5",
+        "feature_value": -0.338321,
+        "shap_log_odds": -0.134717,
+        "probability_delta_pct": -0.0028,
+        "abs_importance_share_pct": 4.19,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "V4",
+        "human_label": "High-Risk Fraud Elevation Factor V4",
+        "feature_value": 1.378155,
+        "shap_log_odds": 0.131153,
+        "probability_delta_pct": 0.0027,
+        "abs_importance_share_pct": 4.08,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V19",
+        "human_label": "Anonymized Pattern Component V19",
+        "feature_value": 0.403993,
+        "shap_log_odds": -0.113322,
+        "probability_delta_pct": -0.0024,
+        "abs_importance_share_pct": 3.52,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "V20",
+        "human_label": "Anonymized Pattern Component V20",
+        "feature_value": 0.251412,
+        "shap_log_odds": -0.113126,
+        "probability_delta_pct": -0.0024,
+        "abs_importance_share_pct": 3.52,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "Time",
+        "human_label": "Elapsed Stream Clock (Seconds)",
+        "feature_value": 0.0,
+        "shap_log_odds": 0.112084,
+        "probability_delta_pct": 0.0023,
+        "abs_importance_share_pct": 3.48,
+        "direction": "risk_increasing"
+      }
+    ],
+    "all_shap_values": {
+      "Time": 0.112084,
+      "V1": 0.012839,
+      "V2": 0.017677,
+      "V3": -0.14984,
+      "V4": 0.131153,
+      "V5": -0.134717,
+      "V6": -0.057332,
+      "V7": -0.057896,
+      "V8": 0.207709,
+      "V9": 0.080372,
+      "V10": -0.108329,
+      "V11": -0.182235,
+      "V12": 0.051438,
+      "V13": -0.003705,
+      "V14": -0.730743,
+      "V15": -0.071592,
+      "V16": -0.0307,
+      "V17": -0.046471,
+      "V18": 0.04334,
+      "V19": -0.113322,
+      "V20": -0.113126,
+      "V21": -0.058347,
+      "V22": -0.069264,
+      "V23": 0.007433,
+      "V24": -0.085357,
+      "V25": -0.042891,
+      "V26": -0.00115,
+      "V27": 0.011733,
+      "V28": -0.074418,
+      "Amount": -0.062991,
+      "amount_log1p": -0.011084,
+      "is_zero_amount": -0.000322,
+      "is_micro_probe_le_10": -8.6e-05,
+      "amount_to_day44_median_ratio": -0.000737,
+      "hour_sin": -0.099068,
+      "hour_cos": 0.235808,
+      "is_night_window": 7.6e-05
+    },
+    "explanation_summary": "baseline=0.04% -> score=0.01% | top drivers: V14 (-0.02 pp / -0.731 logit), hour_cos (+0.00 pp / +0.236 logit), V8 (+0.00 pp / +0.208 logit)",
+    "explanation_ms": 0.2736,
+    "input_fidelity": "exact-vector-37d"
+  },
+  "showcase_fraud": {
+    "transaction_id": "day50-showcase-fraud-541",
+    "risk_score": 98.9422,
+    "decision": "DECLINED",
+    "shap_base_value": -7.85841,
+    "shap_baseline_risk_pct": 0.0386,
+    "shap_total_log_odds": 4.538377,
+    "shap_additivity_error": 1.066e-14,
+    "top_factors": [
+      {
+        "feature": "V14",
+        "human_label": "Top Global Fraud Anomaly Component V14",
+        "feature_value": -4.289254,
+        "shap_log_odds": 5.855713,
+        "probability_delta_pct": 46.7178,
+        "abs_importance_share_pct": 43.05,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V17",
+        "human_label": "Primary Deep-Fraud Indicator V17",
+        "feature_value": -2.830056,
+        "shap_log_odds": 1.774719,
+        "probability_delta_pct": 14.159,
+        "abs_importance_share_pct": 13.05,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V10",
+        "human_label": "Strong Fraud Separation Component V10",
+        "feature_value": -2.772272,
+        "shap_log_odds": 1.433633,
+        "probability_delta_pct": 11.4378,
+        "abs_importance_share_pct": 10.54,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V4",
+        "human_label": "High-Risk Fraud Elevation Factor V4",
+        "feature_value": 3.997905,
+        "shap_log_odds": 1.195514,
+        "probability_delta_pct": 9.538,
+        "abs_importance_share_pct": 8.79,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V12",
+        "human_label": "Primary Card-Testing Signal V12",
+        "feature_value": -2.899907,
+        "shap_log_odds": 0.586061,
+        "probability_delta_pct": 4.6757,
+        "abs_importance_share_pct": 4.31,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V7",
+        "human_label": "Cardholder Baseline Deviation Signal V7",
+        "feature_value": -2.537387,
+        "shap_log_odds": 0.432924,
+        "probability_delta_pct": 3.4539,
+        "abs_importance_share_pct": 3.18,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V11",
+        "human_label": "Account Burst Correlation Factor V11",
+        "feature_value": 3.202033,
+        "shap_log_odds": 0.272071,
+        "probability_delta_pct": 2.1706,
+        "abs_importance_share_pct": 2.0,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V8",
+        "human_label": "Anonymized Pattern Component V8",
+        "feature_value": 1.391657,
+        "shap_log_odds": -0.231561,
+        "probability_delta_pct": -1.8474,
+        "abs_importance_share_pct": 1.7,
+        "direction": "risk_decreasing"
+      },
+      {
+        "feature": "Amount",
+        "human_label": "Raw Transaction Amount (USD)",
+        "feature_value": 0.0,
+        "shap_log_odds": 0.198139,
+        "probability_delta_pct": 1.5808,
+        "abs_importance_share_pct": 1.46,
+        "direction": "risk_increasing"
+      },
+      {
+        "feature": "V24",
+        "human_label": "Anonymized Pattern Component V24",
+        "feature_value": 0.320198,
+        "shap_log_odds": 0.193109,
+        "probability_delta_pct": 1.5407,
+        "abs_importance_share_pct": 1.42,
+        "direction": "risk_increasing"
+      }
+    ],
+    "all_shap_values": {
+      "Time": 0.114834,
+      "V1": 0.013235,
+      "V2": -0.013239,
+      "V3": -0.028882,
+      "V4": 1.195514,
+      "V5": -0.077486,
+      "V6": 0.132538,
+      "V7": 0.432924,
+      "V8": -0.231561,
+      "V9": 0.122591,
+      "V10": 1.433633,
+      "V11": 0.272071,
+      "V12": 0.586061,
+      "V13": 0.001587,
+      "V14": 5.855713,
+      "V15": -0.019533,
+      "V16": 0.081946,
+      "V17": 1.774719,
+      "V18": 0.0687,
+      "V19": -0.062433,
+      "V20": -0.042664,
+      "V21": 0.125635,
+      "V22": 0.073288,
+      "V23": -0.047116,
+      "V24": 0.193109,
+      "V25": 0.033207,
+      "V26": 0.085708,
+      "V27": 0.088585,
+      "V28": -0.069705,
+      "Amount": 0.198139,
+      "amount_log1p": 0.060845,
+      "is_zero_amount": 0.044145,
+      "is_micro_probe_le_10": 0.000365,
+      "amount_to_day44_median_ratio": 0.000668,
+      "hour_sin": 0.005759,
+      "hour_cos": -0.009956,
+      "is_night_window": 0.003841
+    },
+    "explanation_summary": "baseline=0.04% -> score=98.94% | top drivers: V14 (+46.72 pp / +5.856 logit), V17 (+14.16 pp / +1.775 logit), V10 (+11.44 pp / +1.434 logit)",
+    "explanation_ms": 0.511,
+    "input_fidelity": "exact-vector-37d"
+  },
+  "http_serving_metrics": {
+    "ready_onnx_loaded": true,
+    "ready_shap_loaded": true,
+    "burst_scored_requests": 200,
+    "every_score_had_factors": true,
+    "max_http_additivity_error": 1.776e-14,
+    "ort_mean_ms": 0.0763,
+    "ort_p95_ms": 0.1463,
+    "ort_p99_ms": 0.2384,
+    "server_e2e_mean_ms": 0.4533,
+    "server_e2e_p99_ms": 0.9486,
+    "client_asgi_mean_ms": 2.1772,
+    "client_asgi_p95_ms": 3.3227,
+    "client_asgi_p99_ms": 4.0823,
+    "sla_budget_ms": 12.0,
+    "sla_compliance_rate": 1.0
+  },
+  "all_passed": true,
+  "stages": [
+    {
+      "stage_id": "D50-AST-01",
+      "name": "Zero-Training & Zero-SHAP-Pkg Serving AST Isolation",
+      "passed": true,
+      "summary": "Scanned main.py, onnx_serving.py, shap_explainer.py -> leaked_imports=[]",
+      "details": {
+        "files_scanned": [
+          "main.py",
+          "onnx_serving.py",
+          "shap_explainer.py"
+        ],
+        "leaked_imports": []
+      }
+    },
+    {
+      "stage_id": "D50-MATH-02",
+      "name": "Exact TreeSHAP Parity (`shap.TreeExplainer` + `xgb pred_contribs`) & Additivity",
+      "passed": true,
+      "summary": "N=500 (142 frauds) | max|diff vs shap|=2.75e-06 | max|diff vs xgb|=2.75e-06 | max_add_err=1.78e-14 | base phi_0=-7.85841",
+      "details": {
+        "evaluated_rows": 500,
+        "holdout_frauds_included": 142,
+        "runtime_base_margin": -7.85841,
+        "shap_pkg_expected_value": -7.85841,
+        "xgb_contribs_bias": -7.85841,
+        "base_diff_vs_shap": 2.952e-08,
+        "base_diff_vs_xgb": 2.952e-08,
+        "max_diff_vs_shap": 2.752e-06,
+        "max_diff_vs_xgb": 2.752e-06,
+        "max_additivity_error": 1.776e-14,
+        "max_numba_vs_python_diff": 4.441e-16,
+        "runtime_explain_mean_ms": 0.2352,
+        "shap_pkg_batch_total_ms": 14.81
+      }
+    },
+    {
+      "stage_id": "D50-GLOB-03",
+      "name": "Global Mean |SHAP| Importance vs XGBoost Split Gain Alignment",
+      "passed": true,
+      "summary": "#1 Global Driver=V14 (mean|SHAP|=1.7183, 27.5% share | Fraud mean|SHAP|=4.3394)",
+      "details": {
+        "top_10_global": [
+          {
+            "feature": "V14",
+            "human_label": "Top Global Fraud Anomaly Component V14",
+            "mean_abs_shap_all": 1.71832,
+            "mean_abs_shap_share_pct": 27.46,
+            "mean_abs_shap_fraud": 4.33937,
+            "mean_abs_shap_legit": 0.67869,
+            "xgb_gain_share_pct": 24.11
+          },
+          {
+            "feature": "V4",
+            "human_label": "High-Risk Fraud Elevation Factor V4",
+            "mean_abs_shap_all": 0.75994,
+            "mean_abs_shap_share_pct": 12.14,
+            "mean_abs_shap_fraud": 1.00771,
+            "mean_abs_shap_legit": 0.66167,
+            "xgb_gain_share_pct": 3.11
+          },
+          {
+            "feature": "V17",
+            "human_label": "Primary Deep-Fraud Indicator V17",
+            "mean_abs_shap_all": 0.4628,
+            "mean_abs_shap_share_pct": 7.39,
+            "mean_abs_shap_fraud": 1.37944,
+            "mean_abs_shap_legit": 0.09922,
+            "xgb_gain_share_pct": 5.08
+          },
+          {
+            "feature": "V12",
+            "human_label": "Primary Card-Testing Signal V12",
+            "mean_abs_shap_all": 0.38364,
+            "mean_abs_shap_share_pct": 6.13,
+            "mean_abs_shap_fraud": 0.74823,
+            "mean_abs_shap_legit": 0.23902,
+            "xgb_gain_share_pct": 5.38
+          },
+          {
+            "feature": "V10",
+            "human_label": "Strong Fraud Separation Component V10",
+            "mean_abs_shap_all": 0.37753,
+            "mean_abs_shap_share_pct": 6.03,
+            "mean_abs_shap_fraud": 1.0847,
+            "mean_abs_shap_legit": 0.09704,
+            "xgb_gain_share_pct": 7.12
+          },
+          {
+            "feature": "V8",
+            "human_label": "Anonymized Pattern Component V8",
+            "mean_abs_shap_all": 0.21395,
+            "mean_abs_shap_share_pct": 3.42,
+            "mean_abs_shap_fraud": 0.25143,
+            "mean_abs_shap_legit": 0.19908,
+            "xgb_gain_share_pct": 1.9
+          },
+          {
+            "feature": "V7",
+            "human_label": "Cardholder Baseline Deviation Signal V7",
+            "mean_abs_shap_all": 0.2086,
+            "mean_abs_shap_share_pct": 3.33,
+            "mean_abs_shap_fraud": 0.45285,
+            "mean_abs_shap_legit": 0.11172,
+            "xgb_gain_share_pct": 9.05
+          },
+          {
+            "feature": "hour_sin",
+            "human_label": "Cyclical Diurnal Clock Phase (Sine)",
+            "mean_abs_shap_all": 0.17109,
+            "mean_abs_shap_share_pct": 2.73,
+            "mean_abs_shap_fraud": 0.24198,
+            "mean_abs_shap_legit": 0.14297,
+            "xgb_gain_share_pct": 1.62
+          },
+          {
+            "feature": "V11",
+            "human_label": "Account Burst Correlation Factor V11",
+            "mean_abs_shap_all": 0.16571,
+            "mean_abs_shap_share_pct": 2.65,
+            "mean_abs_shap_fraud": 0.24467,
+            "mean_abs_shap_legit": 0.13439,
+            "xgb_gain_share_pct": 1.41
+          },
+          {
+            "feature": "V16",
+            "human_label": "Cross-Channel Risk Correlation V16",
+            "mean_abs_shap_all": 0.16408,
+            "mean_abs_shap_share_pct": 2.62,
+            "mean_abs_shap_fraud": 0.40306,
+            "mean_abs_shap_legit": 0.06929,
+            "xgb_gain_share_pct": 2.07
+          }
+        ]
+      }
+    },
+    {
+      "stage_id": "D50-HTTP-04",
+      "name": "Live FastAPI `/v1/score` + `/v1/explain` Attribution Coverage & `< 12ms` SLA",
+      "passed": true,
+      "summary": "Scored=200 | 100% explainable=True | Server E2E (ORT+SHAP) Mean=0.453ms, P99=0.949ms (<12ms) | SLA=100.00%",
+      "details": {
+        "ready_onnx_loaded": true,
+        "ready_shap_loaded": true,
+        "burst_scored_requests": 200,
+        "every_score_had_factors": true,
+        "max_http_additivity_error": 1.776e-14,
+        "ort_mean_ms": 0.0763,
+        "ort_p95_ms": 0.1463,
+        "ort_p99_ms": 0.2384,
+        "server_e2e_mean_ms": 0.4533,
+        "server_e2e_p99_ms": 0.9486,
+        "client_asgi_mean_ms": 2.1772,
+        "client_asgi_p95_ms": 3.3227,
+        "client_asgi_p99_ms": 4.0823,
+        "sla_budget_ms": 12.0,
+        "sla_compliance_rate": 1.0
+      }
+    }
+  ]
+}
