@@ -1228,13 +1228,78 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
-## 8. Day 50 — Fallback Scoring + Go Circuit Breaker Integration `[Pending]`
+## 8. Day 50 — Exact TreeSHAP Explainability (`POST /v1/score` & `/v1/explain`)
 
-*Commands for wiring `services/gateway/internal/resilience.ResilientFraudScorer` to live `services/fraud-ml` and chaos-testing pod kills will be added here on Day 50.*
+### 8.1 Full Automated Day 50 CI Gate (Recommended One-Shot Verifier)
+
+**PowerShell (Windows):**
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day50_shap.ps1
+```
+
+**Bash (Linux / macOS / WSL2):**
+```bash
+bash scripts/fraud_ml/verify_day50_shap.sh
+```
+
+> **What this certifies (`5` stages):**  
+> 1. Full `42/42` Phase 4 pytest regression suite (`tests/test_day43..test_day50_shap.py`)  
+> 2. Offline-vs-runtime `cli_shap` parity proof against `shap.TreeExplainer` (`0.49.1`) & `xgb pred_contribs=True` (`<= 2.75e-6`, `add_err = 1.78e-14`)  
+> 3. Live Uvicorn TCP smoke checks hitting `GET /ready` (`shap_loaded=True`), `POST /v1/score`, and `POST /v1/explain` (`37/37` features + `< 12ms` SLA)  
+> 4. All `7/7` Phase 4 Jupyter notebooks audited (`0` error cells)  
+> 5. Emits `DAY_50_SHAP_EXPLAINABILITY_VERIFIED (Every score has explainable factors.)`
 
 ---
 
-## 9. Days 51–55 — TreeSHAP Explainability, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`
+### 8.2 Offline Parity, Efficiency Axiom & Global Mean `|SHAP|` CLI (`app.cli_shap`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Export reports/day50_shap_metrics.json + branded reports/day50_shap_report.md
+.\.venv\Scripts\python.exe -m app.cli_shap --samples 500 --requests 200
+
+# Optional: inspect machine-readable JSON telemetry directly
+.\.venv\Scripts\python.exe -m app.cli_shap --json
+```
+
+---
+
+### 8.3 Targeted Day 50 Pytest Suite & Static AST Isolation Verification
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run just Day 50 TreeSHAP & endpoint explainability tests (5 tests)
+.\.venv\Scripts\python.exe -m pytest tests/test_day50_shap.py -v
+
+# Independently confirm zero training / shap / xgboost imports inside serving files
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('AST Leaks:', leaks)"
+```
+
+---
+
+### 8.4 Interactive Jupyter Research Notebook (`day50_shap_explainability.ipynb`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks"
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 day50_shap_explainability.ipynb
+```
+
+---
+
+### 8.5 Day 50 Troubleshooting Checklist
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`POST /v1/explain` returns `503 TreeSHAP explainability engine not initialized`** | Running `model_mode=day43-stub` or `NOVARIS_FRAUD_ML_SHAP_ENABLED=false` | Ensure `NOVARIS_FRAUD_ML_MODEL_MODE=onnx-runtime` and `shap_enabled=True` cleanly |
+| **`HTTP 422` when testing `$0.00` card probe on `/v1/score`** | Pydantic validates `amount_cents > 0` at gateway edge | Send `amount_cents >= 1` alongside raw 37D `features` tensor when testing Kaggle `$0.00` parity rows |
+| **Manual `$0.77` probe shows `0.36` margin difference in custom script** | Parsing XGBoost JSON thresholds as `float64` instead of IEEE-754 `float32` | Use `app.shap_explainer.load_verified_shap_engine()` (`dtype=np.float32` split conditions) |
+
+---
+
+## 9. Days 51–55 — Model Versioning, Go Circuit Breaker, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`
 
 *Progressive daily sections (`Day 51` through `Day 55`) for TreeSHAP attribution checks, Kafka `novaris.tx.enriched` $\to$ `fraud_cleared` / `fraud_reviews` / `tx.declined` pipelines, and PostgreSQL `feature_snapshots` verification will be populated here day-by-day.*
 

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_49_Week_7_Audit_Complete-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 49" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_50_TreeSHAP_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 50" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -44,7 +44,7 @@ flowchart LR
 
 | File | Responsibility | Key Public Symbols & Invariants | Link |
 | :--- | :--- | :--- | :---: |
-| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.1-day49"` | [`__init__.py`](./__init__.py) |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.2-day50"` | [`__init__.py`](./__init__.py) |
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
@@ -61,6 +61,8 @@ flowchart LR
 | **`cli_serve_bench.py`** | Day 48 HTTP + C++ ORT latency profiler benchmarking `N` keep-alive requests & exporting JSON/Markdown reports | `ServingLatencyReport`, `run_serving_benchmark`, `render_serving_latency_markdown`, `write_serving_artifacts`, `main()` | [`cli_serve_bench.py`](./cli_serve_bench.py) |
 | **`week7_audit.py`** | Day 49 6-stage Week 7 Stability & Spaced Recall auditor (`W7-AUD-01..06`), static AST zero-training scanner & ONNX parity re-run across `0.50/0.70/0.90` | `AuditStageResult`, `Week7AuditReport`, `audit_serving_ast_excludes_training_imports`, `run_week7_audit`, `render_week7_audit_markdown`, `write_week7_audit_artifacts` | [`week7_audit.py`](./week7_audit.py) |
 | **`cli_week7_audit.py`** | Day 49 CLI certifier executing all 6 Week 7 audit gates & persisting styled JSON/Markdown scorecard reports | `build_arg_parser()`, `main()` (`python -m app.cli_week7_audit [--requests 150] [--json]`) | [`cli_week7_audit.py`](./cli_week7_audit.py) |
+| **`shap_explainer.py`** | Day 50 pre-warmed zero-training-import Lundberg iterative `TreePathDependent` SHAP (`O(T*L*D^2)`), IEEE-754 `float32` split alignment, label mapper & stub explainer | `FEATURE_HUMAN_LABELS`, `LoadedShapEngine`, `ComputedShapExplanation`, `load_verified_shap_engine`, `compute_shap_explanation`, `explain_day43_stub_request` | [`shap_explainer.py`](./shap_explainer.py) |
+| **`cli_shap.py`** | Day 50 offline & HTTP SHAP certifier comparing runtime attributions vs `shap.TreeExplainer` + `xgb pred_contribs` (`<= 2.75e-6`), global rankings & `<12ms` SLA | `ShapStageResult`, `Day50ShapReport`, `run_day50_shap_certification`, `write_day50_shap_artifacts`, `main()` (`python -m app.cli_shap`) | [`cli_shap.py`](./cli_shap.py) |
 
 ---
 
