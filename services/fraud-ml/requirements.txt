@@ -60,3 +60,8 @@ onnx>=1.16.0,<2.0.0
 onnxruntime>=1.18.0,<2.0.0
 onnxmltools>=1.12.0,<2.0.0
 skl2onnx>=1.16.0,<2.0.0
+
+# --- Day 50: Exact Game-Theoretic TreeSHAP Feature Attribution ---
+# Reference Shapley value implementation (Lundberg & Lee, NeurIPS 2017) used to
+# audit & verify our zero-training-dep FastAPI runtime TreeSHAP engine cleanly:
+shap>=0.46.0,<1.0.0

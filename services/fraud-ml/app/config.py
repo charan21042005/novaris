@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.1-day49",
+        default="0.2.2-day50",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -242,6 +242,33 @@ class Settings(BaseSettings):
         ge=10,
         le=10_000,
         description="Default sample size used by Day 48 CLI HTTP latency benchmarker.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group H: Exact Game-Theoretic TreeSHAP Attribution Settings (`Day 50`)
+    # --------------------------------------------------------------------------
+    # Enables fast zero-`xgboost`-import Lundberg TreePathDependent SHAP values
+    # on every `/v1/score` & `/v1/explain` response (`Sum(phi_j) + base = margin`).
+    shap_enabled: bool = Field(
+        default=True,
+        description="Compute and attach exact TreeSHAP feature attribution factors per prediction.",
+    )
+    shap_model_path: str = Field(
+        default="models/xgb_fraud_baseline_v1.json",
+        min_length=1,
+        description="Tree structure JSON artifact parsed cleanly into flat NumPy SHAP arrays at boot.",
+    )
+    shap_top_k_factors: int = Field(
+        default=5,
+        ge=1,
+        le=37,
+        description="Maximum number of ranked top contributing SHAP factors attached to `/v1/score`.",
+    )
+    shap_warmup_iterations: int = Field(
+        default=3,
+        ge=0,
+        le=50,
+        description="Pre-warm JIT/cache TreeSHAP attribution passes executed before `/ready` turns 200.",
     )
 
     # Declarative Pydantic v2 Settings binder:
