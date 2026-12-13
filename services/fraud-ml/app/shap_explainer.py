@@ -369,9 +369,11 @@ def _explain_pure_python(
 ) -> np.ndarray:
     """Zero-dependency pure-Python exact Lundberg TreeSHAP fallback when Numba isn't installed."""
     phi = np.zeros(n_features, dtype=np.float64)
+    # Convert input features once into Python floats so inner tree recursion stays allocation-light.
     x_list = [float(v) for v in x.tolist()]
 
     def unwind(mf, mz, mo, mw, idx):
+        # Remove player `idx` cleanly from the coalition polynomial `mw` (`O(d)` inverse of EXTEND).
         d = len(mf) - 1
         uf = mf[:idx] + mf[idx + 1 :]
         uz = mz[:idx] + mz[idx + 1 :]
@@ -381,11 +383,13 @@ def _explain_pure_python(
         pz, po = mz[idx], mo[idx]
         rem = mw[d]
         if po != 0.0:
+            # Hot-branch feature (`o_i = 1`): divide out `(z_i + t)` top-down from highest degree `d`.
             for k in range(d - 1, -1, -1):
                 wk = rem * dp1 / (po * float(k + 1))
                 uw[k] = wk
                 rem = mw[k] - pz * wk * float(d - k) / dp1
         else:
+            # Cold-branch feature (`o_i = 0`): scalar division by missingness weight `z_i` only.
             for k in range(d - 1, -1, -1):
                 uw[k] = (mw[k] * dp1) / (pz * float(d - k))
         return uf, uz, uo, uw
@@ -394,6 +398,7 @@ def _explain_pure_python(
         lt, rt, ft, ct, vt, ht = L[ti].tolist(), R[ti].tolist(), F[ti].tolist(), C[ti].tolist(), V[ti].tolist(), H[ti].tolist()
 
         def walk(j, mf, mz, mo, mw, pz, po, pi):
+            # Step 1 (EXTEND): push incoming edge `(pi, pz, po)` onto tracked path subsets.
             d = len(mf)
             nf, nz, no = mf + [pi], mz + [pz], mo + [po]
             nw = [0.0] * (d + 1)
@@ -404,20 +409,24 @@ def _explain_pure_python(
                 nw[i + 1] += po * wi * float(i + 1) / dp1
                 nw[i] = pz * wi * float(d - i) / dp1
             if lt[j] < 0:
+                # Step 2 (Terminal Leaf): accumulate exact leaf payout credit onto every path feature `1..d`.
                 val = vt[j]
                 for i in range(1, d + 1):
                     _, _, _, uw = unwind(nf, nz, no, nw, i)
                     phi[nf[i]] += sum(uw) * (no[i] - nz[i]) * val
                 return
             feat_idx = ft[j]
+            # Split condition `ct[j]` is stored in IEEE float32 matching XGBoost & C++ ONNX routing.
             hot, cold = (lt[j], rt[j]) if x_list[feat_idx] < ct[j] else (rt[j], lt[j])
             iz, io = 1.0, 1.0
             for k in range(1, d + 1):
                 if nf[k] == feat_idx:
+                    # Step 3 (Duplicate Ancestor): unwind earlier split on same feature so credit isn't double-counted.
                     iz, io = nz[k], no[k]
                     nf, nz, no, nw = unwind(nf, nz, no, nw, k)
                     break
             cw = ht[j]
+            # Step 4 (Branch): propagate Hessian cover ratios (`hot` follows `x`, `cold` carries `po=0.0`).
             walk(hot, nf, nz, no, nw, iz * ht[hot] / cw, io, feat_idx)
             walk(cold, nf, nz, no, nw, iz * ht[cold] / cw, 0.0, feat_idx)
 
