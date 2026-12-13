@@ -93,6 +93,14 @@
 30. [Build-From-Scratch Beginner Sandbox: Understanding Exact SHAP in 40 Lines of Standalone Python](#30-build-from-scratch-beginner-sandbox-understanding-exact-shap-in-40-lines-of-standalone-python)
 31. [Extended Production Observability, Adversarial XAI Manipulation Threats & Regulatory Audit Trails](#31-extended-production-observability-adversarial-xai-manipulation-threats--regulatory-audit-trails)
 32. [Comprehensive Day 50 Master Summary & Phase 4 Capstone Trajectory](#32-comprehensive-day-50-master-summary--phase-4-capstone-trajectory)
+33. [Systems Architecture Deep-Dive: Why Rectangular NumPy Cache Packing & LLVM Compilation Hit `~0.35 ms` Per Swipe](#33-systems-architecture-deep-dive-why-rectangular-numpy-cache-packing--llvm-compilation-hit-035-ms-per-swipe)
+34. [Line-by-Line Execution Trace: Comparing `_predict_margin_numba` Against C++ ONNX `TreeEnsembleClassifier`](#34-line-by-line-execution-trace-comparing-_predict_margin_numba-against-c-onnx-treeensembleclassifier)
+35. [FastAPI ASGI `_lifespan` State Machine, Mutex Contention Bounds (`_NUMBA_COMPILE_LOCK` vs `LatencyMetricsTracker`), & Kubernetes Readiness](#35-fastapi-asgi-_lifespan-state-machine-mutex-contention-bounds-_numba_compile_lock-vs-latencymetricstracker--kubernetes-readiness)
+36. [ML Theory: Collinear Feature Splitting (`Amount`, `amount_log1p`, `amount_to_day44_median_ratio`) & Observational vs Causal Explanations](#36-ml-theory-collinear-feature-splitting-amount-amount_log1p-amount_to_day44_median_ratio--observational-vs-causal-explanations)
+37. [Cohort Error Debugging With SHAP: Auditing False Positives, Missed Frauds & Model Drift](#37-cohort-error-debugging-with-shap-auditing-false-positives-missed-frauds--model-drift)
+38. [Complete Verbatim Code Walkthrough: Synchronous ORT + SHAP Adapter (`app/onnx_serving.py#L350-L457`)](#38-complete-verbatim-code-walkthrough-synchronous-ort--shap-adapter-apponnx_servingpyl350-l457)
+39. [Complete Verbatim Code Walkthrough: Markdown Banner Renderer & CLI Entrypoint (`app/cli_shap.py#L510-L805`)](#39-complete-verbatim-code-walkthrough-markdown-banner-renderer--cli-entrypoint-appcli_shappyl510-l805)
+40. [Multi-Worker Production Deployment Sizing, `numba` Warmup Physics & Continuous SHAP Audit Checklist](#40-multi-worker-production-deployment-sizing-numba-warmup-physics--continuous-shap-audit-checklist)
 
 ---
 
@@ -1782,6 +1790,282 @@ Senior FinTech architects think one step beyond happy-path unit passes: **how ca
 ---
 
 ## 32. Comprehensive Day 50 Master Summary & Phase 4 Capstone Trajectory
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║               NOVARIS PHASE 4 • DAY 50 SHAP EXPLAINABILITY CERTIFICATION               ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Curriculum Goal: Feature attribution — make every score defensible, not just a number  ║
+║ Algorithm      : Pre-warmed Non-Recursive Iterative Lundberg TreeSHAP O(T·L·D²)        ║
+║ Parity Check   : max|diff vs shap.TreeExplainer| = 2.75e-06 | vs xgb contribs = 2.75e-6║
+║ Efficiency     : |phi_0 + sum(phi_j) - raw_margin| <= 1.78e-14 (phi_0 = -7.85841)      ║
+║ Static AST Seal: 0 Leaked Training/SHAP Imports (main.py, onnx_serving.py, shap_exp.)  ║
+║ Serving SLA    : ORT + TreeSHAP E2E Mean = 0.5957ms | P99 = 1.1059ms (<12ms, 100% SLA) ║
+║ Quality Gates  : 42/42 Pytest | 4/4 cli_shap Gates | 7/7 Notebooks err=0 (20 PNG plots)║
+║ Outcome        : Every score has explainable factors. (DAY_50_SHAP_EXPLAINABILITY_VERIFIED)
+╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+## 33. Systems Architecture Deep-Dive: Why Rectangular NumPy Cache Packing & LLVM Compilation Hit `~0.35 ms` Per Swipe
+
+A frequent question from Computer Systems students reading [`app/shap_explainer.py`](../../../services/fraud-ml/app/shap_explainer.py) is:
+> *"Wait — `_explain_pure_python` and `_explain_numba_batch` compute the EXACT same Lundberg mathematics down to `4.441e-16`. Why does the pure-Python loop take ~15–25 ms per swipe whereas `_explain_numba_batch` finishes in **`~0.35 ms`**?"*
+
+Look at the **three hardware mechanics** inside modern x86-64 CPUs that our `LoadedShapEngine` memory layout exploits explicitly:
+
+### 33.1 Exact L1 / L2 Cache Footprint Math for `100` Boosted Trees
+
+Look at lines `494–500` of [`app/shap_explainer.py`](../../../services/fraud-ml/app/shap_explainer.py):
+```python
+L = np.full((n_trees, max_nodes), -1, dtype=np.int32)   # 4 bytes / entry
+R = np.full((n_trees, max_nodes), -1, dtype=np.int32)   # 4 bytes / entry
+F = np.full((n_trees, max_nodes), -1, dtype=np.int32)   # 4 bytes / entry
+C = np.zeros((n_trees, max_nodes), dtype=np.float32)  # 4 bytes / entry
+V = np.zeros((n_trees, max_nodes), dtype=np.float64)  # 8 bytes / entry
+H = np.ones((n_trees, max_nodes), dtype=np.float64)   # 8 bytes / entry
+```
+Suppose `n_trees = 100` and `max_nodes <= 63` (depth-5 binary tree has at most $2^{5+1}-1 = 63$ nodes; across all `100` trees total actual nodes = `3,704`):
+- Each node slot across all 6 arrays consumes $4 + 4 + 4 + 4 + 8 + 8 = \mathbf{32\text{ bytes per node slot}}$.
+- Total rectangular footprint across all 6 arrays (`100 × 63 × 32 B`): **only ~`201.6 KB`**!
+- Typical modern x86-64 CPU **L2 cache per core = `256 KB – 1,024 KB`**.
+- Result: after the `warmup_iterations=3` passes inside `_lifespan`, **every single split threshold and leaf weight of all 100 trees fits cleanly inside fast L2 SRAM (`~3 ns` access vs `~100 ns` main DDR4/DDR5 RAM access)**!
+
+### 33.2 Eliminating `PyObject` Dispatch & Boxing Overhead Inside `while sp > 0:`
+
+Compare what happens on **one internal split check** (`x[F[ti, node]] < C[ti, node]`):
+* **CPython Bytecode Interpreter (`_explain_pure_python`):**
+  1. Looks up global/closure tuple index (`LOAD_FAST`, `BINARY_SUBSCR`).
+  2. Allocates or reference-counts a Python `float` object (`PyFloatObject` = `24 bytes` on heap + `INCREF/DECREF`).
+  3. Dispatches `PyObject_RichCompareBool(xv, ct, Py_LT)` through C function pointers cleanly `~40–60` CPU instructions per check.
+* **Numba LLVM Native x86-64 Machine Code (`_explain_numba_batch`):**
+  1. Compiles `F[ti, j]` directly to a single `[base + ti*stride + j*4]` integer load into CPU register `eax`.
+  2. Executes `vmovss` + `ucomiss xmm0, [rax]` (**1 single hardware IEEE-754 float32 scalar comparison instruction, ~`1–3` clock cycles, ZERO heap allocations, ZERO reference counting!**).
+  3. Keeps `st_j`, `st_d`, `st_pz`, `st_po`, `st_mf`, `st_mw` cleanly pinned in L1 data cache without touching Python's object allocator!
+
+---
+
+## 34. Line-by-Line Execution Trace: Comparing `_predict_margin_numba` Against C++ ONNX `TreeEnsembleClassifier`
+
+Why must both `onnx_serving.py` AND `shap_explainer.py` evaluate identical decision boundaries? Trace our compact margin predictor (`app/shap_explainer.py#L336-L353`):
+
+```python
+    @_numba_njit(cache=False)
+    def _predict_margin_numba(
+        L: np.ndarray,
+        R: np.ndarray,
+        F: np.ndarray,
+        C: np.ndarray,
+        V: np.ndarray,
+        x: np.ndarray,
+        base_margin: float,
+    ) -> float:
+        """Compute exact raw additive booster log-odds directly from compiled tree arrays."""
+        margin = base_margin
+        for ti in range(L.shape[0]):
+            node = 0
+            while L[ti, node] >= 0:
+                node = L[ti, node] if x[F[ti, node]] < C[ti, node] else R[ti, node]
+            margin += V[ti, node]
+        return margin
+```
+
+Compare every single detail side-by-side with Day 47's ONNX `TreeEnsembleClassifier` exported via `onnxmltools`:
+
+| Execution Property | `C++ onnxruntime` (`TreeEnsembleClassifier`) | `_predict_margin_numba` (`shap_explainer.py`) | Why Parity Holds (`<= 2.75e-6`) |
+| :--- | :--- | :--- | :--- |
+| **Input Precision** | Contiguous `float32[1, 37]` | Contiguous `vec32` (`dtype=np.float32`) | Zero implicit upcast of `x` before split comparison! |
+| **Threshold Representation** | `nodes_values` (`float32`) | `C` (`dtype=np.float32`) | Bit-for-bit identical IEEE-754 thresholds (`0.769999981` for `$0.77`)! |
+| **Split Predicate** | `nodes_modes = BRANCH_LT` (`x < threshold`) | `x[F[ti, node]] < C[ti, node]` | Strict `<` routes left; `>=` routes right identically! |
+| **Base Margin Handling** | `base_values = [init_margin]` (`LOGISTIC` post-transform) | `margin = init_margin`, then `margin += V[ti, node]` | Adds exact same `ln(p0 / (1-p0))` constant once! |
+| **Efficiency Check** | Final logit = $\sigma^{-1}(p_{\text{ort}})$ | `phi_0 + sum(phi_j)` vs `margin` | Verified live on every call (`shap_additivity_error <= 1.78e-14`)! |
+
+---
+
+## 35. FastAPI ASGI `_lifespan` State Machine, Mutex Contention Bounds (`_NUMBA_COMPILE_LOCK` vs `LatencyMetricsTracker`), & Kubernetes Readiness
+
+Understanding concurrency safety in async Python services avoids nasty production outages. Trace every millisecond from container start to live traffic:
+
+```mermaid
+sequenceDiagram
+    participant K8s as Kubernetes / Go Gateway
+    participant ASGI as FastAPI _lifespan (Boot Thread)
+    participant ORT as C++ onnxruntime
+    participant LLVM as Numba LLVM + _NUMBA_COMPILE_LOCK
+    participant Mutex as LatencyMetricsTracker._lock
+
+    K8s->>ASGI: GET /ready (during boot)
+    ASGI-->>K8s: HTTP 503 Not Ready (ready=False, shap_loaded=False)
+    ASGI->>ORT: Load .onnx + verify SHA-256 & schema_sha256
+    ASGI->>ORT: Run 5 dummy warm-up inferences
+    ASGI->>LLVM: Acquire _NUMBA_COMPILE_LOCK -> parse JSON + integrate 100 _subtree_ev()
+    LLVM->>LLVM: Compile & run 3 warm-up DFS iterations (~2.5s cold JIT compile, paid ONCE!)
+    LLVM-->>ASGI: LoadedShapEngine immutable handle stored on app.state.shap_engine
+    ASGI->>ASGI: Set app.state.ready = True
+    K8s->>ASGI: GET /ready
+    ASGI-->>K8s: HTTP 200 OK (onnx_loaded=True, shap_loaded=True)
+    K8s->>ASGI: POST /v1/score (steady-state traffic)
+    ASGI->>ORT: Lock-free inference (~0.06ms)
+    ASGI->>LLVM: Lock-free pre-compiled DFS (~0.35ms)
+    ASGI->>Mutex: Record sample (~1 microsecond append into deque maxlen=2048)
+    ASGI-->>K8s: HTTP 200 JSON + top_factors + X-Explain-Time-Ms
+```
+
+Look closely at the two locks:
+1. **`_NUMBA_COMPILE_LOCK`:** Held **ONLY once** during `_lifespan` startup (`shap_warmup_iterations = 3`), NEVER on steady-state `/v1/score` or `/v1/explain` requests! So 100 concurrent async/worker coroutines score simultaneously with **zero JIT lock contention**!
+2. **`LatencyMetricsTracker._lock`:** Held for **`~1 microsecond`** ONLY to append two floats into fixed-memory `collections.deque(maxlen=2048)`. Percentile math (`np.percentile(arr, 99)`) runs completely **lock-free** outside the mutex on copied lists inside `GET /v1/metrics/latency`!
+
+---
+
+## 36. ML Theory: Collinear Feature Splitting (`Amount`, `amount_log1p`, `amount_to_day44_median_ratio`) & Observational vs Causal Explanations
+
+Remember our Day 45 feature engineering (`app/features.py`) created strictly monotonic transformations of transaction dollar value:
+* `Amount` (`$0.00` .. `$25,691.16`)
+* `amount_log1p` ($\ln(1 + \text{Amount})$)
+* `amount_to_day44_median_ratio` ($\text{Amount} / 22.0$)
+
+What happens mathematically when three features carry redundant monotonic information inside an XGBoost ensemble?
+- During training (`Day 46`), one tree may branch on `Amount < 0.77`, while another tree (`ti = 47`) branches on the exact equivalent threshold `amount_log1p < 0.57098`!
+- Under **`Interventional` SHAP** (`Janzing et al., AISTATS 2020`, *Feature Relevance Quantifies Cause & Effect Through Interventions*), breaking correlations creates impossible states (`Amount = $1000` paired synthetically with `amount_log1p = 0.0`!), forcing credit onto splits that never occur on real banking inputs.
+- Under **NOVARIS's `TreePathDependent` SHAP** (`Lundberg et al., Nature MI 2020`), conditional tree weights share attribution proportionally across correlated splits along real manifold paths (`sum(phi_amount_group)` captures total spend magnitude impact accurately, while keeping exact tree consistency and sub-millisecond speed!).
+
+**Best Practice for Regulatory Reporting (`ECOA` Reason Grouping):** When an analyst or regulator asks *"Why did spend contribute +X%?"*, summing Shapley attributions across a semantic domain family ($\phi_{\text{spend\_family}} = \phi_{\text{Amount}} + \phi_{\text{amount\_log1p}} + \phi_{\text{amount\_to\_median}} + \phi_{\text{is\_zero\_amount}}$) is **100% mathematically valid** because **Shapley Additivity (`Axiom 4`) allows exact linear grouping of correlated features** without recomputing a single tree!
+
+---
+
+## 37. Cohort Error Debugging With SHAP: Auditing False Positives, Missed Frauds & Model Drift
+
+Shapley values aren't just customer-facing compliance badges — they are the **sharpest engineering microscope** for debugging Week 8 model improvements:
+
+1. **Debugging False Positives (`FP = 8` on Day 46 Holdout):**
+   Filter holdout rows where `y_true == 0` AND `p_ort >= 0.70`, then sort mean `phi_j` across those 8 innocent declines. Look for common non-fraud culprits (`hour_sin` midnight edge cases or unusually large benign B2B invoices spiking `Amount`) -> guides targeted threshold/feature calibration!
+2. **Debugging False Negatives (`Missed Frauds`):**
+   Compare `Fraud mean|SHAP|` (`V14 = 4.339`, `V17 = 1.379`, `V10 = 1.085`) against the specific missed fraud swipes where `V14` happened to look near `0.0` — revealing emerging fraud rings operating along alternate PCA axes (`V4`, `V11`, `V12`).
+3. **Monitoring Attribution Drift Alongside Score Drift (`PSI` / `Day 50+`):**
+   Even if predicted average fraud rate stays stable around `0.17%`, if `Mean |SHAP|` on `hour_sin` suddenly triples overnight while `V14` drops cleanly in half, SRE & ML teams immediately detect **upstream clock/timezone pipeline corruption** BEFORE chargebacks spike!
+
+---
+
+## 38. Complete Verbatim Code Walkthrough: Synchronous ORT + SHAP Adapter (`app/onnx_serving.py#L350-L457`)
+
+Notice inside [`services/fraud-ml/app/onnx_serving.py#L387-L457`](../../../services/fraud-ml/app/onnx_serving.py#L387-L457) how seamlessly ORT scoring and TreeSHAP attribution share a single validated tensor without duplicating feature projection work:
+
+```python
+def score_request_via_onnx(
+    engine: LoadedOnnxEngine,
+    payload: FraudScoreRequest,
+    *,
+    settings: Settings,
+    feature_store: Optional[NovarisOnlineFeatureStore] = None,
+    tracker: Optional[LatencyMetricsTracker] = None,
+    request_start_ns: Optional[int] = None,
+    shap_engine: Optional[LoadedShapEngine] = None,
+) -> Tuple[FraudScoreResponse, float]:
+    """Score one HTTP transaction inside compiled C++ ONNX Runtime under `< 12ms` SLA.
+
+    When `shap_engine` is supplied (Day 50+), attaches exact Lundberg TreeSHAP
+    feature attribution factors cleanly alongside ORT risk score & timing!
+    Returns `(FraudScoreResponse, pure_ort_inference_ms)`.
+    """
+    t0_ns = request_start_ns or time.perf_counter_ns()
+    feature_matrix, fidelity = build_onnx_feature_tensor(payload, feature_store=feature_store)
+
+    ort_start_ns = time.perf_counter_ns()
+    outputs = engine.session.run(None, {engine.input_name: feature_matrix})
+    fraud_prob = _extract_fraud_probability(outputs)
+    ort_ms = (time.perf_counter_ns() - ort_start_ns) / 1_000_000.0
+
+    risk_score, decision = classify_probability_to_decision(fraud_prob)
+
+    # Day 50: Compute exact additive TreeSHAP feature attribution factors cleanly
+    shap_kwargs: Dict[str, Any] = {}
+    if shap_engine is not None and settings.shap_enabled:
+        gw_ctx = {
+            "input_fidelity": fidelity,
+            "amount_cents": payload.amount_cents,
+            "velocity_5m": payload.velocity_5m,
+            "velocity_1h": payload.velocity_1h,
+            "device_trust": payload.device_trust,
+            "geo_hop_risk": bool(
+                payload.ip_latitude is not None and payload.ip_longitude is not None
+            ),
+        }
+        expl = compute_shap_explanation(
+            shap_engine,
+            feature_matrix,
+            predicted_risk_score=risk_score,
+            top_k=settings.shap_top_k_factors,
+            gateway_context=gw_ctx,
+        )
+        shap_kwargs = {
+            "shap_base_value": expl.base_value,
+            "shap_baseline_risk_pct": expl.baseline_risk_pct,
+            "shap_total_log_odds": expl.total_log_odds,
+            "shap_additivity_error": expl.additivity_error,
+            "explanation_factors": expl.top_factors,
+            "explanation_summary": expl.explanation_summary,
+            "explanation_ms": expl.explanation_ms,
+        }
+
+    e2e_ms = (time.perf_counter_ns() - t0_ns) / 1_000_000.0
+    if tracker is not None:
+        tracker.record(inference_ms=ort_ms, e2e_ms=e2e_ms)
+
+    response = FraudScoreResponse(
+        transaction_id=payload.transaction_id,
+        risk_score=risk_score,
+        decision=decision,
+        fallback_used=False,
+        source="ml-onnx-model",
+        model_version=settings.service_version,
+        inference_ms=round(ort_ms, 4),
+        **shap_kwargs,
+    )
+    return response, ort_ms
+```
+
+Notice two subtle invariants locked by lines `443–456`:
+* **`e2e_ms` includes BOTH `C++ ORT` (`~0.06 ms`) AND `Exact TreeSHAP` (`~0.35 ms`) AND Pydantic packing!** We NEVER hide explainability latency outside SLA accounting — `sla_compliance_rate = 100.0%` measures true full-stack server work!
+* **Single tensor construction (`build_onnx_feature_tensor`):** Whether the input arrives as `37` pre-assembled floats (`exact-vector-37d`), `raw_tabular` dictionary (`raw-tabular-transformed`), or compact Go gateway telemetry (`gateway-projected-37d`), the **exact same `feature_matrix`** feeds BOTH ONNX scoring and TreeSHAP attribution!
+
+---
+
+## 39. Complete Verbatim Code Walkthrough: Markdown Banner Renderer & CLI Entrypoint (`app/cli_shap.py#L510-L805`)
+
+Here is how [`services/fraud-ml/app/cli_shap.py`](../../../services/fraud-ml/app/cli_shap.py) packages structured verification evidence cleanly for both CI pipelines (`day50_shap_metrics.json`) and human engineering reviews (`day50_shap_report.md`):
+
+```python
+def _render_factor_rows(factors: Sequence[Dict[str, Any]], max_rows: int = 8) -> List[str]:
+    """Render readable Markdown table lines for a transaction's top SHAP attributions."""
+    lines = [
+        "| Rank | Feature | Human Explanation Label | Input Value | SHAP Log-Odds (`phi_j`) | Risk Delta (`pp`) | Share | Direction |",
+        "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for rank, item in enumerate(factors[:max_rows], start=1):
+        lines.append(
+            f"| {rank} | `{item['feature']}` | {item['human_label']} | `{item['feature_value']:.4f}` | "
+            f"`{item['shap_log_odds']:+.5f}` | **`{item['probability_delta_pct']:+.2f} pp`** | "
+            f"`{item['abs_importance_share_pct']:.1f}%` | `{item['direction']}` |"
+        )
+    return lines
+```
+
+And look at the clean CLI options (`cli_shap.py#L728-L775`):
+* `--csv <path>`: Optional override pointing to any custom fraud CSV cleanly.
+* `--samples <int>` (default `500`): Holdout evaluation size guaranteeing ALL `142` real holdout frauds + stratified legit swipes.
+* `--requests <int>` (default `200`): Sequential HTTP `POST /v1/score` stress burst verifying `< 12.0 ms` E2E SLA compliance.
+* `--out-dir <path>`: Isolates test output cleanly into pytest `tmp_path` so unit tests never trample canonical `reports/`.
+* `--json`: Prints structured machine-readable JSON directly to stdout for `jq` / PowerShell pipelines!
+
+---
+
+## 40. Multi-Worker Production Deployment Sizing, `numba` Warmup Physics & Continuous SHAP Audit Checklist
+
+When scaling `services/fraud-ml` beyond local development into multi-worker Kubernetes pods (`uvicorn app.main:app --workers 4`):
+1. **Per-Worker Pre-Warming Isolation:** Each worker process runs its own `_lifespan` boot independently (`~2.5s` once during Kubernetes `startupProbe`), allocating its own `~200 KB` tree buffers + compiled Numba native machine code in local memory with zero cross-process GIL interference!
+2. **Thread Budget Alignment:** Notice `onnx_intra_op_threads = 1` keeps C++ ORT single-threaded per request (zero OpenMP thread-pool thrashing alongside Numba's single-threaded tight inner loop!), enabling crisp `< 1.2 ms` P99 even under concurrent HTTP requests.
+3. **Continuous Pre-Merge Gate:** Run `verify_day50_shap.ps1` (Windows) or `verify_day50_shap.sh` (Linux/CI) on every PR modifying `app/`, `models/`, or `scripts/` — guaranteeing `0` training library AST leaks, `<= 1e-5` TreeSHAP mathematical parity, `100%` explainable coverage on `/v1/score` & `/v1/explain`, and `< 12.0 ms` E2E SLA!
 
 ```text
 ╔════════════════════════════════════════════════════════════════════════════════════════╗
