@@ -162,15 +162,18 @@ def audit_serving_ast_excludes_training_imports(
             violations.append(f"missing:{rel_name}")
             continue
 
-        # Parse full syntax tree cleanly without executing module code
+        # Parse full Python grammar tree statically WITHOUT executing module top-level code.
+        # Walking every AST node inspects functions, try/except blocks, and conditional imports.
         tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
+                    # Normalize dotted submodules (`sklearn.metrics` -> `sklearn`) cleanly.
                     root_pkg = alias.name.split(".", 1)[0]
                     if root_pkg in FORBIDDEN_SERVING_IMPORTS:
                         violations.append(f"{rel_name}:line{node.lineno}:{alias.name}")
             elif isinstance(node, ast.ImportFrom) and node.module:
+                # Inspect `from <pkg> import <symbol>` statements in every nested scope.
                 root_pkg = node.module.split(".", 1)[0]
                 if root_pkg in FORBIDDEN_SERVING_IMPORTS:
                     violations.append(f"{rel_name}:line{node.lineno}:{node.module}")
@@ -383,6 +386,7 @@ def _run_stage_05_onnx_parity_rerun(
     atol: float = 1e-5,
 ) -> Tuple[AuditStageResult, Dict[str, Any]]:
     """W7-AUD-05 (Day 47/49): Re-run XGBoost vs C++ `.onnx` across `0.50`, `0.70`, `0.90` gates."""
+    # Verify exact `.onnx` binary digest against `.onnx.meta.json` tamper-protection sidecar.
     raw_bytes = onnx_model_path.read_bytes()
     actual_sha = hashlib.sha256(raw_bytes).hexdigest()
     sidecar_path = Path(f"{onnx_model_path}.meta.json")
@@ -391,15 +395,18 @@ def _run_stage_05_onnx_parity_rerun(
         meta = json.loads(sidecar_path.read_text(encoding="utf-8"))
         sidecar_match = meta.get("onnx_model_sha256") == actual_sha
 
+    # Pin single C++ intra-op thread so tiny 1-row requests avoid OpenMP barrier contention.
     ort_session = load_onnx_session(onnx_model_path, intra_op_threads=1)
     parity = verify_xgb_vs_onnx_parity(xgb_model, ort_session, X_test, atol=atol, threshold=0.50)
 
-    # Also prove ZERO boundary flips at both NOVARIS policy thresholds (`0.70 REVIEW` & `0.90 DECLINED`)
+    # Also prove ZERO boundary flips at both NOVARIS policy thresholds (`0.70 REVIEW` & `0.90 DECLINED`).
+    # Even a `1e-7` rounding blip near 0.70 or 0.90 would shift customer decisions if unchecked!
     xgb_probs = xgb_model.predict_proba(X_test.astype(np.float64))[:, 1]
     _, ort_probs = predict_proba_onnx(ort_session, X_test)
     flips_070 = int(np.sum((xgb_probs >= 0.70) != (ort_probs >= 0.70)))
     flips_090 = int(np.sum((xgb_probs >= 0.90) != (ort_probs >= 0.90)))
 
+    # Time single-transaction Python `DataFrame.predict_proba()` vs raw float32 C++ ORT call.
     bench = benchmark_single_row_and_batch_latency(
         xgb_model,
         ort_session,
