@@ -21,7 +21,7 @@
 
 </div>
 
-> **Generated UTC:** `2026-12-13T10:59:11Z` | **Dataset Source:** `kaggle-csv:creditcard.csv`  
+> **Generated UTC:** `2026-12-13T11:18:50Z` | **Dataset Source:** `kaggle-csv:creditcard.csv`  
 > **Schema (`feast-novaris-v1.0`):** `e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c`  
 > **ONNX Binary SHA-256:** `fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a` | **Outcome Certified:** **`Model + serving path stable`**
 
@@ -54,8 +54,8 @@ HTTP=Offline + <12ms SLA"]
 | `W7-AUD-02` | Day 44 | **Fraud Imbalance (<1%) & Accuracy Paradox Recall Proof** | PASS | `Fraud=0.1727% (577.88:1) | Dummy Acc=0.9983 / Recall=0.0000 vs LR PR-AUC=0.7437` |
 | `W7-AUD-03` | Day 45 | **Feast Contract SHA-256, Zero-Skew Parity & Redis/Geo-Hop Checks** | PASS | `Schema=feast-novaris-v1.0 (37 cols, e4daf4861c02...) | max_abs_diff=0.0e+00 | NYC->Tokyo risk=True | ZSET 5m=1/1h=2` |
 | `W7-AUD-04` | Day 46 | **XGBoost Baseline Holdout Integrity & Metadata Seal** | PASS | `Trees=100 | Holdout N=85,118 | Precision=0.9339, Recall=0.7958, ROC-AUC=0.9825, PR-AUC=0.8452 (FP=8)` |
-| `W7-AUD-05` | Day 47 | **Re-Run ONNX vs Original XGBoost Comparison (All Holdout Tiers)** | PASS | `N=85,118 | max_diff=3.576e-07 <= 1e-05 | flips@(0.50/0.70/0.90)=(0/0/0) | ORT 1-row=0.0269ms (294.2x faster)` |
-| `W7-AUD-06` | Day 48 | **Live FastAPI Serving Stability, HTTP=Offline Parity & <12ms SLA** | PASS | `HTTP risk=0.0085 vs ORT=0.0085 (diff=0.000000) | Scored=153 | ORT P99=0.2019ms | Server P99=0.2627ms (SLA=100.00%)` |
+| `W7-AUD-05` | Day 47 | **Re-Run ONNX vs Original XGBoost Comparison (All Holdout Tiers)** | PASS | `N=85,118 | max_diff=3.576e-07 <= 1e-05 | flips@(0.50/0.70/0.90)=(0/0/0) | ORT 1-row=0.0469ms (287.6x faster)` |
+| `W7-AUD-06` | Day 48 | **Live FastAPI Serving Stability, HTTP=Offline Parity & <12ms SLA** | PASS | `HTTP risk=0.0085 vs ORT=0.0085 (diff=0.000000) | Scored=153 | ORT P99=0.2851ms | Server P99=0.5603ms (SLA=100.00%)` |
 
 ---
 
@@ -73,9 +73,9 @@ HTTP=Offline + <12ms SLA"]
 | **Max Probability Drift (`max |p_ort - p_xgb|`)** | **`3.57627869e-07`** | `<= 1.0e-05` |
 | **Mean / P99 Probability Drift** | **`3.057e-08` / `7.282e-08`** | Float32 noise only |
 | **Label Flips (`0.50` / `0.70 REVIEW` / `0.90 DECLINED`)** | **`0` / `0` / `0`** | `0` boundary flips |
-| **1-Row Python XGBoost -> C++ ORT Mean** | **`7.9241 ms` -> `0.0269 ms` (`294.2x` faster)** | Sub-12ms SLA |
+| **1-Row Python XGBoost -> C++ ORT Mean** | **`13.4944 ms` -> `0.0469 ms` (`287.6x` faster)** | Sub-12ms SLA |
 | **HTTP `/v1/score` vs Offline ONNX (`row0`)** | **`0.0085` vs `0.0085`** (`diff=0.0`) | Exact serving parity |
-| **Live Serving SLA (`N = 153` requests)** | **ORT `P99=0.2019ms` / Server `P99=0.2627ms` (`100.00%`)** | `< 12.0 ms` |
+| **Live Serving SLA (`N = 153` requests)** | **ORT `P99=0.2851ms` / Server `P99=0.5603ms` (`100.00%`)** | `< 12.0 ms` |
 
 ---
 
