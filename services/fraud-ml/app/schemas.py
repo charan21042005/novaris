@@ -480,3 +480,85 @@ class FeastOnlineLookupResponse(BaseModel):
     ondemand_7d_features: Dict[str, float]
     schema_sha256: str
     feast_lookup_ms: float
+
+
+# ------------------------------------------------------------------------------
+# Day 52 Kafka Streaming Bridge Contracts (`novaris.tx.enriched -> fraud verdicts`)
+# ------------------------------------------------------------------------------
+class KafkaEnrichedFeatureVector(BaseModel):
+    """Mirrors Go `streaming.FeatureVector` serialized onto `novaris.tx.enriched`."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    payer_tx_count_5m: int = Field(default=1, ge=0)
+    payer_volume_cents_5m: int = Field(default=0, ge=0)
+    payer_velocity_spike: bool = False
+    payer_avg_amount_24h_cents: int = Field(default=0, ge=0)
+    payer_amount_to_avg_ratio: float = Field(default=1.0, ge=0.0)
+    payer_distinct_payees_1h: int = Field(default=1, ge=0)
+    device_trust_score: float = Field(default=0.9, ge=0.0, le=1.0)
+    device_match: bool = True
+    geo_hop_risk: bool = False
+    ip_distance_km: float = Field(default=0.0, ge=0.0)
+    account_age_days: int = Field(default=90, ge=0)
+    kyc_tier: int = Field(default=2, ge=0, le=5)
+    feature_store_version: str = Field(default="feast-novaris-v1.0")
+    enriched_at: Optional[str] = None
+
+
+class KafkaEnrichedTransactionEvent(BaseModel):
+    """Mirrors Go `streaming.EnrichedTransactionEvent` read by Kafka fraud consumers."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
+
+    event_id: Optional[str] = None
+    event_type: str = Field(default="novaris.tx.enriched")
+    version: str = Field(default="1.0")
+    transaction_id: str = Field(..., min_length=1, max_length=128)
+    payer_id: str = Field(..., min_length=1, max_length=128)
+    payee_id: str = Field(default="acct-merchant-default", min_length=1, max_length=128)
+    amount_cents: int = Field(..., gt=0)
+    currency: str = Field(default="USD", min_length=3, max_length=8)
+    merchant_id: str = Field(default="m-default", max_length=128)
+    account_seq: int = Field(default=0, ge=0)
+    features: KafkaEnrichedFeatureVector = Field(default_factory=KafkaEnrichedFeatureVector)
+    use_feast_online: bool = False
+    raw_tabular: Optional[Dict[str, float]] = None
+
+    @field_validator("transaction_id", "payer_id")
+    @classmethod
+    def kafka_ids_must_not_be_blank(cls, value: str) -> str:
+        """Reject whitespace-only Kafka keys cleanly at boundary validation."""
+        if not value:
+            raise ValueError("Kafka identifier must not be empty or whitespace")
+        return value
+
+
+class KafkaScoredEventResponse(BaseModel):
+    """Canonical verdict envelope emitted onto Kafka decision topics (`fraud_cleared`/`fraud_reviews`/`declined`)."""
+
+    event_id: str
+    event_type: str
+    version: str
+    transaction_id: str
+    payer_id: str
+    payee_id: str
+    amount_cents: int
+    currency: str
+    merchant_id: str
+    account_seq: int
+    risk_score: float
+    decision: FraudDecision
+    target_topic: str
+    partition_key: str
+    kafka_partition: int
+    source: str
+    model_version: str
+    fallback_used: bool
+    inference_ms: float
+    explanation_ms: float
+    shap_base_value: float
+    explanation_summary: str
+    explanation_factors: List[ShapFeatureFactor]
+    feature_store_version: str
+    timestamp: str

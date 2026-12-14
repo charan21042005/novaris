@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.3-day51",
+        default="0.2.5-day52",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -295,6 +295,52 @@ class Settings(BaseSettings):
         ge=50,
         le=50_000,
         description="Stratified Kaggle Parquet row count auto-materialized on fresh boot.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group J: Event-Driven Kafka Pipeline Settings (`Day 52`)
+    # --------------------------------------------------------------------------
+    # Matches canonical topics & consumer group ID in `services/gateway/internal/streaming/`.
+    kafka_bootstrap_servers: str = Field(
+        default="localhost:9092",
+        min_length=1,
+        description="Comma-separated Apache Kafka KRaft bootstrap brokers.",
+    )
+    kafka_input_topic: str = Field(
+        default="novaris.tx.enriched",
+        min_length=1,
+        description="Canonical upstream Kafka topic carrying Day 25 enriched events.",
+    )
+    kafka_consumer_group: str = Field(
+        default="novaris-fraud-scoring-workers",
+        min_length=1,
+        description="Kafka Consumer Group reading enriched transactions for ML triage.",
+    )
+    kafka_cleared_topic: str = Field(
+        default="novaris.tx.fraud_cleared",
+        min_length=1,
+        description="Downstream topic for CLEARED (<70) approvals.",
+    )
+    kafka_reviews_topic: str = Field(
+        default="novaris.tx.fraud_reviews",
+        min_length=1,
+        description="Downstream topic for REVIEW (70..89 or degraded high-value) triage.",
+    )
+    kafka_declined_topic: str = Field(
+        default="novaris.tx.declined",
+        min_length=1,
+        description="Downstream topic for DECLINED (>=90) instant fraud blocks.",
+    )
+    kafka_dlq_topic: str = Field(
+        default="novaris.tx.dlq",
+        min_length=1,
+        description="Dead Letter Queue topic for malformed poison-pill events.",
+    )
+    kafka_default_partitions: int = Field(
+        default=3,
+        ge=1,
+        le=256,
+        description="Canonical Kafka topic partition count used for Murmur2 affinity verification.",
     )
 
     # Declarative Pydantic v2 Settings binder:
