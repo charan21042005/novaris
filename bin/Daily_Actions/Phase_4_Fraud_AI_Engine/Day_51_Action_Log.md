@@ -83,6 +83,11 @@
 23. [Phase 3 Go Circuit Breaker Latency Allocation (`15.0 ms` Timeout vs `4.681 ms` P99) & Final End-to-End Sign-Off Checklist](#23-phase-3-go-circuit-breaker-latency-allocation-150-ms-timeout-vs-4681-ms-p99--final-end-to-end-sign-off-checklist)
 24. [Complete Verbatim Audited Source Listings: `app/feast_store.py#L488-L669` & `app/cli_feast.py#L123-L333`](#24-complete-verbatim-audited-source-listings-appfeast_storepyl488-l669--appcli_feastpyl123-l333)
 25. [Complete Verbatim Audited Test & CI Listings: `tests/test_day51_feast.py` & `scripts/fraud_ml/verify_day51_feast.ps1`](#25-complete-verbatim-audited-test--ci-listings-teststest_day51_feastpy--scriptsfraud_mlverify_day51_feastps1)
+26. [FinTech & Payment Card Fraud Domain Knowledge From Scratch (ISO-8583 Auth vs Clearing, Fraud Typologies & Unit Economics)](#26-fintech--payment-card-fraud-domain-knowledge-from-scratch-iso-8583-auth-vs-clearing-fraud-typologies--unit-economics)
+27. [Complete End-to-End Data Science & ML Pipeline Theory (`Day 44 -> 46 -> 47 -> 50 -> 51`: Class Imbalance, XGBoost Newton-Raphson Math, PR-AUC, ONNX & TreeSHAP Powered by Feast)](#27-complete-end-to-end-data-science--ml-pipeline-theory-day-44---46---47---50---51-class-imbalance-xgboost-newton-raphson-math-pr-auc-onnx--treeshap-powered-by-feast)
+28. [Complete Day 51 Tech Stack Deep-Dive From Basics to Internals (`Arrow/Parquet`, `Feast`, `SQLite B-Tree/Redis`, `Dask`, `dill`, `Pydantic-Core`, `C++ ORT` & `Numba LLVM`)](#28-complete-day-51-tech-stack-deep-dive-from-basics-to-internals-arrowparquet-feast-sqlite-b-treeredis-dask-dill-pydantic-core-c-ort--numba-llvm)
+29. [Statistical Production Monitoring: Population Stability Index (`PSI`), Kolmogorov-Smirnov (`KS`), Practical MLOps Snippets & Incremental Materialization](#29-statistical-production-monitoring-population-stability-index-psi-kolmogorov-smirnov-ks-practical-mlops-snippets--incremental-materialization)
+30. [Complete Master Day 51 Certification Summary & Executive Box Sign-Off](#30-complete-master-day-51-certification-summary--executive-box-sign-off)
 
 ---
 
@@ -1859,6 +1864,243 @@ $liveScore = Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/score" -Method Po
 & $PyCmd -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); errs=[(f.name, sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error')) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]; assert not [x for x in errs if x[1]>0]"
 
 # [5/5] Confirm `0.0` skew, `0` flips, `100%` `< 12.0 ms` SLA & emit verified banner
+```
+
+---
+
+<a id="26-fintech--payment-card-fraud-domain-knowledge-from-scratch-iso-8583-auth-vs-clearing-fraud-typologies--unit-economics"></a>
+## 26. FinTech & Payment Card Fraud Domain Knowledge From Scratch (ISO-8583 Auth vs Clearing, Fraud Typologies & Unit Economics)
+
+Even a mathematically perfect neural network or XGBoost ensemble fails if its engineer does not understand **payment-rail mechanics, fraudster attack economics, and why every millisecond and percentage point translates into real dollars**.
+
+### 26.1 Anatomy of a Card Payment (`Authorization` vs `Clearing & Settlement`)
+
+When a customer taps **Pay Now** at a checkout page, two completely distinct phases occur:
+
+1. **Real-Time Authorization (`< 100 ms` total network budget — where NOVARIS `services/fraud-ml` runs!):**
+   - **Merchant / Cardholder** $\to$ **Payment Gateway (`services/gateway`)** $\to$ **Acquirer Processor** $\to$ **Card Network (Visa/Mastercard)** $\to$ **Issuing Bank**.
+   - During authorization, real cash has **not** moved yet! Instead, the issuer checks balance/credit, validates cryptographic PIN/CVV/HMAC signatures, and runs **Fraud AI Scoring (`POST /v1/score`)**.
+   - **Hard Real-Time Constraint:** If ML inference + feature store lookup (`Feast`) exceeds timeouts (`12–15 ms` inside NOVARIS's Go Circuit Breaker), either checkout hangs at the Point-of-Sale terminal (customer abandons cart!) OR the Circuit Breaker trips into heuristic fallback.
+2. **Batch Clearing & Settlement (`T+0` / `T+1` async Kafka -> Double-Entry Ledger `services/settlement`):**
+   - Authorized funds transfer across double-entry journal ledgers (`DEBIT` payer, `CREDIT` merchant) locked by Redlock + PostgreSQL OCC.
+   - Confirmed fraudulent transactions disputed weeks later return as **Chargebacks** — costing merchants the lost merchandise, scheme penalty fees (`$15–$100` per dispute), AND risk of scheme monitoring thresholds (`> 0.9%` chargeback ratio triggers heavy acquirer fines!).
+
+### 26.2 Asymmetric Unit Economics of Payment Fraud (`False Positives` vs `False Negatives`)
+
+In payment risk engineering, the two errors in a confusion matrix carry wildly asymmetric financial costs:
+
+| Mistake Type | Confusion Cell | What Happened to Real Human Customers | Real-World Financial & Brand Impact |
+| :--- | :---: | :--- | :--- |
+| **False Negative (`FN`)** | Fraud swipe predicted as `CLEARED` | A stolen card drains `$250` before issuer notice | Direct monetary loss (`100%` of principal) + `$15–$40` scheme chargeback dispute fee |
+| **False Positive (`FP`)** | Legitimate swipe predicted as `DECLINED` | A loyal cardholder's grocery/travel purchase fails at register | **"Insult Rate" Churn:** `~32–40%` of falsely declined cardholders immediately switch primary cards permanently — often costing `$1,500+` in lost Customer Lifetime Value (**much higher long-term cost than one small chargeback**)! |
+
+Why does **NOVARIS use 3 Tiered Decisions (`ADR-0011`)** instead of one binary `approve / decline` switch?
+- **Tier 1 (`0% <= Risk < 70%`) $\to$ `CLEARED`:** Frictionless sub-40ms checkout settlement.
+- **Tier 2 (`70% <= Risk < 90%`) $\to$ `REVIEW`:** Uncertain middle zone (`fraud_reviews` analyst dashboard + `3DS` / Step-Up MFA challenge + Lundberg TreeSHAP evidence) — blocking organized crime without permanently insulting slightly unusual legitimate buyers!
+- **Tier 3 (`Risk >= 90%`) $\to$ `DECLINED`:** High-confidence hard block (`98.9422%` on `tx-kaggle-fraud541`).
+
+### 26.3 Real Fraud Typologies Reflected Directly in NOVARIS's Features
+
+Every single column registered inside [`features_definition.py`](../../../services/fraud-ml/feature_repo/features_definition.py) maps to an observable criminal tactic:
+
+1. **Card Testing / Zero-Dollar Verification Probes (`$0.00` or `< $10.00` -> `is_zero_amount`, `is_micro_probe_le_10`, `tx_count_5m`):**
+   - Organized syndicates buy thousands of stolen card dumps on darknet markets (`PAN + Expiry + CVV`). Before attempting a `$2,500` luxury purchase, bots fire cheap `$0.00` authorization pings or `$1.00–$9.00` micro-donations across weak charity/SaaS forms to see which cards are still active.
+   - Observe **canonical Kaggle Fraud #1 (`tx-kaggle-fraud541`)**: **`Amount = $0.00`**, **`amount_log1p = 0.0`**, **`is_zero_amount = 1.0`**, **`V14 = -4.289254`** -> scored **`98.9422% DECLINED`**!
+2. **Impossible Geo-Velocity ("Superman Fraud" -> `geo_hop_distance_km`, `geo_hop_speed_kmh`, `geo_hop_risk_flag`):**
+   - A stolen PAN is cloned or shared across proxy exit nodes (`New York` swipe followed 10 minutes later by `Tokyo` swipe -> **`10,842.4 km` at `65,054.5 km/h`** in our seeded `acct-impossible-travel` account!). No commercial aircraft travels faster than `~950 km/h`, making Haversine velocity one of the cleanest deterministic signals in FinTech.
+3. **Diurnal Botnet Attacks (`hour_sin`, `hour_cos`, `is_night_window`):**
+   - Automated carding scripts operate at uniform `00:00–06:00` local issuer quiet hours (`is_night_window = 1.0`) when legitimate retail foot traffic plunges by `~80%`, making base fraud odds spike overnight!
+4. **Spend-Baseline Spike (`amount_to_day44_median_ratio`, `amount_to_avg_24h_ratio`, `device_risk_composite`):**
+   - Compromised accounts abruptly shift from `$22` routine coffee/grocery tickets to `50x–100x` electronics or gift-card cash-out spikes from unrecognized emulators (`untrusted` device trust -> `device_risk_composite = 1.0`).
+
+---
+
+<a id="27-complete-end-to-end-data-science--ml-pipeline-theory-day-44---46---47---50---51-class-imbalance-xgboost-newton-raphson-math-pr-auc-onnx--treeshap-powered-by-feast"></a>
+## 27. Complete End-to-End Data Science & ML Pipeline Theory (`Day 44 -> 46 -> 47 -> 50 -> 51`: Class Imbalance, XGBoost Newton-Raphson Math, PR-AUC, ONNX & TreeSHAP Powered by Feast)
+
+To truly master why **Day 51 (Feast)** sits at the center of our entire Data Science lifecycle (`Days 44–51`), let's walk **from absolute mathematical scratch** through every ML concept powering NOVARIS's fraud model!
+
+### 27.1 Data Hygiene & Severe Class Imbalance (`Day 44`: `284,807` -> `283,726` Rows, `0.1727%` Fraud Rate)
+
+1. **Deduplication & Leak Prevention (`1,081` Exact Duplicates Removed):**
+   - Real `creditcard.csv` contains `1,081` exact duplicate rows (`284,807 -> 283,726`). If duplicate rows span across `train` and `test` splits, the model memorizes duplicates instead of generalizing fraud boundaries (**duplicate data leakage**!). `app/features.py` & `app/feast_store.py` enforce `deduplicate=True` everywhere.
+2. **The Accuracy Paradox:**
+   - With `492` frauds out of `284,807` rows (`0.1727%`), a trivial `DummyClassifier(strategy="most_frequent")` predicting `ALL LEGIT` (`0` alarms) gets **`99.827%` Accuracy** while catching **`0.00%` of fraud (`Recall = 0.0`)**!
+3. **Why PR-AUC Beats ROC-AUC Under Heavy Imbalance:**
+   - Recall $\text{TPR} = \frac{TP}{TP + FN}$ stays identical regardless of class ratio, while False Positive Rate $\text{FPR} = \frac{FP}{FP + TN}$ divides false alarms by **`284,315` legits** — making ROC curves look misleadingly optimistic even when `2,255` innocent customers get blocked!
+   - **Precision-Recall AUC (`PR-AUC`)** replaces $\text{FPR}$ with **Precision** $= \frac{TP}{TP + FP}$, directly measuring *"Out of every 100 cards our system blocked, how many were truly criminals?"*
+
+### 27.2 How Day 46's `XGBoost` Actually Learns (Second-Order Newton-Raphson Additive Trees)
+
+Unlike linear regression ($w^T x$), **XGBoost (eXtreme Gradient Boosting)** builds an additive ensemble of $T = 100$ regression trees (`max_depth=5`, `learning_rate = 0.1`):
+
+$$\hat{z}_i^{(T)} = z_0 + \sum_{t=1}^{T} f_t(\mathbf{x}_i), \qquad \hat{p}_i = \sigma(\hat{z}_i^{(T)}) = \frac{1}{1 + e^{-\hat{z}_i^{(T)}}}$$
+
+1. **Log-Loss Objective With Imbalance Weighting (`scale_pos_weight`):**
+
+$$\mathcal{L}^{(t)} = \sum_{i=1}^{N} w_i \Big[ -y_i \ln(\hat{p}_i) - (1-y_i)\ln(1-\hat{p}_i) \Big] + \sum_{k=1}^{t}\left(\gamma L_k + \frac{1}{2}\lambda \sum_{j=1}^{L_k} v_{kj}^2\right)$$
+
+2. **Second-Order Taylor Approximation (Why XGBoost Converges So Fast):**
+   - For every sample $i$ at boosting round $t$, define **first-order gradient $g_i$** and **second-order curvature Hessian $h_i$**:
+
+$$g_i = w_i (\hat{p}_i^{(t-1)} - y_i), \qquad h_i = w_i \, \hat{p}_i^{(t-1)}\big(1 - \hat{p}_i^{(t-1)}\big)$$
+
+   - Any candidate split partition splitting parent node $I$ into $I_L \cup I_R$ yields closed-form **Optimal Leaf Weight $v^\star$** and exact **Split Gain** (notice **`xgb.Booster.get_score(importance_type='gain')`** on Day 46!):
+
+$$v^\star_j = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma$$
+
+3. **Why `tree_method="hist"` Scales Smoothly:** Instead of checking every unique float across `198,608` training rows (`O(N \log N)` per feature), `hist` quantizes continuous values into `256` discrete gradient histogram bins (`O(256)` scans!), cutting training latency dramatically while matching exact splits cleanly.
+4. **Why `scale_pos_weight = 1.0` (`Default`) Outperformed `599.0` on Calibrated Precision:**
+   - Setting `spw = 599` shifts log-odds by $+\ln(599) \approx +6.395$, triggering excessive false positives above fixed `0.50`! Unweighted `spw = 1.0` preserved true Bayes posterior calibration on real holdout `85,118` rows: **`Precision = 0.9339` (`93.39%`), `Recall = 0.7958`, `ROC-AUC = 0.9825`, `PR-AUC = 0.8452`**, collapsing innocent false declines **`2,255 -> 8` (`99.65%` reduction over Logistic Regression)**!
+
+### 27.3 How Day 47 $\to$ 48 $\to$ 50 $\to$ 51 Form One Unbroken Zero-Skew Chain
+
+Observe how **Day 51 Feast** sits upstream protecting **ALL** downstream stages simultaneously:
+
+```text
+Raw Event (Time, Amount, GPS, Velocity, V1..V28)
+   │
+   ▼  [DAY 51: Canonical Feast Registry `features_definition.py`]
+   ├──► Training: store.get_historical_features()  (Parquet + AS-OF Join -> ZERO future leak)
+   │        └─► Day 46 XGBClassifier.fit() -> xgb_fraud_baseline_v1.json
+   │                 └─► Day 47 onnxmltools -> xgb_fraud_baseline_v1.onnx (115,993 B, 2.24x smaller)
+   │
+   └──► Serving: store.get_online_features()      (Pre-Cached SQLite/Redis `0.857 ms`, 0.0e+00 skew!)
+            └─► Day 48 C++ onnxruntime Session    (`0.11–0.13 ms`, max_prob_drift = 0.0e+00)
+                     └─► Day 50 Lundberg TreeSHAP (`~0.36 ms`, O(T·L·D²), max_shap_drift = 0.0e+00)
+```
+
+Notice the crucial ML insight verified empirically by `D51-ML-03`:
+**Because `X_train_path == X_serve_path` down to `0.0e+00`**, **not a single threshold comparison $x_j < c_{t,\text{node}}$ across all `100` trees differs!** Consequently:
+- Every tree traversal path through `.onnx` is identical (**`0` decision flips**).
+- Every Shapley coalition `EXTEND`/`UNWIND` factor $\phi_j$ is identical (**`0.0e+00` SHAP attribution drift**).
+
+### 27.4 Practical Python Verification Exercise: Training Directly From `store.get_historical_features()`
+
+Notice how clean offline training looks when consuming Feast directly rather than ad-hoc CSV manipulation:
+
+```python
+import pandas as pd
+from feast import FeatureStore
+from sklearn.metrics import average_precision_score, precision_score, recall_score
+from xgboost import XGBClassifier
+from app.features import KAGGLE_MODEL_FEATURE_ORDER
+
+# 1. Connect to NOVARIS canonical Feast FeatureRepo (same definition used in production API!)
+store = FeatureStore(repo_path="feature_repo")
+svc = store.get_feature_service("novaris_fraud_v1")
+
+# 2. Build point-in-time entity backbone (never leaks future data!)
+pq_df = pd.read_parquet("feature_repo/data/feast_kaggle_features.parquet")
+entity_backbone = pq_df[["transaction_id", "event_timestamp"]].copy()
+
+# 3. Fetch training feature matrix via Point-in-Time AS-OF Join
+training_df = store.get_historical_features(
+    entity_df=entity_backbone,
+    features=svc,
+).to_df()
+
+# Lock column order explicitly against KAGGLE_MODEL_FEATURE_ORDER (37D)
+X_from_feast = training_df[list(KAGGLE_MODEL_FEATURE_ORDER)].to_numpy(dtype="float32")
+assert X_from_feast.shape[1] == 37
+```
+
+Because `novaris_fraud_v1` inside `store.get_historical_features()` reads the **exact same `FeatureView` schema** that `store.get_online_features()` serves inside `POST /v1/score (use_feast_online=True)`, train/serve column-swap bugs and formula skew are **structurally eliminated**.
+
+---
+
+<a id="28-complete-day-51-tech-stack-deep-dive-from-basics-to-internals-arrowparquet-feast-sqlite-b-treeredis-dask-dill-pydantic-core-c-ort--numba-llvm"></a>
+## 28. Complete Day 51 Tech Stack Deep-Dive From Basics to Internals (`Arrow/Parquet`, `Feast`, `SQLite B-Tree/Redis`, `Dask`, `dill`, `Pydantic-Core`, `C++ ORT` & `Numba LLVM`)
+
+A principal ML systems engineer understands not just the API call name, but **what each layer does on the CPU, RAM, and disk**:
+
+| Tech Stack Component | What Happens Internally Under the Hood (`CPU / Disk / Memory`) | Why NOVARIS Selected It Over Alternatives |
+| :--- | :--- | :--- |
+| **1. `PyArrow 25.0.1` + Apache Parquet** | Stores columnar arrays contiguously in SIMD-aligned `Arrow` memory buffers (`8–64 B` aligned) + encodes strings/repeats with Dictionary & Run-Length Encoding (`RLE`) + Snappy block compression on disk. | Reading `37` float columns across hundreds of thousands of rows scans ~`10x–30x` faster than CSV parsing with `0` Python row-object overhead. |
+| **2. `Feast 0.67.0` (`Entity`, `FileSource`, `FeatureView`, `FeatureService`)** | Compiles schema metadata + serialized `dill` UDF bytecode into binary Protobuf messages stored inside `feast_registry.db`. Separates declarative registry schema (`apply`) from ETL snapshot compaction (`materialize`) and low-latency reads (`get_online_features`). | Pure Apache 2.0 open-source standard (`no SaaS vendor lock-in`); swaps SQLite dev DB to cluster Redis via 2 lines in `feature_store.yaml`. |
+| **3. `Dask` (Offline Join Planner)** | Powers Feast's modern file offline engine (`type: file`) by streaming Parquet row-group partitions & executing temporal merge-asof joins cleanly across entity timestamps + TTL windows without loading arbitrary multi-GB tables into single objects blindly. | Scales offline historical feature extraction smoothly across local multi-core CPUs cleanly. |
+| **4. `SQLite B-Tree` (`feast_online_store.db`) + `EntityKey v3`** | Serializes each entity key (`("transaction_id", "tx-kaggle-fraud541")`) into deterministic little-endian **v3 binary bytes**, hashes/indexes them inside SQLite's balanced B-Tree page index, and stores latest feature Protobuf blobs per key (`O(log E)` seek -> `0.857 ms`!). | Zero-Docker embedded local engine identical in Python SDK interface to production Kubernetes Redis (`0` behavioral differences!). |
+| **5. `dill` Bytecode Serialization** | Extends Python `pickle` to serialize live Python function closures (`novaris_tabular_on_demand.__code__`) directly into `feast_registry.db`. Requires inner imports/constants for reliable cross-process worker unpickling! | Lets Feast execute genuine Python UDF transformations identically during batch training & real-time HTTP serving without re-coding in Java/Go! |
+| **6. `pydantic-core` (Rust Validation) + `FastAPI` (`anyio`)** | `FraudScoreRequest` and `FeastOnlineLookupRequest` parse and validate JSON fields inside compiled Rust (`pydantic-core`), rejecting invalid `NaN`/`inf`, blank strings, or wrong `37D` shapes (`HTTP 422`) in sub-`0.1 ms`! | Rust-level ingress safety prevents malformed client payloads from ever reaching C++ ORT or Feast. |
+| **7. `C++ ONNX Runtime` (`onnxruntime`)** | Traverses serialized `TreeEnsembleClassifier` nodes inside compiled C++ SIMD loops outside Python's GIL (`intra_op_num_threads=1` avoiding OpenMP contention!) — scoring `[1, 37]` float32 tensors in **`~0.11–0.13 ms`**. | Zero runtime dependency on Python `xgboost` or `scikit-learn` (`W7-AUD-01` slim container proof). |
+| **8. `Numba LLVM` Iterative Stack (`shap_explainer.py`)** | Pre-compiles non-recursive iterative Lundberg Algorithm 1 (`O(T·L·D²)`) into native `x86-64` machine code at startup (`~0.36 ms`), explaining all `37` features without importing `shap` in live handlers! | Enables real-time GDPR/compliance explainability inside `< 5 ms` P99 alongside Feast SQLite retrieval! |
+| **9. Python `ast.parse()` Static Guard (`week7_audit.py`)** | Builds the Abstract Syntax Tree (`AST`) of `main.py`, `onnx_serving.py`, and `shap_explainer.py` statically at test time, flagging ANY accidental import of `xgboost`, `sklearn`, `pandas`, `scipy`, or `shap` cleanly before merge! | Guarantees serving microservices stay tiny (`< 150 MB` runtime footprint) despite rich offline notebooks & training tooling! |
+
+---
+
+<a id="29-statistical-production-monitoring-population-stability-index-psi-kolmogorov-smirnov-ks-practical-mlops-snippets--incremental-materialization"></a>
+## 29. Statistical Production Monitoring: Population Stability Index (`PSI`), Kolmogorov-Smirnov (`KS`), Practical MLOps Snippets & Incremental Materialization
+
+Once Feast eliminates **Train/Serve Skew (`Day 51`)**, your MLOps monitoring stack (**Week 9 Observability Preview!**) no longer suffers false alarms caused by formatting bugs — instead, any statistical drift detected across time **genuinely reflects real shifts in customer behavior or criminal tactics**.
+
+### 29.1 Population Stability Index (`PSI`) Formula & Threshold Rules
+
+Partition any feature distribution (e.g., `V14` or `amount_log1p`) from our **Offline Parquet baseline (`Expected`, $E_b$)** into $B = 10$ quantile decile bins and compare against **Live Online Store snapshots (`Actual`, $A_b$)**:
+
+$$\text{PSI} = \sum_{b=1}^{B} \left(A_b - E_b\right) \cdot \ln\!\left(\frac{A_b}{E_b}\right)$$
+
+| Measured `PSI` Range | Statistical Interpretation | Recommended NOVARIS MLOps Action |
+| :---: | :--- | :--- |
+| **`PSI < 0.10`** | Negligible shift — live payment traffic matches training Parquet baseline | **Healthy:** Continue automated serving (`use_feast_online=True`) |
+| **`0.10 <= PSI < 0.25`** | Moderate population shift (e.g., holiday shopping season spend increase) | **Warning Alert:** Flag inside Grafana/Prometheus; monitor False Positive rate |
+| **`PSI >= 0.25`** | Major distribution shift (`Covariate Drift`) | **Retrain Trigger:** Pull fresh Point-in-Time Parquet training slice & refresh `.onnx` |
+
+### 29.2 Practical Python `PSI` & Incremental Materialization Code Snippet (Ready for `services/fraud-ml`)
+
+```python
+from datetime import datetime, timezone
+import numpy as np
+import pandas as pd
+from feast import FeatureStore
+
+
+def compute_feature_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
+    """Compare Feast Offline Parquet baseline vs live traffic using quantile-binned PSI."""
+    quantiles = np.linspace(0.0, 1.0, bins + 1)
+    edges = np.unique(np.quantile(expected, quantiles))
+    if len(edges) < 3:
+        return 0.0
+    exp_counts, _ = np.histogram(expected, bins=edges)
+    act_counts, _ = np.histogram(actual, bins=edges)
+    exp_pct = np.clip(exp_counts / max(len(expected), 1), 1e-6, None)
+    act_pct = np.clip(act_counts / max(len(actual), 1), 1e-6, None)
+    return float(np.sum((act_pct - exp_pct) * np.log(act_pct / exp_pct)))
+
+
+def refresh_online_store_incrementally(repo_path: str = "feature_repo") -> None:
+    """Cron-safe incremental Feast sync: materializes ONLY new events since last watermark!"""
+    store = FeatureStore(repo_path=repo_path)
+    # Unlike full backfill `materialize(start, end)`, `materialize_incremental(end)`
+    # tracks the latest synced end_date inside SQLite `feast_registry.db` so hourly
+    # jobs only scan & push freshly arrived Parquet delta partitions cleanly!
+    store.materialize_incremental(end_date=datetime.now(timezone.utc))
+```
+
+Notice the engineering elegance of **`store.materialize_incremental(datetime.now(timezone.utc))`**:
+- The first time it runs, it indexes Parquet history cleanly up to `now`.
+- Every 5-minute or 1-hour Airflow/Kubernetes CronJob afterward reads Feast's stored watermark timestamp in `feast_registry.db` and materializes **only the delta window**, keeping online updates fast ($O(\Delta \text{rows})$) without re-scanning old months!
+
+---
+
+<a id="30-complete-master-day-51-certification-summary--executive-box-sign-off"></a>
+## 30. Complete Master Day 51 Certification Summary & Executive Box Sign-Off
+
+```text
+╔════════════════════════════════════════════════════════════════════════════════════════╗
+║               NOVARIS PHASE 4 • DAY 51 FEAST FEATURE STORE CERTIFICATION               ║
+╠════════════════════════════════════════════════════════════════════════════════════════╣
+║ Curriculum Goal: Online/offline consistency — eliminate train/serve skew for good.     ║
+║ Feast Repo     : features_definition.py (2 Entities, 2 FileSources, RequestSource,     ║
+║                  2 FeatureViews [37D + 12D Go Parity], @on_demand_feature_view, 3 Svcs)║
+║ Zero Skew Proof: 37D Skew = 0.0e+00 | 12D Payer = 0.0e+00 | On-Demand UDF = 0.0e+00    ║
+║ Anti-Leakage   : Point-in-Time AS-OF Join Blocks Pre-Event Timestamps (`PIT = True`)   ║
+║ Downstream ML  : Max C++ ORT Prob Drift = 0.0e+00 | 0 Flips | Max SHAP Drift = 0.0e+00 ║
+║ Registry Cache : Startup Pre-Caching Cut Feast Online Lookup 14.34 ms -> 0.857 ms!     ║
+║ Serving SLA    : FastAPI E2E Mean = 1.310 ms | Server P99 = 2.333 ms (<12ms, 100% SLA) ║
+║ Static AST Seal: 0 Leaked Training Imports (`main.py`, `onnx_serving.py`, `shap_exp.`) ║
+║ Quality Gates  : 47/47 Pytest | 4/4 cli_feast | Live TCP :18090 | 8/8 Notebooks (28 PNG)║
+║ Outcome        : Same features used in train & serve. (DAY_51_FEAST_FEATURE_STORE_VERIFIED)
+╚════════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
 ---
