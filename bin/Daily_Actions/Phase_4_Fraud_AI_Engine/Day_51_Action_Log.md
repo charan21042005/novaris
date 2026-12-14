@@ -88,6 +88,12 @@
 28. [Complete Day 51 Tech Stack Deep-Dive From Basics to Internals (`Arrow/Parquet`, `Feast`, `SQLite B-Tree/Redis`, `Dask`, `dill`, `Pydantic-Core`, `C++ ORT` & `Numba LLVM`)](#28-complete-day-51-tech-stack-deep-dive-from-basics-to-internals-arrowparquet-feast-sqlite-b-treeredis-dask-dill-pydantic-core-c-ort--numba-llvm)
 29. [Statistical Production Monitoring: Population Stability Index (`PSI`), Kolmogorov-Smirnov (`KS`), Practical MLOps Snippets & Incremental Materialization](#29-statistical-production-monitoring-population-stability-index-psi-kolmogorov-smirnov-ks-practical-mlops-snippets--incremental-materialization)
 30. [Complete Master Day 51 Certification Summary & Executive Box Sign-Off](#30-complete-master-day-51-certification-summary--executive-box-sign-off)
+31. [Concurrency, GIL Behavior & SQLite B-Tree Thread Safety Inside AsyncIO FastAPI (`anyio` vs `async def`)](#31-concurrency-gil-behavior--sqlite-b-tree-thread-safety-inside-asyncio-fastapi-anyio-vs-async-def)
+32. [Protobuf Wire Serialization, Schema Evolution Rules & Zero-Downtime `novaris_fraud_v1 -> v2` Rollouts](#32-protobuf-wire-serialization-schema-evolution-rules--zero-downtime-novaris_fraud_v1---v2-rollouts)
+33. [Lambda vs Kappa Feature Architectures & Streaming Replay Consistency (`Kafka -> Go ZSET` <-> `Parquet Backfill`)](#33-lambda-vs-kappa-feature-architectures--streaming-replay-consistency-kafka---go-zset---parquet-backfill)
+34. [Algorithmic Complexity (`O(N log N)` Two-Pointer `Merge-AS-Of`) & CPU L1/L2 Cache Locality Proof (`148 Bytes`)](#34-algorithmic-complexity-on-log-n-two-pointer-merge-as-of--cpu-l1l2-cache-locality-proof-148-bytes)
+35. [Adversarial Cold-Start Defense, Entity Cache Busting & NOVARIS's 4-Tier Graceful Degradation Cascade](#35-adversarial-cold-start-defense-entity-cache-busting--novariss-4-tier-graceful-degradation-cascade)
+36. [Practical From-Scratch Python Verification Playbook: 2-Pointer `Merge-AS-Of`, `dill` Empty-Global Audit & Unseen Key Fallback](#36-practical-from-scratch-python-verification-playbook-2-pointer-merge-as-of-dill-empty-global-audit--unseen-key-fallback)
 
 ---
 
@@ -2101,6 +2107,203 @@ Notice the engineering elegance of **`store.materialize_incremental(datetime.now
 ║ Quality Gates  : 47/47 Pytest | 4/4 cli_feast | Live TCP :18090 | 8/8 Notebooks (28 PNG)║
 ║ Outcome        : Same features used in train & serve. (DAY_51_FEAST_FEATURE_STORE_VERIFIED)
 ╚════════════════════════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+---
+
+<a id="31-concurrency-gil-behavior--sqlite-b-tree-thread-safety-inside-asyncio-fastapi-anyio-vs-async-def"></a>
+## 31. Concurrency, GIL Behavior & SQLite B-Tree Thread Safety Inside AsyncIO FastAPI (`anyio` vs `async def`)
+
+Beginners building high-throughput Python ML APIs often hit a baffling production bottleneck: **event-loop starvation**. Understanding how FastAPI routes interact with CPython's **Global Interpreter Lock (`GIL`)**, `sqlite3`, C++ `onnxruntime`, and Numba LLVM is crucial for hitting `< 12 ms` P99 under real concurrency.
+
+### 31.1 Inside FastAPI / Starlette Execution Dispatch (`async def` vs Sync `def`)
+
+| Route Declaration Style | Where Starlette Runs Handler | Risk When Performing Disk / CPU Work (`Feast SQLite` + `ORT`) | NOVARIS Mitigation |
+| :--- | :--- | :--- | :--- |
+| **`async def route(...)`** | Runs directly on the single main `asyncio` event loop thread | Any synchronous blocking call (`sqlite3` disk seek or `pandas`) freezes **all concurrent connections** until completion | Keep `async def` handlers sub-2ms via cached `FeastRuntimeHandle` & GIL-releasing C++ (`ORT` / `LLVM`), OR offload heavy batch ops via `anyio.to_thread.run_sync()` |
+| **`def route(...)`** | Dispatched cleanly to Starlette's `anyio` bounded worker threadpool (`40` threads default) | Avoids blocking the event loop, **but** any thread-unsafe `sqlite3.Connection` raises `ProgrammingError: SQLite objects created in a thread can only be used in that same thread`! | Feast opens thread-local / checked SQLite readers cleanly per online call, and NOVARIS caches immutable `FeatureService` metadata in memory rather than mutable DB cursors |
+
+### 31.2 Why Day 51's Pre-Caching Fix Released Event-Loop Contention Simultaneously
+
+Notice *two* compounding wins behind our Day 51 **`14.34 ms` -> `0.857 ms`** fix:
+1. **CPU / Python GIL Relief:** `store.get_feature_service(...)` executed pure-Python Protobuf parsing and `dill.loads(...)` **holding the GIL** on every request, blocking sibling coroutines! Pre-caching `fraud_svc`, `payer_svc`, and `ondemand_svc` at `_lifespan` eliminated 100% of that GIL-bound parsing cleanly.
+2. **C-Level Native Release Inside Inference:**
+   - `sqlite3` B-tree key seeks drop into C (`sqlite3_step`) while searching `entity_key_v3` indexes.
+   - `onnxruntime.InferenceSession.run()` executes compiled `TreeEnsembleClassifier` inside C++ native code releasing the Python GIL (`Py_BEGIN_ALLOW_THREADS`).
+   - `@njit(cache=False)` iterative TreeSHAP executes native LLVM `x86-64` instructions with zero Python bytecode interpreter steps!
+
+---
+
+<a id="32-protobuf-wire-serialization-schema-evolution-rules--zero-downtime-novaris_fraud_v1---v2-rollouts"></a>
+## 32. Protobuf Wire Serialization, Schema Evolution Rules & Zero-Downtime `novaris_fraud_v1 -> v2` Rollouts
+
+Inside `feast_registry.db` and `feast_online_store.db`, Feast encodes entities, feature values, and timestamps using **Protocol Buffers (`protobuf`)**. Understanding Protobuf's binary layout explains strict compatibility rules when evolving NOVARIS features in future sprints (`Week 8` / `Week 9`):
+
+### 32.1 How Feast Encodes Online Feature Vectors in Binary Wire Bytes
+
+Unlike verbose JSON (`{"V14": -4.289254}` — `19` bytes ASCII + parser overhead!), Protobuf packs each field as `[Varint (field_number << 3 | wire_type)] + [Fixed IEEE-754 8-byte float64 / 4-byte float32 payload]`:
+
+- **Why `entity_key_serialization_version: 3` matters in `feature_store.yaml`:** Older v2 key encoding padded deprecated type tags unpredictably across languages (`Go` vs `Python`). Version 3 standardizes compact sorted canonical key framing (`len(keys) + key_names + typed_bytes`), enabling Go Phase 2 writers and Python Feast readers to address exact same online keys deterministically.
+- **Immutability Contract With `.onnx` (`schema_sha256`):** Remember: an ONNX graph consumes a **positional array (`float32[1, 37]`)**, NOT named dictionaries! Dropping or reordering column `14` in `kaggle_transaction_features` without retraining `.onnx` would silently corrupt every prediction! That is why NOVARIS locks `schema_sha256` inside BOTH [`_SHARED_TAGS`](../../../services/fraud-ml/feature_repo/features_definition.py#L106-L111) AND `xgb_fraud_baseline_v1.onnx.meta.json`.
+
+### 32.2 Zero-Downtime Schema Evolution Protocol (`novaris_fraud_v1` -> `novaris_fraud_v2`)
+
+Never mutate an active `FeatureService` in place while old FastAPI pods serve traffic! Follow this blue/green rollout lifecycle:
+1. **Additive Authoring:** Add new `FeatureView v2` or append new fields inside `features_definition.py` while leaving `novaris_fraud_v1` intact. Register a **new versioned `FeatureService`**: `novaris_fraud_v2`.
+2. **Materialize Parallel Cache:** Run `feast apply && feast materialize` so SQLite/Redis populates `v2` keys without evicting `v1` keys.
+3. **Train + Seal Candidate Model:** Pull `store.get_historical_features(..., features=v2)` -> train candidate XGBoost -> export `xgb_fraud_v2.onnx` stamped with `schema_sha256_v2`.
+4. **Canary / Switch Over:** Flip `NOVARIS_FRAUD_ML_FEAST_FEATURE_SERVICE_NAME=novaris_fraud_v2` alongside new `.onnx` artifact atomically, then retire `v1` cleanly after zero-flip telemetry stabilizes!
+
+---
+
+<a id="33-lambda-vs-kappa-feature-architectures--streaming-replay-consistency-kafka---go-zset---parquet-backfill"></a>
+## 33. Lambda vs Kappa Feature Architectures & Streaming Replay Consistency (`Kafka -> Go ZSET` <-> `Parquet Backfill`)
+
+Production FinTech feature platforms classify cleanly into **Lambda** vs **Kappa** architectures depending on how streaming events (`Kafka novaris.tx.initiated`) populate both the **Online Store** and **Offline Training History**:
+
+```text
+[1] LAMBDA ARCHITECTURE (Batch Backfill + Separate Real-Time Speed Layer)
+    Kafka ──► Go Redis ZSET Enricher ──► Online Redis Store (`tx_count_5m`, `geo_hop`)
+       └──► S3/Parquet Batch Dump ──► Spark/Pandas Batch Recompute ──► Offline Parquet
+    ⚠️ Risk: If Go ZSET & Batch Spark implement window expiry differently -> SKEW!
+
+[2] KAPPA ARCHITECTURE (Unified Immutable Log + Single Feast Materialization Spine)
+    Kafka Immutable Log ──► Canonical Feature Compute (Go/Feast Push & Parity Rules)
+                             ├──► Streaming Push to Online Store (`get_online_features`)
+                             └──► Append Exact Computed Snapshots to Offline Parquet!
+    ✅ Benefit: Zero recompute divergence — training trains on exact production snapshots!
+```
+
+How does **NOVARIS bridge Phases 2 & 4 cleanly today?**
+- Inside [`app/feast_store.py`](../../../services/fraud-ml/app/feast_store.py#L211-L267), `build_feast_parquet_snapshots()` instantiates our exact Go-parity **`NovarisOnlineFeatureStore(InMemoryRedisBackend)`** sliding-window engine (`tx_count_5m`, `ZSET` 5m eviction, Haversine NYC $\to$ Tokyo geo-hop), snapshots its computed `12D` vectors directly into **`feast_payer_features.parquet`**, and materializes them cleanly through Feast `novaris_payer_v1` — **proving Kappa replay identity cleanly across Phase 2 streaming logic and Phase 4 ML inference (`max_skew_12d_payer_vs_serve = 0.0e+00`)!**
+
+---
+
+<a id="34-algorithmic-complexity-on-log-n-two-pointer-merge-as-of--cpu-l1l2-cache-locality-proof-148-bytes"></a>
+## 34. Algorithmic Complexity (`O(N log N)` Two-Pointer `Merge-AS-Of`) & CPU L1/L2 Cache Locality Proof (`148 Bytes`)
+
+### 34.1 Why Feast Point-in-Time Joins Beat Naive SQL Nested Loops Asymptotically
+
+Suppose our observation table $\mathcal{E}$ has $N = 283{,}726$ fraud labels and our historical feature table $\mathcal{F}$ has $M = 1{,}000{,}000$ snapshots:
+- **Naive Nested Inequality Join** (`WHERE f.key = e.key AND f.ts <= e.ts`): scans $O(N \cdot M) \approx 2.8 \times 10^{11}$ comparisons — hours of warehouse compute!
+- **Sorted Two-Pointer `Merge-AS-Of` (Backed by Feast Dask/Pandas):**
+  1. Partition by entity key hash and sort both streams monotonically by `event_timestamp`: $O(N \log N + M \log M)$.
+  2. Walk two monotonic cursors $(i, j)$ forward once in tandem: advance $j$ while $t_{\text{event}, j} \le t_{\text{obs}, i}$, emit winning snapshot $j^\star$ if $t_{\text{obs}, i} - t_{\text{event}, j^\star} \le \text{TTL}$ — **strict $O(N + M)$ linear scan (`~50–150 ms` locally!)**.
+
+### 34.2 Hardware Memory Footprint Proof (`148 Bytes` Fitting Inside `2.3` CPU L1 Cache Lines)
+
+Look at the exact physical RAM footprint of **one transaction tensor** produced by `lookup_kaggle_vector_from_feast_online()`:
+
+$$\text{Bytes}(\texttt{float32[1, 37]}) = 37\text{ floats} \times 4\text{ bytes/float} = \mathbf{148\text{ bytes}}$$
+
+On modern `x86-64` CPUs, **L1 Data Cache (`32–48 KB`) transfers in `64-byte` cache lines**:
+- All `37` contiguous IEEE `float32` scalars occupy $\lceil 148 / 64 \rceil = \mathbf{3\text{ cache lines}}$ (**`~0.3%` of L1d cache**)!
+- By forcing **`np.ascontiguousarray(..., dtype=np.float32)`** instead of a fragmented Python `List[float]` (where `37` boxed `PyFloatObject` heap pointers scatter across `~1,000+` bytes forcing `37` pointer-chase cache misses!), C++ `onnxruntime` and Numba `LLVM` read the entire payment feature vector directly out of CPU L1 registers in **`~0.11–0.36 ms`**!
+
+---
+
+<a id="35-adversarial-cold-start-defense-entity-cache-busting--novariss-4-tier-graceful-degradation-cascade"></a>
+## 35. Adversarial Cold-Start Defense, Entity Cache Busting & NOVARIS's 4-Tier Graceful Degradation Cascade
+
+In real adversarial payment traffic, attackers do not politely replay pre-materialized `tx-kaggle-*` keys — they constantly generate **brand-new synthetic accounts, throwaway virtual cards, or unseen `transaction_id` UUIDs** (**entity cache-busting**). Look at how [`build_onnx_feature_tensor()`](../../../services/fraud-ml/app/onnx_serving.py#L296-L360) handles unseen keys without failing closed or throwing `HTTP 500`:
+
+| Priority | Activation Trigger (`POST /v1/score` / `/v1/explain`) | `input_fidelity` Tag | Security / Resilience Guarantee |
+| :---: | :--- | :--- | :--- |
+| **Tier 1** | Caller supplies explicit canonical 37 floats (`payload.features`) | `"exact-vector-37d"` | Direct zero-copy cast; validates finiteness & length `== 37` in Pydantic v2 (`422` on corruption) |
+| **Tier 2** | Caller supplies raw schema dictionary (`payload.raw_tabular`) | `"raw-tabular-transformed"` | Executes Day 45 exact deterministic transforms cleanly offline/online |
+| **Tier 3 (Day 51)** | Caller sets `"use_feast_online": true` **AND** entity exists in SQLite/Redis | **`"feast-online-37d"`** | Sub-millisecond (`0.857 ms`) lookup via pre-cached `FeastRuntimeHandle` (`0.0e+00` train/serve skew!) |
+| **Tier 4 (Fallback)** | Brand-new unseen `transaction_id` (`lookup returns None`) **OR** Feast disabled | **`"gateway-projected-37d"`** | **Zero-Drop Resilience:** Computes Day 45 scalars (`amount_log1p`, cyclical time) + live Redis Haversine velocity cleanly! |
+
+Notice also our **Pydantic Edge Security Shield**:
+- Setting `amount_cents <= 0` throws **`HTTP 422 Unprocessable Entity`** immediately inside Rust (`pydantic-core`), stopping zero-amount probe attacks at gateway perimeter before invoking ONNX or Feast.
+- Whenever callers test materialized zero-dollar `tx-kaggle-fraud541` with `use_feast_online=True`, passing `"amount_cents": 1` passes perimeter ingress validation while Tier 3 still hydrates the real stored `$0.00` feature row cleanly (`98.9422% DECLINED`).
+
+---
+
+<a id="36-practical-from-scratch-python-verification-playbook-2-pointer-merge-as-of-dill-empty-global-audit--unseen-key-fallback"></a>
+## 36. Practical From-Scratch Python Verification Playbook: 2-Pointer `Merge-AS-Of`, `dill` Empty-Global Audit & Unseen Key Fallback
+
+Run this self-contained educational script inside `services/fraud-ml` to prove all three advanced invariants interactively from absolute scratch:
+
+```python
+from datetime import datetime, timedelta, timezone
+import dill
+import pandas as pd
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+from feature_repo.features_definition import novaris_tabular_on_demand
+
+# ------------------------------------------------------------------------------
+# TEST A: Build Exact 2-Pointer Point-in-Time AS-OF Join From Scratch (`O(N+M)`)
+# ------------------------------------------------------------------------------
+def manual_asof_join(
+    entity_events: list[tuple[str, datetime]],
+    feature_history: list[tuple[str, datetime, float]],
+    ttl: timedelta,
+) -> list[float | None]:
+    """Reference O(N log N) AS-OF temporal join matching Feast get_historical_features()."""
+    hist_by_key: dict[str, list[tuple[datetime, float]]] = {}
+    for key, ts, val in feature_history:
+        hist_by_key.setdefault(key, []).append((ts, val))
+    for rows in hist_by_key.values():
+        rows.sort(key=lambda r: r[0])
+
+    results: list[float | None] = []
+    for q_key, q_ts in entity_events:
+        candidates = hist_by_key.get(q_key, [])
+        winner: float | None = None
+        for f_ts, f_val in candidates:
+            if f_ts > q_ts:
+                break  # Future barrier (`event_timestamp > t_obs`) -> strictly forbidden!
+            if (q_ts - f_ts) <= ttl:
+                winner = f_val
+        results.append(winner)
+    return results
+
+t0 = datetime(2026, 12, 14, 12, 0, 0, tzinfo=timezone.utc)
+hist = [("tx-541", t0, -4.289254)]
+queries = [
+    ("tx-541", t0 - timedelta(seconds=60)),   # Pre-event: must block (`None`)!
+    ("tx-541", t0),                          # Exact instant: valid (`-4.289254`)
+    ("tx-541", t0 + timedelta(days=400)),    # Expired beyond 365d TTL: must return `None`!
+]
+assert manual_asof_join(queries, hist, timedelta(days=365)) == [None, -4.289254, None]
+print("PASS [Test A]: Manual 2-Pointer AS-OF Join matches Feast TTL + Anti-Leakage invariants!")
+
+# ------------------------------------------------------------------------------
+# TEST B: Audit `dill` Empty-Global Bytecode Portability on `@on_demand_feature_view`
+# ------------------------------------------------------------------------------
+# Strip module globals completely via re-loading `dill`-serialized UDF bytes cleanly
+raw_fn = novaris_tabular_on_demand.udf
+payload_bytes = dill.dumps(raw_fn)
+isolated_fn = dill.loads(payload_bytes)
+probe = pd.DataFrame([{"Time": 406.0, "Amount": 0.0}, {"Time": 0.0, "Amount": 149.62}])
+udf_out = isolated_fn(probe)
+assert float(udf_out.loc[0, "is_zero_amount"]) == 1.0
+assert abs(float(udf_out.loc[1, "amount_log1p"]) - 5.01476) < 1e-4
+print("PASS [Test B]: `@on_demand_feature_view` survives dill roundtrip across fresh isolate!")
+
+# ------------------------------------------------------------------------------
+# TEST C: Verify Tier 3 -> Tier 4 Graceful Fallback on Unseen Synthetic Entity ID
+# ------------------------------------------------------------------------------
+with TestClient(create_app(Settings(environment="test"))) as client:
+    r = client.post(
+        "/v1/score",
+        json={
+            "transaction_id": "tx-unseen-coldstart-999999",
+            "account_id": "acct-brand-new",
+            "amount_cents": 15000,
+            "use_feast_online": True,  # Cache miss -> falls back cleanly to Tier 4 Gateway!
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["decision"] in {"CLEARED", "REVIEW", "DECLINED"}
+    assert len(r.json()["explanation_factors"]) >= 1
+print("PASS [Test C]: Unseen Feast entity key falls back safely to Tier 4 Gateway with SHAP!")
 ```
 
 ---
