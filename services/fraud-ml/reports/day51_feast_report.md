@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Feast_Version-v0.67.0-00ADD8?style=flat-square&logo=feast&logoColor=white" alt="Feast Version" />
   <img src="https://img.shields.io/badge/Feast_Gates-4%2F4_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Feast Gates" />
   <img src="https://img.shields.io/badge/Train%2FServe_Skew-0.0e+00_(ZERO_SKEW)-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Zero Skew" />
-  <img src="https://img.shields.io/badge/Server_E2E_P99-(Feast%2BORT%2BSHAP)_4.681_ms-00E676?style=flat-square&logo=speedtest&logoColor=white" alt="Server P99" />
+  <img src="https://img.shields.io/badge/Server_E2E_P99-(Feast%2BORT%2BSHAP)_2.333_ms-00E676?style=flat-square&logo=speedtest&logoColor=white" alt="Server P99" />
   <img src="https://img.shields.io/badge/Outcome-Same_features_used_in_train_%26_serve.-00C853?style=flat-square&logo=shield&logoColor=white" alt="Outcome" />
 </p>
 
@@ -22,7 +22,7 @@
 
 </div>
 
-> **Generated UTC:** `2026-12-14T04:36:30Z` | **Dataset:** `kaggle-csv:creditcard.csv`  
+> **Generated UTC:** `2026-12-14T05:03:33Z` | **Dataset:** `kaggle-csv:creditcard.csv`  
 > **Feast Project:** `novaris_fraud` (`feast v0.67.0`) | **Schema Contract (`feast-novaris-v1.0`):** `e4daf4861c024f1d...`  
 > **Outcome Certified:** **`Same features used in train & serve.`**
 
@@ -45,10 +45,10 @@ flowchart LR
 
 | Stage ID | Verification Gate | Status | Verified Result |
 | :---: | :--- | :---: | :--- |
-| `D51-REPO-01` | Parquet Offline Store Export, `feast apply` & `materialize` | **PASS** | `Project=novaris_fraud | KaggleRows=300 (100 frauds) | PayerRows=3 | apply=1109.3ms, materialize=705.5ms` |
+| `D51-REPO-01` | Parquet Offline Store Export, `feast apply` & `materialize` | **PASS** | `Project=novaris_fraud | KaggleRows=300 (100 frauds) | PayerRows=3 | apply=562.6ms, materialize=315.7ms` |
 | `D51-SKEW-02` | Train/Serve Zero-Skew Proof (37D, 12D Payer, On-Demand UDF & PIT Anti-Leak) | **PASS** | `Audited N=40 txs / 3 payers | 37D skew=0.0e+00 | 12D skew=0.0e+00 | OnDemand UDF skew=0.0e+00 | PIT anti-leak=True` |
 | `D51-ML-03` | Downstream ONNX + TreeSHAP Identity Across Training vs Serving Paths | **PASS** | `Max ORT Prob Drift=0.0e+00 | Decision Flips (0.50/0.70/0.90)=0 | Max SHAP Drift=0.0e+00` |
-| `D51-HTTP-04` | Live FastAPI `/v1/feast/*` & `POST /v1/score (use_feast_online=True)` < 12ms SLA | **PASS** | `Scored=100 | HTTP==Offline=True | row0=0.0096% / fraud541=98.9422% | Server E2E Mean=1.855ms, P99=4.681ms (<12ms)` |
+| `D51-HTTP-04` | Live FastAPI `/v1/feast/*` & `POST /v1/score (use_feast_online=True)` < 12ms SLA | **PASS** | `Scored=100 | HTTP==Offline=True | row0=0.0096% / fraud541=98.9422% | Server E2E Mean=1.310ms, P99=2.333ms (<12ms)` |
 
 ---
 
@@ -87,8 +87,8 @@ flowchart LR
 | :--- | :---: | :---: |
 | **`GET /ready` Feast Status** | `feast_loaded=True` (`project=novaris_fraud`) | Fail-closed pre-init |
 | **Canonical `row0` / `fraud541` HTTP Risk via Feast** | `row0=0.0096%` / `fraud541=98.9422%` | Matches offline training 1:1 |
-| **Feast Online SQLite Lookup Mean** | **`0.8861 ms`** (`apply=1109.3ms, materialize=705.5ms`) | Sub-2ms steady lookup |
-| **FastAPI E2E (`Feast + ORT + SHAP`) Mean / P99** | **`1.8553 ms`** / **`4.6814 ms`** | **`< 12.0 ms`** (`100.00%`) |
+| **Feast Online SQLite Lookup Mean** | **`0.5398 ms`** (`apply=562.6ms, materialize=315.7ms`) | Sub-2ms steady lookup |
+| **FastAPI E2E (`Feast + ORT + SHAP`) Mean / P99** | **`1.3104 ms`** / **`2.3328 ms`** | **`< 12.0 ms`** (`100.00%`) |
 
 ---
 

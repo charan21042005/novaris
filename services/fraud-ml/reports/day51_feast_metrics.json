@@ -1,7 +1,7 @@
 {
   "day": 51,
   "milestone": "Feast Feature Store",
-  "generated_utc": "2026-12-14T04:36:30Z",
+  "generated_utc": "2026-12-14T05:03:33Z",
   "dataset_source": "kaggle-csv:creditcard.csv",
   "feast_version": "0.67.0",
   "feast_project": "novaris_fraud",
@@ -14,10 +14,10 @@
     "kaggle_fraud_rows": 100,
     "payer_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_payer_features.parquet",
     "payer_rows_written": 3,
-    "anchor_utc": "2026-12-14T04:36:21.009388+00:00",
+    "anchor_utc": "2026-12-14T05:03:27.038644+00:00",
     "feast_project": "novaris_fraud",
-    "apply_ms": 1109.334,
-    "materialize_ms": 705.523,
+    "apply_ms": 562.58,
+    "materialize_ms": 315.684,
     "feature_views_registered": [
       "kaggle_transaction_features",
       "payer_behavioral_features"
@@ -44,8 +44,8 @@
     "max_model_prob_drift_train_vs_serve": 0.0,
     "decision_flips_train_vs_serve": 0,
     "max_shap_drift_train_vs_serve": 0.0,
-    "online_lookup_mean_ms": 0.8861,
-    "online_lookup_p99_ms": 2.0009,
+    "online_lookup_mean_ms": 0.5398,
+    "online_lookup_p99_ms": 1.3919,
     "sample_parity_rows": [
       {
         "transaction_id": "tx-kaggle-row0",
@@ -168,10 +168,10 @@
     "http_matches_offline_training_path": true,
     "row0_http_risk_score": 0.0096,
     "fraud541_http_risk_score": 98.9422,
-    "server_e2e_mean_ms": 1.8553,
-    "server_e2e_p99_ms": 4.6814,
-    "client_asgi_mean_ms": 4.2771,
-    "client_asgi_p99_ms": 9.4721,
+    "server_e2e_mean_ms": 1.3104,
+    "server_e2e_p99_ms": 2.3328,
+    "client_asgi_mean_ms": 3.2086,
+    "client_asgi_p99_ms": 4.7314,
     "sla_budget_ms": 12.0,
     "sla_compliance_rate": 1.0
   },
@@ -181,7 +181,7 @@
       "stage_id": "D51-REPO-01",
       "name": "Parquet Offline Store Export, `feast apply` & `materialize`",
       "passed": true,
-      "summary": "Project=novaris_fraud | KaggleRows=300 (100 frauds) | PayerRows=3 | apply=1109.3ms, materialize=705.5ms",
+      "summary": "Project=novaris_fraud | KaggleRows=300 (100 frauds) | PayerRows=3 | apply=562.6ms, materialize=315.7ms",
       "details": {
         "dataset_source": "kaggle-csv:creditcard.csv",
         "kaggle_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_kaggle_features.parquet",
@@ -189,10 +189,10 @@
         "kaggle_fraud_rows": 100,
         "payer_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_payer_features.parquet",
         "payer_rows_written": 3,
-        "anchor_utc": "2026-12-14T04:36:21.009388+00:00",
+        "anchor_utc": "2026-12-14T05:03:27.038644+00:00",
         "feast_project": "novaris_fraud",
-        "apply_ms": 1109.334,
-        "materialize_ms": 705.523,
+        "apply_ms": 562.58,
+        "materialize_ms": 315.684,
         "feature_views_registered": [
           "kaggle_transaction_features",
           "payer_behavioral_features"
@@ -217,8 +217,8 @@
         "max_skew_12d_payer_vs_serve": 0.0,
         "max_skew_ondemand_udf": 0.0,
         "point_in_time_anti_leakage_passed": true,
-        "online_lookup_mean_ms": 0.8861,
-        "online_lookup_p99_ms": 2.0009
+        "online_lookup_mean_ms": 0.5398,
+        "online_lookup_p99_ms": 1.3919
       }
     },
     {
@@ -342,7 +342,7 @@
       "stage_id": "D51-HTTP-04",
       "name": "Live FastAPI `/v1/feast/*` & `POST /v1/score (use_feast_online=True)` < 12ms SLA",
       "passed": true,
-      "summary": "Scored=100 | HTTP==Offline=True | row0=0.0096% / fraud541=98.9422% | Server E2E Mean=1.855ms, P99=4.681ms (<12ms)",
+      "summary": "Scored=100 | HTTP==Offline=True | row0=0.0096% / fraud541=98.9422% | Server E2E Mean=1.310ms, P99=2.333ms (<12ms)",
       "details": {
         "ready_feast_loaded": true,
         "feast_status_project": "novaris_fraud",
@@ -357,10 +357,10 @@
         "http_matches_offline_training_path": true,
         "row0_http_risk_score": 0.0096,
         "fraud541_http_risk_score": 98.9422,
-        "server_e2e_mean_ms": 1.8553,
-        "server_e2e_p99_ms": 4.6814,
-        "client_asgi_mean_ms": 4.2771,
-        "client_asgi_p99_ms": 9.4721,
+        "server_e2e_mean_ms": 1.3104,
+        "server_e2e_p99_ms": 2.3328,
+        "client_asgi_mean_ms": 3.2086,
+        "client_asgi_p99_ms": 4.7314,
         "sla_budget_ms": 12.0,
         "sla_compliance_rate": 1.0
       }
