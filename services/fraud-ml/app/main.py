@@ -67,6 +67,10 @@ from app.features import (
     TABULAR_ENGINEERED_FEATURES,
     schema_fingerprint,
 )
+from app.kafka_bridge import (
+    build_kafka_scored_event,
+    project_enriched_event_to_score_request,
+)
 from app.onnx_serving import (
     LatencyMetricsTracker,
     LoadedOnnxEngine,
@@ -85,6 +89,8 @@ from app.schemas import (
     FraudScoreRequest,
     FraudScoreResponse,
     HealthResponse,
+    KafkaEnrichedTransactionEvent,
+    KafkaScoredEventResponse,
     LatencyTelemetryResponse,
     OnlineFeatureVectorResponse,
     ReadyResponse,
@@ -272,7 +278,7 @@ def create_app(
         phase_label = (
             "Phase 4: Fraud AI Engine (Day 43)"
             if cfg.model_mode.lower() == "day43-stub"
-            else "Phase 4: Fraud AI Engine (Day 51 — ONNX + TreeSHAP + Feast Feature Store)"
+            else "Phase 4: Fraud AI Engine (Day 52 — Kafka + ONNX + TreeSHAP + Feast)"
         )
         return RootServiceInfoResponse(
             service=cfg.service_name,
@@ -334,26 +340,12 @@ def create_app(
             feast_loaded=getattr(request.app.state, "feast_runtime", None) is not None,
         )
 
-    # --------------------------------------------------------------------------
-    # Route 4: Fraud Risk Scoring Endpoint (`POST /v1/score`)
-    # --------------------------------------------------------------------------
-    @application.post(
-        "/v1/score",
-        response_model=FraudScoreResponse,
-        tags=["Fraud Scoring"],
-        summary="Score a payment transaction via pre-warmed C++ ONNX Runtime (< 12ms SLA)",
-    )
-    async def score_transaction(
+    def _execute_score_request(
         payload: FraudScoreRequest,
         request: Request,
         response: Response,
     ) -> FraudScoreResponse:
-        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict.
-
-        Runs real compiled `.onnx` C++ `onnxruntime` scoring (`source="ml-onnx-model"`)
-        when `model_mode="onnx-runtime"`, while preserving exact Day 43 stub mode
-        whenever `Settings(model_mode="day43-stub")` is explicitly configured.
-        """
+        """Shared Day 48/50/51/52 scoring executor powering `/v1/score` & `/v1/kafka/score-enriched`."""
         cfg: Settings = request.app.state.settings
         tracker: LatencyMetricsTracker = request.app.state.latency_tracker
         start_ns = time.perf_counter_ns()
@@ -407,6 +399,46 @@ def create_app(
         response.headers["X-Explain-Time-Ms"] = f"{scored.explanation_ms:.4f}"
         response.headers["X-Model-Mode"] = cfg.model_mode
         return scored
+
+    # --------------------------------------------------------------------------
+    # Route 4: Fraud Risk Scoring Endpoint (`POST /v1/score`)
+    # --------------------------------------------------------------------------
+    @application.post(
+        "/v1/score",
+        response_model=FraudScoreResponse,
+        tags=["Fraud Scoring"],
+        summary="Score a payment transaction via pre-warmed C++ ONNX Runtime (< 12ms SLA)",
+    )
+    async def score_transaction(
+        payload: FraudScoreRequest,
+        request: Request,
+        response: Response,
+    ) -> FraudScoreResponse:
+        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict."""
+        return _execute_score_request(payload, request, response)
+
+    # --------------------------------------------------------------------------
+    # Route 4b: Day 52 Kafka Enriched Event Bridge (`POST /v1/kafka/score-enriched`)
+    # --------------------------------------------------------------------------
+    @application.post(
+        "/v1/kafka/score-enriched",
+        response_model=KafkaScoredEventResponse,
+        tags=["Kafka Streaming Bridge (Day 52)"],
+        summary="Score a Kafka EnrichedTransactionEvent (`novaris.tx.enriched`) and resolve verdict topic",
+    )
+    async def score_kafka_enriched_event(
+        event: KafkaEnrichedTransactionEvent,
+        request: Request,
+        response: Response,
+    ) -> KafkaScoredEventResponse:
+        """Transform a Day 25 enriched Kafka event into a Day 52 routed FraudScoredEvent."""
+        cfg: Settings = request.app.state.settings
+        score_req = project_enriched_event_to_score_request(event)
+        scored = _execute_score_request(score_req, request, response)
+        kafka_verdict = build_kafka_scored_event(event, scored, cfg)
+        response.headers["X-Kafka-Target-Topic"] = kafka_verdict.target_topic
+        response.headers["X-Kafka-Partition"] = str(kafka_verdict.kafka_partition)
+        return kafka_verdict
 
     # --------------------------------------------------------------------------
     # Route 4c: Dedicated Full 37-Feature SHAP Attribution Route (`POST /v1/explain`)
