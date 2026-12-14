@@ -20,6 +20,9 @@
   <img src="https://img.shields.io/badge/Day_46-VERIFIED_(XGBoost_PR--AUC_0.8452_%7C_P_0.9339)-00C853?style=flat-square&logo=xgboost&logoColor=white" alt="Day 46 Verified" />
   <img src="https://img.shields.io/badge/Day_47-VERIFIED_(ONNX_Parity_3.58e--7_%7C_2.24x)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Day 47 Verified" />
   <img src="https://img.shields.io/badge/Day_48-VERIFIED_(ORT_HTTP_P99_0.34ms_%7C_100%25_SLA)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48 Verified" />
+  <img src="https://img.shields.io/badge/Day_49-VERIFIED_(Week_7_6%2F6_Audit)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 49 Verified" />
+  <img src="https://img.shields.io/badge/Day_50-VERIFIED_(TreeSHAP_2.75e--6_%7C_1.43ms)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 50 Verified" />
+  <img src="https://img.shields.io/badge/Day_51-VERIFIED_(Feast_0.0_Skew_%7C_4.35ms_P99)-00C853?style=flat-square&logo=python&logoColor=white" alt="Day 51 Verified" />
   <img src="https://img.shields.io/badge/Server_ASGI_P99-0.4120ms_(96.6%25_SLA_Margin)-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Server ASGI P99" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
@@ -1381,13 +1384,99 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
-## 9. Days 51–55 — Model Versioning, Go Circuit Breaker, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`
+## 9. Day 51 — Canonical Feast Feature Store & Train/Serve Consistency (`feature_repo/`, `feast 0.67.0`)
 
-*Progressive daily sections (`Day 51` through `Day 55`) for TreeSHAP attribution checks, Kafka `novaris.tx.enriched` $\to$ `fraud_cleared` / `fraud_reviews` / `tx.declined` pipelines, and PostgreSQL `feature_snapshots` verification will be populated here day-by-day.*
+> **Curriculum Outcome Certified:** **`Same features used in train & serve.`**  
+> **Key Proofs:** [`Day_51_Action_Log.md`](./Day_51_Action_Log.md) • `feast apply` (`694.1 ms`) + `materialize` (`423.8 ms`) • `0.0e+00` skew across `37D` Kaggle + `12D` Payer + `@on_demand_feature_view` UDF (`40` txns / `3` accounts) • `True` Point-in-Time pre-event anti-leakage • `0` ORT/TreeSHAP flips • Startup registry pre-cache (`14.34 ms -> 0.857 ms`) • **`1.985 ms` Server Mean / `4.352 ms` P99 (< `12 ms` SLA)** • **`47/47`** Pytest • **`8/8`** Executed Notebooks (`28` PNG plots).
+
+### 9.1 Full 5-Gate Day 51 CI Pipeline (PowerShell & Bash)
+
+```powershell
+# Runs 47/47 pytest + cli_feast (300 rows) + live TCP Uvicorn :18090 (/ready, /v1/feast/*, /v1/score) + 8 notebooks + SLA gate
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
+```
+
+```bash
+# Cross-platform Bash equivalent (Linux / macOS / WSL2 / CI)
+bash ./scripts/fraud_ml/verify_day51_feast.sh
+```
+
+### 9.2 Targeted Feast Pytest Suite (`5/5` Tests) & Zero-Skew CLI Certifier
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Execute ONLY Day 51 Feast regression + parity + HTTP tests (5 tests)
+.\.venv\Scripts\python.exe -m pytest tests/test_day51_feast.py -v
+
+# Execute complete Phase 4 pytest suite (Days 43–51: 47/47 tests)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Run canonical 4-stage Feast offline=online & SLA certifier (emits reports/day51_feast_*.{json,md})
+.\.venv\Scripts\python.exe -m app.cli_feast --samples 300 --requests 100
+```
+
+### 9.3 Direct Feast Registry Inspection, Materialization & Point-in-Time Anti-Leakage Check
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Inspect registered Feast Entities, FileSources, FeatureViews, @on_demand_feature_view & FeatureServices
+.\.venv\Scripts\python.exe -c "from feast import FeatureStore; s = FeatureStore('feature_repo'); print('Entities:', [e.name for e in s.list_entities()]); print('Views:', [v.name for v in s.list_feature_views()]); print('OnDemand:', [o.name for o in s.list_on_demand_feature_views()]); print('Services:', [fs.name for fs in s.list_feature_services()])"
+
+# Verify Feast Point-in-Time AS-OF join blocks pre-event timestamps (t < event_timestamp)
+.\.venv\Scripts\python.exe -c "import pandas as pd; from feast import FeatureStore; s=FeatureStore('feature_repo'); pq=pd.read_parquet('feature_repo/data/feast_kaggle_features.parquet'); r=pq[pq['transaction_id']=='tx-kaggle-fraud541'].iloc[0]; ts=pd.Timestamp(r['event_timestamp'], tz='UTC') if pd.Timestamp(r['event_timestamp']).tzinfo is None else pd.Timestamp(r['event_timestamp']).tz_convert('UTC'); print('Past (-60s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts-pd.Timedelta(seconds=60)}]), ['kaggle_transaction_features:V14']).to_df()); print('Present (+0s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts}]), ['kaggle_transaction_features:V14']).to_df())"
+```
+
+### 9.4 Live HTTP Feast Status, Entity Retrieval & Online-Hydrated Scoring (`:8090`)
+
+```powershell
+# Boot FastAPI service with ONNX + TreeSHAP + Pre-Warmed Feast SQLite Runtime
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
+
+# In a second PowerShell terminal: inspect `/ready`, `/v1/feast/status`, `/v1/feast/online-features` & Feast-hydrated `/v1/score`
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/ready" -Method Get
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/feast/status" -Method Get
+
+$feastLookup = @{
+    transaction_id = "tx-kaggle-fraud541"
+    payer_id = "acct-impossible-travel"
+    time_seconds = 406.0
+    amount_dollars = 0.0
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/feast/online-features" -Method Post -ContentType "application/json" -Body $feastLookup
+
+# Hydrate 37D features strictly from Feast SQLite Online Store via `use_feast_online=true`
+$scoreBody = @{
+    transaction_id = "tx-kaggle-fraud541"
+    account_id = "acct-impossible-travel"
+    amount_cents = 1
+    use_feast_online = $true
+} | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $scoreBody
+```
+
+### 9.5 Execute Day 51 Interactive Notebook & Audit All `8/8` Notebooks (`28` PNG Charts)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks"
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 day51_feast_feature_store.ipynb
+
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json, pathlib; [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in sorted(pathlib.Path('notebooks').glob('*.ipynb')) for d in [json.loads(f.read_text('utf-8'))]]"
+```
 
 ---
 
-## 10. Day 56 — Phase 4 Capstone Sign-Off (`Sub-12ms` Synthetic Load Gate) `[Pending]`
+## 10. Days 52–55 — Model Versioning, Go Circuit Breaker, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`
+
+*Progressive daily sections (`Day 52` through `Day 55`) for Kafka `novaris.tx.enriched` $\to$ `fraud_cleared` / `fraud_reviews` / `tx.declined` pipelines, PostgreSQL `feature_snapshots` verification, and Go `CircuitBreaker` chaos probes will be populated here day-by-day.*
+
+---
+
+## 11. Day 56 — Phase 4 Capstone Sign-Off (`Sub-12ms` Synthetic Load Gate) `[Pending]`
 
 *Master end-to-end synthetic ML load scripts, `cmd/phase4audit`, cross-phase Go + Python regression runs, and Milestone sign-off commands will be finalized here on Day 56.*
 

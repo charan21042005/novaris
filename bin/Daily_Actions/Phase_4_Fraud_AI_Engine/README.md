@@ -23,10 +23,11 @@
   <img src="https://img.shields.io/badge/Day_48-VERIFIED_(ORT_HTTP_P99_0.34ms_%7C_100%25_SLA)-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="Day 48 Verified" />
   <img src="https://img.shields.io/badge/Day_49-VERIFIED_(Week_7_6%2F6_Audit_%2B_0_Flips)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 49 Verified" />
   <img src="https://img.shields.io/badge/Day_50-VERIFIED_(Exact_TreeSHAP_%7C_2.75e--6)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 50 Verified" />
-  <img src="https://img.shields.io/badge/Days_51--55-UPCOMING_(CircuitBreaker_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 51-55" />
+  <img src="https://img.shields.io/badge/Day_51-VERIFIED_(Feast_0.0_Skew_%7C_4.35ms_P99)-00C853?style=flat-square&logo=python&logoColor=white" alt="Day 51 Verified" />
+  <img src="https://img.shields.io/badge/Days_52--55-UPCOMING_(CircuitBreaker_%2B_Kafka)-FFB300?style=flat-square&logo=apachekafka&logoColor=white" alt="Days 52-55" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-DAY_50_CERTIFIED_(SHAP_EXPLAINABILITY)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-DAY_51_CERTIFIED_(FEAST_FEATURE_STORE)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -95,8 +96,8 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | **Day 48** | **ONNX Runtime HTTP Serving** | Pre-warmed C++ `onnxruntime` wired into FastAPI `_lifespan` (`/ready` SHA-256 lock, `/v1/score` `ml-onnx-model`, `/v1/metrics/latency`, `514` live TCP requests: ORT `P99=0.3402ms`, `100%` `< 12ms` SLA, `5/5` tests) | [Day 48 Action Log](./Day_48_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 49** | **Buffer & Review (Week 7)** | `6/6` Week 7 Stability audit (`W7-AUD-01..06`), `ast.parse()` zero-training serving isolation, `85,118`-row `0.50/0.70/0.90` ONNX parity re-run (`3.58e-7` drift, `0` flips), `37/37` pytest & [`ADR-0017`](../../../docs/adr/0017-week7-fraud-ai-review-and-onnx-serving-readiness.md) | [Day 49 Action Log](./Day_49_Action_Log.md) | ✅ *Completed (Week 7 Certified)* |
 | **Day 50** | **SHAP Explainability** | Exact Lundberg `O(T·L·D²)` TreeSHAP (`shap_explainer.py`, zero `shap`/`xgboost` runtime imports, `<= 2.75e-6` parity vs `shap.TreeExplainer`, `1.78e-14` additivity, `/v1/score` + `/v1/explain`, `1.43ms` E2E P99 `<12ms` SLA, `42/42` pytest, `7/7` notebooks) | [Day 50 Action Log](./Day_50_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 51** | **Week 8 ML Pipeline Stage 1** | Model versioning, calibration & Kafka integration *(updated progressively as Day 51 kicks off)* | *Pending (`Day_51_Action_Log.md`)* | 📅 *Upcoming* |
-| **Day 52** | **Week 8 ML Pipeline Stage 2** | Kafka `novaris.tx.enriched` consumer group & scoring event contract (`fraud_cleared` / `fraud_reviews` / `tx.declined`) | *Pending (`Day_52_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 51** | **Feast Feature Store** | Canonical `feast 0.67.0` + `pyarrow 25.0.1` (`feature_repo/`, `feast_store.py`, `@on_demand_feature_view`), `0.0e+00` skew (`37D`, `12D`, UDF), `True` Point-in-Time anti-leakage, `0` ORT/SHAP flips, `0.857ms` SQLite cached lookup, `4.352ms` E2E P99 (`100% <12ms`), `47/47` pytest, `8/8` notebooks (`28` PNGs) | [Day 51 Action Log](./Day_51_Action_Log.md) | ✅ *Completed (100% Certified)* |
+| **Day 52** | **Week 8 ML Pipeline Stage 2** | Kafka `novaris.tx.enriched` consumer group & scoring event contract (`fraud_cleared` / `fraud_reviews` / `tx.declined`) *(updated progressively as Day 52 kicks off)* | *Pending (`Day_52_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 53** | **Week 8 ML Pipeline Stage 3** | PostgreSQL `feature_snapshots` (`JSONB` SHAP audit vectors) & `fraud_reviews` compliance triage integration | *Pending (`Day_53_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 54** | **Week 8 ML Pipeline Stage 4** | Synthetic fraud load benchmarking, threshold calibration & Phase 4 targeted profiling (`ADR-0014` baseline checks) | *Pending (`Day_54_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 55** | **Week 8 Integration & E2E Proof** | Full integrated Phases 1–4 pipeline check (`Gateway -> Outbox -> Kafka -> Enricher -> Fraud AI + CircuitBreaker -> Settlement`) | *Pending (`Day_55_Action_Log.md`)* | 📅 *Upcoming* |

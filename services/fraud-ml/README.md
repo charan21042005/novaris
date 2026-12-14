@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Ready_for_ML)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_50_SHAP_Explainability_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 50" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_51_Feast_Feature_Store_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 51" />
   <img src="https://img.shields.io/badge/Language-Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Framework-FastStream_+_AsyncIO-00ADD8?style=flat-square&logo=fastapi&logoColor=white" alt="FastStream" />
   <img src="https://img.shields.io/badge/ML_Engine-XGBoost_•_LightGBM-FF6D00?style=flat-square&logo=scikitlearn&logoColor=white" alt="ML" />
@@ -82,7 +82,10 @@ services/fraud-ml/
 │   ├── cli_week7_audit.py# Day 49 CLI certifier exporting Week 7 JSON + Markdown scorecards
 │   ├── shap_explainer.py# Day 50 zero-training Lundberg O(T*L*D^2) TreeSHAP engine & stub explainer
 │   ├── cli_shap.py      # Day 50 offline parity vs `shap.TreeExplainer` + `xgb pred_contribs` certifier
+│   ├── feast_store.py   # Day 51 canonical Feast bridge, cached SQLite lookup & zero-skew auditor
+│   ├── cli_feast.py     # Day 51 4-stage Feast offline=online & SLA certifier (`D51-REPO-01..HTTP-04`)
 │   └── README.md        # Package index & architecture documentation
+├── feature_repo/        # Canonical Day 51 Feast Repository (`feature_store.yaml`, `features_definition.py`)
 ├── models/              # Serialized XGBoost / ONNX model binaries & schema sidecars (see models/README.md)
 │   ├── xgb_fraud_baseline_v1.json
 │   ├── xgb_fraud_baseline_v1.meta.json
@@ -97,6 +100,7 @@ services/fraud-ml/
 │   ├── day48_onnx_http_serving.ipynb
 │   ├── day49_week7_review_stability.ipynb
 │   ├── day50_shap_explainability.ipynb
+│   ├── day51_feast_feature_store.ipynb
 │   └── README.md
 ├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
 │   ├── day44_eda_summary.json
@@ -113,6 +117,8 @@ services/fraud-ml/
 │   ├── day49_week7_audit_report.md
 │   ├── day50_shap_metrics.json
 │   ├── day50_shap_report.md
+│   ├── day51_feast_metrics.json
+│   ├── day51_feast_report.md
 │   └── README.md        # Telemetry & analysis reports directory index
 ├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
@@ -124,10 +130,11 @@ services/fraud-ml/
 │   ├── test_day48_serving.py    # FastAPI `_lifespan` ORT warm-up, SHA-256 lock, `/v1/metrics/latency` & `<12ms` SLA
 │   ├── test_day49_week7_audit.py# Week 7 6-stage retro gate, AST zero-training guard & ONNX parity re-run
 │   ├── test_day50_shap.py       # Exact TreeSHAP additivity, `<= 1e-5` ref parity, `/v1/explain` & `<12ms` SLA
+│   ├── test_day51_feast.py      # Feast `apply`/`materialize`, `0.0` skew, PIT anti-leak, ORT/SHAP identity & HTTP `<12ms` SLA
 │   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata
-└── requirements.txt     # FastAPI, Uvicorn, Pydantic, pytest, pandas, sklearn, redis, xgboost, onnx, onnxruntime
+└── requirements.txt     # FastAPI, Uvicorn, Pydantic, pytest, pandas, sklearn, redis, xgboost, onnx, onnxruntime, feast, pyarrow
 ```
 
 > 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas, EDA, Features & Training) • [`models/README.md`](./models/README.md) (Serialized Models) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
@@ -140,6 +147,8 @@ services/fraud-ml/
 | `GET /ready` | Lifespan readiness gate (`503` pre-init, `200` ready) | `200 OK` (`ready: true`, `sla_budget_ms: 12.0`) |
 | `POST /v1/score` | Validated risk scoring + synchronous top-K TreeSHAP factors (`ml-onnx-model`) | `200 OK` (`CLEARED` / `REVIEW` / `DECLINED`, `explanation_factors`, `inference_ms`) or `422` |
 | `POST /v1/explain` | Deep-dive 37-feature game-theoretic TreeSHAP explanation audit endpoint | `200 OK` (`all_shap_values`, `top_factors`, `shap_additivity_error`) |
+| `GET /v1/feast/status` | Day 51 Feast project, store types, SHA-256 contract & registered FeatureServices | `200 OK` (`feast_loaded: true`, `feast_project: "novaris_fraud"`) |
+| `POST /v1/feast/online-features` | Live inspection of 37D Kaggle + 12D Payer + 7D `@on_demand_feature_view` online values | `200 OK` (`kaggle_37d_vector`, `payer_12d_features`, `ondemand_7d_features`) |
 | `GET /v1/metrics/latency` | Live recorded ONNX HTTP serving latency percentiles & SLA compliance | `200 OK` (`P50/P95/P99`, `sla_compliance_rate`) |
 | `GET /docs` | Interactive Swagger UI auto-generated by FastAPI + Pydantic | Interactive OpenAPI 3.1 HTML |
 

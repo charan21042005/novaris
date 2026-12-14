@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_50_SHAP_Reports-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Day 50" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_51_Feast_Reports-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Day 51" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -42,6 +42,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day49_week7_audit_report.md`** | **Day 49** | Styled Week 7 Buffer, Spaced Recall (`From Memory`, `Explain`, `Do`) & Stability Certification Scorecard (`Model + serving path stable`) | [`day49_week7_audit_report.md`](./day49_week7_audit_report.md) |
 | **`day50_shap_metrics.json`** | **Day 50** | Machine-readable JSON certifying zero AST leaks, `2.75e-6` parity vs `shap.TreeExplainer`, `1.78e-14` additivity, Top-10 Global Drivers & `<12ms` HTTP SLA | [`day50_shap_metrics.json`](./day50_shap_metrics.json) |
 | **`day50_shap_report.md`** | **Day 50** | Styled Day 50 SHAP Explainability report featuring Fraud `row541` vs Legit `row0` Waterfalls, Global Gain comparison & SLA percentiles | [`day50_shap_report.md`](./day50_shap_report.md) |
+| **`day51_feast_metrics.json`** | **Day 51** | Machine-readable JSON sealing `feast 0.67.0` sync (`300` Parquet rows), `0.0e+00` skew (`37D`, `12D`, UDF), PIT anti-leakage, `0` ORT/SHAP flips, `0.857ms` SQLite cached lookup & `<12ms` HTTP SLA | [`day51_feast_metrics.json`](./day51_feast_metrics.json) |
+| **`day51_feast_report.md`** | **Day 51** | Styled Day 51 Canonical Feast report detailing Mermaid flow, 5-dim consistency proof, row-by-row parity table & E2E SLA percentiles | [`day51_feast_report.md`](./day51_feast_report.md) |
 
 ```powershell
 # Regenerate Day 44–49 verification reports cleanly anytime
@@ -53,6 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day48_serving.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day50_shap.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
 ```
 
 ---

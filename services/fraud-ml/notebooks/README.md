@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_50_Visualized_(23_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 50 Notebook" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_51_Visualized_(28_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 51 Notebook" />
   <img src="https://img.shields.io/badge/Dataset-Kaggle_creditcard.csv_(284%2C807_Txns)-FF6D00?style=flat-square&logo=kaggle&logoColor=white" alt="Kaggle Dataset" />
 </p>
 
@@ -22,7 +22,7 @@
 
 ## 📌 Directory Overview
 
-This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **23 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
+This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **28 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
 
 ### Notebook Index
 
@@ -35,6 +35,7 @@ This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simp
 | **`day48_onnx_http_serving.ipynb`** | **Day 48** | Pre-warmed FastAPI `_lifespan` SHA-256 boot gate (`13` cells / `6` code cells, `/ready` `503 -> 200`), Go Gateway & real Kaggle HTTP scoring with `xgboost` unloaded (`0 MB`), live `X-Inference-Time-Ms` telemetry, and `ADR-0011` policy band plot | **2 Multi-Panel PNGs** (`Visual 3A`, `3B`) | [`day48_onnx_http_serving.ipynb`](./day48_onnx_http_serving.ipynb) |
 | **`day49_week7_review_stability.ipynb`** | **Day 49** | Interactive 6-stage Week 7 Stability & Spaced Recall review (`15` cells / `7` code cells): AST zero-training check (`xgboost=0`), Accuracy Paradox + FP collapse (`2,255 -> 8`), `85,118`-row `0.50/0.70/0.90` ONNX parity scatter + ECDF, 37D Feast/ZSET/Haversine physics, `.onnx` compression (`2.24x`) & Day 50 Go Circuit-Breaker SLA headroom | **5 Multi-Panel PNGs** (`Visual 1A`–`5A`) | [`day49_week7_review_stability.ipynb`](./day49_week7_review_stability.ipynb) |
 | **`day50_shap_explainability.ipynb`** | **Day 50** | Exact Lundberg TreeSHAP notebook (`19` cells / `8` code cells): Fraud `row541` vs Legit `row0` Waterfalls, Global Mean `\|SHAP\|` vs Gain, `18,500`-element parity scatter (`2.75e-6`), `250`-req HTTP ECDF (`<12ms`), SHAP Beeswarm + `V14 × V17` dependence, Sigmoid `dp/dz` + Axiom 4 Domain Grouping & 3-mode API attribution residuals | **7 Multi-Panel PNGs** (`Figures 1–7`) | [`day50_shap_explainability.ipynb`](./day50_shap_explainability.ipynb) |
+| **`day51_feast_feature_store.ipynb`** | **Day 51** | Canonical Feast Feature Store walkthrough (`15` cells / `6` code cells): `apply`/`materialize`, `37D` offline=online identity (`0.0e+00` skew), Point-in-Time AS-OF anti-leakage timeline, `@on_demand_feature_view` UDF + Go Phase 2 Payer Heatmap, downstream ONNX+TreeSHAP parity & `14.34ms -> 0.86ms` ECDF SLA optimization | **5 Multi-Panel PNGs** (`Figures 1–5`) | [`day51_feast_feature_store.ipynb`](./day51_feast_feature_store.ipynb) |
 
 ```powershell
 # Open directly in VS Code / Jupyter (ensure optional plotting deps matplotlib & seaborn are installed in .venv)
