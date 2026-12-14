@@ -136,6 +136,15 @@ const (
 	// TopicTxRetry3 is the Level-3 staged retry topic with longest exponential backoff (e.g. 30s delay).
 	// Used as the final automated recovery attempt before escalating to the Dead Letter Queue.
 	TopicTxRetry3 = "novaris.tx.retry.3"
+
+	// TopicTxFraudCleared receives low-risk (<70) ML-approved transactions ready for downstream ledger settlement (Day 52).
+	TopicTxFraudCleared = "novaris.tx.fraud_cleared"
+
+	// TopicTxFraudReviews receives medium-risk (70..89) or degraded high-value transactions for human analyst triage (Day 52).
+	TopicTxFraudReviews = "novaris.tx.fraud_reviews"
+
+	// TopicTxDeclined receives high-risk (>=90) ML-blocked transactions rejected immediately before ledger movement (Day 52).
+	TopicTxDeclined = "novaris.tx.declined"
 )
 
 // TopicSpec defines the architectural metadata and durability parameters of a Kafka topic.
@@ -342,6 +351,54 @@ func GetStandardTopics(defaultPartitions, defaultReplication int) []TopicSpec {
 			},
 		},
 	}
+}
+
+// GetFraudDecisionTopics returns the 3 canonical Day 52 Phase 4 Fraud ML verdict topics
+// (`fraud_cleared`, `fraud_reviews`, `declined`) while preserving Phase 2's 8-topic `GetStandardTopics` contract.
+func GetFraudDecisionTopics(defaultPartitions, defaultReplication int) []TopicSpec {
+	return []TopicSpec{
+		{
+			Name:              TopicTxFraudCleared,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Low-risk (<70) ML-approved transactions cleared for downstream ledger settlement",
+			RetentionMS:       DefaultRetentionMS,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS, 10),
+			},
+		},
+		{
+			Name:              TopicTxFraudReviews,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Medium-risk (70..89) or degraded fallback transactions routed to compliance analyst triage",
+			RetentionMS:       DefaultRetentionMS * 2,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS*2, 10),
+			},
+		},
+		{
+			Name:              TopicTxDeclined,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "High-risk (>=90) fraud-blocked transactions rejected immediately prior to ledger movement",
+			RetentionMS:       DefaultRetentionMS * 2,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS*2, 10),
+			},
+		},
+	}
+}
+
+// GetAllPlatformTopics returns all 11 canonical NOVARIS Kafka topics spanning Phase 2 + Phase 4.
+func GetAllPlatformTopics(defaultPartitions, defaultReplication int) []TopicSpec {
+	all := make([]TopicSpec, 0, 11)
+	all = append(all, GetStandardTopics(defaultPartitions, defaultReplication)...)
+	all = append(all, GetFraudDecisionTopics(defaultPartitions, defaultReplication)...)
+	return all
 }
 
 // QuickTCPProbe tests low-level TCP port reachability to a broker before invoking full Kafka protocol handshakes.
