@@ -48,6 +48,7 @@ import numpy as np
 import onnxruntime as ort
 
 from app.config import Settings
+from app.feast_store import FeastRuntimeHandle, lookup_kaggle_vector_from_feast_online
 from app.feature_store import NovarisOnlineFeatureStore, OnlineEntityKeys
 from app.features import (
     FEATURE_STORE_VERSION,
@@ -296,13 +297,15 @@ def build_onnx_feature_tensor(
     payload: FraudScoreRequest,
     *,
     feature_store: Optional[NovarisOnlineFeatureStore] = None,
+    feast_runtime: Optional[FeastRuntimeHandle] = None,
 ) -> Tuple[np.ndarray, str]:
     """Assemble contiguous `np.float32[1, 37]` feature buffer cleanly for C++ ORT.
 
-    Supports three explicit request fidelity tiers without breaking Go Gateway JSON:
+    Supports four explicit request fidelity tiers without breaking Go Gateway JSON:
       1. `payload.features` (exact 37-float Kaggle/Feast vector) -> zero-copy direct cast!
       2. `payload.raw_tabular` (`Time, V1..V28, Amount` dict)    -> Day 45 exact transform!
-      3. Standard Go Gateway telemetry (`amount_cents, velocity_5m, velocity_1h, device_trust`)
+      3. `payload.use_feast_online` (`transaction_id` lookup)     -> Day 51 Feast Online Store (`novaris_fraud_v1`)!
+      4. Standard Go Gateway telemetry (`amount_cents, velocity_5m, velocity_1h, device_trust`)
          -> computes exact Day 45 tabular scalars + normalized behavioral risk intensity!
     """
     dim = len(KAGGLE_MODEL_FEATURE_ORDER)
@@ -319,6 +322,13 @@ def build_onnx_feature_tensor(
             [ordered[col] for col in KAGGLE_MODEL_FEATURE_ORDER], dtype=np.float32
         ).reshape(1, dim)
         return vec32, "raw-tabular-transformed"
+
+    # Path 3 (Day 51): Live Feast Online Store lookup (`novaris_fraud_v1`) by transaction_id
+    if payload.use_feast_online and feast_runtime is not None:
+        feast_hit = lookup_kaggle_vector_from_feast_online(feast_runtime, payload.transaction_id)
+        if feast_hit is not None:
+            vec32, _ = feast_hit
+            return vec32, "feast-online-37d"
 
     # Path 3: Online Go Gateway JSON payload -> Day 45 derived scalars + behavioral projection
     amount_dollars = float(payload.amount_cents) / 100.0
@@ -393,15 +403,20 @@ def score_request_via_onnx(
     tracker: Optional[LatencyMetricsTracker] = None,
     request_start_ns: Optional[int] = None,
     shap_engine: Optional[LoadedShapEngine] = None,
+    feast_runtime: Optional[FeastRuntimeHandle] = None,
 ) -> Tuple[FraudScoreResponse, float]:
     """Score one HTTP transaction inside compiled C++ ONNX Runtime under `< 12ms` SLA.
 
     When `shap_engine` is supplied (Day 50+), attaches exact Lundberg TreeSHAP
     feature attribution factors cleanly alongside ORT risk score & timing!
+    When `payload.use_feast_online=True` (Day 51+), hydrates canonical 37D features
+    directly from Feast Online Store (`novaris_fraud_v1`)!
     Returns `(FraudScoreResponse, pure_ort_inference_ms)`.
     """
     t0_ns = request_start_ns or time.perf_counter_ns()
-    feature_matrix, fidelity = build_onnx_feature_tensor(payload, feature_store=feature_store)
+    feature_matrix, fidelity = build_onnx_feature_tensor(
+        payload, feature_store=feature_store, feast_runtime=feast_runtime
+    )
 
     ort_start_ns = time.perf_counter_ns()
     outputs = engine.session.run(None, {engine.input_name: feature_matrix})

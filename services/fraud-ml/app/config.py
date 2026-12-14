@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.2-day50",
+        default="0.2.3-day51",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -269,6 +269,32 @@ class Settings(BaseSettings):
         ge=0,
         le=50,
         description="Pre-warm JIT/cache TreeSHAP attribution passes executed before `/ready` turns 200.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group I: Feast Offline <-> Online Feature Store Settings (`Day 51`)
+    # --------------------------------------------------------------------------
+    # Wires official Feast registry + Parquet offline store + SQLite online store
+    # eliminating training/serving skew ("Same features used in train & serve").
+    feast_enabled: bool = Field(
+        default=True,
+        description="Enable canonical Feast FeatureStore hydration at FastAPI lifespan boot.",
+    )
+    feast_repo_path: str = Field(
+        default="feature_repo",
+        min_length=1,
+        description="Path to declarative Feast repository containing `feature_store.yaml`.",
+    )
+    feast_feature_service_name: str = Field(
+        default="novaris_fraud_v1",
+        min_length=1,
+        description="Canonical Feast FeatureService version resolved identically by train & serve.",
+    )
+    feast_materialize_rows: int = Field(
+        default=300,
+        ge=50,
+        le=50_000,
+        description="Stratified Kaggle Parquet row count auto-materialized on fresh boot.",
     )
 
     # Declarative Pydantic v2 Settings binder:

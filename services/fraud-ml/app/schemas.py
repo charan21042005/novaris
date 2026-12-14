@@ -71,6 +71,8 @@ class RootServiceInfoResponse(BaseModel):
             "/v1/features/schema",
             "/v1/features/extract",
             "/v1/features/{account_id}",
+            "/v1/feast/status",
+            "/v1/feast/online-features",
             "/docs",
         ]
     )
@@ -108,6 +110,8 @@ class ReadyResponse(BaseModel):
     schema_sha256_prefix: Optional[str] = Field(default=None, examples=["e4daf4861c024f1d"])
     # Day 50 readiness flag confirming exact TreeSHAP engine compiled & warmed cleanly
     shap_loaded: bool = Field(default=False, examples=[True])
+    # Day 51 readiness flag confirming Feast Registry & Online Store are wired cleanly
+    feast_loaded: bool = Field(default=False, examples=[True])
 
 
 class FraudScoreRequest(BaseModel):
@@ -197,6 +201,13 @@ class FraudScoreRequest(BaseModel):
         description=(
             "Optional raw Kaggle/Feast dictionary containing `Time`, `V1..V28`, and `Amount`; "
             "server executes Day 45 `engineer_tabular_feature_row()` cleanly before ONNX."
+        ),
+    )
+    use_feast_online: bool = Field(
+        default=False,
+        description=(
+            "When True and inline `features`/`raw_tabular` are omitted, hydrate the canonical 37D "
+            "vector directly from Feast Online Store (`novaris_fraud_v1`) by `transaction_id`."
         ),
     )
 
@@ -429,3 +440,43 @@ class LatencyTelemetryResponse(BaseModel):
     e2e_mean_ms: float = Field(..., ge=0.0)
     e2e_p99_ms: float = Field(..., ge=0.0)
     recent_samples_ms: List[float]
+
+
+class FeastStatusResponse(BaseModel):
+    """Operational summary returned by `GET /v1/feast/status` (`Day 51`)."""
+
+    feast_loaded: bool
+    feast_project: str
+    offline_store_type: str
+    online_store_type: str
+    schema_sha256: str
+    feature_services: List[str]
+    registry_exists: bool
+    online_db_exists: bool
+    cold_load_ms: float
+
+
+class FeastOnlineLookupRequest(BaseModel):
+    """Live online Feast query checking transaction 37D, payer 12D, & on-demand transforms."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    transaction_id: Optional[str] = Field(default="tx-kaggle-row0", max_length=128)
+    payer_id: Optional[str] = Field(default="acct-alice-001", max_length=128)
+    time_seconds: float = Field(default=0.0, ge=0.0)
+    amount_dollars: float = Field(default=149.62, ge=0.0)
+
+
+class FeastOnlineLookupResponse(BaseModel):
+    """Unified Day 51 online Feast vector response aligned 1:1 with offline training paths."""
+
+    transaction_id: Optional[str] = None
+    payer_id: Optional[str] = None
+    found_in_kaggle_online_store: bool
+    found_in_payer_online_store: bool
+    kaggle_37d_vector: Optional[List[float]] = None
+    kaggle_feature_names: List[str]
+    payer_12d_features: Optional[Dict[str, Any]] = None
+    ondemand_7d_features: Dict[str, float]
+    schema_sha256: str
+    feast_lookup_ms: float

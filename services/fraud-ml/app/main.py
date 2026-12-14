@@ -46,6 +46,13 @@ from typing import AsyncIterator, Optional
 from fastapi import FastAPI, HTTPException, Request, Response, status
 
 from app.config import Settings, get_settings
+from app.feast_store import (
+    FeastRuntimeHandle,
+    compute_ondemand_tabular_via_feast,
+    ensure_feast_runtime_ready,
+    lookup_kaggle_vector_from_feast_online,
+    lookup_payer_vector_from_feast_online,
+)
 from app.feature_store import (
     InMemoryRedisBackend,
     NovarisOnlineFeatureStore,
@@ -69,6 +76,9 @@ from app.onnx_serving import (
     score_request_via_onnx,
 )
 from app.schemas import (
+    FeastOnlineLookupRequest,
+    FeastOnlineLookupResponse,
+    FeastStatusResponse,
     FeatureExtractionRequest,
     FeatureSchemaResponse,
     FraudDecision,
@@ -158,6 +168,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         and getattr(app.state, "shap_engine", None) is None
     ):
         app.state.shap_engine = load_verified_shap_engine(cfg)
+    if (
+        cfg.model_mode.lower() != "day43-stub"
+        and cfg.feast_enabled
+        and getattr(app.state, "feast_runtime", None) is None
+    ):
+        app.state.feast_runtime = ensure_feast_runtime_ready(cfg)
 
     app.state.ready = True
     try:
@@ -166,6 +182,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.ready = False
         app.state.onnx_engine = None
         app.state.shap_engine = None
+        app.state.feast_runtime = None
 
 
 def create_app(
@@ -173,6 +190,7 @@ def create_app(
     feature_store: Optional[NovarisOnlineFeatureStore] = None,
     onnx_engine: Optional[LoadedOnnxEngine] = None,
     shap_engine: Optional[LoadedShapEngine] = None,
+    feast_runtime: Optional[FeastRuntimeHandle] = None,
 ) -> FastAPI:
     """Construct and configure an isolated FastAPI application instance.
 
@@ -210,6 +228,7 @@ def create_app(
     application.state.feature_store = resolved_store
     application.state.onnx_engine = onnx_engine
     application.state.shap_engine = shap_engine
+    application.state.feast_runtime = feast_runtime
     application.state.latency_tracker = LatencyMetricsTracker(
         sla_budget_ms=settings.inference_sla_ms
     )
@@ -253,7 +272,7 @@ def create_app(
         phase_label = (
             "Phase 4: Fraud AI Engine (Day 43)"
             if cfg.model_mode.lower() == "day43-stub"
-            else "Phase 4: Fraud AI Engine (Day 50 — ONNX Runtime + Exact TreeSHAP)"
+            else "Phase 4: Fraud AI Engine (Day 51 — ONNX + TreeSHAP + Feast Feature Store)"
         )
         return RootServiceInfoResponse(
             service=cfg.service_name,
@@ -312,6 +331,7 @@ def create_app(
             onnx_sha256_prefix=engine.onnx_sha256[:16] if engine is not None else None,
             schema_sha256_prefix=engine.schema_sha256[:16] if engine is not None else None,
             shap_loaded=getattr(request.app.state, "shap_engine", None) is not None,
+            feast_loaded=getattr(request.app.state, "feast_runtime", None) is not None,
         )
 
     # --------------------------------------------------------------------------
@@ -372,6 +392,7 @@ def create_app(
 
         store: NovarisOnlineFeatureStore = request.app.state.feature_store
         shap_eng: Optional[LoadedShapEngine] = getattr(request.app.state, "shap_engine", None)
+        feast_rt: Optional[FeastRuntimeHandle] = getattr(request.app.state, "feast_runtime", None)
         scored, ort_ms = score_request_via_onnx(
             engine,
             payload,
@@ -380,6 +401,7 @@ def create_app(
             tracker=tracker,
             request_start_ns=start_ns,
             shap_engine=shap_eng,
+            feast_runtime=feast_rt,
         )
         response.headers["X-Inference-Time-Ms"] = f"{ort_ms:.4f}"
         response.headers["X-Explain-Time-Ms"] = f"{scored.explanation_ms:.4f}"
@@ -410,9 +432,11 @@ def create_app(
 
         store: NovarisOnlineFeatureStore = request.app.state.feature_store
         engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        feast_rt: Optional[FeastRuntimeHandle] = getattr(request.app.state, "feast_runtime", None)
         feature_matrix, fidelity = build_onnx_feature_tensor(
             req_body.payload,
             feature_store=store,
+            feast_runtime=feast_rt,
         )
 
         # Score exact probability cleanly through pre-warmed C++ ONNX session when available.
@@ -595,6 +619,96 @@ def create_app(
             retrieval_latency_us=vec.retrieval_latency_us,
             fallback_used=vec.fallback_used,
             store_backend=vec.store_backend,
+        )
+
+    # --------------------------------------------------------------------------
+    # Route 6: Day 51 Canonical Feast Feature Store Status & Online Hydration
+    # --------------------------------------------------------------------------
+    @application.get(
+        "/v1/feast/status",
+        response_model=FeastStatusResponse,
+        tags=["Feast Feature Store (Day 51)"],
+        summary="Inspect active Feast registry, Parquet offline store & online SQLite status",
+    )
+    async def feast_status(request: Request) -> FeastStatusResponse:
+        """Report initialized Day 51 Feast FeatureStore provenance and FeatureServices."""
+        feast_rt: Optional[FeastRuntimeHandle] = getattr(request.app.state, "feast_runtime", None)
+        if feast_rt is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Feast FeatureStore runtime not initialized; set model_mode=onnx-runtime and feast_enabled=True",
+            )
+        return FeastStatusResponse(
+            feast_loaded=True,
+            feast_project=feast_rt.project_name,
+            offline_store_type=feast_rt.offline_store_type,
+            online_store_type=feast_rt.online_store_type,
+            schema_sha256=feast_rt.schema_sha256,
+            feature_services=[
+                feast_rt.fraud_service_name,
+                feast_rt.payer_service_name,
+                feast_rt.ondemand_service_name,
+            ],
+            registry_exists=feast_rt.registry_exists,
+            online_db_exists=feast_rt.online_db_exists,
+            cold_load_ms=feast_rt.cold_load_ms,
+        )
+
+    @application.post(
+        "/v1/feast/online-features",
+        response_model=FeastOnlineLookupResponse,
+        tags=["Feast Feature Store (Day 51)"],
+        summary="Query materialized Feast Online Store & On-Demand UDF transforms live",
+    )
+    async def feast_online_features(
+        req_body: FeastOnlineLookupRequest,
+        request: Request,
+    ) -> FeastOnlineLookupResponse:
+        """Query exact 37D transaction, 12D payer & 7D on-demand features from Feast Online Store."""
+        feast_rt: Optional[FeastRuntimeHandle] = getattr(request.app.state, "feast_runtime", None)
+        if feast_rt is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Feast FeatureStore runtime not initialized; enable feast_enabled=True",
+            )
+
+        t0_ns = time.perf_counter_ns()
+        kaggle_vec: Optional[List[float]] = None
+        found_kaggle = False
+        if req_body.transaction_id:
+            k_hit = lookup_kaggle_vector_from_feast_online(feast_rt, req_body.transaction_id)
+            if k_hit is not None:
+                vec32, _ = k_hit
+                kaggle_vec = [round(float(v), 6) for v in vec32.ravel().tolist()]
+                found_kaggle = True
+
+        payer_map: Optional[Dict[str, Any]] = None
+        found_payer = False
+        if req_body.payer_id:
+            p_hit = lookup_payer_vector_from_feast_online(feast_rt, req_body.payer_id)
+            if p_hit is not None:
+                payer_map, _ = p_hit
+                found_payer = True
+
+        od_map, _ = compute_ondemand_tabular_via_feast(
+            feast_rt,
+            transaction_id=req_body.transaction_id or "tx-kaggle-row0",
+            time_seconds=req_body.time_seconds,
+            amount_dollars=req_body.amount_dollars,
+        )
+        total_ms = round((time.perf_counter_ns() - t0_ns) / 1_000_000.0, 4)
+
+        return FeastOnlineLookupResponse(
+            transaction_id=req_body.transaction_id,
+            payer_id=req_body.payer_id,
+            found_in_kaggle_online_store=found_kaggle,
+            found_in_payer_online_store=found_payer,
+            kaggle_37d_vector=kaggle_vec,
+            kaggle_feature_names=list(KAGGLE_MODEL_FEATURE_ORDER),
+            payer_12d_features=payer_map,
+            ondemand_7d_features=od_map,
+            schema_sha256=feast_rt.schema_sha256,
+            feast_lookup_ms=total_ms,
         )
 
     return application
