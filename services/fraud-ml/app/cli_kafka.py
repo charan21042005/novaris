@@ -8,6 +8,18 @@
 #          Affinity, AST Serving Isolation & Branded JSON + Markdown Reports
 # ==============================================================================
 #
+#
+# 📚 BEGINNER COMPUTER SCIENCE GUIDE ("WHAT EACH CLI STAGE PROVES"):
+#   - `D52-PY-01` (AST + Catalog): Walks Python syntax trees of `main.py`,
+#     `onnx_serving.py`, `shap_explainer.py`, AND `kafka_bridge.py` confirming zero
+#     `xgboost`/`pandas`/`sklearn`/`shap` imports leak onto the live ASGI hot path.
+#   - `D52-PY-02` (Murmur2 Parity): Runs pure-Python Austin Appleby `MurmurHash2`
+#     (`seed=0x9747b28c`, `m=0x5bd1e995`, `& 0x7FFFFFFF`) matching Go `Murmur2Balancer`.
+#   - `D52-PY-03` (Real ML Scores): Pushes realistic Kaggle/Feast enriched events
+#     into `POST /v1/kafka/score-enriched`, verifying real ONNX + TreeSHAP + Feast
+#     scores (`0.0096% CLEARED` vs `98.9422% DECLINED`) & identical account partitions.
+#   - `D52-PY-04` (< 12 ms SLA): Executes `N` warmup + timed live ASGI requests,
+#     certifying P99 stays firmly under NOVARIS's 12.0 ms Day 56 budget!
 # 🚀 HOW TO RUN (FROM `services/fraud-ml/`):
 #   .\.venv\Scripts\python.exe -m app.cli_kafka
 #   .\.venv\Scripts\python.exe -m app.cli_kafka --requests 80
@@ -79,10 +91,12 @@ class Day52KafkaReport:
 
 
 def _service_root() -> Path:
+    """Resolve `services/fraud-ml/` root cleanly regardless of CLI launch directory."""
     return Path(__file__).resolve().parent.parent
 
 
 def _default_day52_settings() -> Settings:
+    """Build hermetic ONNX + TreeSHAP + Feast settings for Day 52 CLI certification."""
     root = _service_root()
     return Settings(
         environment="test",
