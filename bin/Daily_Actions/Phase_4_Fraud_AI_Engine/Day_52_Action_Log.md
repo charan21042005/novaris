@@ -89,6 +89,12 @@
 28. [Complete Verbatim Audited Python Kafka Endpoint (`main.py`), Certifier (`cli_kafka.py`) & CI Runner (`verify_day52_kafka.ps1`)](#28-complete-verbatim-audited-python-kafka-endpoint-mainpy-certifier-cli_kafkapy--ci-runner-verify_day52_kafkaps1)
 29. [Cost-Sensitive Expected Value ($EV$) Economics of Topic Cutoffs (`70%` / `90%`) & Consumer Lag Math](#29-cost-sensitive-expected-value-ev-economics-of-topic-cutoffs-70--90--consumer-lag-math)
 30. [Master Phase 4 Day 52 Readiness Handoff Into Day 53 (`PostgreSQL feature_snapshots & fraud_reviews`)](#30-master-phase-4-day-52-readiness-handoff-into-day-53-postgresql-feature_snapshots--fraud_reviews)
+31. [End-to-End Machine Learning & Mathematical Theory Powering NOVARIS's Streaming Engine (`Bayes -> XGBoost -> ONNX -> TreeSHAP`)](#31-end-to-end-machine-learning--mathematical-theory-powering-novariss-streaming-engine-bayes---xgboost---onnx---treeshap)
+32. [Real-Time Streaming Statistics, Windowing Physics & Online Algorithms With Executable Code Labs (`Welford`, `EWMA`, `PSI/KS`, `Brier`)](#32-real-time-streaming-statistics-windowing-physics--online-algorithms-with-executable-code-labs-welford-ewma-psiks-brier)
+33. [Deep Apache Kafka Broker & Wire Internals (`ISR`, `.log/.index` Segments, Zero-Copy DMA, Rebalance FSM & Production Tuning Matrix)](#33-deep-apache-kafka-broker--wire-internals-isr-logindex-segments-zero-copy-dma-rebalance-fsm--production-tuning-matrix)
+34. [FinTech Payment Domain Masterclass (`ISO-8583`, Authorization vs Clearing vs Settlement, Card Testing, ATO & Chargeback Flows)](#34-fintech-payment-domain-masterclass-iso-8583-authorization-vs-clearing-vs-settlement-card-testing-ato--chargeback-flows)
+35. [Complete Cross-File Data Flow Graph & End-to-End Failure Isolation Guarantees (`Day 25 -> 32 -> 51 -> 52 -> 53`)](#35-complete-cross-file-data-flow-graph--end-to-end-failure-isolation-guarantees-day-25---32---51---52---53)
+36. [Comprehensive Data Science, Distributed Kafka & FinTech Operations Encyclopedia (`35` Deep Definitions)](#36-comprehensive-data-science-distributed-kafka--fintech-operations-encyclopedia-35-deep-definitions)
 
 ---
 
@@ -1832,6 +1838,277 @@ Suppose a Python cluster maintenance pauses scoring for $\Delta t_{\text{pause}}
 Everything committed cleanly on **Day 52** locks in the exact event contracts needed for **Day 53**:
 1. **`FraudScoredEvent` (`novaris.tx.fraud_reviews`)** already delivers `TransactionID`, `PayerID`, `RiskScore`, `Decision`, `ModelVersion`, `ExplanationSummary`, and nested ranked `ExplanationFactors` (`[]ShapFactor`) ready for persistent compliance analyst triage inside Postgres **`fraud_reviews`** (`migrations/002_fraud_and_features.sql`).
 2. **`EnrichedTransactionEvent` + `FeatureStoreVersion`** already preserve exact point-in-time telemetry ready for durable audit serialization into Postgres **`feature_snapshots` (`JSONB`)** for zero-drift offline retraining and Day 54–56 synthetic load & profiling gates!
+
+---
+
+---
+
+## 31. End-to-End Machine Learning & Mathematical Theory Powering NOVARIS's Streaming Engine (`Bayes -> XGBoost -> ONNX -> TreeSHAP`)
+
+When a live `novaris.tx.enriched` event hits Python's `POST /v1/score` endpoint on Day 52, **five mathematical disciplines execute in ~`0.23 ms`** behind C++ ONNX Runtime and TreeSHAP. Understanding every step from absolute scratch separates someone who merely calls `.predict()` from a Principal ML Systems Engineer.
+
+### 31.1 Severe Imbalance & Bayes' Theorem: Why Base Rate (`0.1727%`) Breaks Naive Classifiers
+
+Suppose NOVARIS streams $N = 100,000$ transactions per hour with real Kaggle fraud prevalence $P(\text{Fraud}) = 0.001727$ (`173` frauds, `99,827` legitimate cardholders).  
+Suppose a beginner ships a "good-looking" ML detector with `95%` Recall (TPR) and seemingly impressive `99%` Specificity (`1%` False Positive Rate):
+- **True Positives Caught:** $173 \times 0.95 \approx 164$ thieves stopped.
+- **False Positives Insulted:** $99,827 \times 0.01 \approx \mathbf{998}$ innocent customers blocked!
+- **Positive Predictive Value (`Precision`, Bayes' Theorem):**
+  $$P(\text{Fraud} \mid \text{Alert}) = \frac{P(\text{Alert} \mid \text{Fraud}) P(\text{Fraud})}{P(\text{Alert} \mid \text{Fraud}) P(\text{Fraud}) + P(\text{Alert} \mid \text{Legit}) P(\text{Legit})} = \frac{164}{164 + 998} = \mathbf{14.1\%}$$
+`85.9%` of your fraud alerts are **false alarms**, destroying customer trust and overwhelming compliance queues on `novaris.tx.fraud_reviews`!  
+**Why NOVARIS optimizes Precision-Recall AUC (`PR-AUC = 0.8452`) & Non-Linear Gradient Boosting (`Day 46` -> `Day 52`):** At `Precision = 0.9339`, **over `9` out of `10` alerts on `novaris.tx.declined` / `fraud_reviews` are genuine fraud attempts** (`FP` drops from `2,255` linear alarms down to `8`!).
+
+---
+
+### 31.2 XGBoost Second-Order Taylor Newton-Raphson Math Behind `.onnx` Weights
+
+Every time `KafkaFraudPipeline` asks `services/fraud-ml` to score a live enriched transaction, it evaluates $T = 100$ additive regression trees learned via second-order gradient descent in function space:
+
+1. **Additive Margin Prediction:**
+   $$\hat{z}_i^{(t)} = \hat{z}_i^{(t-1)} + f_t(x_i) = \phi_0 + \sum_{k=1}^{t} w_{k, q_k(x_i)}$$
+   where $q_k(x_i)$ maps `37D` transaction features down branch decisions (`amount_log1p`, `V14`, `V4`, `V12`, cyclical clock) into leaf index $j$, returning leaf weight $w_{k, j} \in \mathbb{R}$.
+
+2. **Binary Cross-Entropy (Log-Loss) First & Second Derivatives:**
+   Converting margin $\hat{z}_i$ to calibrated probability $\hat{p}_i = \sigma(\hat{z}_i) = \frac{1}{1 + e^{-\hat{z}_i}}$, each observation's gradient ($g_i$) and curvature Hessian ($h_i$) equal:
+   $$g_i = \frac{\partial \ell}{\partial \hat{z}_i} = \hat{p}_i - y_i, \qquad h_i = \frac{\partial^2 \ell}{\partial \hat{z}_i^2} = \hat{p}_i (1 - \hat{p}_i)$$
+   Notice **Newton's curvature $h_i$ shrinks near $0$ and $1$ and peaks at $0.25$ for ambiguous `50%` transactions** — automatically focusing tree capacity onto hard boundary cases (`fraud_reviews` band)!
+
+3. **Closed-Form Optimal Leaf Weight & Exact Split Gain Objective:**
+   Regularizing leaf count $T_{\text{leaves}}$ (`gamma`) and squared leaf magnitude (`lambda`):
+   $$\tilde{\mathcal{L}}^{(t)} \approx \sum_{j=1}^{T_{\text{leaves}}} \left[ G_j w_j + \frac{1}{2}(H_j + \lambda) w_j^2 \right] + \gamma T_{\text{leaves}}, \quad G_j = \sum_{i \in I_j} g_i, \; H_j = \sum_{i \in I_j} h_i$$
+   Setting $\frac{\partial \tilde{\mathcal{L}}}{\partial w_j} = 0$ solves leaf weights analytically, yielding the exact Split Gain formula choosing every branch threshold in `xgb_fraud_baseline_v1.onnx`:
+   $$w_j^* = -\frac{G_j}{H_j + \lambda}, \qquad \text{Gain} = \frac{1}{2} \left[ \frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda} \right] - \gamma$$
+
+---
+
+### 31.3 ONNX `TreeEnsembleClassifier` & IEEE-754 `float32` Boundary Integrity (`3.58e-7` Drift)
+
+Inside `xgb_fraud_baseline_v1.onnx` (`115,993` bytes), XGBoost's 100 trees compile into a static protobuf operator graph (`ai.onnx.ml::TreeEnsembleClassifier`).
+- Why `float32`? C++ SIMD kernels (AVX2 / FMA) pack eight 32-bit floats (`1 bit sign + 8 bits exponent + 23 bits mantissa`, $\epsilon_{\text{mach}} \approx 1.19 \times 10^{-7}$) into one single 256-bit CPU register.
+- Across all `85,118` Kaggle holdout rows, `float64` Python XGBoost vs `float32` C++ ONNX Runtime shows a worst-case probability gap of **`3.58e-7`** and **`0` decision flips across `50%`, `70% REVIEW`, and `90% DECLINED`**, while accelerating single-row scoring by **`605.9x`** (`32.55 ms -> 0.0537 ms`)!
+
+---
+
+### 31.4 Exact Lundberg TreeSHAP (`O(T·L·D²)`) Satisfying All 4 Game-Theoretic Axioms
+
+Every Kafka message landing on `novaris.tx.fraud_cleared`, `fraud_reviews`, or `declined` ships ranked feature drivers $\phi_j$ satisfying:
+1. **Efficiency (`Local Accuracy`):** $\phi_0 + \sum_{j=1}^{37} \phi_j(x) = f(x) = z$ (`max_err = 1.78e-14` verified on Day 50!).
+2. **Symmetry:** Features with identical marginal contributions across all subsets receive identical $\phi_j$.
+3. **Dummy (`Null Player`):** Any feature unused by splits receives strictly $\phi_j = 0.0$.
+4. **Additivity (`Linearity`):** Averaging two boosted trees averages their exact SHAP attributions (`phi_j(T_1 + T_2) = phi_j(T_1) + phi_j(T_2)`).
+
+Naive coalition enumeration requires $O(2^{37}) \approx 137\text{ billion}$ passes per Kafka transaction; Lundberg's dynamic path tracker (`app/shap_explainer.py`) compresses computation cleanly down to **$O(T \cdot L \cdot D^2) \approx 0.17\text{ ms}$** with zero `shap` or `xgboost` runtime imports!
+
+---
+
+## 32. Real-Time Streaming Statistics, Windowing Physics & Online Algorithms With Executable Code Labs
+
+### 32.1 Event Time vs Ingestion Time vs Processing Time (`Why Late Events Corrupt Fraud Windows`)
+
+When a customer taps Apple Pay inside an airplane offline or suffers a 3G dead-zone delay before mobile SDK retries hit NOVARIS's gateway, **three distinct clocks diverge**:
+
+| Clock Domain | Definition | Example | Where Used in NOVARIS |
+| :--- | :--- | :--- | :--- |
+| **Event Time ($t_{\text{event}}$)** | Exact UTC millisecond when the payment swipe originated (`InitiatedAt` / `Features.EnrichedAt`) | `14:02:11.005 UTC` | Feast Parquet `event_timestamp` AS-OF joins & Redis ZSET score! |
+| **Ingestion Time ($t_{\text{ingest}}$)** | Timestamp stamped by Kafka Leader broker (`msg.Time`) upon partition append | `14:02:11.120 UTC` | Audit log ordering & DLQ forensic metadata (`DeadLetterEnvelope`) |
+| **Processing Time ($t_{\text{proc}}$)** | Wall-clock time on the `fraudconsumer` Go pod executing `ProcessMessage()` | `14:02:11.123 UTC` (or `+60s` during backlog catch-up!) | Telemetry latency histograms (`time.Since(start)`) |
+
+> [!IMPORTANT]
+> **Why Processing-Time Windows Fail Under Kafka Backlogs:**  
+> If a worker restarts and replays `60 seconds` of buffered Kafka traffic in `5 seconds`, computing `tx_count_5m` using *worker wall-clock processing time* falsely crushes `60 seconds` of normal shopping into a synthetic **12x velocity spike** — causing mass false fraud declines! Always compute behavioral aggregations using **Event Time ($t_{\text{event}}$)** bounded by **Watermarks** (`max_seen_event_time - allowed_lateness`)!
+
+---
+
+### 32.2 Tumbling vs Hopping vs Sliding ZSET Windows
+
+1. **Tumbling Window (`Fixed, Non-Overlapping`):** `[10:00–10:05)`, `[10:05–10:10)`. Danger: An attacker firing `6` stolen card tests at `10:04:55` and `6` at `10:05:05` sits below threshold `8` in BOTH buckets (**Boundary Split Evasion**)!
+2. **Hopping Window (`Size=5m, Slide=1m`):** Overlaps every minute, mitigating splits at memory cost $5\times$.
+3. **True Event-Time Sliding Window (`Day 20/25 Redis ZSET`):** Every event inserts `(member = txID, score = t_event_ms)`, prunes strictly `ZREMRANGEBYSCORE key -inf (t_event_ms - 300_000)`, and evaluates exact exact rolling cardinality `ZCARD` across `[t - 5m, t]` — **zero boundary blind spots at `O(log N)` Redis cost**!
+
+---
+
+### 32.3 Streaming Numerical Stability: Welford's One-Pass Mean & Variance vs Catastrophic Cancellation + EWMA
+
+How do real-time payment enrichers maintain running per-account mean ($\mu_n$) and standard deviation ($\sigma_n$) without loading 10,000 historical transactions or overflowing naive sums $\sum x^2 - \frac{(\sum x)^2}{n}$?
+
+By **Welford's Exact Single-Pass Recurrence (1962)** + **Exponentially Weighted Moving Average (`EWMA`)** for rapid fraud-regime shifts:
+$$\mu_n = \mu_{n-1} + \frac{x_n - \mu_{n-1}}{n}, \qquad M_{2, n} = M_{2, n-1} + (x_n - \mu_{n-1})(x_n - \mu_n), \qquad \sigma_n = \sqrt{\frac{M_{2, n}}{n - 1}}$$
+$$\text{EWMA}_n = \alpha x_n + (1 - \alpha)\,\text{EWMA}_{n-1}, \qquad \alpha = 1 - e^{-\Delta t / \tau_{\text{half-life}}}$$
+
+### 32.4 Runnable Self-Contained Python Data Science Lab (`Welford + EWMA + Bayes + PSI + Brier`)
+
+Beginners can copy-paste and run this snippet directly inside `.venv\Scripts\python.exe` to observe every streaming ML formula working on synthetic + Day 52 metrics:
+
+```python
+import math
+import numpy as np
+
+# 1. Welford One-Pass Streaming Z-Score Tracker (zero floating-point cancellation!)
+class WelfordStreamingStats:
+    def __init__(self) -> None:
+        self.n = 0
+        self.mean = 0.0
+        self.m2 = 0.0
+
+    def update(self, x: float) -> float:
+        self.n += 1
+        delta = x - self.mean
+        self.mean += delta / self.n
+        delta2 = x - self.mean
+        self.m2 += delta * delta2
+        std = math.sqrt(self.m2 / (self.n - 1)) if self.n > 1 else 1.0
+        return (x - self.mean) / max(std, 1e-6)  # Returns streaming z-score!
+
+tracker = WelfordStreamingStats()
+normal_swipes = [24.50, 31.00, 18.75, 42.10, 29.00, 35.40, 21.80]
+for amt in normal_swipes:
+    z = tracker.update(amt)
+spike_z = tracker.update(4800.00)  # Fraudulent $4,800 outlier -> immediate massive z-score spike!
+print(f"Welford normal mean=${tracker.mean:.2f} | Spike Z-Score={spike_z:.2f} sigma")
+
+# 2. Bayes Base-Rate Fallacy Check (0.1727% Fraud Rate)
+def bayes_ppv(tpr: float, fpr: float, base_rate: float = 0.001727) -> float:
+    return (tpr * base_rate) / (tpr * base_rate + fpr * (1.0 - base_rate))
+
+print(f"Naive 1% FPR PPV   : {bayes_ppv(0.95, 0.01):.1%} (85.9% false alarms!)")
+print(f"NOVARIS XGB PPV    : {bayes_ppv(0.7958, 8/84976):.1%} (matched ~93.4% Precision!)")
+
+# 3. Population Stability Index (PSI) for Kafka `FraudScoredEvent` Score Monitoring
+def compute_psi(expected_scores: np.ndarray, actual_scores: np.ndarray, bins: int = 10) -> float:
+    edges = np.linspace(0.0, 100.0, bins + 1)
+    e_pct = np.clip(np.histogram(expected_scores, bins=edges)[0] / len(expected_scores), 1e-6, None)
+    a_pct = np.clip(np.histogram(actual_scores, bins=edges)[0] / len(actual_scores), 1e-6, None)
+    return float(np.sum((a_pct - e_pct) * np.log(a_pct / e_pct)))
+
+rng = np.random.default_rng(52)
+train_dist = rng.beta(0.4, 15.0, size=5000) * 100.0
+live_healthy = rng.beta(0.4, 15.0, size=2000) * 100.0
+live_drifted = rng.beta(1.5, 6.0, size=2000) * 100.0
+print(f"PSI (Healthy Stream): {compute_psi(train_dist, live_healthy):.4f} (< 0.10 green)")
+print(f"PSI (Attack Drift)  : {compute_psi(train_dist, live_drifted):.4f} (>= 0.25 PAGE ON-CALL!)")
+```
+
+---
+
+## 33. Deep Apache Kafka Broker & Wire Internals (`ISR`, `.log/.index` Segments, Zero-Copy DMA, Rebalance FSM & Production Tuning Matrix)
+
+Understanding **what happens inside Kafka broker `novaris-kafka:9092` on disk and RAM** completes your distributed systems intuition:
+
+### 33.1 Topic Partition Storage Layout (`00000000000000000000.log` + Sparse `.index`)
+Inside Kafka's volume (`/var/lib/kafka/data`), each partition (`novaris.tx.enriched-0`, `novaris.tx.enriched-1`, `novaris.tx.enriched-2`) stores rolling **1 GB Segment Files**:
+- **`.log`:** Strictly append-only binary record batches (`magic byte v2`, CRC32C checksum, `Varint` encoded timestamps, keys, headers, values). Because writes are strictly sequential, spinning HDDs achieve ~`600 MB/s` and NVMe SSDs reach multiple GB/s!
+- **`.index` (Sparse Offset Index):** Maps relative `offset -> physical byte position` inside `.log` every `4 KB` (`index.interval.bytes`), enabling `O(log M)` binary-search seek (`FetchMessage`) when a consumer rejoins cleanly!
+- **`.timeindex`:** Maps UTC millisecond timestamps -> offsets, enabling instant temporal replay ("replay last 3 hours of `novaris.tx.enriched` after fixing a scoring bug").
+
+### 33.2 Zero-Copy `sendfile()` DMA Bypass
+Traditional file serving copies bytes **4 times across kernel/user space**:
+`Disk -> OS Page Cache -> JVM/Go Heap -> Kernel Socket Buffer -> NIC`.  
+Kafka invokes POSIX **`sendfile()`**, instructing the kernel to transfer bytes **directly from OS Page Cache to the NIC DMA descriptor (`0` CPU copies, `0` context switches into JVM user heap!)**. That is why Kafka brokers consume virtually zero CPU even when pushing thousands of NOVARIS messages per second!
+
+### 33.3 In-Sync Replicas (`ISR`) & Durability Matrix (`acks=0` vs `RequireOne` vs `RequireAll`)
+| `RequiredAcks` Setting | What Waits Before ACK? | Crash Durability | Latency Cost | Used Inside NOVARIS |
+| :--- | :--- | :---: | :---: | :--- |
+| **`None` (`acks=0`)** | Fire-and-forget TCP send (`0` waits) | ❌ Drops records silently on leader crash | `~0.1 ms` | **NEVER** used for money or ML verdicts |
+| **`RequireOne` (`acks=1`)** | Leader flushes record to OS Page Cache | ⚠️ Safe unless Leader dies *before* follower pulls | `~1–2 ms` | **`KafkaProducer` (`fraud_cleared` / `fraud_reviews` / `declined`)** |
+| **`RequireAll` (`acks=-1`)** | Leader + **every** `ISR` replica confirm receipt (`min.insync.replicas=2`) | ✅ Survives arbitrary single-broker hardware loss | `~3–6 ms` | **`KafkaDLQRouter` (`novaris.tx.dlq`)** preserving unrecoverable audit envelopes! |
+
+### 33.4 Consumer Group Rebalance Finite State Machine (Why Go Isolates Heartbeats From Python CPU)
+```text
+   [Dead] ──(JoinGroup API 11)──> [PreparingRebalance]
+                                         │ (All active pods reply)
+                                         ▼
+                                [CompletingRebalance]
+                                         │ (Coordinator SyncGroup distributes [P0, P1, P2])
+                                         ▼
+                                    [Stable]  <══(Heartbeat API 12 every 3s)
+                                         │
+          (SessionTimeout > 10s missed OR SIGTERM LeaveGroup API 13)
+                                         ▼
+                              Triggers Rebalance Storm!
+```
+Because Go `segmentio/kafka-go` runs heartbeats inside an independent goroutine protected by **`15 ms` `CircuitBreaker` timeouts**, an upstream Python latency spike NEVER blocks the heartbeat loop — completely eliminating spurious Kubernetes rebalance storms!
+
+---
+
+## 34. FinTech Payment Domain Masterclass (`ISO-8583`, Authorization vs Clearing vs Settlement, Card Testing, ATO & Chargeback Flows)
+
+How does a real payment gateway (`Stripe`, `Adyen`, `Visa/Mastercard` acquirer) fit NOVARIS's **Day 52 Kafka pipeline** inside real-world money movement?
+
+1. **Authorization Phase (`t = 0 .. 40 ms`, REAL-TIME SLA ZONE!):**
+   Merchant sends `POST /v1/payments` -> Gateway verifies JWT/HMAC/Idempotency -> emits `novaris.tx.initiated` -> Enricher computes Redis velocity -> **Day 52 Fraud ML + CircuitBreaker issues `CLEARED` / `REVIEW` / `DECLINED` in `< 12 ms`!** Money has NOT wired over Fedwire yet; authorization reserves customer credit headroom cleanly.
+2. **Clearing & Batch Interchange (`t = Hours .. T+1 Day`):**
+   Only transactions on **`novaris.tx.fraud_cleared`** proceed to double-entry `Settlement` (`services/settlement`) and daily ISO-8583 / ACH batch clearing files.
+3. **Human Triage (`novaris.tx.fraud_reviews`, 3DS2 Step-Up / Compliance Queue):**
+   Medium-risk (`70..89`) or outage-protected `$5,000+` transactions route to **`novaris.tx.fraud_reviews`** where analysts trigger SMS OTP / biometric 3D-Secure challenge or inspect TreeSHAP top drivers before releasing funds.
+4. **Top Fraud Typologies Caught by Day 52's Features:**
+   - **Card Testing / BIN Enumeration (`payer_tx_count_5m` burst):** Bots firing `10–50` `$1.00`–`$5.00` swipes in `< 2 minutes` verifying stolen PAN lists.
+   - **Account Takeover / Impossible Travel (`geo_hop_risk`, `ip_distance_km`):** Legitimate NYC login followed 4 minutes later by `$4,800` crypto wire from unrecognized emulator in Tokyo (`V14` + `ip_distance_km` + `03:05 UTC` night cycle -> `96.75%`–`98.94% DECLINED`).
+   - **High-Dollar Bust-Out (`amount_log1p`, `payer_amount_to_avg_ratio`):** Dormant low-limit wallet (`avg $120`) suddenly initiating a `17.5x` wire out to an unseen beneficiary (`payer_distinct_payees_1h`).
+5. **Dual-Cost Economics (Fraud Loss vs False Decline "Insult Rate"):**
+   Every real blocked purchase costs both lost merchant fee AND ~`30%–40%` permanent customer churn (**False-Decline Insult**), whereas every missed fraud costs **`100%` principal + ~`$15–$25` network chargeback arbitration fee (`Visa Reason Code 10.4` / `Mastercard 4837`)**. That asymmetric payoff explains why Day 46 PR-AUC optimization + Day 52 real-time Kafka separation (`fraud_cleared` vs `fraud_reviews` vs `declined`) matters financially at every millisecond!
+
+---
+
+## 35. Complete Cross-File Data Flow Graph & End-to-End Failure Isolation Guarantees (`Day 25 -> 32 -> 51 -> 52 -> 53`)
+
+```mermaid
+flowchart LR
+    F1["services/enrichment/consumer.go\nEmits novaris.tx.enriched"] --> F2["gateway/internal/streaming/config.go\nTopicTxEnriched & TopicTxFraud*"]
+    F2 --> F3["gateway/internal/streaming/fraud_pipeline.go\nKafkaFraudPipeline.ProcessMessage()"]
+    F3 -->|"Invalid JSON / amount<=0"| F4["streaming/dlq.go -> novaris.tx.dlq\nReturns err=nil (Zero HoL Stall)"]
+    F3 -->|"BuildFraudScoreRequest()"| F5["internal/resilience/fraud_scorer.go\nCircuitBreaker (15ms Timeout)"]
+    F5 -->|"CLOSED / HALF_OPEN"| F6["internal/resilience/http_client.go\nHTTPFraudScoringClient Keep-Alive"]
+    F5 -->|"OPEN / 503 Outage"| F7["AP Degraded Rule Fallback\n<$5k CLEARED | >=$5k REVIEW"]
+    F6 -->|"POST /v1/score"| F8["services/fraud-ml/app/main.py\n_execute_score_request()"]
+    F8 -->|"use_feast_online=true"| F9["app/feast_store.py\nFeast Online SQLite (0.857ms)"]
+    F8 --> F10["app/onnx_serving.py\nC++ ORT (0.0567ms) + TreeSHAP"]
+    F10 --> F3
+    F7 --> F3
+    F3 -->|"Key=PayerID (Murmur2 Partition 2)"| F11["Kafka Decision Topics\nfraud_cleared / fraud_reviews / declined"]
+    F11 -.->|"Day 53 Next Milestone"| F12["Postgres feature_snapshots & fraud_reviews"]
+```
+
+---
+
+## 36. Comprehensive Data Science, Distributed Kafka & FinTech Operations Encyclopedia (`35` Deep Definitions)
+
+| # | Term / Concept | Exhaustive Scratch-Level Explanation |
+| :-: | :--- | :--- |
+| 1 | **Acknowledgment Mode (`acks`)** | Kafka producer durability contract: `0` = zero broker confirmation, `1` (`RequireOne`) = Partition Leader persisted, `-1` (`RequireAll`) = Leader + all In-Sync Replicas confirmed. |
+| 2 | **Base-Rate Fallacy** | Cognitive error evaluating classifier quality solely by sensitivity/specificity while ignoring `< 1%` fraud rarity (`0.1727%`), leading to catastrophic false-alarm floods (`14%` PPV). |
+| 3 | **Brier Score** | Strict proper scoring rule $\frac{1}{N}\sum (\hat{p}_i - y_i)^2$ measuring BOTH discrimination AND calibration accuracy of risk probabilities before cutoff routing. |
+| 4 | **Calibration (`Platt / Isotonic`)** | Post-hoc monotonic mapping aligning raw booster margins to true empirical event frequencies so `70%` predicted risk equals `70%` real fraud probability. |
+| 5 | **Compact Topic (`__consumer_offsets`)** | Internal Kafka topic retaining only the latest committed offset per `(GroupID, Topic, Partition)` tuple via log compaction. |
+| 6 | **Concept Drift vs Covariate Shift** | *Covariate shift*: $P(X)$ moves (seasonal spend). *Concept drift*: fraudsters change rules so $P(Y \mid X)$ shifts under identical inputs. |
+| 7 | **Consumer Group Coordinator** | Designated Kafka broker managing group membership (`JoinGroup`), partition ownership (`SyncGroup`), heartbeats (`Heartbeat`), and offset commits (`OffsetCommit`). |
+| 8 | **Consumer Lag** | Difference `LogEndOffset - CurrentCommittedOffset` measuring how many unread messages wait inside a partition queue. |
+| 9 | **Cooperative Sticky Rebalance** | Incremental protocol transferring *only* reassigned partitions between workers without pausing unaffected partitions (**zero stop-the-world stalls**). |
+| 10 | **Dead Letter Envelope (`DLQ`)** | Self-describing audit wrapper holding raw poison bytes, failure category, stack trace error, original `(topic, partition, offset)`, headers, & UUID. |
+| 11 | **Degraded Availability (`AP` Fallback)** | Switching gracefully from ML models to bounded deterministic rules during `5xx`/timeout spikes so checkout availability stays near `100%`. |
+| 12 | **Effectively-Once Processing** | Composing **At-Least-Once** delivery (Kafka manual commit after publish) + **Deterministic Idempotency** (UUID deduplication key) downstream. |
+| 13 | **Event Time Watermark** | Monotonic timestamp horizon estimating when out-of-order network stragglers from earlier minutes have finished arriving. |
+| 14 | **EWMA (Exp. Weighted Moving Avg)** | Memory-light streaming average decaying old spend smoothly by factor $(1 - \alpha)^k$ rather than hard step-function cutoffs. |
+| 15 | **Fencing Token** | Monotonically increasing sequence ID (`AccountSeq` / epoch) preventing zombie GC-paused processes from overwriting fresher ledger commits. |
+| 16 | **Feature Skew (Train/Serve Skew)** | Divergence between offline historical training calculations and live inference values — mathematically `0.0e+00` in NOVARIS via Day 51 Feast. |
+| 17 | **GIL (Global Interpreter Lock)** | Mutex inside CPython allowing one thread to run Python bytecode at once; bypassed on hot path cleanly via C++ `onnxruntime` releasing GIL & multi-goroutine Go I/O! |
+| 18 | **HTTP/1.1 Keep-Alive Pool** | Reusing established TCP sockets stored inside `http.Transport.idleConn` (`MaxIdleConnsPerHost: 32`) instead of repeating `SYN -> SYN-ACK -> ACK` per call. |
+| 19 | **Hyndman-Fan Type 7 Quantile** | Standard linear interpolation across sorted sample ranks used identically by Go `quantileSorted` and Python `numpy.percentile`. |
+| 20 | **Idempotent Producer (`PID` + `Seq`)** | Broker deduplication mechanism preventing duplicate appends when a network packet retries over TCP. |
+| 21 | **IEEE-754 Single Precision (`fp32`)** | 32-bit binary float representation used inside ONNX C++ SIMD kernels (`max_abs_diff = 3.58e-7` vs `fp64`). |
+| 22 | **In-Sync Replica (`ISR`)** | Subset of partition followers strictly caught up to Leader within `replica.lag.time.max.ms` (`acks=-1` safety boundary). |
+| 23 | **IOCP / `epoll` Netpoller** | OS kernel asynchronous event demultiplexers allowing Go goroutines to park without wasting OS threads while waiting on Kafka/HTTP sockets. |
+| 24 | **JSON `omitempty` Pointer Distinction** | Using `*float64` in Go structs so `nil` omits unpopulated GPS/time while `&0.0` explicitly preserves literal zero equator/midnight values. |
+| 25 | **KRaft (Kafka Raft Metadata Mode)** | Native consensus engine embedded inside Kafka brokers replacing legacy ZooKeeper clusters since Kafka 3.3+ (`confluentinc/cp-kafka:7.5.0`). |
+| 26 | **Little's Law ($L = \lambda W$)** | Queueing conservation identity proving $5,000\text{ TPS} \times 1.475\text{ ms} \approx 7.38$ concurrent in-flight Keep-Alive sockets needed on steady state. |
+| 27 | **MurmurHash2 (`0x9747b28c`)** | High-speed non-cryptographic mixing hash masked with `& 0x7FFFFFFF` to pin every event for one customer (`PayerID`) onto one deterministic partition. |
+| 28 | **Newton-Raphson Boosting Gain** | Second-order gradient optimization weighting node curvature $h_i = \hat{p}_i(1-\hat{p}_i)$ so trees refine boundary predictions sharply. |
+| 29 | **Poison Pill** | Permanently corrupt input record causing deterministic crash/error on every retry, neutralized cleanly via single-shot DLQ quarantine. |
+| 30 | **Population Stability Index (`PSI`)** | KL-divergence-symmetric distributional distance metric triggering alerts (`>= 0.25`) whenever live Kafka score histograms shift away from training baselines. |
+| 31 | **Precision-Recall AUC (`PR-AUC`)** | Area under the Precision vs Recall curve; insensitive to huge True-Negative counts (`99.83%` legit rows) where ROC-AUC hides false alarms. |
+| 32 | **Semantic Canary / Shadow Consumer** | Deploying a candidate ML version under an isolated `GroupID` consuming identical `novaris.tx.enriched` offsets in read-only audit mode. |
+| 33 | **`TIME_WAIT` Ephemeral Exhaustion** | Kernel TCP teardown cooldown (`60–120s`) exhausting local ports under rapid un-pooled short-lived HTTP RPCs — eliminated via Keep-Alive pooling. |
+| 34 | **TreeSHAP Efficiency Axiom** | Guarantee that $\phi_0 + \sum \phi_j$ reconstructs exact booster log-odds (`error < 1e-13`) so blocked customers receive exact verifiable reason factors. |
+| 35 | **Welford's Running Variance** | Numerically stable $O(1)$-memory streaming algorithm calculating mean & variance across unbounded payment streams without floating-point catastrophic cancellation. |
 
 ---
 
