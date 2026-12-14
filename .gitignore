@@ -51,6 +51,12 @@ services/fraud-ml/data/*.csv
 services/fraud-ml/data/*.zip
 creditcard.csv
 
+# Feast Materialized Runtime DBs & Parquet Snapshots (rebuilt dynamically via cli_feast / CI)
+services/fraud-ml/feature_repo/data/*.parquet
+services/fraud-ml/feature_repo/data/*.db
+services/fraud-ml/feature_repo/data/*.db-*
+services/fraud-ml/feature_repo/.feastignore
+
 # Node & Frontend
 node_modules/
 npm-debug.log*

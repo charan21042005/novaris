@@ -65,3 +65,9 @@ skl2onnx>=1.16.0,<2.0.0
 # Reference Shapley value implementation (Lundberg & Lee, NeurIPS 2017) used to
 # audit & verify our zero-training-dep FastAPI runtime TreeSHAP engine cleanly:
 shap>=0.46.0,<1.0.0
+
+# --- Day 51: Feast Feature Store (Zero Train/Serve Skew Offline <-> Online) ---
+# Declarative Feature Repository (`feature_repo/`) unifying Apache Parquet point-in-time
+# historical training retrieval with materialized Online Store serving (`pyarrow` + `feast`):
+feast>=0.60.0,<1.0.0
+pyarrow>=15.0.0
