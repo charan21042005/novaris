@@ -5,6 +5,23 @@
 // PURPOSE: Prove Live Transactions Flowing Through Kafka Pipeline Receive Real
 //          C++ ONNX + TreeSHAP Model Scores Inside `< 12ms` Latency SLA
 // ==============================================================================
+//
+// 📚 BEGINNER COMPUTER SCIENCE OVERVIEW ("WHAT THE 5 STAGES CERTIFY"):
+//
+// Every execution verifies the entire Go <-> Kafka <-> Python ML contract end-to-end:
+//   • Stage D52-KAFKA-01: Validates all 3 fraud decision topics + 11 total platform
+//     topics, calls `GET /ready` over live TCP, and executes `Warmup(3)` sockets.
+//   • Stage D52-KAFKA-02: Streams realistic benign (`CLEARED`) and geo-hop burst
+//     (`DECLINED`) Kafka `EnrichedTransactionEvent` JSON records through `KafkaFraudPipeline`
+//     to live `services/fraud-ml`, verifying `fallback_used=false`, `"onnx"` source,
+//     and non-empty TreeSHAP explanations.
+//   • Stage D52-KAFKA-03: Asserts `acct-alice-001` pins to identical Murmur2 partitions
+//     across output topics AND verifies byte parity against official `&kafka.Murmur2Balancer{}`.
+//   • Stage D52-KAFKA-04: Injects broken JSON poison pills -> quarantined to `novaris.tx.dlq`
+//     with zero Head-of-Line stalls, then measures N=30 live warmed Go->Python->Kafka RTTs.
+//   • Stage D52-KAFKA-05: Injects real HTTP `503` failures verifying Day 32 `CircuitBreaker`
+//     trips `OPEN` cleanly and routes `$7,500` orders to `novaris.tx.fraud_reviews`.
+// ==============================================================================
 
 package main
 

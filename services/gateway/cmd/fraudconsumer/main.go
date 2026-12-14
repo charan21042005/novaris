@@ -6,6 +6,24 @@
 //          Python `services/fraud-ml` Over Keep-Alive HTTP Behind Day 32 CircuitBreaker,
 //          Publish Verdicts to `fraud_cleared` / `fraud_reviews` / `declined` (+ DLQ)
 // ==============================================================================
+//
+// 📚 BEGINNER COMPUTER SCIENCE OVERVIEW ("HOW A KAFKA ML WORKER RUNS IN PRODUCTION"):
+//
+// Why does NOVARIS run `fraudconsumer` as a dedicated Go binary rather than embedding
+// Kafka consumers inside Python Uvicorn workers?
+//   1. Non-Blocking Consumer Group Protocol (`segmentio/kafka-go`):
+//      Kafka continuously trades `JoinGroup` / `SyncGroup` / `Heartbeat` RPCs with the
+//      broker coordinator. Go handles thousands of lightweight goroutines cleanly with
+//      deterministic memory bounds and zero Python GIL pauses during partition rebalances.
+//   2. Persistent Keep-Alive Connection Pooling + Socket Warmup:
+//      Before polling partition 0 of `novaris.tx.enriched`, this daemon runs `/ready`
+//      + `Warmup(3)` against `services/fraud-ml` so persistent TCP sockets stay warm in
+//      `http.Transport.idleConn`, shrinking scoring RTT from >10ms cold down to ~1.5ms!
+//   3. Strict Manual Offset Commits (`CommitInterval: 0`):
+//      Offsets are ONLY committed back to Kafka AFTER downstream verdict emission
+//      (`fraud_cleared` / `fraud_reviews` / `declined` or `dlq`) receives Leader ACK,
+//      preventing silent payment drops even across `SIGKILL` process crashes.
+// ==============================================================================
 
 package main
 
@@ -119,6 +137,7 @@ func main() {
 		stats.TotalConsumed, stats.TotalCleared, stats.TotalReview, stats.TotalDeclined, stats.TotalDLQ, stats.P99E2EMs)
 }
 
+// splitNonEmpty parses comma-separated broker endpoints cleanly with safe local fallback.
 func splitNonEmpty(raw string) []string {
 	parts := strings.Split(raw, ",")
 	out := make([]string, 0, len(parts))
@@ -128,6 +147,7 @@ func splitNonEmpty(raw string) []string {
 			out = append(out, trimmed)
 		}
 	}
+	// Guard against trailing commas or blank flags (`-brokers ""`) leaving empty slice.
 	if len(out) == 0 {
 		return []string{"localhost:9092"}
 	}
