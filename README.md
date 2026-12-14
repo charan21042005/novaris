@@ -226,8 +226,9 @@ novaris/
 │   ├── docker-compose.yml            # Local dev mesh (Postgres 16, Redis 7, Kafka KRaft)
 │   └── postman/                      # End-to-end Postman gateway verification collections
 ├── docs/
-│   ├── adr/                          # Architecture Decision Records (ADR-0001 .. ADR-0015)
-│   └── ADR-002-concurrency-design-decisions.md
+│   ├── adr/                          # Architecture Decision Records (ADR-0001 .. ADR-0017)
+│   ├── ADR-002-concurrency-design-decisions.md
+│   └── README.md
 ├── frontend/                         # [Phase 5 Upcoming] Analyst Dashboard (React 19 + Vite)
 ├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
 ├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
@@ -238,15 +239,16 @@ novaris/
 │   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming
 │   ├── settlement/                   # Async Kafka Settlement Worker (main.go, consumer.go, pprof.go)
 │   ├── enrichment/                   # Real-Time Kafka -> Redis Feast Feature Enricher (Dockerfile, consumer.go)
-│   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, ONNX Runtime)
-│       ├── app/                      # FastAPI server, Pydantic v2, EDA, Feast, XGBoost, ONNX export & HTTP serving
+│   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, Feast, ONNX Runtime, TreeSHAP)
+│       ├── app/                      # FastAPI server, Pydantic v2, EDA, Feast bridge, XGBoost, ONNX & TreeSHAP
+│       ├── feature_repo/             # Canonical Feast Feature Store (Entities, FileSources, @on_demand UDF, SQLite/Redis)
 │       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
 │       ├── models/                   # Serialized xgb_fraud_baseline_v1.{json,onnx} + SHA-256 .meta.json
-│       ├── notebooks/                # Executed notebooks (Days 44–48: EDA, Features, XGBoost, ONNX Parity & Serving)
-│       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX latency reports
-│       ├── tests/                    # Automated pytest suite (32/32 tests across Days 43–48)
+│       ├── notebooks/                # Executed notebooks (Days 44–51: 8 notebooks, 28 PNG multi-panel visuals, err=0)
+│       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX/SHAP/Feast reports
+│       ├── tests/                    # Automated pytest suite (47/47 tests across Days 43–51)
 │       ├── Dockerfile                # Unprivileged runtime container bundling app/ + models/
-│       └── requirements.txt          # Pinned Python ML, FastAPI & ONNX Runtime dependencies
+│       └── requirements.txt          # Pinned Python ML, FastAPI, Feast, TreeSHAP & ONNX Runtime dependencies
 ├── go.work                           # Multi-module Go workspace across gateway, settlement & enrichment
 └── README.md
 ```
@@ -297,7 +299,7 @@ Every milestone across the 84-day curriculum is documented with textbook-grade d
 | **Phase 1** | Days 01–14 | PostgreSQL 16 Double-Entry Ledger, Go API Gateway, HMAC, Rate Limiting, OCC, Idempotency & Capstone Audit | [Phase 1 Vault](bin/Daily_Actions/Phase_1_Design_and_Ledger/README.md) • [Runbook](bin/Daily_Actions/Phase_1_Design_and_Ledger/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 2** | Days 15–28 | Distributed Streaming Core, Apache Kafka KRaft, Transactional Outbox Relay, DLQ Routing, Redlock & Event-Driven Settlement | [Phase 2 Vault](bin/Daily_Actions/Phase_2_Streaming_Core/README.md) • [Runbook](bin/Daily_Actions/Phase_2_Streaming_Core/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 3** | Days 29–42 | Concurrency Safety (`CAP`, 5-Node Redlock, MVCC OCC, Circuit Breaker, Live `k6` 10x Load, Red-Team Double-Spend Block, Chaos Recovery, `pprof`, `ADR-002`) | [Phase 3 Vault](bin/Daily_Actions/Phase_3_Concurrency_Safety/README.md) • [Runbook](bin/Daily_Actions/Phase_3_Concurrency_Safety/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
-| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *In Progress (Day 48: Live ONNX Serving — 0.34ms ORT P99)* |
+| **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Canonical Feast Store, Circuit-Breaker Integration) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | 🚀 *In Progress (Day 51: Feast Zero-Skew Verified — 4.68ms E2E P99)* |
 | **Phase 5** | Days 57–70 | Merchant Dashboard, Live Fraud Triage Portal & End-to-End MLOps Observability | `bin/Daily_Actions/Phase_5_Observability/` | 📅 *Upcoming* |
 | **Phase 6** | Days 71–84 | Production Cloud Infrastructure, Chaos Engineering, Failure Injections & Production Capstone | `bin/Daily_Actions/Phase_6_Capstone/` | 📅 *Upcoming* |
 
