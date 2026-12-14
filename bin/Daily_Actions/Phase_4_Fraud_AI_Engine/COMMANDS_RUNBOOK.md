@@ -1557,13 +1557,145 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
-## 10. Days 52–55 — Model Versioning, Go Circuit Breaker, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`
+## 10. Day 52 — Event-Driven Kafka Pipeline Integration (`segmentio/kafka-go` <-> Live ONNX+SHAP+Feast) ✅
 
-*Progressive daily sections (`Day 52` through `Day 55`) for Kafka `novaris.tx.enriched` $\to$ `fraud_cleared` / `fraud_reviews` / `tx.declined` pipelines, PostgreSQL `feature_snapshots` verification, and Go `CircuitBreaker` chaos probes will be populated here day-by-day.*
+### 10.1 Verify Go Kafka + Resilience Packages & Build Both Day 52 CLI Binaries
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run Go HTTP Keep-Alive Client, CircuitBreaker, Enriched Pipeline Routing & Settlement tests
+go test -v ./services/gateway/internal/resilience/... ./services/gateway/internal/streaming/... ./services/enrichment/... ./services/settlement/...
+
+# 2. Verify clean compilation of the long-running Kafka worker & 5-stage certifier (to temp binaries)
+go build -o "$env:TEMP\fraudconsumer.exe" ./services/gateway/cmd/fraudconsumer
+go build -o "$env:TEMP\verifykafkafraud.exe" ./services/gateway/cmd/verifykafkafraud
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+go test -v ./services/gateway/internal/resilience/... ./services/gateway/internal/streaming/... ./services/enrichment/... ./services/settlement/...
+go build -o /tmp/fraudconsumer ./services/gateway/cmd/fraudconsumer
+go build -o /tmp/verifykafkafraud ./services/gateway/cmd/verifykafkafraud
+```
 
 ---
 
-## 11. Day 56 — Phase 4 Capstone Sign-Off (`Sub-12ms` Synthetic Load Gate) `[Pending]`
+### 10.2 Execute Combined Pytest Suite (`52/52 PASSED`) & Python Kafka Certifier (`cli_kafka`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Complete Phase 4 pytest regression suite (Days 43–52: 52/52 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Day 52 Kafka Integration tests only (5/5 PASSED)
+.\.venv\Scripts\python.exe -m pytest tests/test_day52_kafka.py -v
+
+# 3. Execute 4-Stage Python Kafka Bridge Certifier & regenerate JSON/MD reports
+.\.venv\Scripts\python.exe -m app.cli_kafka --requests 50
+.\.venv\Scripts\python.exe -m app.cli_kafka --json
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest tests/test_day52_kafka.py -v
+./.venv/bin/python -m app.cli_kafka --requests 50
+```
+
+*Expected CLI summary:* `4/4 PASSED` | `D52-PY-03 benign->CLEARED (0.0096%) | fraud->DECLINED (98.9422%) on same acct-alice-001 partition=2` | `D52-PY-04 Server Mean=0.4512ms P99=1.2177ms (<12ms=True)`.
+
+---
+
+### 10.3 One-Command End-to-End CI Verification (`verify_day52_kafka.ps1` / `.sh`)
+
+> Runs Go package tests, builds Go binaries, runs all `52/52` Python tests, generates `day52_kafka_metrics.json`, boots a live Uvicorn `app.main:app` HTTP server on `:18090`, executes the compiled Go `verifykafkafraud` binary live against Python ONNX+TreeSHAP+Feast, and audits all `9/9` Jupyter notebooks!
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day52_kafka.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/fraud_ml/verify_day52_kafka.sh
+```
+
+---
+
+### 10.4 Interactive Live Multi-Terminal Probes (Go Consumer Worker <-> Live FastAPI Server)
+
+#### Terminal 1 — Boot Live FastAPI ONNX + TreeSHAP + Feast Server (`:8090`):
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --log-level warning
+```
+
+#### Terminal 2 — Run Go `verifykafkafraud` Live Against FastAPI + Probe `POST /v1/kafka/score-enriched`:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Run Go 5-stage Kafka verifier live against Python FastAPI on :8090 (Mean ~1.48ms, P99 ~2.74ms)
+go run ./services/gateway/cmd/verifykafkafraud -ml-url http://127.0.0.1:8090 -batch 30
+
+# Or with live Docker Kafka KRaft broker running on localhost:9092:
+# docker compose -f deployments/docker-compose.yml up -d kafka
+# go run ./services/gateway/cmd/verifykafkafraud -ml-url http://127.0.0.1:8090 -live -brokers localhost:9092
+# go run ./services/gateway/cmd/fraudconsumer -brokers localhost:9092 -ml-url http://127.0.0.1:8090
+
+# Direct PowerShell TCP probe of Python POST /v1/kafka/score-enriched
+$evt = @{
+    transaction_id = "tx-kaggle-fraud541"
+    payer_id = "acct-alice-001"
+    payee_id = "acct-mule-999"
+    amount_cents = 52900
+    use_feast_online = $true
+    features = @{ payer_tx_count_5m = 11; device_trust_score = 0.15; geo_hop_risk = $true }
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/kafka/score-enriched" -Method Post -ContentType "application/json" -Body $evt |
+    Select-Object transaction_id, payer_id, kafka_partition, risk_score, decision, target_topic, inference_ms, explanation_summary
+```
+
+#### Equivalent Linux / macOS `curl` Probe & Murmur2 Parity Check:
+```bash
+curl -s -X POST http://127.0.0.1:8090/v1/kafka/score-enriched \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-kaggle-fraud541","payer_id":"acct-alice-001","payee_id":"acct-mule-999","amount_cents":52900,"use_feast_online":true,"features":{"payer_tx_count_5m":11,"device_trust_score":0.15,"geo_hop_risk":true}}' \
+  | jq '{transaction_id, kafka_partition, risk_score, decision, target_topic, inference_ms, explanation_factors: [.explanation_factors[].feature]}'
+```
+
+---
+
+### 10.5 Execute Day 52 Interactive Notebook & Verify All `9/9` Notebooks (`35` PNG Charts)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks"
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 day52_kafka_integration.ipynb
+
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json, pathlib; [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in sorted(pathlib.Path('notebooks').glob('*.ipynb')) for d in [json.loads(f.read_text('utf-8'))]]"
+```
+
+---
+
+### 10.6 Day 52 Troubleshooting Matrix
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`CircuitBreaker` trips OPEN on first Kafka message despite Python pod healthy** | Cold OS TCP SYN-ACK handshake + Python Uvicorn lazy buffer allocation takes `> 15 ms` on the very first socket | Call `httpClient.CheckReady(ctx)` + `httpClient.Warmup(ctx, 3)` during worker boot BEFORE starting `RunKafkaFraudConsumerLoop` |
+| **Go `MockProducer` reports partition `1` for `acct-alice-001` while `Murmur2Balancer` / Python reports `2`** | Phase 2 `Partitioner.RouteAccountKey` uses `uint64(h) & math.MaxInt64`, whereas official `segmentio/kafka-go` & Apache Kafka Java clear bit 31 (`0x7fffffff`) | Keep `kafka_bridge.py` byte-identical to `segmentio/kafka-go.Murmur2Balancer` (`0x7fffffff` bitmask) and verify both against `&kafka.Murmur2Balancer{}` |
+| **Consumer group stalls forever on malformed JSON in `novaris.tx.enriched`** | Returning non-nil `error` prevents `ConsumerGroup` from calling `CommitMessages` on poison offsets (**Head-of-Line blocking**) | Catch `json.Unmarshal` & `Validate()` errors once inside `KafkaFraudPipeline.quarantinePoisonPill`, emit to `novaris.tx.dlq`, and return `nil` |
+| **`TestStandardTopicsCatalog` fails after adding fraud decision topics** | Existing Phase 2 Day 15–17 tests assert `len(GetStandardTopics(...)) == 8` | Keep `GetStandardTopics` at `8` Phase 2 topics cleanly and expose Day 52 topics via `GetFraudDecisionTopics` + `GetAllPlatformTopics` (`11` total) |
+| **`go test -race` fails on Windows (`cc1.exe: sorry, unimplemented: 64-bit mode`)** | MinGW 32-bit GCC installed on host `PATH` lacks 64-bit `-race` CGO support | Run `go test ./services/gateway/...` cleanly without `-race` locally, or execute `go test -race` inside WSL2 / Linux CI runners |
+
+---
+
+## 11. Days 53–55 — PostgreSQL `feature_snapshots`, Human Triage UI Storage & E2E Integration `[Pending]`
 
 *Master end-to-end synthetic ML load scripts, `cmd/phase4audit`, cross-phase Go + Python regression runs, and Milestone sign-off commands will be finalized here on Day 56.*
 
