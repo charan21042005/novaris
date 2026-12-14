@@ -1,0 +1,369 @@
+{
+  "day": 51,
+  "milestone": "Feast Feature Store",
+  "generated_utc": "2026-12-14T04:36:30Z",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "feast_version": "0.67.0",
+  "feast_project": "novaris_fraud",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "sync_telemetry": {
+    "dataset_source": "kaggle-csv:creditcard.csv",
+    "kaggle_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_kaggle_features.parquet",
+    "kaggle_rows_written": 300,
+    "kaggle_fraud_rows": 100,
+    "payer_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_payer_features.parquet",
+    "payer_rows_written": 3,
+    "anchor_utc": "2026-12-14T04:36:21.009388+00:00",
+    "feast_project": "novaris_fraud",
+    "apply_ms": 1109.334,
+    "materialize_ms": 705.523,
+    "feature_views_registered": [
+      "kaggle_transaction_features",
+      "payer_behavioral_features"
+    ],
+    "on_demand_views_registered": [
+      "novaris_tabular_on_demand"
+    ],
+    "feature_services_registered": [
+      "novaris_fraud_v1",
+      "novaris_payer_v1",
+      "novaris_fraud_ondemand_v1"
+    ]
+  },
+  "consistency_audit": {
+    "feast_version": "0.67.0",
+    "feast_project": "novaris_fraud",
+    "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+    "audited_transactions": 40,
+    "audited_payers": 3,
+    "max_skew_37d_train_vs_serve": 0.0,
+    "max_skew_12d_payer_vs_serve": 0.0,
+    "max_skew_ondemand_udf": 0.0,
+    "point_in_time_anti_leakage_passed": true,
+    "max_model_prob_drift_train_vs_serve": 0.0,
+    "decision_flips_train_vs_serve": 0,
+    "max_shap_drift_train_vs_serve": 0.0,
+    "online_lookup_mean_ms": 0.8861,
+    "online_lookup_p99_ms": 2.0009,
+    "sample_parity_rows": [
+      {
+        "transaction_id": "tx-kaggle-row0",
+        "offline_amount_log1p": 5.01476,
+        "online_amount_log1p": 5.01476,
+        "offline_v14": -0.311169,
+        "online_v14": -0.311169,
+        "offline_risk_score": 0.0096,
+        "online_risk_score": 0.0096,
+        "decision": "CLEARED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud541",
+        "offline_amount_log1p": 0.0,
+        "online_amount_log1p": 0.0,
+        "offline_v14": -4.289254,
+        "online_v14": -4.289254,
+        "offline_risk_score": 98.9422,
+        "online_risk_score": 98.9422,
+        "decision": "DECLINED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-1",
+        "offline_amount_log1p": 6.272877,
+        "online_amount_log1p": 6.272877,
+        "offline_v14": -1.692029,
+        "online_v14": -1.692029,
+        "offline_risk_score": 62.3337,
+        "online_risk_score": 62.3337,
+        "decision": "CLEARED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-2",
+        "offline_amount_log1p": 5.484506,
+        "online_amount_log1p": 5.484506,
+        "offline_v14": -1.470102,
+        "online_v14": -1.470102,
+        "offline_risk_score": 49.1413,
+        "online_risk_score": 49.1413,
+        "decision": "CLEARED",
+        "decision_match": true,
+        "shap_top1": "V17",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-3",
+        "offline_amount_log1p": 4.094345,
+        "online_amount_log1p": 4.094345,
+        "offline_v14": -6.771097,
+        "online_v14": -6.771097,
+        "offline_risk_score": 96.5848,
+        "online_risk_score": 96.5848,
+        "decision": "DECLINED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-4",
+        "offline_amount_log1p": 0.693147,
+        "online_amount_log1p": 0.693147,
+        "offline_v14": -6.079337,
+        "online_v14": -6.079337,
+        "offline_risk_score": 34.8067,
+        "online_risk_score": 34.8067,
+        "decision": "CLEARED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-5",
+        "offline_amount_log1p": 0.693147,
+        "online_amount_log1p": 0.693147,
+        "offline_v14": -10.691196,
+        "online_v14": -10.691196,
+        "offline_risk_score": 98.131,
+        "online_risk_score": 98.131,
+        "decision": "DECLINED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      },
+      {
+        "transaction_id": "tx-kaggle-fraud-6",
+        "offline_amount_log1p": 0.693147,
+        "online_amount_log1p": 0.693147,
+        "offline_v14": -10.733854,
+        "online_v14": -10.733854,
+        "offline_risk_score": 98.6384,
+        "online_risk_score": 98.6384,
+        "decision": "DECLINED",
+        "decision_match": true,
+        "shap_top1": "V14",
+        "max_feature_diff": 0.0
+      }
+    ],
+    "zero_skew_certified": true
+  },
+  "http_serving_metrics": {
+    "ready_feast_loaded": true,
+    "feast_status_project": "novaris_fraud",
+    "feast_feature_services": [
+      "novaris_fraud_v1",
+      "novaris_payer_v1",
+      "novaris_fraud_ondemand_v1"
+    ],
+    "online_lookup_found_kaggle": true,
+    "online_lookup_found_payer": true,
+    "scored_via_feast_online_count": 100,
+    "http_matches_offline_training_path": true,
+    "row0_http_risk_score": 0.0096,
+    "fraud541_http_risk_score": 98.9422,
+    "server_e2e_mean_ms": 1.8553,
+    "server_e2e_p99_ms": 4.6814,
+    "client_asgi_mean_ms": 4.2771,
+    "client_asgi_p99_ms": 9.4721,
+    "sla_budget_ms": 12.0,
+    "sla_compliance_rate": 1.0
+  },
+  "all_passed": true,
+  "stages": [
+    {
+      "stage_id": "D51-REPO-01",
+      "name": "Parquet Offline Store Export, `feast apply` & `materialize`",
+      "passed": true,
+      "summary": "Project=novaris_fraud | KaggleRows=300 (100 frauds) | PayerRows=3 | apply=1109.3ms, materialize=705.5ms",
+      "details": {
+        "dataset_source": "kaggle-csv:creditcard.csv",
+        "kaggle_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_kaggle_features.parquet",
+        "kaggle_rows_written": 300,
+        "kaggle_fraud_rows": 100,
+        "payer_parquet_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\feature_repo\\data\\feast_payer_features.parquet",
+        "payer_rows_written": 3,
+        "anchor_utc": "2026-12-14T04:36:21.009388+00:00",
+        "feast_project": "novaris_fraud",
+        "apply_ms": 1109.334,
+        "materialize_ms": 705.523,
+        "feature_views_registered": [
+          "kaggle_transaction_features",
+          "payer_behavioral_features"
+        ],
+        "on_demand_views_registered": [
+          "novaris_tabular_on_demand"
+        ],
+        "feature_services_registered": [
+          "novaris_fraud_v1",
+          "novaris_payer_v1",
+          "novaris_fraud_ondemand_v1"
+        ]
+      }
+    },
+    {
+      "stage_id": "D51-SKEW-02",
+      "name": "Train/Serve Zero-Skew Proof (37D, 12D Payer, On-Demand UDF & PIT Anti-Leak)",
+      "passed": true,
+      "summary": "Audited N=40 txs / 3 payers | 37D skew=0.0e+00 | 12D skew=0.0e+00 | OnDemand UDF skew=0.0e+00 | PIT anti-leak=True",
+      "details": {
+        "max_skew_37d_train_vs_serve": 0.0,
+        "max_skew_12d_payer_vs_serve": 0.0,
+        "max_skew_ondemand_udf": 0.0,
+        "point_in_time_anti_leakage_passed": true,
+        "online_lookup_mean_ms": 0.8861,
+        "online_lookup_p99_ms": 2.0009
+      }
+    },
+    {
+      "stage_id": "D51-ML-03",
+      "name": "Downstream ONNX + TreeSHAP Identity Across Training vs Serving Paths",
+      "passed": true,
+      "summary": "Max ORT Prob Drift=0.0e+00 | Decision Flips (0.50/0.70/0.90)=0 | Max SHAP Drift=0.0e+00",
+      "details": {
+        "max_model_prob_drift_train_vs_serve": 0.0,
+        "decision_flips_train_vs_serve": 0,
+        "max_shap_drift_train_vs_serve": 0.0,
+        "sample_parity_rows": [
+          {
+            "transaction_id": "tx-kaggle-row0",
+            "offline_amount_log1p": 5.01476,
+            "online_amount_log1p": 5.01476,
+            "offline_v14": -0.311169,
+            "online_v14": -0.311169,
+            "offline_risk_score": 0.0096,
+            "online_risk_score": 0.0096,
+            "decision": "CLEARED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud541",
+            "offline_amount_log1p": 0.0,
+            "online_amount_log1p": 0.0,
+            "offline_v14": -4.289254,
+            "online_v14": -4.289254,
+            "offline_risk_score": 98.9422,
+            "online_risk_score": 98.9422,
+            "decision": "DECLINED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-1",
+            "offline_amount_log1p": 6.272877,
+            "online_amount_log1p": 6.272877,
+            "offline_v14": -1.692029,
+            "online_v14": -1.692029,
+            "offline_risk_score": 62.3337,
+            "online_risk_score": 62.3337,
+            "decision": "CLEARED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-2",
+            "offline_amount_log1p": 5.484506,
+            "online_amount_log1p": 5.484506,
+            "offline_v14": -1.470102,
+            "online_v14": -1.470102,
+            "offline_risk_score": 49.1413,
+            "online_risk_score": 49.1413,
+            "decision": "CLEARED",
+            "decision_match": true,
+            "shap_top1": "V17",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-3",
+            "offline_amount_log1p": 4.094345,
+            "online_amount_log1p": 4.094345,
+            "offline_v14": -6.771097,
+            "online_v14": -6.771097,
+            "offline_risk_score": 96.5848,
+            "online_risk_score": 96.5848,
+            "decision": "DECLINED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-4",
+            "offline_amount_log1p": 0.693147,
+            "online_amount_log1p": 0.693147,
+            "offline_v14": -6.079337,
+            "online_v14": -6.079337,
+            "offline_risk_score": 34.8067,
+            "online_risk_score": 34.8067,
+            "decision": "CLEARED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-5",
+            "offline_amount_log1p": 0.693147,
+            "online_amount_log1p": 0.693147,
+            "offline_v14": -10.691196,
+            "online_v14": -10.691196,
+            "offline_risk_score": 98.131,
+            "online_risk_score": 98.131,
+            "decision": "DECLINED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          },
+          {
+            "transaction_id": "tx-kaggle-fraud-6",
+            "offline_amount_log1p": 0.693147,
+            "online_amount_log1p": 0.693147,
+            "offline_v14": -10.733854,
+            "online_v14": -10.733854,
+            "offline_risk_score": 98.6384,
+            "online_risk_score": 98.6384,
+            "decision": "DECLINED",
+            "decision_match": true,
+            "shap_top1": "V14",
+            "max_feature_diff": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "stage_id": "D51-HTTP-04",
+      "name": "Live FastAPI `/v1/feast/*` & `POST /v1/score (use_feast_online=True)` < 12ms SLA",
+      "passed": true,
+      "summary": "Scored=100 | HTTP==Offline=True | row0=0.0096% / fraud541=98.9422% | Server E2E Mean=1.855ms, P99=4.681ms (<12ms)",
+      "details": {
+        "ready_feast_loaded": true,
+        "feast_status_project": "novaris_fraud",
+        "feast_feature_services": [
+          "novaris_fraud_v1",
+          "novaris_payer_v1",
+          "novaris_fraud_ondemand_v1"
+        ],
+        "online_lookup_found_kaggle": true,
+        "online_lookup_found_payer": true,
+        "scored_via_feast_online_count": 100,
+        "http_matches_offline_training_path": true,
+        "row0_http_risk_score": 0.0096,
+        "fraud541_http_risk_score": 98.9422,
+        "server_e2e_mean_ms": 1.8553,
+        "server_e2e_p99_ms": 4.6814,
+        "client_asgi_mean_ms": 4.2771,
+        "client_asgi_p99_ms": 9.4721,
+        "sla_budget_ms": 12.0,
+        "sla_compliance_rate": 1.0
+      }
+    }
+  ]
+}
