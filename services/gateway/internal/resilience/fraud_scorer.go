@@ -44,24 +44,49 @@ const (
 	DecisionDeclined FraudDecision = "DECLINED" // Risk Score >= 90 -> reject transaction immediately
 )
 
-// FraudScoreRequest carries transactional + Day 25 Redis velocity features into Phase 4 scoring.
+// FraudScoreRequest carries transactional + Day 25 Redis velocity + Day 51 Feast features into Phase 4 scoring.
+// All Day 48/50/51 extensions use `omitempty` so Day 32–41 callers remain 100% backward-compatible.
 type FraudScoreRequest struct {
-	TransactionID string `json:"transaction_id"`
-	AccountID     string `json:"account_id"`
-	AmountCents   int64  `json:"amount_cents"`
-	Velocity5M    int64  `json:"velocity_5m"`
-	Velocity1H    int64  `json:"velocity_1h"`
-	DeviceTrust   string `json:"device_trust,omitempty"`
+	TransactionID  string             `json:"transaction_id"`
+	AccountID      string             `json:"account_id"`
+	AmountCents    int64              `json:"amount_cents"`
+	Velocity5M     int64              `json:"velocity_5m"`
+	Velocity1H     int64              `json:"velocity_1h"`
+	DeviceTrust    string             `json:"device_trust,omitempty"`
+	IPLatitude     *float64           `json:"ip_latitude,omitempty"`
+	IPLongitude    *float64           `json:"ip_longitude,omitempty"`
+	TimeSeconds    *float64           `json:"time_seconds,omitempty"`
+	UseFeastOnline bool               `json:"use_feast_online,omitempty"`
+	Features       []float64          `json:"features,omitempty"`
+	RawTabular     map[string]float64 `json:"raw_tabular,omitempty"`
 }
 
-// FraudScoreResponse captures the ML risk score, decision verdict, and CircuitBreaker metadata.
+// ShapFactor mirrors services/fraud-ml/app/schemas.py::ShapFeatureFactor (`Day 50`).
+type ShapFactor struct {
+	Feature               string  `json:"feature"`
+	HumanLabel            string  `json:"human_label"`
+	FeatureValue          float64 `json:"feature_value"`
+	ShapLogOdds           float64 `json:"shap_log_odds"`
+	ProbabilityDeltaPct   float64 `json:"probability_delta_pct"`
+	AbsImportanceSharePct float64 `json:"abs_importance_share_pct"`
+	Direction             string  `json:"direction"`
+}
+
+// FraudScoreResponse captures the ML risk score, decision verdict, TreeSHAP drivers, and CircuitBreaker metadata.
 type FraudScoreResponse struct {
-	TransactionID string        `json:"transaction_id"`
-	RiskScore     float64       `json:"risk_score"`
-	Decision      FraudDecision `json:"decision"`
-	FallbackUsed  bool          `json:"fallback_used"`
-	BreakerState  State         `json:"breaker_state"`
-	Source        string        `json:"source"` // "ml-onnx-model" or "circuit-fallback-guard"
+	TransactionID       string        `json:"transaction_id"`
+	RiskScore           float64       `json:"risk_score"`
+	Decision            FraudDecision `json:"decision"`
+	FallbackUsed        bool          `json:"fallback_used"`
+	BreakerState        State         `json:"breaker_state"`
+	Source              string        `json:"source"` // "ml-onnx-model", "ml-onnx-model+shap", or "circuit-fallback-guard"
+	ModelVersion        string        `json:"model_version,omitempty"`
+	InferenceMs         float64       `json:"inference_ms,omitempty"`
+	ShapBaseValue       float64       `json:"shap_base_value,omitempty"`
+	ShapBaselineRiskPct float64       `json:"shap_baseline_risk_pct,omitempty"`
+	ExplanationFactors  []ShapFactor  `json:"explanation_factors,omitempty"`
+	ExplanationSummary  string        `json:"explanation_summary,omitempty"`
+	ExplanationMs       float64       `json:"explanation_ms,omitempty"`
 }
 
 // FraudScoringClient abstracts any downstream fraud-scoring transport (HTTP/gRPC Phase 4 Python pod
