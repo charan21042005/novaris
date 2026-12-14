@@ -1386,57 +1386,93 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ## 9. Day 51 — Canonical Feast Feature Store & Train/Serve Consistency (`feature_repo/`, `feast 0.67.0`)
 
-> **Curriculum Outcome Certified:** **`Same features used in train & serve.`**  
-> **Key Proofs:** [`Day_51_Action_Log.md`](./Day_51_Action_Log.md) • `feast apply` (`694.1 ms`) + `materialize` (`423.8 ms`) • `0.0e+00` skew across `37D` Kaggle + `12D` Payer + `@on_demand_feature_view` UDF (`40` txns / `3` accounts) • `True` Point-in-Time pre-event anti-leakage • `0` ORT/TreeSHAP flips • Startup registry pre-cache (`14.34 ms -> 0.857 ms`) • **`1.985 ms` Server Mean / `4.352 ms` P99 (< `12 ms` SLA)** • **`47/47`** Pytest • **`8/8`** Executed Notebooks (`28` PNG plots).
+> **Curriculum Objective (`L2 + L3`):** `Online/offline consistency — eliminate train/serve skew for good.` (`Same features used in train & serve.`)  
+> **Key Proofs Verified:** [`Day_51_Action_Log.md`](./Day_51_Action_Log.md) • `feast apply` + SQLite `materialize` • `0.0e+00` skew across `37D` Kaggle + `12D` Go Phase 2 Payer + `@on_demand_feature_view` (`40` txns / `3` accounts) • `True` Point-in-Time pre-event anti-leakage • `0` C++ ORT / TreeSHAP flips • Startup registry caching (`14.34 ms -> 0.857 ms`, `16.7x` speedup) • **`1.855 ms` Server E2E Mean / `4.681 ms` P99 (< `12 ms` SLA)** • **`47/47`** Pytest • **`8/8`** Executed Notebooks (`28` PNG charts).
 
-### 9.1 Full 5-Gate Day 51 CI Pipeline (PowerShell & Bash)
+---
 
+### 9.1 Complete Phase 4 Pytest Suite (`47/47 PASSED`) & Static AST Isolation Guard
+
+#### Windows PowerShell:
 ```powershell
-# Runs 47/47 pytest + cli_feast (300 rows) + live TCP Uvicorn :18090 (/ready, /v1/feast/*, /v1/score) + 8 notebooks + SLA gate
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run ALL 47 automated verification tests covering Days 43–51 (`FastAPI -> EDA -> Feast -> XGB -> ONNX -> Serving -> Week7 -> SHAP -> Feast Store`)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Run ONLY Day 51 Feast apply/materialize, Point-in-Time anti-leakage, zero-skew & live FastAPI route tests (`5/5 PASSED`)
+.\.venv\Scripts\python.exe -m pytest tests/test_day51_feast.py -v
+
+# Run static `ast.parse()` isolation guard across ALL three live serving files (`[]` expected — zero `pandas`/`xgboost`/`shap`)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('Zero-Training AST Leaks:', leaks)"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest tests/test_day51_feast.py -v
+./.venv/bin/python -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py', 'onnx_serving.py', 'shap_explainer.py')); assert leaks == []; print('Zero-Training AST Leaks:', leaks)"
+```
+
+---
+
+### 9.2 Four-Stage Feast Offline <-> Online Zero-Skew & HTTP SLA Certifier (`app.cli_feast`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Run all 4 Day 51 Feast stages (`D51-REPO-01 .. D51-HTTP-04`) across 300 stratified Kaggle rows (`100` frauds) & 100 HTTP requests
+.\.venv\Scripts\python.exe -m app.cli_feast --samples 300 --requests 100
+
+# Machine-readable JSON telemetry mode (or write to custom staging directory safely)
+.\.venv\Scripts\python.exe -m app.cli_feast --samples 300 --requests 100 --json
+.\.venv\Scripts\python.exe -m app.cli_feast --samples 180 --requests 40 --out-dir .\tmp\day51_audit
+
+# Inspect generated telemetry JSON & styled bannered Markdown scorecard
+Get-Content .\reports\day51_feast_metrics.json -TotalCount 60
+Get-Content .\reports\day51_feast_report.md -TotalCount 55
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m app.cli_feast --samples 300 --requests 100
+cat ./reports/day51_feast_metrics.json | jq '{all_passed, feast_version, feast_project, audit: .consistency_audit | {max_skew_37d_train_vs_serve, max_skew_12d_payer_vs_serve, max_skew_ondemand_udf, point_in_time_anti_leakage_passed, decision_flips_train_vs_serve}, http: .http_serving_metrics | {server_e2e_mean_ms, server_e2e_p99_ms, sla_compliance_rate}}'
+```
+
+*Expected Output:* `[PASS] D51-REPO-01 .. D51-HTTP-04` -> `37D skew=0.0e+00 | 12D skew=0.0e+00 | OnDemand UDF skew=0.0e+00 | PIT anti-leak=True | Decision Flips=0 | Server E2E Mean=1.855ms, P99=4.681ms (<12ms)`.
+
+---
+
+### 9.3 Master Cross-Platform Day 51 End-to-End CI Gate (`verify_day51_feast.{ps1,sh}`)
+
+#### Windows PowerShell:
+```powershell
+# Runs: [1/5] 47/47 pytest -> [2/5] cli_feast (300 rows / 100 reqs) -> [3/5] live Uvicorn (:18090) /ready + /v1/feast/* + /v1/score -> [4/5] 8/8 notebooks -> [5/5] Zero-Skew & SLA audit
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
 ```
 
+#### Linux / macOS / WSL2 Bash:
 ```bash
-# Cross-platform Bash equivalent (Linux / macOS / WSL2 / CI)
 bash ./scripts/fraud_ml/verify_day51_feast.sh
 ```
 
-### 9.2 Targeted Feast Pytest Suite (`5/5` Tests) & Zero-Skew CLI Certifier
+*Expected Day 51 Certification Stamp:* `STATUS: DAY_51_FEAST_FEATURE_STORE_VERIFIED (Same features used in train & serve.)`
 
+---
+
+### 9.4 Live Uvicorn HTTP Probes: `/ready`, `/v1/feast/status`, `/v1/feast/online-features` & `use_feast_online=True`
+
+#### Windows PowerShell:
 ```powershell
+# Terminal 1 — Start pre-warmed FastAPI + C++ ORT + Numba TreeSHAP + Pre-Cached Feast server
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --log-level info
 
-# Execute ONLY Day 51 Feast regression + parity + HTTP tests (5 tests)
-.\.venv\Scripts\python.exe -m pytest tests/test_day51_feast.py -v
-
-# Execute complete Phase 4 pytest suite (Days 43–51: 47/47 tests)
-.\.venv\Scripts\python.exe -m pytest -v
-
-# Run canonical 4-stage Feast offline=online & SLA certifier (emits reports/day51_feast_*.{json,md})
-.\.venv\Scripts\python.exe -m app.cli_feast --samples 300 --requests 100
-```
-
-### 9.3 Direct Feast Registry Inspection, Materialization & Point-in-Time Anti-Leakage Check
-
-```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-
-# Inspect registered Feast Entities, FileSources, FeatureViews, @on_demand_feature_view & FeatureServices
-.\.venv\Scripts\python.exe -c "from feast import FeatureStore; s = FeatureStore('feature_repo'); print('Entities:', [e.name for e in s.list_entities()]); print('Views:', [v.name for v in s.list_feature_views()]); print('OnDemand:', [o.name for o in s.list_on_demand_feature_views()]); print('Services:', [fs.name for fs in s.list_feature_services()])"
-
-# Verify Feast Point-in-Time AS-OF join blocks pre-event timestamps (t < event_timestamp)
-.\.venv\Scripts\python.exe -c "import pandas as pd; from feast import FeatureStore; s=FeatureStore('feature_repo'); pq=pd.read_parquet('feature_repo/data/feast_kaggle_features.parquet'); r=pq[pq['transaction_id']=='tx-kaggle-fraud541'].iloc[0]; ts=pd.Timestamp(r['event_timestamp'], tz='UTC') if pd.Timestamp(r['event_timestamp']).tzinfo is None else pd.Timestamp(r['event_timestamp']).tz_convert('UTC'); print('Past (-60s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts-pd.Timedelta(seconds=60)}]), ['kaggle_transaction_features:V14']).to_df()); print('Present (+0s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts}]), ['kaggle_transaction_features:V14']).to_df())"
-```
-
-### 9.4 Live HTTP Feast Status, Entity Retrieval & Online-Hydrated Scoring (`:8090`)
-
-```powershell
-# Boot FastAPI service with ONNX + TreeSHAP + Pre-Warmed Feast SQLite Runtime
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
-
-# In a second PowerShell terminal: inspect `/ready`, `/v1/feast/status`, `/v1/feast/online-features` & Feast-hydrated `/v1/score`
+# Terminal 2 — Probe readiness (`feast_loaded=True`), inspect Feast registry status & query SQLite online vectors
 Invoke-RestMethod -Uri "http://127.0.0.1:8090/ready" -Method Get
 Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/feast/status" -Method Get
 
@@ -1446,27 +1482,78 @@ $feastLookup = @{
     time_seconds = 406.0
     amount_dollars = 0.0
 } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/feast/online-features" -Method Post -ContentType "application/json" -Body $feastLookup
+$lookupResp = Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/feast/online-features" -Method Post -ContentType "application/json" -Body $feastLookup
+$lookupResp | Select-Object found_in_kaggle_online_store, found_in_payer_online_store, feast_lookup_ms, ondemand_7d_features
 
-# Hydrate 37D features strictly from Feast SQLite Online Store via `use_feast_online=true`
+# Score canonical fraud541 hydrating 37D features strictly from SQLite Online Store via `use_feast_online=true` (`amount_cents=1` satisfies gateway gt=0 guard)
 $scoreBody = @{
     transaction_id = "tx-kaggle-fraud541"
     account_id = "acct-impossible-travel"
     amount_cents = 1
     use_feast_online = $true
 } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $scoreBody
+$scoreResp = Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body $scoreBody
+$scoreResp | Select-Object transaction_id, risk_score, decision, inference_ms, explanation_ms, explanation_summary
 ```
 
-### 9.5 Execute Day 51 Interactive Notebook & Audit All `8/8` Notebooks (`28` PNG Charts)
+#### Equivalent Linux / macOS `curl` Probes:
+```bash
+curl -s http://127.0.0.1:8090/v1/feast/status | jq '{feast_loaded, feast_project, offline_store_type, online_store_type, feature_services}'
+
+curl -s -X POST http://127.0.0.1:8090/v1/feast/online-features \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-kaggle-fraud541","payer_id":"acct-impossible-travel","time_seconds":406.0,"amount_dollars":0.0}' \
+  | jq '{found_in_kaggle_online_store, found_in_payer_online_store, geo_hop_speed_kmh: .payer_12d_features.geo_hop_speed_kmh, ondemand_7d_features, feast_lookup_ms}'
+
+curl -s -X POST http://127.0.0.1:8090/v1/score \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-kaggle-fraud541","account_id":"acct-impossible-travel","amount_cents":1,"use_feast_online":true}' \
+  | jq '{risk_score, decision, top_factor: .explanation_factors[0].feature, inference_ms, explanation_ms}'
+```
+
+---
+
+### 9.5 Mathematical & Registry Spot Probes: Entities, Point-in-Time Anti-Leakage & Registry Caching
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Inspect registered Feast Entities, FeatureViews, @on_demand_feature_view & FeatureServices directly
+.\.venv\Scripts\python.exe -c "from feast import FeatureStore; s = FeatureStore('feature_repo'); print('Entities:', [e.name for e in s.list_entities()]); print('Views:', [v.name for v in s.list_feature_views()]); print('OnDemand:', [o.name for o in s.list_on_demand_feature_views()]); print('Services:', [fs.name for fs in s.list_feature_services()])"
+
+# 2. Prove Point-in-Time AS-OF Join rejects timestamps strictly before event emission (`t < event_timestamp`)
+.\.venv\Scripts\python.exe -c "import pandas as pd; from feast import FeatureStore; s=FeatureStore('feature_repo'); pq=pd.read_parquet('feature_repo/data/feast_kaggle_features.parquet'); r=pq[pq['transaction_id']=='tx-kaggle-fraud541'].iloc[0]; ts=pd.Timestamp(r['event_timestamp'], tz='UTC') if pd.Timestamp(r['event_timestamp']).tzinfo is None else pd.Timestamp(r['event_timestamp']).tz_convert('UTC'); print('Past (-60s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts-pd.Timedelta(seconds=60)}]), ['kaggle_transaction_features:V14']).to_df()); print('Present (+0s):', s.get_historical_features(pd.DataFrame([{'transaction_id':'tx-kaggle-fraud541','event_timestamp':ts}]), ['kaggle_transaction_features:V14']).to_df())"
+
+# 3. Verify startup-cached SQLite online read latency stays strictly ~0.85–1.2 ms mean
+.\.venv\Scripts\python.exe -c "from app.config import get_settings; from app.feast_store import ensure_feast_runtime_ready, lookup_kaggle_vector_from_feast_online; rt=ensure_feast_runtime_ready(get_settings()); ms=[lookup_kaggle_vector_from_feast_online(rt,'tx-kaggle-fraud541')[1] for _ in range(40)]; print('Cached SQLite mean_ms:', round(sum(ms)/40, 3), 'p99_ms:', round(sorted(ms)[-1], 3))"
+```
+
+---
+
+### 9.6 Execute Day 51 Interactive Notebook & Verify All `8/8` Notebooks (`28` PNG Charts)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks"
+
+# Re-execute Day 51 notebook cleanly in-place with all 5 Matplotlib/Seaborn multi-panel figures
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 day51_feast_feature_store.ipynb
 
+# Verify ALL 8 notebooks (Days 44–51) have zero errors and 28 embedded PNG visualizations
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\python.exe -c "import json, pathlib; [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in sorted(pathlib.Path('notebooks').glob('*.ipynb')) for d in [json.loads(f.read_text('utf-8'))]]"
 ```
+
+---
+
+### 9.7 Day 51 Troubleshooting Matrix
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **Live E2E P99 latency spikes to `~15–30 ms` (> 12 ms SLA!)** | Calling `store.get_feature_service(name)` per HTTP call parses `feast_registry.db` protobuf/`dill` every request | Cache `fraud_service`, `payer_service`, and `ondemand_service` once on `FeastRuntimeHandle` inside `ensure_feast_runtime_ready()` |
+| **`PicklingError` / missing global inside `@on_demand_feature_view`** | `feast apply` serializes UDF bytecode with `dill` into SQLite without guaranteeing module-level helpers | Scope `import math, numpy as np, pandas as pd` & numeric constants strictly inside `novaris_tabular_on_demand` body |
+| **`HTTP 422` when passing `amount_cents: 0` with `use_feast_online=True`** | Gateway schema validates `amount_cents > 0` (`gt=0` anti-zero-probe edge rule) | Pass `amount_cents >= 1` (`1`) — Feast SQLite still hydrates real `$0.00` (`Amount=0.0, is_zero_amount=1.0`) for `tx-kaggle-fraud541` |
+| **Parquet column collision querying `@on_demand_feature_view` with `FeatureView`** | Passing full `kaggle_transaction_features` (`Time`, `Amount`) + `transaction_request_source` (`Time`, `Amount`) together | Select non-overlapping `kaggle_transaction_features[list(PCA_FEATURES)]` alongside `novaris_tabular_on_demand` inside `novaris_fraud_ondemand_v1` |
+| **`test_day51_ast_isolation_remains_clean` fails after editing serving modules** | Importing `pandas` or `feast` directly inside `main.py`, `onnx_serving.py`, or `shap_explainer.py` | Keep all Feast/DataFrame logic cleanly isolated inside `app/feast_store.py`; pass only lightweight `np.float32` tensors cleanly |
 
 ---
 
