@@ -519,7 +519,11 @@ def verify_feast_offline_online_consistency(
         ]
     )
 
-    # 1. TRAINING PATH: Offline Point-in-Time retrieval (`get_historical_features`)
+    # ------------------------------------------------------------------
+    # 1. TRAINING PATH: Offline Point-in-Time AS-OF Join (`get_historical_features`)
+    # ------------------------------------------------------------------
+    # Queries historical Apache Parquet logs anchored strictly at `query_ts`: Feast
+    # matches each row only against snapshots with `event_timestamp <= query_ts`.
     fraud_svc = store.get_feature_service(runtime.fraud_service_name)
     hist_37_df = (
         store.get_historical_features(entity_df=entity_df_37[["transaction_id", "event_timestamp"]], features=fraud_svc)
@@ -527,10 +531,13 @@ def verify_feast_offline_online_consistency(
         .set_index("transaction_id")
     )
 
-    # 2. SERVING PATH: Live Online retrieval (`get_online_features`)
+    # ------------------------------------------------------------------
+    # 2. LIVE SERVING PATH: Indexed SQLite Online Store (`get_online_features`)
+    # ------------------------------------------------------------------
+    # Fetches newest materialized vector per entity key; compare single-row speed cleanly
+    # and assert every scalar (`N * 37`) equals offline Parquet within machine zero!
     entity_rows_37 = [{"transaction_id": str(tid)} for tid in chosen["transaction_id"].tolist()]
     t_lat: List[float] = []
-    # Measure single-row online latency accurately across 30 calls + bulk online parity comparison
     for row_key in entity_rows_37[:30]:
         t0 = time.perf_counter_ns()
         _ = store.get_online_features(features=fraud_svc, entity_rows=[row_key]).to_dict()
@@ -547,7 +554,11 @@ def verify_feast_offline_online_consistency(
             if diff > max_skew_37d:
                 max_skew_37d = diff
 
-    # 3. PAYER BEHAVIORAL 12D OFFLINE vs ONLINE PARITY
+    # ------------------------------------------------------------------
+    # 3. GO PHASE 2 BEHAVIORAL PARITY (`payer_behavioral_features` 12D)
+    # ------------------------------------------------------------------
+    # Proves sliding-window velocity, geo-hop & device trust vectors agree identically
+    # between historical Parquet training snapshots and live materialized SQLite state.
     payer_pq_df = pd.read_parquet(runtime.repo_path / "data" / "feast_payer_features.parquet")
     payer_ids = [str(x) for x in payer_pq_df["payer_id"].tolist()]
     payer_svc = store.get_feature_service(runtime.payer_service_name)
@@ -584,14 +595,21 @@ def verify_feast_offline_online_consistency(
             diff_vs_stored = abs(float(hist_od_df.loc[tid, col]) - float(hist_37_df.loc[tid, col]))
             max_skew_od = max(max_skew_od, diff_od, diff_vs_stored)
 
-    # 5. POINT-IN-TIME ANTI-LEAKAGE CHECK (`t_past < event_timestamp` MUST yield empty or NaN!)
+    # ------------------------------------------------------------------
+    # 5. POINT-IN-TIME ANTI-LEAKAGE CHECK (`t_past < event_timestamp`)
+    # ------------------------------------------------------------------
+    # Query Feast strictly 2 hours BEFORE `tx-kaggle-row0` ever occurred: an accurate
+    # Point-in-Time engine MUST block the future row (`empty` or `NaN`), proving 0 leakage!
     earliest_ts = pd.to_datetime(pq_df["event_timestamp"]).min()
     past_df = pd.DataFrame([{"transaction_id": "tx-kaggle-row0", "event_timestamp": earliest_ts - timedelta(hours=2)}])
     past_res = store.get_historical_features(entity_df=past_df, features=fraud_svc).to_df()
     pit_anti_leak_ok = bool(past_res.empty or pd.isna(past_res.iloc[0]["V14"]))
 
-    # 6. DOWNSTREAM MODEL (ONNX C++) + TREESHAP PARITY CHECK BETWEEN OFFLINE MATRIX & ONLINE MATRIX
-    # Local imports avoid circular dependencies with live serving (`app/onnx_serving.py`).
+    # ------------------------------------------------------------------
+    # 6. DOWNSTREAM C++ ONNX + TREESHAP IDENTITY (Zero Decision Flips!)
+    # ------------------------------------------------------------------
+    # Local imports avoid circular dependency cycles (`main -> onnx_serving -> feast_store`)
+    # AND preserve W7-AUD-01 static AST separation (0 pandas/shap inside serving handlers).
     from app.onnx_export import load_onnx_session, predict_proba_onnx
     from app.onnx_serving import classify_probability_to_decision
     from app.shap_explainer import compute_shap_explanation, load_verified_shap_engine

@@ -167,6 +167,10 @@ def novaris_tabular_on_demand(inputs: pd.DataFrame) -> pd.DataFrame:
     import numpy as np
     import pandas as pd
 
+    # Keep numeric domain constants & stdlib/NumPy/Pandas imports INSIDE the UDF body:
+    # `feast apply` serializes this Python function bytecode with `dill` into SQLite
+    # `feast_registry.db`. Scoping dependencies inside the function guarantees clean
+    # deserialization in ANY FastAPI worker thread without needing external globals!
     sec_per_day = 86400.0
     sec_per_hour = 3600.0
     two_pi_24 = (2.0 * math.pi) / 24.0
@@ -174,11 +178,15 @@ def novaris_tabular_on_demand(inputs: pd.DataFrame) -> pd.DataFrame:
     day44_median = 22.00
 
     out = pd.DataFrame(index=inputs.index)
+    # Clamp negative amounts to 0.0 so `np.log1p` never produces `NaN` on adversarial inputs.
     safe_amount = np.clip(inputs["Amount"].to_numpy(dtype=np.float64), 0.0, None)
     time_arr = inputs["Time"].to_numpy(dtype=np.float64)
+    # Wrap elapsed stream clock (`Time` seconds) cleanly into [0.0, 24.0) fractional UTC hour.
     hour_float = np.mod(time_arr, sec_per_day) / sec_per_hour
+    # Map 24h linear hour onto the unit circle S^1 (`2*pi/24 * h`) so 23:59 <-> 00:01 stay adjacent.
     angle = two_pi_24 * hour_float
 
+    # Concave log1p compresses Pareto heavy-tail spend skewness (`16.98 -> 0.16`) while keeping `$0.00 -> 0.0`.
     out["amount_log1p"] = np.log1p(safe_amount)
     out["is_zero_amount"] = (safe_amount == 0.0).astype(np.float64)
     out["is_micro_probe_le_10"] = (

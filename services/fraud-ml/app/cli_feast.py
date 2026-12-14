@@ -242,6 +242,8 @@ def run_day51_feast_certification(
         assert feast_lookup_json["found_in_payer_online_store"] is True
 
         # Burst live `POST /v1/score` calls hydrating 37D features strictly from Feast Online Store!
+        # Using `amount_cents=15_000` satisfies Gateway's `gt=0` anti-zero-probe schema guard while
+        # `use_feast_online=True` overrides tensor assembly cleanly with SQLite's exact 37D entity vector.
         n_reqs = max(20, int(http_requests))
         for i in range(n_reqs):
             tid = probe_ids[i % len(probe_ids)]
