@@ -1,0 +1,25 @@
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 4: FRAUD AI ENGINE (Phase 4, Day 51: Feast Feature Store YAML Config)
+# FILE: services/fraud-ml/feature_repo/feature_store.yaml
+# ==============================================================================
+#
+# 📚 HOW THIS FEAST CONFIG ELIMINATES TRAIN / SERVE SKEW FOR BEGINNERS:
+#   - `project`: Namespace isolating all entities & FeatureViews cleanly (`novaris_fraud`).
+#   - `registry`: Binary catalog storing Entity/FeatureView schemas (`data/feast_registry.db`).
+#   - `offline_store (type: file)`: Reads Apache Parquet event history using point-in-time joins
+#     when training XGBoost / calibrating models (`store.get_historical_features()`).
+#   - `online_store (type: sqlite)`: Stores the latest materialized vector per entity key inside
+#     an indexed local DB (`data/feast_online_store.db`) for zero-Docker fast online retrieval!
+#     (Production Kubernetes swaps ONLY this block cleanly to `type: redis` sharing Go Phase 2!)
+# ==============================================================================
+
+project: novaris_fraud
+registry: data/feast_registry.db
+provider: local
+offline_store:
+  type: file
+online_store:
+  type: sqlite
+  path: data/feast_online_store.db
+entity_key_serialization_version: 3
