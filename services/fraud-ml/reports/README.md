@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_51_Feast_Reports-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Day 51" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_52_Kafka_Reports-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 52" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -44,6 +44,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day50_shap_report.md`** | **Day 50** | Styled Day 50 SHAP Explainability report featuring Fraud `row541` vs Legit `row0` Waterfalls, Global Gain comparison & SLA percentiles | [`day50_shap_report.md`](./day50_shap_report.md) |
 | **`day51_feast_metrics.json`** | **Day 51** | Machine-readable JSON sealing `feast 0.67.0` sync (`300` Parquet rows), `0.0e+00` skew (`37D`, `12D`, UDF), PIT anti-leakage, `0` ORT/SHAP flips, `0.857ms` SQLite cached lookup & `<12ms` HTTP SLA | [`day51_feast_metrics.json`](./day51_feast_metrics.json) |
 | **`day51_feast_report.md`** | **Day 51** | Styled Day 51 Canonical Feast report detailing Mermaid flow, 5-dim consistency proof, row-by-row parity table & E2E SLA percentiles | [`day51_feast_report.md`](./day51_feast_report.md) |
+| **`day52_kafka_metrics.json`** | **Day 52** | Machine-readable JSON sealing AST isolation, Murmur2 parity, live Feast/ONNX/SHAP sample Kafka verdicts & `< 12 ms` bridge latency stats | [`day52_kafka_metrics.json`](./day52_kafka_metrics.json) |
+| **`day52_kafka_report.md`** | **Day 52** | Styled Day 52 Kafka Integration report with Mermaid topology, 4/4 gates, routed verdict table & `< 12 ms` SLA telemetry | [`day52_kafka_report.md`](./day52_kafka_report.md) |
 
 ```powershell
 # Regenerate Day 44–49 verification reports cleanly anytime
@@ -56,6 +58,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day50_shap.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day52_kafka.ps1
 ```
 
 ---

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_51_Feast_Feature_Store_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Phase 4 Day 51" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_52_Kafka_Integration_Verified-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 4 Day 52" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -44,7 +44,7 @@ flowchart LR
 
 | File | Responsibility | Key Public Symbols & Invariants | Link |
 | :--- | :--- | :--- | :---: |
-| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.3-day51"` | [`__init__.py`](./__init__.py) |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.5-day52"` | [`__init__.py`](./__init__.py) |
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
@@ -65,6 +65,8 @@ flowchart LR
 | **`cli_shap.py`** | Day 50 offline & HTTP SHAP certifier comparing runtime attributions vs `shap.TreeExplainer` + `xgb pred_contribs` (`<= 2.75e-6`), global rankings & `<12ms` SLA | `ShapStageResult`, `Day50ShapReport`, `run_day50_shap_certification`, `write_day50_shap_artifacts`, `main()` (`python -m app.cli_shap`) | [`cli_shap.py`](./cli_shap.py) |
 | **`feast_store.py`** | Day 51 canonical Feast runtime bridge: Parquet snapshots, `apply()` + `materialize()`, startup pre-cached `FeastRuntimeHandle`, sub-1ms SQLite lookup & 5-dim zero-skew verifier | `FeastRuntimeHandle`, `FeastConsistencyAuditResult`, `ensure_feast_runtime_ready`, `sync_and_materialize_feast_repo`, `lookup_kaggle_vector_from_feast_online`, `lookup_payer_vector_from_feast_online`, `compute_ondemand_tabular_via_feast`, `verify_feast_offline_online_consistency` | [`feast_store.py`](./feast_store.py) |
 | **`cli_feast.py`** | Day 51 4-stage Feast offline=online & SLA certifier exporting JSON + styled Markdown telemetry reports (`D51-REPO-01..HTTP-04`) | `FeastStageResult`, `Day51FeastReport`, `run_day51_feast_certification`, `write_day51_feast_artifacts`, `main()` (`python -m app.cli_feast`) | [`cli_feast.py`](./cli_feast.py) |
+| **`kafka_bridge.py`** | Day 52 zero-trainer-import Kafka bridge translating `EnrichedTransactionEvent` -> ONNX+SHAP+Feast, exact Murmur2 hashing & topic routing | `compute_kafka_murmur2_partition`, `route_decision_to_kafka_topic`, `project_enriched_event_to_score_request`, `build_kafka_scored_event` | [`kafka_bridge.py`](./kafka_bridge.py) |
+| **`cli_kafka.py`** | Day 52 4-stage Python Kafka bridge certifier & `< 12ms` SLA telemetry report generator (`D52-PY-01..04`) | `KafkaStageResult`, `Day52KafkaReport`, `run_day52_kafka_certification`, `write_day52_kafka_artifacts`, `main()` (`python -m app.cli_kafka`) | [`cli_kafka.py`](./cli_kafka.py) |
 
 ---
 

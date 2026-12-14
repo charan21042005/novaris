@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Days_43--51_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Days 43-51" />
+  <img src="https://img.shields.io/badge/Phase_4-Days_43--52_Verified-00E5FF?style=flat-square&logo=fastapi&logoColor=white" alt="Days 43-52" />
 </p>
 
 </div>
@@ -30,6 +30,7 @@ End-to-end Windows PowerShell and Bash verification runners for **Phase 4 (`Frau
 - [`verify_day49_week7.ps1`](./verify_day49_week7.ps1) & [`verify_day49_week7.sh`](./verify_day49_week7.sh) — Master Week 7 Buffer & Review gate: runs `37/37` pytest suite, executes `cli_week7_audit` (`6/6` stages), validates `ADR-0017`, audits all Jupyter notebooks (`0` errors), and verifies Go `internal/resilience` Day 50 readiness.
 - [`verify_day50_shap.ps1`](./verify_day50_shap.ps1) & [`verify_day50_shap.sh`](./verify_day50_shap.sh) — Exact TreeSHAP certification gate: runs `42/42` pytest suite, executes `cli_shap` (`2.75e-6` parity vs `shap.TreeExplainer`, `1.78e-14` additivity), boots live Uvicorn probing `POST /v1/score` & `/v1/explain`, audits `7/7` notebooks (`0` errors), & confirms `<12ms` E2E SLA.
 - [`verify_day51_feast.ps1`](./verify_day51_feast.ps1) & [`verify_day51_feast.sh`](./verify_day51_feast.sh) — Canonical Feast Feature Store CI gate: runs `47/47` pytest suite, executes `cli_feast` (`0.0e+00` skew across `37D`, `12D`, `@on_demand_feature_view`, `0` ORT/SHAP flips), boots live Uvicorn probing `GET /ready`, `/v1/feast/status`, `POST /v1/feast/online-features` & `/v1/score (use_feast_online=true)`, audits `8/8` notebooks (`0` errors), & confirms `<12ms` E2E SLA.
+- [`verify_day52_kafka.ps1`](./verify_day52_kafka.ps1) & [`verify_day52_kafka.sh`](./verify_day52_kafka.sh) — Event-driven Kafka Integration CI gate: runs Go `resilience`/`streaming`/`enrichment`/`settlement` tests, runs `52/52` Python pytest, executes `cli_kafka`, boots live Uvicorn (`:18090`), runs compiled Go `verifykafkafraud` live against HTTP (`Mean=1.475ms, P99=2.736ms` `<12ms`, `0` fallbacks), & audits `9/9` notebooks (`0` errors).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day43_fastapi.ps1
@@ -39,6 +40,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day49_week7.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day50_shap.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day52_kafka.ps1
 ```
 
 ---
