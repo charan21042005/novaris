@@ -137,7 +137,7 @@ services/fraud-ml/
 └── requirements.txt     # FastAPI, Uvicorn, Pydantic, pytest, pandas, sklearn, redis, xgboost, onnx, onnxruntime, feast, pyarrow
 ```
 
-> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas, EDA, Features & Training) • [`models/README.md`](./models/README.md) (Serialized Models) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
+> 📂 **Subfolder Documentation:** [`app/README.md`](./app/README.md) (FastAPI Core, Schemas, EDA, Feast & Training) • [`feature_repo/README.md`](./feature_repo/README.md) (Canonical Feast Repository & [`data/README.md`](./feature_repo/data/README.md)) • [`data/README.md`](./data/README.md) (Kaggle Raw CSV Staging) • [`models/README.md`](./models/README.md) (Serialized Models) • [`notebooks/README.md`](./notebooks/README.md) (Interactive Jupyter Walkthroughs) • [`reports/README.md`](./reports/README.md) (Generated JSON/MD Artifacts) • [`tests/README.md`](./tests/README.md) (`pytest` & `TestClient` Suite)
 
 ### Exposed Endpoints (`Day 43`)
 | Method & Path | Purpose | Expected Response |
