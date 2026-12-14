@@ -1683,6 +1683,36 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
+### 10.5b Cross-Language Murmur2 Parity, Invalid-Envelope `422` Guard & Live Kafka KRaft Broker Commands
+
+```powershell
+# 1. Prove Python compute_kafka_murmur2_partition matches Apache Kafka Java / segmentio/kafka-go Murmur2Balancer (Partition 2)
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "from app.kafka_bridge import compute_kafka_murmur2_partition; keys=['acct-alice-001','acct-bob-002','acct-carol-003','acct-impossible-travel']; print({k: compute_kafka_murmur2_partition(k, 3) for k in keys})"
+
+# 2. Prove Pydantic v2 rejects malformed zero-cent / blank Kafka events cleanly (`HTTP 422`) before reaching C++ ORT
+try {
+    Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/kafka/score-enriched" -Method Post -ContentType "application/json" -Body '{"transaction_id":"tx-bad","payer_id":"acct-alice-001","amount_cents":0}'
+} catch {
+    Write-Host ("HTTP Guard Status: " + [int]$_.Exception.Response.StatusCode) -ForegroundColor Green
+}
+
+# 3. Inspect live Docker KRaft topics & `novaris-fraud-scoring-workers` consumer lag (when Docker is running)
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+docker compose -f deployments/docker-compose.yml up -d kafka
+docker exec novaris-kafka kafka-topics --bootstrap-server localhost:9092 --list
+docker exec novaris-kafka kafka-consumer-groups --bootstrap-server localhost:9092 --describe --group novaris-fraud-scoring-workers
+```
+
+#### Equivalent Linux / macOS Bash Verification:
+```bash
+bash ./scripts/fraud_ml/verify_day52_kafka.sh
+cd services/fraud-ml
+./.venv/bin/python -c "from app.kafka_bridge import compute_kafka_murmur2_partition; print('acct-alice-001 -> partition', compute_kafka_murmur2_partition('acct-alice-001', 3))"
+```
+
+---
+
 ### 10.6 Day 52 Troubleshooting Matrix
 
 | Symptom Observed | Root Cause | Clean Fix |

@@ -84,6 +84,11 @@
 23. [Streaming Data Science Theory: Concept Drift (`PSI`/`KS`), Probability Calibration (`Brier`/`ECE`) & Canary Shadow Topics](#23-streaming-data-science-theory-concept-drift-psiks-probability-calibration-brierece--canary-shadow-topics)
 24. [Complete Wire Schema Dictionary (`EnrichedTransactionEvent` <-> `FraudScoreRequest` <-> `FraudScoredEvent` <-> `DeadLetterEnvelope`)](#24-complete-wire-schema-dictionary-enrichedtransactionevent---fraudscorerequest---fraudscoredevent---deadletterenvelope)
 25. [Complete Interactive Notebook Cell-by-Cell Guide (`day52_kafka_integration.ipynb`) & Quick-Reference Cheat Sheet](#25-complete-interactive-notebook-cell-by-cell-guide-day52_kafka_integrationipynb--quick-reference-cheat-sheet)
+26. [Complete Verbatim Audited HTTP Keep-Alive & Streaming Contracts (`http_client.go`, `events_fraud.go`, `streaming/config.go`)](#26-complete-verbatim-audited-http-keep-alive--streaming-contracts-http_clientgo-events_fraudgo-streamingconfiggo)
+27. [Complete Verbatim Audited 5-Stage Certifier (`verifykafkafraud/main.go`) & Pipeline Telemetry Quantiles (`fraud_pipeline.go`)](#27-complete-verbatim-audited-5-stage-certifier-verifykafkafraudmain.go--pipeline-telemetry-quantiles-fraud_pipelinego)
+28. [Complete Verbatim Audited Python Kafka Endpoint (`main.py`), Certifier (`cli_kafka.py`) & CI Runner (`verify_day52_kafka.ps1`)](#28-complete-verbatim-audited-python-kafka-endpoint-mainpy-certifier-cli_kafkapy--ci-runner-verify_day52_kafkaps1)
+29. [Cost-Sensitive Expected Value ($EV$) Economics of Topic Cutoffs (`70%` / `90%`) & Consumer Lag Math](#29-cost-sensitive-expected-value-ev-economics-of-topic-cutoffs-70--90--consumer-lag-math)
+30. [Master Phase 4 Day 52 Readiness Handoff Into Day 53 (`PostgreSQL feature_snapshots & fraud_reviews`)](#30-master-phase-4-day-52-readiness-handoff-into-day-53-postgresql-feature_snapshots--fraud_reviews)
 
 ---
 
@@ -1532,6 +1537,301 @@ go test -v ./services/gateway/internal/resilience/... ./services/gateway/interna
 # 3. Run Python Day 52 CLI Report Generator & Tests
 Set-Location .\services\fraud-ml; .\.venv\Scripts\python.exe -m app.cli_kafka; .\.venv\Scripts\python.exe -m pytest tests/test_day52_kafka.py -v
 ```
+
+---
+
+---
+
+## 26. Complete Verbatim Audited HTTP Keep-Alive & Streaming Contracts (`http_client.go`, `events_fraud.go`, `streaming/config.go`)
+
+### 26.1 Persistent Keep-Alive Readiness & Warmup (`services/gateway/internal/resilience/http_client.go`)
+```go
+// CheckReady probes `GET /ready` to confirm C++ ONNX Runtime, TreeSHAP & Feast are warm.
+func (c *HTTPFraudScoringClient) CheckReady(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.readyURL, nil)
+	if err != nil {
+		return fmt.Errorf("resilience: build /ready request failed: %w", err)
+	}
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrFraudMLUnavailable, err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, MaxFraudResponseBytes))
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: /ready status=%d", ErrFraudMLUnavailable, resp.StatusCode)
+	}
+	return nil
+}
+
+// Warmup executes N lightweight scoring requests so TCP keep-alive sockets are warm
+// before live Kafka consumer traffic enters the CircuitBreaker hot path.
+func (c *HTTPFraudScoringClient) Warmup(ctx context.Context, iterations int) error {
+	if iterations <= 0 {
+		iterations = 1
+	}
+	probe := FraudScoreRequest{
+		TransactionID: "tx-go-warmup-probe",
+		AccountID:     "acct-go-warmup",
+		AmountCents:   2500,
+		Velocity5M:    1,
+		Velocity1H:    1,
+		DeviceTrust:   "trusted",
+	}
+	for i := 0; i < iterations; i++ {
+		if _, err := c.ScoreTransaction(ctx, probe); err != nil {
+			return fmt.Errorf("resilience: warmup iteration %d failed: %w", i+1, err)
+		}
+	}
+	return nil
+}
+```
+Notice how `CheckReady` drains unread bytes with `io.Copy(io.Discard, io.LimitReader(...))` cleanly before `Close()`, preserving HTTP/1.1 connection reuse on the exact same TCP descriptor!
+
+### 26.2 Non-Breaking 11-Topic Kafka Catalog (`services/gateway/internal/streaming/config.go`)
+```go
+// GetFraudDecisionTopics returns the 3 canonical Day 52 Phase 4 Fraud ML verdict topics
+// (`fraud_cleared`, `fraud_reviews`, `declined`) while preserving Phase 2's 8-topic `GetStandardTopics` contract.
+func GetFraudDecisionTopics(defaultPartitions, defaultReplication int) []TopicSpec {
+	return []TopicSpec{
+		{
+			Name:              TopicTxFraudCleared,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Low-risk (<70) ML-approved transactions cleared for downstream ledger settlement",
+			RetentionMS:       DefaultRetentionMS,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS, 10),
+			},
+		},
+		{
+			Name:              TopicTxFraudReviews,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "Medium-risk (70..89) or degraded fallback transactions routed to compliance analyst triage",
+			RetentionMS:       DefaultRetentionMS * 2,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS*2, 10),
+			},
+		},
+		{
+			Name:              TopicTxDeclined,
+			NumPartitions:     defaultPartitions,
+			ReplicationFactor: defaultReplication,
+			Description:       "High-risk (>=90) fraud-blocked transactions rejected immediately prior to ledger movement",
+			RetentionMS:       DefaultRetentionMS * 2,
+			ConfigEntries: map[string]string{
+				"cleanup.policy": "delete",
+				"retention.ms":   strconv.FormatInt(DefaultRetentionMS*2, 10),
+			},
+		},
+	}
+}
+```
+
+---
+
+## 27. Complete Verbatim Audited 5-Stage Certifier (`verifykafkafraud/main.go`) & Pipeline Telemetry Quantiles (`fraud_pipeline.go`)
+
+### 27.1 Poison-Pill Quarantine Without Consumer Offset Stalls (`fraud_pipeline.go`)
+```go
+// quarantinePoisonPill routes corrupt/malformed payloads directly to `novaris.tx.dlq`
+// and returns nil error so the consumer group commits the poison offset and unblocks the partition!
+func (p *KafkaFraudPipeline) quarantinePoisonPill(
+	ctx context.Context,
+	msg kafka.Message,
+	cause error,
+	start time.Time,
+) (*FraudPipelineOutcome, error) {
+	if p.dlqRouter != nil {
+		routeRes, dlqErr := p.dlqRouter.Route(ctx, msg, cause, 0)
+		if dlqErr != nil {
+			p.recordPublishError()
+			return nil, fmt.Errorf("streaming: failed routing poison pill to DLQ: %w", dlqErr)
+		}
+		p.recordDLQ()
+		elapsedMs := float64(time.Since(start).Microseconds()) / 1000.0
+		return &FraudPipelineOutcome{
+			InputTopic:     msg.Topic,
+			InputPartition: msg.Partition,
+			InputOffset:    msg.Offset,
+			RoutedToDLQ:    true,
+			OutputTopic:    routeRes.TargetTopic,
+			Source:         "dlq-quarantine",
+			E2ELatencyMs:   math.Round(elapsedMs*10000) / 10000,
+		}, nil
+	}
+
+	// Fallback if no DLQRouter injected: still emit forensic wrapper onto TopicTxDLQ via producer.
+	env := BuildDeadLetterEnvelope(msg, cause, CategoryPoisonPill, 0)
+	envBytes, marshalErr := json.Marshal(env)
+	if marshalErr != nil {
+		p.recordPublishError()
+		return nil, marshalErr
+	}
+	pubRes, pubErr := p.producer.Publish(ctx, TopicTxDLQ, string(msg.Key), envBytes)
+	if pubErr != nil {
+		p.recordPublishError()
+		return nil, pubErr
+	}
+	p.recordDLQ()
+	elapsedMs := float64(time.Since(start).Microseconds()) / 1000.0
+	return &FraudPipelineOutcome{
+		InputTopic:      msg.Topic,
+		InputPartition:  msg.Partition,
+		InputOffset:     msg.Offset,
+		RoutedToDLQ:     true,
+		OutputTopic:     pubRes.Topic,
+		OutputPartition: pubRes.Partition,
+		OutputOffset:    pubRes.Offset,
+		Source:          "dlq-quarantine",
+		E2ELatencyMs:    math.Round(elapsedMs*10000) / 10000,
+	}, nil
+}
+```
+
+### 27.2 Linear Interpolation Quantile Recorder (`fraud_pipeline.go`)
+```go
+func quantileSorted(sorted []float64, q float64) float64 {
+	if len(sorted) == 0 {
+		return 0
+	}
+	if len(sorted) == 1 {
+		return sorted[0]
+	}
+	idx := q * float64(len(sorted)-1)
+	lo := int(math.Floor(idx))
+	hi := int(math.Ceil(idx))
+	frac := idx - float64(lo)
+	return sorted[lo]*(1-frac) + sorted[hi]*frac
+}
+```
+Notice how `quantileSorted` uses standard Hyndman-Fan Type 7 linear interpolation matching `numpy.percentile()` so Go `verifykafkafraud` and Python `cli_kafka` compute identically smooth `P50`/`P95`/`P99` tail percentiles even on small `N=30` verification batches!
+
+### 27.3 Live Warmup + 30-Request SLA Stage (`cmd/verifykafkafraud/main.go`)
+```go
+	breaker, _ := resilience.NewCircuitBreaker(resilience.DefaultConfig("verify-day52-sla"))
+	scorer, _ := resilience.NewResilientFraudScorer(client, breaker, 30*time.Millisecond)
+
+	// Warm 3 live Go->HTTP->Python calls BEFORE instantiating the measured pipeline:
+	warmPipeline, _ := streaming.NewKafkaFraudPipeline(scorer, streaming.NewMockProducer(), streaming.NewMockDLQRouter())
+	for w := 0; w < 3; w++ {
+		warmEvt := streaming.EnrichedTransactionEvent{
+			TransactionID: fmt.Sprintf("tx-d52-warm-%d", w),
+			PayerID:       "acct-warm-000",
+			PayeeID:       "acct-merchant-warm",
+			AmountCents:   1999,
+			Currency:      "USD",
+			MerchantID:    "m-warm",
+			AccountSeq:    int64(w + 1),
+			Features: streaming.FeatureVector{
+				PayerTxCount5m:        1,
+				PayerDistinctPayees1h: 1,
+				DeviceTrustScore:      0.95,
+				DeviceMatch:           true,
+				FeatureStoreVersion:   streaming.FeatureStoreVersion1,
+			},
+		}
+		rawWarm, _ := warmEvt.ToJSON()
+		_, _ = warmPipeline.ProcessMessage(ctx, kafka.Message{Topic: streaming.TopicTxEnriched, Key: []byte(warmEvt.PayerID), Value: rawWarm})
+	}
+```
+
+---
+
+## 28. Complete Verbatim Audited Python Kafka Endpoint (`main.py`), Certifier (`cli_kafka.py`) & CI Runner (`verify_day52_kafka.ps1`)
+
+### 28.1 Shared Zero-Duplication Route Executor (`services/fraud-ml/app/main.py`)
+```python
+    @application.post(
+        "/v1/score",
+        response_model=FraudScoreResponse,
+        tags=["Fraud Scoring"],
+        summary="Score a payment transaction via pre-warmed C++ ONNX Runtime (< 12ms SLA)",
+    )
+    async def score_transaction(
+        payload: FraudScoreRequest,
+        request: Request,
+        response: Response,
+    ) -> FraudScoreResponse:
+        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict."""
+        return _execute_score_request(payload, request, response)
+
+    # --------------------------------------------------------------------------
+    # Route 4b: Day 52 Kafka Enriched Event Bridge (`POST /v1/kafka/score-enriched`)
+    # --------------------------------------------------------------------------
+    @application.post(
+        "/v1/kafka/score-enriched",
+        response_model=KafkaScoredEventResponse,
+        tags=["Kafka Streaming Bridge (Day 52)"],
+        summary="Score a Kafka EnrichedTransactionEvent (`novaris.tx.enriched`) and resolve verdict topic",
+    )
+    async def score_kafka_enriched_event(
+        event: KafkaEnrichedTransactionEvent,
+        request: Request,
+        response: Response,
+    ) -> KafkaScoredEventResponse:
+        """Transform a Day 25 enriched Kafka event into a Day 52 routed FraudScoredEvent."""
+        cfg: Settings = request.app.state.settings
+        score_req = project_enriched_event_to_score_request(event)
+        scored = _execute_score_request(score_req, request, response)
+        kafka_verdict = build_kafka_scored_event(event, scored, cfg)
+        response.headers["X-Kafka-Target-Topic"] = kafka_verdict.target_topic
+        response.headers["X-Kafka-Partition"] = str(kafka_verdict.kafka_partition)
+        return kafka_verdict
+```
+
+### 28.2 Dual-Language Live CI Boot & Probe Block (`scripts/fraud_ml/verify_day52_kafka.ps1`)
+```powershell
+    # [4/5] Boot REAL Python Uvicorn server & execute compiled Go verifykafkafraud live against TCP HTTP!
+    Write-Host "`n[4/5] Booting live Uvicorn server on $BaseUrl & hitting Go <-> Python bridge..." -ForegroundColor Yellow
+    $uvicornArgs = @("-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "$Port", "--log-level", "warning")
+    $uvicornProc = Start-Process -FilePath $PyCmd -ArgumentList $uvicornArgs -WorkingDirectory $ServiceDir -PassThru -WindowStyle Hidden
+
+    $readyOk = $false
+    for ($i = 0; $i -lt 50; $i++) {
+        Start-Sleep -Milliseconds 300
+        try {
+            $readyResp = Invoke-RestMethod -Uri "$BaseUrl/ready" -Method Get -TimeoutSec 2
+            if ($readyResp.ready -and $readyResp.onnx_loaded -and $readyResp.shap_loaded -and $readyResp.feast_loaded) {
+                $readyOk = $true
+                break
+            }
+        } catch {
+            # Wait cleanly for ONNX + TreeSHAP + Feast startup warmup
+        }
+    }
+```
+
+---
+
+## 29. Cost-Sensitive Expected Value ($EV$) Economics of Topic Cutoffs (`70%` / `90%`) & Consumer Lag Math
+
+Why are our Kafka output topic boundaries placed specifically at **`70.0%` (`novaris.tx.fraud_reviews`)** and **`90.0%` (`novaris.tx.declined`)** rather than `50.0%`?
+Apply **Cost-Sensitive Expected Monetary Loss ($EV$)** per transaction of dollar amount $A$:
+- Let $m \approx 0.025$ (`2.5%` merchant interchange margin) earned on a genuine transaction, $C_{\text{FP}}$ be cardholder churn goodwill cost if wrongly blocked, $C_{\text{rev}} \approx \$4.50$ be human compliance review labor cost, and $\hat{p} \in [0, 1]$ be calibrated ONNX probability:
+  1. **Approve (`novaris.tx.fraud_cleared`):** Net Expected Value $\mathbb{E}[\text{Clear}] = (1 - \hat{p})\cdot mA - \hat{p}\cdot (A + C_{\text{chargeback}})$
+  2. **Human Review (`novaris.tx.fraud_reviews`):** Net Expected Value $\mathbb{E}[\text{Review}] = (1 - \hat{p})\cdot mA - C_{\text{rev}}$
+  3. **Instant Decline (`novaris.tx.declined`):** $\mathbb{E}[\text{Decline}] = -(1 - \hat{p}) \cdot C_{\text{FP}}$
+- Raising the instant-decline bar to **$\hat{p} \ge 0.90$** eliminates catastrophic false cardholder blocks during peak holiday surges while confining expensive `$4.50` human triage strictly to **`0.70 <= p < 0.90`**!
+
+### Kafka Consumer Group Lag & Recovery Time Formula (`SRE Runbook`)
+Suppose a Python cluster maintenance pauses scoring for $\Delta t_{\text{pause}} = 60\text{ s}$ at peak ingress rate $\lambda_{\text{in}} = 4,000\text{ msgs/sec}$:
+- **Accumulated Backlog Lag:** $\text{Lag}_0 = \lambda_{\text{in}} \cdot \Delta t_{\text{pause}} = 4,000 \times 60 = \mathbf{240,000\text{ messages}}$ sitting safely inside `novaris.tx.enriched` partitions (while `CircuitBreaker` keeps live traffic moving if needed!).
+- **Catch-Up Recovery Time (`T_drain`):** When 12 Go partitions drain at sustained rate $\mu_{\text{out}} = 12 \times 678 \approx 8,136\text{ msgs/sec}$:
+  $$T_{\text{drain}} = \frac{\text{Lag}_0}{\mu_{\text{out}} - \lambda_{\text{in}}} = \frac{240,000}{8,136 - 4,000} \approx \mathbf{58.0\text{ seconds}}$$
+  Notice **Day 52's sub-2ms Keep-Alive loop yields $2\times$ excess drain headroom** over ingress so queues recover smoothly without human intervention!
+
+---
+
+## 30. Master Phase 4 Day 52 Readiness Handoff Into Day 53 (`PostgreSQL feature_snapshots & fraud_reviews`)
+
+Everything committed cleanly on **Day 52** locks in the exact event contracts needed for **Day 53**:
+1. **`FraudScoredEvent` (`novaris.tx.fraud_reviews`)** already delivers `TransactionID`, `PayerID`, `RiskScore`, `Decision`, `ModelVersion`, `ExplanationSummary`, and nested ranked `ExplanationFactors` (`[]ShapFactor`) ready for persistent compliance analyst triage inside Postgres **`fraud_reviews`** (`migrations/002_fraud_and_features.sql`).
+2. **`EnrichedTransactionEvent` + `FeatureStoreVersion`** already preserve exact point-in-time telemetry ready for durable audit serialization into Postgres **`feature_snapshots` (`JSONB`)** for zero-drift offline retraining and Day 54–56 synthetic load & profiling gates!
 
 ---
 
