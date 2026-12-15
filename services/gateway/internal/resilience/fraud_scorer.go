@@ -87,6 +87,8 @@ type FraudScoreResponse struct {
 	ExplanationFactors  []ShapFactor  `json:"explanation_factors,omitempty"`
 	ExplanationSummary  string        `json:"explanation_summary,omitempty"`
 	ExplanationMs       float64       `json:"explanation_ms,omitempty"`
+	FallbackRules       []string      `json:"fallback_rules,omitempty"`
+	FallbackReason      string        `json:"fallback_reason,omitempty"`
 }
 
 // FraudScoringClient abstracts any downstream fraud-scoring transport (HTTP/gRPC Phase 4 Python pod
@@ -95,16 +97,49 @@ type FraudScoringClient interface {
 	ScoreTransaction(ctx context.Context, req FraudScoreRequest) (FraudScoreResponse, error)
 }
 
+// ScorerStats tracks cumulative ML invocations vs CircuitBreaker-triggered rule fallbacks.
+type ScorerStats struct {
+	TotalEvaluations    int64                  `json:"total_evaluations"`
+	LiveMLSuccessCount  int64                  `json:"live_ml_success_count"`
+	FallbackCount       int64                  `json:"fallback_count"`
+	RuleClearedCount    int64                  `json:"rule_cleared_count"`
+	RuleReviewCount     int64                  `json:"rule_review_count"`
+	RuleDeclinedCount   int64                  `json:"rule_declined_count"`
+	LastFailureReason   string                 `json:"last_failure_reason,omitempty"`
+	BreakerSnapshot     TelemetrySnapshot      `json:"breaker_snapshot"`
+	ActiveFallbackRules RuleFallbackPolicy     `json:"active_fallback_rules"`
+}
+
 // ResilientFraudScorer wraps a downstream `FraudScoringClient` inside a Day 32 `CircuitBreaker`
-// with per-call SLA timeout enforcement and deterministic AP fallback protection.
+// with per-call SLA timeout enforcement and deterministic multi-factor AP rule fallback (`Day 53`).
 type ResilientFraudScorer struct {
 	client      FraudScoringClient
 	breaker     *CircuitBreaker
 	callTimeout time.Duration
+	policy      RuleFallbackPolicy
+
+	statsMu           sync.RWMutex
+	totalEvaluations  int64
+	liveMLSuccess     int64
+	fallbackCount     int64
+	ruleClearedCount  int64
+	ruleReviewCount   int64
+	ruleDeclinedCount int64
+	lastFailureReason string
 }
 
-// NewResilientFraudScorer constructs the production safety shell wrapping future Fraud ML inference.
+// NewResilientFraudScorer constructs the production safety shell wrapping live Fraud ML inference.
 func NewResilientFraudScorer(client FraudScoringClient, breaker *CircuitBreaker, callTimeout time.Duration) (*ResilientFraudScorer, error) {
+	return NewResilientFraudScorerWithPolicy(client, breaker, callTimeout, DefaultRuleFallbackPolicy())
+}
+
+// NewResilientFraudScorerWithPolicy configures a scorer with custom fallback heuristic thresholds.
+func NewResilientFraudScorerWithPolicy(
+	client FraudScoringClient,
+	breaker *CircuitBreaker,
+	callTimeout time.Duration,
+	policy RuleFallbackPolicy,
+) (*ResilientFraudScorer, error) {
 	if client == nil {
 		return nil, errors.New("resilience: FraudScoringClient cannot be nil")
 	}
@@ -118,7 +153,30 @@ func NewResilientFraudScorer(client FraudScoringClient, breaker *CircuitBreaker,
 		client:      client,
 		breaker:     breaker,
 		callTimeout: callTimeout,
+		policy:      policy,
 	}, nil
+}
+
+// Policy returns the active deterministic rule fallback configuration.
+func (s *ResilientFraudScorer) Policy() RuleFallbackPolicy {
+	return s.policy
+}
+
+// Stats returns thread-safe cumulative ML vs rule fallback telemetry + CircuitBreaker FSM state.
+func (s *ResilientFraudScorer) Stats() ScorerStats {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return ScorerStats{
+		TotalEvaluations:    s.totalEvaluations,
+		LiveMLSuccessCount:  s.liveMLSuccess,
+		FallbackCount:       s.fallbackCount,
+		RuleClearedCount:    s.ruleClearedCount,
+		RuleReviewCount:     s.ruleReviewCount,
+		RuleDeclinedCount:   s.ruleDeclinedCount,
+		LastFailureReason:   s.lastFailureReason,
+		BreakerSnapshot:     s.breaker.Snapshot(),
+		ActiveFallbackRules: s.policy,
+	}
 }
 
 // Breaker exposes underlying FSM telemetry cleanly for diagnostics and CLI audits.
@@ -146,32 +204,44 @@ func (s *ResilientFraudScorer) ScoreStrict(ctx context.Context, req FraudScoreRe
 }
 
 // EvaluateWithFallback calls downstream scoring via the CircuitBreaker and seamlessly falls back
-// to deterministic baseline fraud rules whenever the breaker is OPEN or a call fails/times out.
-//
-// ⚙️ Fallback Heuristic Rules (AP Availability Perimeter):
-//   - Amount >= $5,000.00 (500,000 cents) OR 5-min velocity >= 10 tx -> hold in `REVIEW` (75.0 risk)
-//   - Standard low-velocity payment                                   -> `CLEARED` (12.0 baseline risk)
+// to `EvaluateFallbackRules()` whenever the breaker is OPEN or a downstream call fails/times out.
 func (s *ResilientFraudScorer) EvaluateWithFallback(ctx context.Context, req FraudScoreRequest) FraudScoreResponse {
 	resp, err := s.ScoreStrict(ctx, req)
 	if err == nil {
+		s.statsMu.Lock()
+		s.totalEvaluations++
+		s.liveMLSuccess++
+		s.statsMu.Unlock()
 		return resp
 	}
 
-	// Deterministic safe fallback preserving checkout uptime while quarantining risky anomalies:
-	decision := DecisionCleared
-	score := 12.0
-	if req.AmountCents >= 500000 || req.Velocity5M >= 10 {
-		decision = DecisionReview
-		score = 75.0
+	// Execute multi-factor deterministic rule fallback engine preserving AP availability & safety:
+	eval := EvaluateFallbackRules(req, s.policy)
+
+	s.statsMu.Lock()
+	s.totalEvaluations++
+	s.fallbackCount++
+	s.lastFailureReason = err.Error()
+	switch eval.Decision {
+	case DecisionCleared:
+		s.ruleClearedCount++
+	case DecisionReview:
+		s.ruleReviewCount++
+	case DecisionDeclined:
+		s.ruleDeclinedCount++
 	}
+	s.statsMu.Unlock()
 
 	return FraudScoreResponse{
-		TransactionID: req.TransactionID,
-		RiskScore:     score,
-		Decision:      decision,
-		FallbackUsed:  true,
-		BreakerState:  s.breaker.State(),
-		Source:        "circuit-fallback-guard",
+		TransactionID:      req.TransactionID,
+		RiskScore:          eval.RiskScore,
+		Decision:           eval.Decision,
+		FallbackUsed:       true,
+		BreakerState:       s.breaker.State(),
+		Source:             "circuit-fallback-guard",
+		ExplanationSummary: eval.Summary,
+		FallbackRules:      eval.TriggeredRules,
+		FallbackReason:     err.Error(),
 	}
 }
 
