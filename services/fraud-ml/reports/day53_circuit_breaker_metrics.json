@@ -1,0 +1,466 @@
+{
+  "generated_utc": "2026-12-15T04:52:29.249500+00:00",
+  "service_version": "0.2.6-day53",
+  "sla_budget_ms": 12.0,
+  "breaker_timeout_ms": 25.0,
+  "rule_matrix": [
+    {
+      "scenario": "Low-Risk Everyday Coffee ($45, Trusted Device)",
+      "transaction_id": "tx-d53-low-risk",
+      "amount_cents": 4500,
+      "velocity_5m": 1,
+      "device_trust": "trusted",
+      "expected_decision": "CLEARED",
+      "actual_decision": "CLEARED",
+      "risk_score": 12.0,
+      "triggered_rules": [
+        "rule_baseline_low_risk_clear"
+      ],
+      "evaluation_ms": 0.0109,
+      "matched": true
+    },
+    {
+      "scenario": "High-Value Wire Transfer ($6,500, Trusted)",
+      "transaction_id": "tx-d53-high-amount",
+      "amount_cents": 650000,
+      "velocity_5m": 1,
+      "device_trust": "trusted",
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "risk_score": 75.0,
+      "triggered_rules": [
+        "rule_high_amount_ge_5000_review"
+      ],
+      "evaluation_ms": 0.0106,
+      "matched": true
+    },
+    {
+      "scenario": "Rapid 5m Velocity Burst (Day 32 Contract: 15 tx/5m)",
+      "transaction_id": "tx-d53-vel-burst",
+      "amount_cents": 12000,
+      "velocity_5m": 15,
+      "device_trust": "trusted",
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "risk_score": 75.0,
+      "triggered_rules": [
+        "rule_velocity_5m_burst_ge_10_review",
+        "rule_velocity_1h_fanout_ge_20_review"
+      ],
+      "evaluation_ms": 0.0109,
+      "matched": true
+    },
+    {
+      "scenario": "Untrusted Hardware High-Value ($1,500, device_trust='untrusted')",
+      "transaction_id": "tx-d53-untrusted",
+      "amount_cents": 150000,
+      "velocity_5m": 2,
+      "device_trust": "untrusted",
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "risk_score": 78.0,
+      "triggered_rules": [
+        "rule_untrusted_device_ge_1000_review"
+      ],
+      "evaluation_ms": 0.0104,
+      "matched": true
+    },
+    {
+      "scenario": "Cross-Border Geo-Hop Anomaly (Untrusted Asia-Pacific Hop)",
+      "transaction_id": "tx-d53-geo-hop",
+      "amount_cents": 120000,
+      "velocity_5m": 1,
+      "device_trust": "untrusted",
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "risk_score": 82.0,
+      "triggered_rules": [
+        "rule_untrusted_device_ge_1000_review",
+        "rule_cross_border_geo_hop_review"
+      ],
+      "evaluation_ms": 0.0146,
+      "matched": true
+    },
+    {
+      "scenario": "Card-Testing Bot Flood (32 tx/5m + $30k Whale)",
+      "transaction_id": "tx-d53-bot-decline",
+      "amount_cents": 3000000,
+      "velocity_5m": 32,
+      "device_trust": "untrusted",
+      "expected_decision": "DECLINED",
+      "actual_decision": "DECLINED",
+      "risk_score": 94.0,
+      "triggered_rules": [
+        "rule_critical_amount_ge_25000_decline",
+        "rule_velocity_5m_flood_ge_25_decline",
+        "rule_velocity_1h_fanout_ge_20_review",
+        "rule_untrusted_device_ge_1000_review"
+      ],
+      "evaluation_ms": 0.0139,
+      "matched": true
+    }
+  ],
+  "state_trace": [
+    {
+      "step": 1,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.264
+    },
+    {
+      "step": 2,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.218
+    },
+    {
+      "step": 3,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.415
+    },
+    {
+      "step": 4,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.28
+    },
+    {
+      "step": 5,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.175
+    },
+    {
+      "step": 6,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.5596,
+      "latency_ms": 1.175
+    },
+    {
+      "step": 7,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.395
+    },
+    {
+      "step": 8,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.2595,
+      "latency_ms": 1.208
+    },
+    {
+      "step": 9,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.1438,
+      "latency_ms": 1.202
+    },
+    {
+      "step": 10,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.272
+    },
+    {
+      "step": 11,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.181
+    },
+    {
+      "step": 12,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.5596,
+      "latency_ms": 1.187
+    },
+    {
+      "step": 13,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.219
+    },
+    {
+      "step": 14,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.28
+    },
+    {
+      "step": 15,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.562
+    },
+    {
+      "step": 16,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": true,
+      "decision": "REVIEW",
+      "risk_score": 75.0,
+      "latency_ms": 0.526
+    },
+    {
+      "step": 17,
+      "breaker_state": "OPEN",
+      "ml_called": true,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.619
+    },
+    {
+      "step": 18,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "REVIEW",
+      "risk_score": 78.0,
+      "latency_ms": 0.0159
+    },
+    {
+      "step": 19,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.011
+    },
+    {
+      "step": 20,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.01
+    },
+    {
+      "step": 21,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.0093
+    },
+    {
+      "step": 22,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.0089
+    },
+    {
+      "step": 23,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.0086
+    },
+    {
+      "step": 24,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "REVIEW",
+      "risk_score": 75.0,
+      "latency_ms": 0.0119
+    },
+    {
+      "step": 25,
+      "breaker_state": "OPEN",
+      "ml_called": false,
+      "fallback_used": true,
+      "decision": "CLEARED",
+      "risk_score": 12.0,
+      "latency_ms": 0.0088
+    },
+    {
+      "step": 26,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.361
+    },
+    {
+      "step": 27,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.1438,
+      "latency_ms": 1.474
+    },
+    {
+      "step": 28,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.329
+    },
+    {
+      "step": 29,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.157
+    },
+    {
+      "step": 30,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.5596,
+      "latency_ms": 1.916
+    }
+  ],
+  "latency_metrics": {
+    "total_trace_requests": 30,
+    "healthy_ml_count": 19,
+    "fallback_count": 11,
+    "open_fail_fast_count": 9,
+    "ml_e2e_mean_ms": 1.3531,
+    "ml_e2e_p50_ms": 1.272,
+    "ml_e2e_p95_ms": 1.9401,
+    "ml_e2e_p99_ms": 2.1136,
+    "ort_mean_ms": 0.0907,
+    "ort_p99_ms": 0.148,
+    "fallback_mean_ms": 0.0105,
+    "fallback_p99_ms": 0.0156,
+    "ml_within_sla_rate": 1.0,
+    "self_healed_closed": true,
+    "speedup_open_vs_ml": 128.97
+  },
+  "all_passed": true,
+  "stages": [
+    {
+      "stage_id": "D53-PY-01",
+      "name": "Zero-Trainer AST Isolation Across Live Serving & Rule Fallback Modules",
+      "passed": true,
+      "summary": "Static AST walk verified 5 runtime modules (including rule_fallback.py): 0 forbidden trainer leaks",
+      "details": {
+        "checked_files": [
+          "main.py",
+          "onnx_serving.py",
+          "shap_explainer.py",
+          "kafka_bridge.py",
+          "rule_fallback.py"
+        ],
+        "violations": []
+      }
+    },
+    {
+      "stage_id": "D53-PY-02",
+      "name": "Controlled Fault Injection (`error_503` & `latency_timeout` & Recovery)",
+      "passed": true,
+      "summary": "healthy=200 (ml-onnx-model), error_503=503, latency_timeout=88.9ms (target>=80ms), recovered=200",
+      "details": {
+        "healthy_status": 200,
+        "injected_503_status": 503,
+        "injected_timeout_ms": 88.94,
+        "recovered_status": 200,
+        "fault_counters": {
+          "fault_injection_enabled": true,
+          "mode": "healthy",
+          "delay_ms": 0,
+          "reason": "cli-recovered",
+          "triggered_503_count": 1,
+          "triggered_timeout_count": 1,
+          "healthy_served_count": 2,
+          "updated_at": "2026-12-15T04:52:29.160210+00:00"
+        }
+      }
+    },
+    {
+      "stage_id": "D53-PY-03",
+      "name": "Go <-> Python Multi-Factor Rule Fallback Parity (`CLEARED` / `REVIEW` / `DECLINED`)",
+      "passed": true,
+      "summary": "6/6 rule scenarios matched Go fallback_rules.go exactly (`source=rule-fallback`, `fallback_used=True`)",
+      "details": {
+        "matched": 6,
+        "total": 6
+      }
+    },
+    {
+      "stage_id": "D53-PY-04",
+      "name": "Closed -> Open -> Half-Open -> Closed Cycle & Sub-Millisecond Fallback SLA",
+      "passed": true,
+      "summary": "ML P95=1.9401ms P99=2.1136ms (<12ms), Fallback OPEN Mean=0.0105ms P99=0.0156ms (129.0x faster fail-fast, self_healed=True)",
+      "details": {
+        "total_trace_requests": 30,
+        "healthy_ml_count": 19,
+        "fallback_count": 11,
+        "open_fail_fast_count": 9,
+        "ml_e2e_mean_ms": 1.3531,
+        "ml_e2e_p50_ms": 1.272,
+        "ml_e2e_p95_ms": 1.9401,
+        "ml_e2e_p99_ms": 2.1136,
+        "ort_mean_ms": 0.0907,
+        "ort_p99_ms": 0.148,
+        "fallback_mean_ms": 0.0105,
+        "fallback_p99_ms": 0.0156,
+        "ml_within_sla_rate": 1.0,
+        "self_healed_closed": true,
+        "speedup_open_vs_ml": 128.97
+      }
+    }
+  ]
+}
