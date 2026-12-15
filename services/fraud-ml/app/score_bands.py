@@ -88,11 +88,16 @@ def classify_score_to_band(
       - `[approve_upper, decline_lower)`    -> `REVIEW`   (`30-70 REVIEW`)
       - `[decline_lower, 100]`              -> `DECLINED` (`70-100 DECLINE`)
     """
+    # Step 1: Validate ordered bounds (`0 < approve_upper < decline_lower < 100`) before scoring so
+    # an inverted config (`approve=70, decline=30`) fails loudly rather than silently dropping `REVIEW`!
     low, high = validate_band_bounds(approve_upper, decline_lower)
+    # Clamp continuous risk into strict percentage domain `[0.0, 100.0]` (`4` decimal precision):
     score = round(min(max(float(risk_score), 0.0), 100.0), 4)
     prob = round(score / 100.0, 6)
     blueprint_exact = is_blueprint_spec(low, high)
 
+    # IMPORTANT EVALUATION ORDER: Test `>= high` (`70.0`) BEFORE `>= low` (`30.0`) so exact integers
+    # partition cleanly with zero gaps or overlaps: `[0, 30) | [30, 70) | [70, 100]`.
     if score >= high:
         return ScoreBandClassification(
             risk_score=score,

@@ -23,7 +23,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Generated UTC:** `2026-12-15T11:59:22.893527+00:00` | **Service Version:** `0.2.7-day54`  
+> **Generated UTC:** `2026-12-15T12:18:01.152612+00:00` | **Service Version:** `0.2.7-day54`  
 > **Holdout Split Evaluated:** `85,118` unseen deduplicated Kaggle transactions (`142` frauds = `0.1668%`)  
 > **Outcome Certified:** **`Score bands tuned to blueprint spec.`** (`0-30 / 30-70 / 70-100` aligned with `migrations/002_fraud_and_features.sql`)
 

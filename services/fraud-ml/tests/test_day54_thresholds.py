@@ -31,6 +31,7 @@ from app.week7_audit import audit_serving_ast_excludes_training_imports
 
 def test_day54_score_bands_module_ast_zero_trainer_clean() -> None:
     """W7-AUD-01 Guarantee: `score_bands.py` + `main.py` + `onnx_serving.py` contain zero sklearn/xgb imports."""
+    # Parse Python AST statically (never executing imports) so even lazy/conditional training imports fail loudly:
     app_dir = Path(__file__).resolve().parent.parent / "app"
     violations = audit_serving_ast_excludes_training_imports(
         app_dir,
@@ -48,6 +49,7 @@ def test_day54_score_bands_module_ast_zero_trainer_clean() -> None:
 
 def test_day54_blueprint_bands_0_30_70_100_boundaries() -> None:
     """Confirm `[0-30) APPROVE / [30-70) REVIEW / [70-100] DECLINE` across all boundary edges."""
+    # Exhaustive epsilon probes (`29.9999` vs `30.0`, `69.9999` vs `70.0`) guarantee zero off-by-one boundary bugs:
     expected = [
         (0.0, "CLEARED", "APPROVE", "0-30"),
         (12.45, "CLEARED", "APPROVE", "0-30"),

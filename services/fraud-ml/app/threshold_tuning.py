@@ -255,26 +255,30 @@ def run_day54_threshold_calibration(
     _, X_test, _, y_test = train_test_split(
         X, y, test_size=0.30, random_state=seed, stratify=y
     )
+    # Cast unseen holdout features once into C-contiguous `float32` so C++ ORT avoids runtime strides/copies:
     X_test_f32 = np.ascontiguousarray(X_test.to_numpy(dtype=np.float32))
 
-    # Score unseen holdout payments via BOTH serialized C++ ONNX and reference XGBoost:
+    # Score unseen holdout payments via BOTH serialized C++ ONNX (`float32`) and reference XGBoost (`float64`):
     onnx_sess = load_onnx_session(Path(cfg.onnx_model_path))
     _, probs_onnx = predict_proba_onnx(onnx_sess, X_test_f32)
     xgb_model = load_xgb_baseline_model(Path(cfg.shap_model_path))
     probs_xgb = xgb_model.predict_proba(X_test)[:, 1]
 
-    # Prove float32 ONNX vs float64 XGBoost causes zero boundary flips at BOTH 0.30 & 0.70!
+    # Critical IEEE-754 Parity Audit: Confirm `float64 -> float32` ONNX conversion flips ZERO business
+    # decisions on EITHER `0.30` (`REVIEW` entry) OR `0.70` (`DECLINED` entry) across all 85,118 holdouts!
     max_prob_diff = float(np.max(np.abs(probs_onnx - probs_xgb)))
     flips_30 = int(np.sum((probs_onnx >= 0.30) != (probs_xgb >= 0.30)))
     flips_70 = int(np.sum((probs_onnx >= 0.70) != (probs_xgb >= 0.70)))
 
-    # R1 Core: scikit-learn Precision-Recall curve (`precision_recall_curve`) across ALL unique scores
+    # R1 Core: scikit-learn Precision-Recall curve across every unique threshold (`N_thresh <= 85,118`).
+    # Note for beginners: `precision_recall_curve` appends an extra sentinel `(precision=1.0, recall=0.0)`
+    # endpoint with NO corresponding threshold, so `len(pr_prec) == len(pr_thresh) + 1`.
     pr_prec, pr_rec, pr_thresh = precision_recall_curve(y_test, probs_onnx)
     pr_auc = float(average_precision_score(y_test, probs_onnx))
     roc_auc = float(roc_auc_score(y_test, probs_onnx))
     brier = float(np.mean((probs_onnx - y_test) ** 2))
 
-    # Compute Max-F1 and Max-F2 optimal operating points across full PR curve
+    # Drop the trailing synthetic `(1.0, 0.0)` sentinel so arrays align 1-to-1 with `pr_thresh` before `argmax`:
     p_cut = pr_prec[:-1]
     r_cut = pr_rec[:-1]
     f1_arr = np.where((p_cut + r_cut) > 0, (2.0 * p_cut * r_cut) / (p_cut + r_cut), 0.0)

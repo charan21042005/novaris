@@ -267,6 +267,9 @@ func runStage2BoundaryMatrix(ctx context.Context, client *http.Client, base stri
 	}
 }
 
+// buildFraud541RawTabular constructs a full 30-feature Kaggle dictionary (`Time`, `Amount`, `V1..V28`)
+// modeled after canonical Kaggle Fraud #1 (`row541`). Initializing all 28 PCA axes explicitly satisfies
+// Python `engineer_tabular_feature_row()`, which strictly rejects partial schemas to prevent silent skew!
 func buildFraud541RawTabular() map[string]float64 {
 	m := make(map[string]float64, 30)
 	for i := 1; i <= 28; i++ {
@@ -274,6 +277,7 @@ func buildFraud541RawTabular() map[string]float64 {
 	}
 	m["Time"] = 406.0
 	m["Amount"] = 0.0
+	// High-magnitude negative PCA components (V14, V17, V12, V10) & positive V4 push XGBoost log-odds > +3.2 (>= 96%):
 	m["V1"] = -2.312227
 	m["V2"] = 1.951992
 	m["V3"] = -1.609851
@@ -406,6 +410,9 @@ func runStage4ExplainAndSqlParity(ctx context.Context, client *http.Client, base
 	}
 }
 
+// findMigration002 walks upward from cwd (up to 6 parent directories) to locate Day 5's permanent
+// PostgreSQL schema (`migrations/002_fraud_and_features.sql`), allowing `verifyday54` to certify SQL parity
+// whether launched from the repo root, `services/gateway/`, or inside CI scripts.
 func findMigration002() string {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -425,6 +432,8 @@ func findMigration002() string {
 	return ""
 }
 
+// runStage5LatencyBenchmark warms 3 persistent HTTP/1.1 keep-alive TCP sockets and records client-perceived
+// P99 latencies across 25 `/v1/thresholds/evaluate` and 15 live C++ ONNX `/v1/score` calls (`< 12ms` SLA).
 func runStage5LatencyBenchmark(ctx context.Context, httpClient *http.Client, base string) (StageReport, float64, float64) {
 	start := time.Now()
 	cfg := resilience.DefaultHTTPFraudScoringConfig()
