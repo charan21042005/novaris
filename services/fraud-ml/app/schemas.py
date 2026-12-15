@@ -639,3 +639,63 @@ class RuleFallbackAuditResponse(BaseModel):
     triggered_rules: List[str]
     explanation_summary: str
     evaluation_ms: float
+
+
+# ==============================================================================
+# Day 54 Contracts: Blueprint Threshold Calibration (`0-30 / 30-70 / 70-100`)
+# ==============================================================================
+class ScoreBandDefinition(BaseModel):
+    """Single business-action score interval (`0-30`, `30-70`, or `70-100`)."""
+
+    band_name: str
+    range_label: str
+    min_score_inclusive: float
+    max_score_bound: float
+    bound_inclusive_upper: bool
+    decision: FraudDecision
+    kafka_topic: str
+
+
+class ScoreBandSpecResponse(BaseModel):
+    """Live threshold specification reported by `GET /v1/thresholds/spec`."""
+
+    spec_id: str
+    approve_upper_threshold: float
+    decline_lower_threshold: float
+    matches_blueprint_0_30_70_100: bool
+    blueprint_bands: List[ScoreBandDefinition]
+    calibrated_pr_auc: Optional[float] = None
+    recommended_note: str
+
+
+class ThresholdEvaluateRequest(BaseModel):
+    """Evaluate a raw continuous score `[0..100]` or probability `[0..1]` against Day 54 bands."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    risk_score: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Continuous percentage fraud risk score in `[0.0, 100.0]`.",
+    )
+    fraud_probability: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Calibrated posterior probability `P(Fraud | x)` in `[0.0, 1.0]`.",
+    )
+
+
+class ThresholdEvaluateResponse(BaseModel):
+    """Exact business band & ADR verdict emitted by `POST /v1/thresholds/evaluate`."""
+
+    risk_score: float
+    fraud_probability: float
+    decision: FraudDecision
+    band_label: str
+    band_range: str
+    action_description: str
+    approve_upper_threshold: float
+    decline_lower_threshold: float
+    matches_blueprint_spec: bool

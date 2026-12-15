@@ -39,7 +39,7 @@
 
 from functools import lru_cache
 from typing import Literal
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -61,7 +61,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.6-day53",
+        default="0.2.7-day54",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -371,6 +371,41 @@ class Settings(BaseSettings):
         le=5_000.0,
         description="Canonical Go CircuitBreaker HTTP call timeout mirrored for SLA checks.",
     )
+
+    # --------------------------------------------------------------------------
+    # Group L: Score-Band Threshold Calibration Settings (`Day 54 Blueprint`)
+    # --------------------------------------------------------------------------
+    # Aligns real-time ONNX scoring strictly to Day 5 `migrations/002_fraud_and_features.sql`
+    # and Day 54 Curriculum L3 (`0-30 APPROVE / 30-70 REVIEW / 70-100 DECLINE`):
+    #   - `[0, 30)`   -> CLEARED  (Auto-Approve into settlement)
+    #   - `[30, 70)`  -> REVIEW   (Human analyst triage in `fraud_reviews`)
+    #   - `[70, 100]` -> DECLINED (Pre-settlement block + `novaris.tx.declined`)
+    score_band_spec_id: str = Field(
+        default="novaris-blueprint-0-30-70-100",
+        description="Canonical score-band specification enforced by Day 54 calibration.",
+    )
+    approve_upper_threshold: float = Field(
+        default=30.0,
+        gt=0.0,
+        lt=95.0,
+        description="Exclusive upper score bound `[0, 30)` for automated CLEARED approvals.",
+    )
+    decline_lower_threshold: float = Field(
+        default=70.0,
+        gt=5.0,
+        lt=100.0,
+        description="Inclusive lower score bound `[70, 100]` for automated DECLINED blocks.",
+    )
+
+    @model_validator(mode="after")
+    def validate_blueprint_threshold_ordering(self) -> "Settings":
+        """Fail fast at startup if review band `[approve_upper, decline_lower)` is inverted or empty."""
+        if self.approve_upper_threshold >= self.decline_lower_threshold:
+            raise ValueError(
+                f"approve_upper_threshold ({self.approve_upper_threshold}) must be strictly "
+                f"less than decline_lower_threshold ({self.decline_lower_threshold})"
+            )
+        return self
 
     # Declarative Pydantic v2 Settings binder:
     # - `env_prefix`: maps `NOVARIS_FRAUD_ML_PORT` -> `port` automatically.
