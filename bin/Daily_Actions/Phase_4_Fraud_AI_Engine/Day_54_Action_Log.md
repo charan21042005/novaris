@@ -3023,19 +3023,19 @@ Beginners sometimes ask: *"We tuned `0-30 / 30-70 / 70-100` in Python on Day 54�
    Call Python /v1/score (C++ ONNX)        Go internal/resilience/fallback_rules.go
         │                                          │
         ▼                                          ▼
-   Calibrated Score p*100 in [0..100]      Deterministic Rule Surrogate Score:
-   (Day 54 app/score_bands.py):             • Low risk         -> Score 12.0  (in 0-30!)  -> CLEARED
-    • [0, 30)   -> CLEARED (200)            • High amt / burst -> Score 52.0  (in 30-70!) -> REVIEW
-    • [30, 70)  -> REVIEW  (200 + Header)   • Critical >= $25k -> Score 90.0  (in 70-100!)-> DECLINED
+   Calibrated Score p*100 in [0..100]      Deterministic Heuristic Rules (Explicit Decision!):
+   (Day 54 app/score_bands.py):             • Low risk         -> Score 12.0 -> CLEARED
+    • [0, 30)   -> CLEARED (200)            • High amt / burst -> Score 75.0..82.0 -> REVIEW (explicit)
+    • [30, 70)  -> REVIEW  (200 + Header)   • Critical >= $25k -> Score 92.0..94.0 -> DECLINED
     • [70, 100] -> DECLINED (403)             or >= 25 tx/5m
 ```
 
-Look closely at those three fallback surrogate scores (`12.0`, `52.0`, `90.0`) inside Day 53's `fallback_rules.go` and `rule_fallback.py`!
+Look closely at those three deterministic heuristic outputs inside Day 53's `fallback_rules.go` and `rule_fallback.py`:
 * **`12.0`** sits squarely inside Day 54's **`0–30 CLEARED`** corridor!
-* **`52.0`** sits squarely inside Day 54's **`30–70 REVIEW`** corridor!
-* **`90.0`** sits squarely inside Day 54's **`70–100 DECLINED`** corridor!
+* **`75.0–82.0`** emits an explicit degraded-mode **`REVIEW`** `FraudDecision` override (`X-Novaris-Fraud-Decision: REVIEW`), protecting high-dollar (`>=$5,000`), high-velocity (`>=10 tx/5m`), and untrusted-device charges without blindly hard-blocking legitimate customers during an ML outage!
+* **`92.0–94.0`** sits squarely inside Day 54's **`70–100 DECLINED`** corridor (`HTTP 403`)!
 
-Because **BOTH** healthy ML serving (Day 54) and degraded Circuit Breaker fallback (Day 53) project onto the **exact same `0–30 / 30–70 / 70–100` policy space**, Go's `paymentsHandler`, Postgres `fraud_reviews` schema (`migrations/002`), and Kafka topic routing work **100% identically whether ML is running at peak health or failed over during an outage**!
+Because **BOTH** healthy ML serving (Day 54) and degraded Circuit Breaker fallback (Day 53) emit the **exact same `FraudDecision` enum (`CLEARED / REVIEW / DECLINED`)**, Go's `paymentsHandler`, Postgres `fraud_reviews` schema (`migrations/002`), and Kafka topic routing work **100% identically whether ML is running at peak health or failed over during an outage**!
 
 ---
 
@@ -3260,8 +3260,8 @@ If asked *"Walk me through how NOVARIS turns a raw AI score into production bank
    * *Solution:* Catching `100%` recall (`TPR=1.0`) floods alerts with thousands of legitimate swipes (`Precision` collapses to **`~0.17%`**!). On `PR`, the point crashes straight onto the bottom floor; on `ROC`, `800 / 84,976` is only `FPR = 0.0094`—nearly invisible near `x=0`!
 8. **Q8:** Prove algebraically why two models with identical `ROC-AUC` can have wildly different `PR-AUC`.
    * *Solution:* `ROC` scales only rank inversions between positives and negatives, oblivious to threshold spacing inside high-density regions. If Model A packs `500` benign cards into the top `600` ranks while Model B packs `20` benign cards in the top `140` and scatters `480` benign cards lower, Model A suffers badly in top-k Precision (`PR-AUC`) even when overall swaps balance out!
-9. **Q9:** During a Day 53 Circuit Breaker `OPEN` outage, why do Day 53 surrogate scores (`12.0`, `52.0`, `90.0`) still satisfy Day 54 SQL constraints?
-   * *Solution:* `migrations/002_fraud_and_features.sql` enforces `0–30 CLEARED`, `30–70 REVIEW`, `70–100 DECLINED`. `12.0 < 30`, `30 <= 52.0 < 70`, and `90.0 >= 70`, giving seamless continuity even during zero-ML failover!
+9. **Q9:** During a Day 53 Circuit Breaker `OPEN` outage, why do Day 53 heuristic rule outputs (`12.0 -> CLEARED`, `75.0–82.0 -> REVIEW`, `92.0–94.0 -> DECLINED`) stay 100% compatible with Go Gateway & Day 54?
+   * *Solution:* Both Go `fallback_rules.go` and Python `rule_fallback.py` emit explicit `FraudDecision` verdicts (`CLEARED`, `REVIEW`, `DECLINED`) regardless of calibrated probability score thresholds, ensuring `REVIEW` triggers `X-Novaris-Fraud-Decision: REVIEW` + `fraud_reviews` (`migrations/002`) and `DECLINED` blocks with `HTTP 403` seamlessly even during zero-ML failover!
 10. **Q10:** How do you verify in one command that NO Day 54 code change broke ANY Day 43–54 feature, schema, ONNX, SHAP, Feast, Kafka, or CircuitBreaker contract?
     * *Solution:* Run `.\scripts\fraud_ml\verify_day54_thresholds.ps1` (`Go unit/integration` + `62/62 Pytest` + `cli_thresholds 4/4` + live TCP `verifyday54 5/5` + `11/11 notebooks`!).
 
@@ -3551,8 +3551,21 @@ Every single piece of NOVARIS across **Days 5, 43, 44, 45, 46, 47, 48, 49, 50, 5
 
 ## 54. Extended Master Seal (`Sections 1–54` — Zero-Regression Encyclopedic Sign-Off)
 
-* **Total Scope Verified:** `62/62` Python tests + `cmd/verifyday54` (`5/5` live TCP stages) + `thresholds_day54_test.go` + `app.cli_thresholds` (`D54-CAL-01..04`) + `11/11` clean notebooks (`14` PNGs on Day 54 alone).
+* **Total Scope Verified:** `62/62` Python tests + `cmd/verifyday54` (`5/5` live TCP stages) + `thresholds_day54_test.go` + `app.cli_thresholds` (`D54-CAL-01..04`) + `11/11` clean notebooks (`20` multi-panel PNGs on Day 54 alone, `77` across Phase 4).
 * **Complete Knowledge Depth:** Covers raw Bayes odds, XGBoost logits, `scikit-learn` PR/ROC internals, Chow 1970 Reject-Option theorem, Wilson/Bootstrap/Beta-Binomial uncertainty, Split Conformal prediction, zero-trainer AST parsing, IEEE-754 float32 physics, Day 5 PostgreSQL `JSONB`/`GIN` mechanics, Go TCP Keep-Alive sockets, and full Visa `VAMP` / `PSD2` / `Reg E` banking domain compliance!
+
+---
+
+## 55. Extended Notebook Showcase (`day54_threshold_tuning.ipynb` — New `Figures 15–20` Executed, `49` Cells / `20` PNGs / `0` Errors)
+
+| Fig # | Newly Added Visualization | Key Data Science & FinTech Insight Proven Visually |
+| :---: | :--- | :--- |
+| **Fig 15** | **Kolmogorov-Smirnov (`KS = 0.8911` grid / `0.8963` exact) CDF & Log-Odds Margin** | Visualizes $F_0(s)$ vs $F_1(s)$ separation and exact symmetric log-odds corridor `[-0.8473, +0.8473]` framing `30–70 REVIEW`. |
+| **Fig 16** | **Chow (1970) Optimal Reject-Option Lines & Holdout Residual Loss Heatmap** | Proves analytically & visually that `REVIEW ($4.50)` intersects `DECLINED ($15*(1-p))` right at **`70.0`** (`$3,159` holdout residual loss). |
+| **Fig 17** | **`500`-Resample Stratified Bootstrap `PR-AUC` CI & `Beta(7.5, 5.5)` Posterior** | Pins 95% Bootstrap CI **`[0.7858, 0.9075]`** (`SE=0.0315`) alongside **Wilson 95% CI `[88.3%, 97.1%]`** (`Declined`) & **`Beta(7.5, 5.5)`** (`Mean=57.69%`, `Review`). |
+| **Fig 18** | **Transaction Dollar Size (`log1p($USD)`) Anatomy & Total `$USD` Fraud Funnel** | Proves `70–100 DECLINED` stops `$9,186.50` across both micro `$0–$2` card testing and high-ticket thefts (`$562.29` queued in `30–70`). |
+| **Fig 19** | **Spaced Recall (`scale_pos_weight=599` Distortion vs `spw=1.0` & Murphy `BSS = 77.58%`)** | Demonstrates why uncalibrated `spw=599` pushes a benign `5%` transaction to `96.9%` (`DECLINED!`), validating NOVARIS `spw=1.0`. |
+| **Fig 20** | **Day 53 Circuit Breaker `OPEN` Rules vs Day 54 ONNX & Visa `VAMP` Ceiling** | Maps `12.0 CLEARED / 75.0 REVIEW / 92.0 DECLINED` fallback parity and proves `0.0282%` residual fraud sits **`~32x` below Visa `VAMP 0.90%`**. |
 
 <div align="center">
 
