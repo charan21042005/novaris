@@ -34,7 +34,7 @@
 
 from enum import Enum
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -562,3 +562,80 @@ class KafkaScoredEventResponse(BaseModel):
     explanation_factors: List[ShapFeatureFactor]
     feature_store_version: str
     timestamp: str
+
+
+# ==============================================================================
+# Day 53 Contracts: Fault Injection Control & Rule-Based Fallback Audit
+# ==============================================================================
+FaultInjectionMode = Literal["healthy", "error_503", "latency_timeout"]
+
+
+class FaultModeRequest(BaseModel):
+    """Control payload sent to `POST /v1/fault/mode` during Day 53 resilience tests.
+
+    Mirrors Go's `resilience.FaultMode` (`healthy`, `error_503`, `latency_timeout`)
+    so the Go API Gateway or `verifyday53` CLI can simulate real downstream outages
+    against a live FastAPI Uvicorn server cleanly without killing the OS process.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    mode: FaultInjectionMode = Field(
+        default="healthy",
+        description="Target simulated fault state (`healthy`, `error_503`, `latency_timeout`).",
+    )
+    delay_ms: int = Field(
+        default=150,
+        ge=0,
+        le=30_000,
+        description="Artificial asyncio sleep duration (ms) used in `latency_timeout` mode.",
+    )
+    reason: str = Field(
+        default="day53-circuit-breaker-verification",
+        max_length=256,
+        description="Operator / CI reason recorded for audit traceability.",
+    )
+    injected_by: str = Field(
+        default="operator",
+        max_length=128,
+        description="Caller service or test harness initiating the fault state transition.",
+    )
+
+
+class FaultModeResponse(BaseModel):
+    """Current fault-injection telemetry surfaced by `GET /v1/fault/status` & `POST /v1/fault/mode`."""
+
+    fault_injection_enabled: bool
+    mode: FaultInjectionMode
+    delay_ms: int
+    reason: str
+    triggered_503_count: int
+    triggered_timeout_count: int
+    healthy_served_count: int
+    updated_at: str
+
+
+class RuleFallbackAuditRequest(BaseModel):
+    """Input wrapper sent to `POST /v1/fallback/score` to audit Go/Python rule parity."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    payload: FraudScoreRequest
+    fallback_reason: str = Field(
+        default="circuit_open_manual_audit",
+        max_length=256,
+    )
+
+
+class RuleFallbackAuditResponse(BaseModel):
+    """Deterministic multi-factor rule fallback verdict matching Go `fallback_rules.go`."""
+
+    transaction_id: str
+    risk_score: float
+    decision: FraudDecision
+    fallback_used: bool
+    source: str
+    fallback_reason: str
+    triggered_rules: List[str]
+    explanation_summary: str
+    evaluation_ms: float

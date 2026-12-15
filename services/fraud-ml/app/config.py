@@ -38,6 +38,7 @@
 # ==============================================================================
 
 from functools import lru_cache
+from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -60,7 +61,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.5-day52",
+        default="0.2.6-day53",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -341,6 +342,34 @@ class Settings(BaseSettings):
         ge=1,
         le=256,
         description="Canonical Kafka topic partition count used for Murmur2 affinity verification.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group K: Circuit Breaker & Controlled Fault Injection Settings (`Day 53`)
+    # --------------------------------------------------------------------------
+    # Supports live end-to-end Day 53 verification (`L3: Verify fallback to rules
+    # on a simulated failure`) between Go's CircuitBreaker and FastAPI `/v1/score`.
+    # NOTE: Disabled cleanly (`healthy`) by default so normal production scoring
+    # never drops transactions unless an explicit chaos probe toggles `/v1/fault/mode`.
+    fault_injection_enabled: bool = Field(
+        default=True,
+        description="Allow controlled `/v1/fault/mode` simulation hooks for Day 53 chaos probes.",
+    )
+    default_fault_mode: Literal["healthy", "error_503", "latency_timeout"] = Field(
+        default="healthy",
+        description="Initial simulated fault state at ASGI startup (`healthy` in normal operations).",
+    )
+    default_fault_delay_ms: int = Field(
+        default=150,
+        ge=10,
+        le=30_000,
+        description="Artificial async delay injected when `fault_mode == 'latency_timeout'`.",
+    )
+    breaker_sla_timeout_ms: float = Field(
+        default=25.0,
+        ge=5.0,
+        le=5_000.0,
+        description="Canonical Go CircuitBreaker HTTP call timeout mirrored for SLA checks.",
     )
 
     # Declarative Pydantic v2 Settings binder:
