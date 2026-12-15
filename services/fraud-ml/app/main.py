@@ -38,6 +38,7 @@
 #    `.onnx` `< 12ms` Runtime (Days 47–48), and Day 50 Go Circuit Breaker wiring!
 # ==============================================================================
 
+import asyncio
 from contextlib import asynccontextmanager
 import time
 import uuid
@@ -79,7 +80,13 @@ from app.onnx_serving import (
     load_verified_onnx_engine,
     score_request_via_onnx,
 )
+from app.rule_fallback import (
+    FaultInjectionState,
+    evaluate_fallback_rules,
+)
 from app.schemas import (
+    FaultModeRequest,
+    FaultModeResponse,
     FeastOnlineLookupRequest,
     FeastOnlineLookupResponse,
     FeastStatusResponse,
@@ -95,6 +102,8 @@ from app.schemas import (
     OnlineFeatureVectorResponse,
     ReadyResponse,
     RootServiceInfoResponse,
+    RuleFallbackAuditRequest,
+    RuleFallbackAuditResponse,
     ShapExplainRequest,
     ShapExplainResponse,
 )
@@ -238,6 +247,12 @@ def create_app(
     application.state.latency_tracker = LatencyMetricsTracker(
         sla_budget_ms=settings.inference_sla_ms
     )
+    application.state.fault_state = FaultInjectionState(
+        enabled=settings.fault_injection_enabled,
+        mode=settings.default_fault_mode,
+        delay_ms=settings.default_fault_delay_ms,
+        reason="startup-default",
+    )
     application.state.started_at = time.monotonic()
     application.state.ready = False
 
@@ -340,14 +355,34 @@ def create_app(
             feast_loaded=getattr(request.app.state, "feast_runtime", None) is not None,
         )
 
-    def _execute_score_request(
+    async def _execute_score_request(
         payload: FraudScoreRequest,
         request: Request,
         response: Response,
     ) -> FraudScoreResponse:
-        """Shared Day 48/50/51/52 scoring executor powering `/v1/score` & `/v1/kafka/score-enriched`."""
+        """Shared Day 48/50/51/52/53 scoring executor with fault-injection hook."""
         cfg: Settings = request.app.state.settings
         tracker: LatencyMetricsTracker = request.app.state.latency_tracker
+        fault_state: FaultInjectionState = request.app.state.fault_state
+
+        # Day 53 Chaos / Fault Injection Gate: allows Go's verifyday53 CLI or pytest
+        # to simulate real HTTP 503 crashes or context-timeout stalls safely.
+        if fault_state.enabled:
+            if fault_state.mode == "error_503":
+                fault_state.triggered_503_count += 1
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail=f"Simulated fraud-ml service unavailability ({fault_state.reason})",
+                    headers={"X-Fault-Mode": "error_503"},
+                )
+            if fault_state.mode == "latency_timeout":
+                fault_state.triggered_timeout_count += 1
+                response.headers["X-Fault-Mode"] = f"latency_timeout:{fault_state.delay_ms}ms"
+                await asyncio.sleep(fault_state.delay_ms / 1000.0)
+            else:
+                fault_state.healthy_served_count += 1
+                response.headers["X-Fault-Mode"] = fault_state.mode
+
         start_ns = time.perf_counter_ns()
 
         if cfg.model_mode.lower() == "day43-stub":
@@ -415,7 +450,7 @@ def create_app(
         response: Response,
     ) -> FraudScoreResponse:
         """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict."""
-        return _execute_score_request(payload, request, response)
+        return await _execute_score_request(payload, request, response)
 
     # --------------------------------------------------------------------------
     # Route 4b: Day 52 Kafka Enriched Event Bridge (`POST /v1/kafka/score-enriched`)
@@ -434,7 +469,7 @@ def create_app(
         """Transform a Day 25 enriched Kafka event into a Day 52 routed FraudScoredEvent."""
         cfg: Settings = request.app.state.settings
         score_req = project_enriched_event_to_score_request(event)
-        scored = _execute_score_request(score_req, request, response)
+        scored = await _execute_score_request(score_req, request, response)
         kafka_verdict = build_kafka_scored_event(event, scored, cfg)
         response.headers["X-Kafka-Target-Topic"] = kafka_verdict.target_topic
         response.headers["X-Kafka-Partition"] = str(kafka_verdict.kafka_partition)
@@ -741,6 +776,58 @@ def create_app(
             ondemand_7d_features=od_map,
             schema_sha256=feast_rt.schema_sha256,
             feast_lookup_ms=total_ms,
+        )
+
+    # --------------------------------------------------------------------------
+    # Route 9: Day 53 Fault Injection & Rule Fallback Audit Endpoints
+    # --------------------------------------------------------------------------
+    @application.get(
+        "/v1/fault/status",
+        response_model=FaultModeResponse,
+        tags=["Circuit Breaker & Fault Injection (Day 53)"],
+        summary="Inspect active simulated-failure mode and fault telemetry counters",
+    )
+    async def fault_status(request: Request) -> FaultModeResponse:
+        """Expose current fault-injection mode (`healthy` / `error_503` / `latency_timeout`)."""
+        fault_state: FaultInjectionState = request.app.state.fault_state
+        return fault_state.snapshot()
+
+    @application.post(
+        "/v1/fault/mode",
+        response_model=FaultModeResponse,
+        tags=["Circuit Breaker & Fault Injection (Day 53)"],
+        summary="Toggle simulated service failure mode for Go CircuitBreaker verification",
+    )
+    async def set_fault_mode(
+        req_body: FaultModeRequest,
+        request: Request,
+    ) -> FaultModeResponse:
+        """Switch `/v1/score` fault injection between `healthy`, `error_503`, and `latency_timeout`."""
+        fault_state: FaultInjectionState = request.app.state.fault_state
+        if not fault_state.enabled:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Fault injection is disabled in strict production configuration",
+            )
+        return fault_state.update(
+            mode=req_body.mode,
+            delay_ms=req_body.delay_ms,
+            reason=req_body.reason,
+        )
+
+    @application.post(
+        "/v1/fallback/score",
+        response_model=RuleFallbackAuditResponse,
+        tags=["Circuit Breaker & Fault Injection (Day 53)"],
+        summary="Audit Python parity against Go's deterministic multi-factor fallback rules",
+    )
+    async def score_fallback_audit(
+        req_body: RuleFallbackAuditRequest,
+    ) -> RuleFallbackAuditResponse:
+        """Evaluate O(1) fallback rules cleanly to certify Go <-> Python verdict parity."""
+        return evaluate_fallback_rules(
+            req_body.payload,
+            fallback_reason=req_body.fallback_reason,
         )
 
     return application
