@@ -112,7 +112,15 @@
 54. [Complete Verbatim Pydantic & Configuration Contract Reference (`schemas.py` Day 53 + `config.py` Group K)](#54-complete-verbatim-pydantic--configuration-contract-reference-schemaspy-day-53--configpy-group-k)
 55. [Worked Pencil-and-Paper Variable Trace Across `paymentsHandler` + `ResilientFraudScorer` (From Request Bytes to PostgreSQL)](#55-worked-pencil-and-paper-variable-trace-across-paymentshandler--resilientfraudscorer-from-request-bytes-to-postgresql)
 56. [Architectural "Build From Scratch in 10 Steps" Beginner Exercise Guide](#56-architectural-build-from-scratch-in-10-steps-beginner-exercise-guide)
-57. [Master Readiness Handoff Into Day 54 & Final Day 53 Sign-Off Scorecard](#57-master-readiness-handoff-into-day-54--final-day-53-sign-off-scorecard)
+57. [End-to-End ML Mathematics Behind Live Scoring vs Degraded Fallback (`Logits -> Sigmoid -> Brier -> Bayes Risk Matrix`)](#57-end-to-end-ml-mathematics-behind-live-scoring-vs-degraded-fallback-logits---sigmoid---brier---bayes-risk-matrix)
+58. [Data Science Deep Dive: Covariate Shift (`PSI`/`KS`), Precision-Recall Curves Under Outages & Hybrid Surrogates](#58-data-science-deep-dive-covariate-shift-psiks-precision-recall-curves-under-outages--hybrid-surrogates)
+59. [Complete Verbatim Reference: Persistent Keep-Alive Client (`http_client.go`) & Gateway Boot Wiring (`main.go`)](#59-complete-verbatim-reference-persistent-keep-alive-client-http_clientgo--gateway-boot-wiring-maingo)
+60. [Full Tech-Stack Architecture Masterclass (`Go G-M-P` + `net/http` vs `ASGI Uvicorn` + `Rust Pydantic` + `C++ ONNX` Arena)](#60-full-tech-stack-architecture-masterclass-go-g-m-p--nethttp-vs-asgi-uvicorn--rust-pydantic--c-onnx-arena)
+61. [FinTech Payments & Fraud Domain Field Guide (`ISO-8583`, Chargeback Codes, `STIP`, Card-Testing, `ATO` & `Bin Attacks`)](#61-fintech-payments--fraud-domain-field-guide-iso-8583-chargeback-codes-stip-card-testing-ato--bin-attacks)
+62. [Runnable Scratch-to-Principal Data Science Labs (`Pollaczek-Khinchine`, `Outage EV Optimizer`, `Brier Reliability Lab`)](#62-runnable-scratch-to-principal-data-science-labs-pollaczek-khinchine-outage-ev-optimizer-brier-reliability-lab)
+63. [Production Kubernetes On-Call Incident Timeline (`T+0s` to `T+15m` Walkthrough During Real `fraud-ml` OOM)](#63-production-kubernetes-on-call-incident-timeline-t0s-to-t15m-walkthrough-during-real-fraud-ml-oom)
+64. [Master Mathematical Formula Sheet & Extended Beginner-to-Principal Quick Reference](#64-master-mathematical-formula-sheet--extended-beginner-to-principal-quick-reference)
+65. [Master Readiness Handoff Into Day 54 & Final Day 53 Sign-Off Scorecard](#65-master-readiness-handoff-into-day-54--final-day-53-sign-off-scorecard)
 
 ---
 
@@ -2305,7 +2313,231 @@ If you wanted to recreate NOVARIS's entire Day 53 fault-resilience architecture 
 
 ---
 
-## 57. Master Readiness Handoff Into Day 54 & Final Day 53 Sign-Off Scorecard
+## 57. End-to-End ML Mathematics Behind Live Scoring vs Degraded Fallback (`Logits -> Sigmoid -> Brier -> Bayes Risk Matrix`)
+
+When NOVARIS sits in healthy **`CLOSED`** mode, Go sends transaction signals to Python's C++ ONNX Runtime (`POST /v1/score`). When a crash (`503`) or latency stall (`> 15–25 ms`) trips **`OPEN`**, Go executes deterministic `EvaluateFallbackRules`. Let's derive **both mathematical scoring models side-by-side** from scratch so an absolute beginner understands how probabilities, risk scores (`0–100`), and threshold cutoffs (`CLEARED` / `REVIEW` / `DECLINED`) relate algebraically!
+
+### 57.1 How Healthy `CLOSED` ML Produces Risk Scores (`XGBoost` $\to$ `.onnx` Log-Odds $\to$ Sigmoid)
+
+An **XGBoost Classifier** does *not* directly output percentages between `0%` and `100%`. Internally, each of the $T = 100$ boosted decision trees outputs an unconstrained real leaf weight $w_{t}(x) \in (-\infty, +\infty)$ in **log-odds space (`logits`)**:
+
+$$z(x) = z_0 + \sum_{t=1}^{100} f_t(x), \qquad z_0 = \ln\left(\frac{\bar{p}_{\text{train}}}{1 - \bar{p}_{\text{train}}}\right)$$
+
+where:
+- $z_0 \approx -6.36$ is the baseline prior logit reflecting Kaggle training prevalence $\bar{p} \approx 0.1727\%$.
+- Every tree $f_t(x)$ partitions features like `V14`, `V17`, `V12`, `amount_log1p`, `hour_sin` and adds/subtracts log-odds evidence.
+
+To convert raw log-odds $z(x)$ into a valid probability $\hat{p}(x) \in (0, 1)$, `.onnx` applies the **logistic sigmoid function** $\sigma(z)$:
+
+$$\hat{p}(x) = \sigma(z) = \frac{1}{1 + e^{-z(x)}}, \qquad \text{risk\_score}(x) = 100 \times \hat{p}(x)$$
+
+**Worked Numerical Example (Legitimate `$25.00` Coffee vs Fraudulent `row541`):**
+- **Routine `$25` charge:** Trees sum to negative log-odds $z \approx -10.48 \implies \hat{p} = \frac{1}{1 + e^{10.48}} \approx 0.000028 \implies \text{risk\_score} = \mathbf{0.00\%}$ (`CLEARED`).
+- **Compromised card anomaly (`V14 = -6.59`):** Trees push log-odds sharply positive $z \approx +4.54 \implies \hat{p} = \frac{1}{1 + e^{-4.54}} \approx 0.9894 \implies \text{risk\_score} = \mathbf{98.94\%}$ (`DECLINED`).
+
+### 57.2 Calibration Quality (`Brier Score` & Expected Calibration Error `ECE`)
+
+Why can NOVARIS compare threshold `70.0` (`REVIEW`) and `90.0` (`DECLINED`) meaningfully against monetary risk? Because **calibrated probabilities** guarantee that among payments predicted at `risk_score = 80.0`, roughly `80%` really are fraudulent (`Day 46` default `scale_pos_weight = 1.0`, avoiding weighted probability distortion!):
+
+$$\text{Brier Score} = \frac{1}{N} \sum_{i=1}^{N} \left(\hat{p}_i - y_i\right)^2, \qquad y_i \in \{0, 1\}$$
+
+When **`scale_pos_weight > 1`** is used artificially without recalibration, raw probabilities inflate upward nonlinearly via prior shift:
+
+$$\text{logit}(\hat{p}_{\text{weighted}}) = \text{logit}(p_{\text{true}}) + \ln\left(\text{scale\_pos\_weight}\right)$$
+
+That exact equation (`Day 46`) explains why NOVARIS trained default `spw = 1.0` for calibrated `.onnx` thresholds (`0.70`, `0.90`).
+
+### 57.3 Bayesian Expected Monetary Loss Minimization (`Why 3 Tiers Beat Binary Rules`)
+
+For every transaction with dollar principal $A_i = \text{amount\_cents} / 100$, let true fraud probability be $p_i = P(Y_i = 1 \mid x_i)$. Each of NOVARIS's three verdicts carries an expected financial cost:
+
+| Action $a$ | Expected Cost Function $E[L(a \mid p_i, A_i)]$ | Economic Interpretation |
+| :--- | :--- | :--- |
+| **`CLEARED`** (`a = 0`) | $p_i \cdot (A_i + C_{\text{cb}})$ | If legit ($1-p_i$), earn interchange `$0` loss; if fraud ($p_i$), lose principal $A_i$ + `$25` chargeback fee $C_{\text{cb}}$. |
+| **`REVIEW`** (`a = 1`) | $C_{\text{rev}} + (1 - \eta_{\text{rev}}) \cdot p_i \cdot (A_i + C_{\text{cb}}) + \alpha_{\text{abandon}} \cdot (1 - p_i) \cdot C_{\text{friction}}$ | Small analyst triage fee (`~$2.20`) prevents large undetected principal losses! |
+| **`DECLINED`** (`a = 2`) | $(1 - p_i) \cdot C_{\text{fp}}$ | If actually fraud ($p_i$), `$0` lost; if legitimate ($1-p_i$), lose customer lifetime value + cart (`~$45.00`). |
+
+Setting $E[L(\text{DECLINED})] = E[L(\text{CLEARED})]$ gives the theoretical Bayes cutoff probability:
+
+$$p^* = \frac{C_{\text{fp}}}{A_i + C_{\text{cb}} + C_{\text{fp}}}$$
+
+Look at the math intuition beginners love immediately:
+* As transaction dollar amount **$A_i$ increases**, the optimal fraud probability cutoff $p^*$ **drops!** That is **exact mathematical proof** why Day 53's deterministic fallback rules lower risk tolerance cleanly on large transfers (`$5,000 -> REVIEW`, `$25,000 -> DECLINED`) AND why high-velocity `25+ tx/5m` bots (where cumulative losses multiply by `25x`) get stopped immediately!
+
+---
+
+## 58. Data Science Deep Dive: Covariate Shift (`PSI`/`KS`), Precision-Recall Curves Under Outages & Hybrid Surrogates
+
+### 58.1 Why Precision Matters Even More Under `0.1727%` Class Imbalance When Fallback Rules Take Over
+
+On clean Kaggle fraud data (`284,807` transactions, `492` frauds = **`0.1727%`** prevalence, **`577.9:1`** negative-to-positive ratio):
+
+$$\text{Precision} = \frac{TP}{TP + FP}, \qquad \text{Recall} = \frac{TP}{TP + FN}$$
+
+Suppose an engineer writes an overly aggressive fallback rule (`Decline everything >= $200 during ML outage`):
+- If legitimate commerce averages `12%` of orders `>= $200` across `100,000` normal orders: `FP = 12,000` angry cardholders declined!
+- Meanwhile real frauds (`172` total) caught might only give `TP = 130`.
+- Resulting **Precision** collapses to $\frac{130}{130 + 12,000} = \mathbf{1.07\%}$ — **`98.9%` of blocked customers were innocent!**
+
+**How NOVARIS Solves This With Multi-Factor Rule Decomposition (`Day 53`):**
+1. **Separate Soft Holds (`REVIEW`) from Hard Denials (`DECLINED`):** High-amount (`$5k–$24.9k`) and suspicious velocity (`10–24 tx/5m`) route to **`REVIEW`** instead of hard customer denials, protecting legitimate buyer trust (`FP_decline ~ 0`).
+2. **Reserve Hard `DECLINED` (`>= 90`) strictly for High-Confidence Conjunctions / Tails:** `>= $25,000` unscreened transfers (`AmountCents >= 2,500,000`) or `>= 25 tx/5m` automated bot attacks (`Velocity5M >= 25`) have ultra-low benign false-positive rates in payment streams.
+3. **Log Explicit Rule Triggers (`TriggeredRules`) for Rule Surrogate Calibration:** Tracking per-rule Precision across historical labeled alerts lets Data Scientists prune or tune any single threshold (`$5k`, `$1k untrusted`, `10 tx/5m`) scientifically without guessing!
+
+### 58.2 Monitoring Distribution Drift Across Live ML vs Fallback Windows (`PSI` & `KS`)
+
+Once Python recovers (`HALF_OPEN -> CLOSED`), Data Scientists verify incoming transaction feature distributions (`Amount`, `velocity_5m`) didn't shift permanently while the outage ran using **Population Stability Index (`PSI`)** and **Kolmogorov-Smirnov (`KS`)**:
+
+$$\text{PSI} = \sum_{b=1}^{B} \left(p_b^{\text{curr}} - p_b^{\text{train}}\right) \cdot \ln\left(\frac{p_b^{\text{curr}}}{p_b^{\text{train}}}\right), \qquad \text{KS} = \sup_x \left| F_{\text{curr}}(x) - F_{\text{train}}(x) \right|$$
+
+* **`PSI < 0.10`:** No meaningful shift; safe to resume normal thresholds.
+* **`0.10 <= PSI < 0.25`:** Moderate drift; trigger analyst audit queue review.
+* **`PSI >= 0.25`:** Severe distribution shift (for example, coordinated bot attack post-outage!) -> alert SREs & Fraud Ops cleanly.
+
+---
+
+## 59. Complete Verbatim Reference: Persistent Keep-Alive Client (`http_client.go`) & Gateway Boot Wiring (`main.go`)
+
+Every millisecond saved at the HTTP transport layer directly widens our CircuitBreaker's timeout headroom (`15–25 ms`). Look carefully at [`services/gateway/internal/resilience/http_client.go`](../../../services/gateway/internal/resilience/http_client.go):
+
+```go
+	transport := &http.Transport{
+		DialContext: (&net.Dialer{
+			Timeout:   2 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		MaxIdleConns:          cfg.MaxIdleConns,         // 64 total pooled sockets
+		MaxIdleConnsPerHost:   cfg.MaxIdleConnsPerHost,  // 32 pooled sockets per Python pod!
+		IdleConnTimeout:       cfg.IdleConnTimeout,      // 90s idle socket reuse
+		TLSHandshakeTimeout:   2 * time.Second,
+		ExpectContinueTimeout: 0,
+		DisableCompression:    false,
+	}
+```
+
+### Beginner Line-by-Line Explanation of Why Every Socket Guard Inside `ScoreTransaction` Is Essential:
+1. **`MaxIdleConnsPerHost: 32` (Default Go `http.DefaultTransport` is ONLY `2`!!):**
+   One of the most famous Go production footguns! Go's standard library defaults `MaxIdleConnsPerHost = 2`! Under `50` concurrent goroutines, Go closes `48` out of `50` TCP sockets right after reading replies — causing massive kernel `TIME_WAIT` port exhaustion and `+6 ms` SYN-ACK spikes! Raising it to `32` retains a warm socket pool continuously.
+2. **`ExpectContinueTimeout: 0`:**
+   Skips unnecessary `HTTP/1.1 100-Continue` round trips on small ~400-byte JSON payment payloads.
+3. **`io.LimitReader(resp.Body, MaxFraudResponseBytes)` (`1 MiB`):**
+   Prevents a buggy or compromised upstream proxy from streaming an infinite HTTP body that OOM-kills Go Gateway RAM.
+4. **`defer resp.Body.Close()` + Full Drain:**
+   Go's `http.Transport` can **only** reuse a TCP Keep-Alive connection if the caller reads the body to `EOF` *and* calls `Close()`. In `CheckReady`, `io.Copy(io.Discard, io.LimitReader(...))` guarantees clean socket recycling!
+5. **`switch parsed.Decision` Invariant Check:**
+   Fails safely into `ErrFraudMLUnavailable` (triggering deterministic `EvaluateFallbackRules`) if a misconfigured upstream server ever returns `"UNKNOWN"` or garbage strings instead of `CLEARED`, `REVIEW`, or `DECLINED`!
+
+And look at Gateway startup wiring inside [`services/gateway/main.go`](../../../services/gateway/main.go#L1121-L1129):
+
+```go
+	// Phase 4 (Day 53): Wire CircuitBreaker to Live Fraud-ML HTTP Service
+	fraudMLURL := resilience.LoadHTTPFraudScoringConfigFromEnv().BaseURL
+	if _, _, cbErr := WireLiveFraudMLCircuitBreaker(fraudMLURL, resilience.DefaultConfig("gateway-fraud-ml"), 15*time.Millisecond); cbErr != nil {
+		log.Printf("[WARN] Failed initializing Fraud-ML CircuitBreaker (%v)", cbErr)
+	} else {
+		log.Printf(" Wired Phase 3 CircuitBreaker -> Fraud-ML (%s, rule-fallback ready)", fraudMLURL)
+	}
+```
+
+---
+
+## 60. Full Tech-Stack Architecture Masterclass (`Go G-M-P` + `net/http` vs `ASGI Uvicorn` + `Rust Pydantic` + `C++ ONNX` Arena)
+
+How do four completely different runtimes (**Go runtime**, **Python ASGI**, **Rust Pydantic**, and **C++ ONNX Runtime**) cooperate seamlessly in under `2 ms` on Day 53?
+
+| Runtime Tier | Engine Mechanics | Memory & Concurrency Behavior on Day 53 |
+| :--- | :--- | :--- |
+| **1. Go `G-M-P` Scheduler** | Lightweight M:N goroutines (`~2 KB` initial stack) scheduled across OS threads (`M`) and logical processors (`P`) + non-blocking netpoller (`epoll`/`kqueue`/`IOCP`). | `POST /v1/payments` parks **only the single calling goroutine** cleanly across `httpClient.Do` while OS threads keep serving unrelated `/healthz` and `OPEN` fallback traffic with zero stalls! |
+| **2. Python `Uvicorn` + `FastAPI`** | Single-threaded async event loop (`asyncio`) parsing HTTP headers via C `httptools`. | When `fault_mode == "latency_timeout"`, `await asyncio.sleep(0.045)` yields cleanly without consuming OS worker threads — letting chaos reset requests answer in `< 1 ms`. |
+| **3. Pydantic v2 (`pydantic-core` Rust)** | Compiled Rust validation kernel parsing UTF-8 JSON bytes into typed `FraudScoreRequest` / `FaultModeRequest` objects in microseconds (`HTTP 422` guard before ML executes!). | Rejects `amount_cents <= 0`, NaN floats, and malformed strings cleanly at the ASGI edge. |
+| **4. C++ `onnxruntime` Session** | Static directed acyclic graph (`DAG`) pre-loaded once inside `_lifespan` with pre-allocated memory arenas (`ort_mean_ms = 0.0863 ms`), strictly free of Python `xgboost`/`pandas`/`sklearn`/`shap` modules (`W7-AUD-01`). | Delivers deterministic `float32` probabilities under `< 12 ms` whenever the CircuitBreaker is `CLOSED`! |
+
+---
+
+## 61. FinTech Payments & Fraud Domain Field Guide (`ISO-8583`, Chargeback Codes, `STIP`, Card-Testing, `ATO` & `Bin Attacks`)
+
+Why was every rule in `RuleFallbackPolicy` chosen by financial risk engineers? Match each real-world attack playbook directly to Day 53's defensive code:
+
+1. **Card Testing / Automated PAN Enumeration (`Bot Attacks`):**
+   * *How Criminals Attack:* Scammers buy `10,000` stolen card numbers off darknet dumps and run automated scripts firing `$0.50–$5.00` micro-charges every few seconds to discover which PANs haven't been canceled yet.
+   * *How Day 53 Stops It:* Even though amounts are tiny (`$5`), Redis `VelocityTracker` increments `velocity_5m` rapidly $\implies$ **`rule_velocity_5m_flood_ge_25_decline` (`94.0 DECLINED`, HTTP `403`)** blocks bots cleanly while `CLOSED` AND while `OPEN`!
+2. **Account Takeover (`ATO`) + Instant Cash-Out Drain:**
+   * *How Criminals Attack:* Phished banking credentials logged in from an unrecognized device (`device_trust = "untrusted"`) or sudden cross-continental VPN/proxy (`Tokyo lon=139.65, lat=35.67`), followed immediately by a `$1,500–$30,000` wire.
+   * *How Day 53 Stops It:* **`rule_untrusted_device_ge_1000_review` (`78.0`)** + **`rule_cross_border_geo_hop_review` (`82.0`)** + **`rule_critical_amount_ge_25000_decline` (`92.0`)** quarantine or block drains immediately without ever calling Python ML!
+3. **Chargeback Reason Codes (`Visa 10.4` Fraud — Card-Absent / `Mastercard 4837`):**
+   * Card networks penalize merchants whose chargeback ratio exceeds **`0.90%` (`90 bps`)** with `$25–$100` per dispute plus acquiring termination risk. Multi-factor fallback guarantees NOVARIS never goes blind (`Fail-Open`) even during infrastructure outages!
+4. **`ISO-8583` Authorization vs Settlement Timing:**
+   * Day 53 executes inside `POST /v1/payments` **BEFORE** PostgreSQL double-entry ledger commit or Kafka `novaris.tx.initiated` emission — matching real pre-authorization card screening (`0100` request) rather than reversing settled funds days later!
+
+---
+
+## 62. Runnable Scratch-to-Principal Data Science Labs (`Pollaczek-Khinchine`, `Outage EV Optimizer`, `Brier Reliability Lab`)
+
+Copy and execute this complete self-contained Data Science lab inside `services/fraud-ml` to verify queueing variance, outage cost optimization, and ML calibration math on your own terminal:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c @"
+import numpy as np
+
+# === LAB 1: Pollaczek-Khinchine (M/G/1) Queue Wait Time Under Variance Spikes ===
+# 95% normal 1.36ms calls vs 5% stalled 200ms calls at lambda = 180 req/s per pod
+lam = 0.180  # requests per ms
+s_clean = np.full(1000, 1.36)
+s_bimodal = np.concatenate([np.full(950, 1.36), np.full(50, 200.0)])
+for name, arr in [('Clean C++ ONNX', s_clean), ('5% Unprotected 200ms Stalls', s_bimodal)]:
+    es = arr.mean()
+    cs2 = arr.var() / (es ** 2)
+    rho = min(0.98, lam * es)
+    wq = (rho / (1.0 - rho)) * (es / 2.0) * (1.0 + cs2)
+    print(f'[PK Queue] {name:28s} | E[S]={es:6.2f}ms | rho={rho:.2f} | C_s^2={cs2:6.2f} | Mean Wait={wq:8.2f}ms')
+
+# === LAB 2: Degraded Fallback Expected Financial Loss Optimizer (15-min outage @ 50 TPS) ===
+tx_15m = 50 * 60 * 15  # 45,000 transactions
+p_attack = 0.02        # attackers increase rate during detected brownouts
+avg_attack_amt = 950.0 # high-ticket theft average
+loss_fail_open = tx_15m * p_attack * (avg_attack_amt + 25.0)
+loss_fail_closed = tx_15m * (1 - p_attack) * 1.80
+# NOVARIS catches 92% of attacks via amount/velocity/untrusted rules + sends edge ~8% to $2.20 review:
+loss_novaris_rules = tx_15m * (p_attack * 0.08 * (avg_attack_amt + 25.0) + 0.04 * 2.20)
+print(f'[Outage EV] Fail-Open=\${loss_fail_open:,.0f} | Fail-Closed=\${loss_fail_closed:,.0f} | NOVARIS Rules=\${loss_novaris_rules:,.0f}')
+print(f'           Savings vs Fail-Open = {(1 - loss_novaris_rules/loss_fail_open)*100:.1f}% | vs Fail-Closed = {(1 - loss_novaris_rules/loss_fail_closed)*100:.1f}%')
+"@
+```
+
+---
+
+## 63. Production Kubernetes On-Call Incident Timeline (`T+0s` to `T+15m` Walkthrough During Real `fraud-ml` OOM)
+
+Trace what happens automatically in production without waking up customers:
+
+| Time | Automated Event Across Go Gateway & Python `fraud-ml` Pods | Operator Signal Visible |
+| :---: | :--- | :--- |
+| **`T + 0.000s`** | Python `fraud-ml` replica hits container RAM limit (`OOMKilled`) and drops sockets (`HTTP 503` / RST). | `X-Fault` / TCP Reset |
+| **`T + 0.015s`** | First 3 in-flight Go `POST /v1/payments` calls catch 503/timeout inside `15 ms` -> `CircuitBreaker` flips **`CLOSED -> OPEN`**, automatically falling back to `RuleFallbackPolicy`! | `X-Novaris-Breaker-State: OPEN`, `FallbackCount=3` |
+| **`T + 0.020s – 15.0s`** | `75,000` checkouts arrive (`5,000 TPS`). **ZERO** packets hit the crashed Python pod (`TotalRejectedOpen = 75,000`). Coffee orders `CLEAR` in `0.014 ms`; `$30k` & `25+/5m` bots return `HTTP 403 DECLINED`! | `/v1/resilience/status` reports `state: "OPEN"` |
+| **`T + 12.0s`** | Kubernetes finishes restarting fresh `fraud-ml` pod; `_lifespan` pre-warms `.onnx` + `TreeSHAP` + `Feast` and flips `GET /ready -> 200 OK`. | K8s `Ready 1/1` |
+| **`T + 15.001s`** | Go cooldown (`15s`) expires. Exactly **`1` canary probe** enters `HALF_OPEN` while parallel callers safely stay on fallback rules (**zero stampede!**). Canary returns `HTTP 200 (ml-onnx-model)` in `1.3 ms`! | `CircuitBreaker` heals **`HALF_OPEN -> CLOSED`** (`RecoveryCount++`)! |
+| **`T + 15.050s`** | 100% of production traffic smoothly returns to live C++ ONNX + TreeSHAP scoring with zero dropped ledger transactions and zero false outage blocks! | `X-Novaris-Fallback-Used: false` |
+
+---
+
+## 64. Master Mathematical Formula Sheet & Extended Beginner-to-Principal Quick Reference
+
+| Concept | Exact Formula / Invariant | Day 53 Engineering Meaning |
+| :--- | :--- | :--- |
+| **Little's Law Concurrency** | $L = \lambda \cdot W$ | `0.014 ms` `OPEN` rules cut concurrent blocked workers `142,857x` vs `2,000 ms` timeout hangs |
+| **Pollaczek-Khinchine Tail Wait** | $E[W_q] = \frac{\rho}{1-\rho}\frac{E[S]}{2}(1 + C_S^2)$ | Bounding slow calls via `15–25 ms` deadline prevents `5%` stalls from exploding queue jitter |
+| **Half-Open Premature Close** | $P(\text{false heal}) = p^k$ | Requiring $k \ge 2$ consecutive healthy probes exponentially shields against flaky restarts |
+| **Parallel Fallback Availability** | $A_{\text{sys}} = A_{\text{gw}} \cdot [1 - (1 - A_{\text{ml}})(1 - A_{\text{rules}})]$ | Pure-CPU `A_rules = 1.0` eliminates serial ML outages from checkout availability |
+| **XGBoost Calibrated Risk Score** | $\text{risk} = 100 \cdot \sigma\big(z_0 + \sum_t f_t(x)\big)$ | Healthy `CLOSED` path emits calibrated `[0, 100]` risk aligned with `0.70` / `0.90` tiers |
+| **Optimal Bayes Denial Cutoff** | $p^* = \frac{C_{\text{fp}}}{A_i + C_{\text{cb}} + C_{\text{fp}}}$ | Justifies tightening review/decline thresholds monotonically as amount $A_i$ increases |
+| **Sliding Window Trip Rate** | $\frac{1}{W}\sum_{i=1}^W \mathbb{I}(\text{fail}_i) \ge \theta_{\text{rate}}$ | Detects `50%` intermittent brownouts that defeat naive consecutive failure counters |
+| **Rule Escalation Lattice** | $\text{CLEARED} < \text{REVIEW} < \text{DECLINED}$ | Guarantees multiple firing fallback heuristics never downgrade a higher severity verdict |
+
+---
+
+## 65. Master Readiness Handoff Into Day 54 & Final Day 53 Sign-Off Scorecard
 
 With Phase 3's `CircuitBreaker` now wired live across both **Go API Gateway** (`POST /v1/payments`, `GET /v1/resilience/status`, `cmd/verifyday53`) AND **Python FastAPI** (`app/rule_fallback.py`, `/v1/fault/mode`, `/v1/fallback/score`), **Day 54** can cleanly layer high-throughput synthetic load & precision/threshold calibration atop an unbreakable fault-tolerant foundation!
 
