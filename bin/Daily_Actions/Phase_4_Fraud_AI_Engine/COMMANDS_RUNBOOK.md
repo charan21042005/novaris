@@ -1725,7 +1725,132 @@ cd services/fraud-ml
 
 ---
 
-## 11. Days 53–55 — PostgreSQL `feature_snapshots`, Human Triage UI Storage & E2E Integration `[Pending]`
+## 11. Day 53 — Circuit Breaker Wiring & Multi-Factor Rule Fallback (`verifyday53` + `/v1/fault/mode`) ✅
+
+### 11.1 Verify Go Gateway, CircuitBreaker, Fallback Rules & Build `verifyday53` CLI
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run all Go resilience unit tests (fallback_rules_test.go + breaker) & full-stack Day 53 gateway test
+go test -v ./services/gateway/internal/resilience/...
+go test -v -run "TestDay53|TestDay32" ./services/gateway
+
+# 2. Verify clean compilation of the 5-stage live cross-process Day 53 verifier CLI
+go build -o "$env:TEMP\verifyday53.exe" ./services/gateway/cmd/verifyday53
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+go test -v ./services/gateway/internal/resilience/...
+go test -v -run "TestDay53|TestDay32" ./services/gateway
+go build -o /tmp/verifyday53 ./services/gateway/cmd/verifyday53
+```
+
+---
+
+### 11.2 Execute Combined Pytest Suite (`57/57 PASSED`) & Python Circuit Breaker Certifier (`cli_circuit_breaker`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Complete Phase 4 pytest regression suite (Days 43–53: 57/57 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Day 53 Circuit Breaker & Fault Injection tests only (5/5 PASSED)
+.\.venv\Scripts\python.exe -m pytest tests/test_day53_circuit_breaker.py -v
+
+# 3. Execute 4-Stage Python Circuit Breaker Audit CLI & regenerate JSON/MD reports
+.\.venv\Scripts\python.exe -m app.cli_circuit_breaker --requests 60
+.\.venv\Scripts\python.exe -m app.cli_circuit_breaker --json
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/fraud-ml
+./.venv/bin/python -m pytest -v
+./.venv/bin/python -m pytest tests/test_day53_circuit_breaker.py -v
+./.venv/bin/python -m app.cli_circuit_breaker --requests 60
+```
+
+*Expected CLI summary:* `4/4 PASSED` | `D53-PY-01: 0 AST leaks across 5 files` | `D53-PY-02: healthy=200, error_503=503, latency_timeout=92.0ms, recovered=200` | `D53-PY-03: 6/6 rule parity` | `D53-PY-04: ML P99=1.9927ms (<12ms), Fallback OPEN Mean=0.014ms (97.34x speedup, self_healed=True)`.
+
+---
+
+### 11.3 One-Command Cross-Process End-to-End CI Verification (`verify_day53_breaker.ps1` / `.sh`)
+
+> Runs all Go Gateway/Enrichment/Settlement tests, builds `verifyday53`, runs `57/57` Python tests, regenerates `day53_circuit_breaker_metrics.json`, boots a live FastAPI Uvicorn server on `:18090`, drives Go's `verifyday53` through simulated HTTP `503` & `45 ms` latency tarpits -> deterministic rule fallback -> `HALF_OPEN -> CLOSED` auto-recovery, and audits all `10/10` Jupyter notebooks!
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day53_breaker.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/fraud_ml/verify_day53_breaker.sh
+```
+
+---
+
+### 11.4 Interactive Two-Terminal Live Fault-Injection Probes (`/v1/fault/mode` & `verifyday53`)
+
+#### Terminal 1 — Boot Live FastAPI + C++ ONNX + TreeSHAP + Feast + Fault Hooks (`:8090`):
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --log-level warning
+```
+
+#### Terminal 2 — Run Compiled Go `verifyday53` Live + Inspect `/v1/fault/status` & `/v1/fallback/score`:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Execute 5-stage live Go <-> Python Circuit Breaker verification (`5/5 CERTIFIED_PASSED`)
+go run ./services/gateway/cmd/verifyday53 -ml-url http://127.0.0.1:8090
+
+# 2. Inspect Python fault-injection counters over live HTTP
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/fault/status" -Method Get
+
+# 3. Simulate HTTP 503 outage manually, verify /v1/score fails with 503, then restore healthy
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/fault/mode" -Method Post -ContentType "application/json" -Body '{"mode":"error_503","delay_ms":0,"reason":"manual-test"}'
+try {
+    Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body '{"transaction_id":"tx-m1","account_id":"a1","amount_cents":4500}'
+} catch {
+    Write-Host ("Simulated Outage HTTP Status: " + [int]$_.Exception.Response.StatusCode) -ForegroundColor Yellow
+}
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/fault/mode" -Method Post -ContentType "application/json" -Body '{"mode":"healthy","delay_ms":0,"reason":"manual-restore"}'
+
+# 4. Audit Python rule fallback endpoint directly against Go parity
+$fbReq = @{
+    payload = @{ transaction_id = "tx-fb-test"; account_id = "acct-1"; amount_cents = 750000; velocity_5m = 2; device_trust = "trusted" }
+    fallback_reason = "manual_audit"
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/fallback/score" -Method Post -ContentType "application/json" -Body $fbReq
+```
+
+#### Equivalent Linux / macOS `curl` Probes:
+```bash
+curl -s http://127.0.0.1:8090/v1/fault/status | jq .
+curl -s -X POST http://127.0.0.1:8090/v1/fallback/score \
+  -H "Content-Type: application/json" \
+  -d '{"payload":{"transaction_id":"tx-fb-1","account_id":"acct-1","amount_cents":3000000,"velocity_5m":1,"device_trust":"trusted"},"fallback_reason":"curl_audit"}' | jq .
+```
+
+---
+
+### 11.5 Execute Day 53 Notebook & Audit All `10/10` Notebooks (`52` PNG Charts)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]"
+```
+
+---
+
+## 12. Days 54–56 — Threshold Calibration Load Benchmarking, E2E Pipeline & Phase 4 Sign-Off `[Pending]`
 
 *Master end-to-end synthetic ML load scripts, `cmd/phase4audit`, cross-phase Go + Python regression runs, and Milestone sign-off commands will be finalized here on Day 56.*
 

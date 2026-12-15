@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_52_Visualized_(43_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 52 Notebook" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_53_Visualized_(52_PNG_Charts)-00E5FF?style=flat-square&logo=jupyter&logoColor=white" alt="Day 53 Notebook" />
   <img src="https://img.shields.io/badge/Dataset-Kaggle_creditcard.csv_(284%2C807_Txns)-FF6D00?style=flat-square&logo=kaggle&logoColor=white" alt="Kaggle Dataset" />
 </p>
 
@@ -22,7 +22,7 @@
 
 ## 📌 Directory Overview
 
-This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **43 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
+This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simple **line-by-line beginner `#` comments**, **52 multi-panel Matplotlib/Seaborn PNG visualizations** embedded alongside beginner explanations, and live executed cell outputs mirroring our modular production ML pipeline (`../app/`) for step-by-step interactive walkthroughs, beginner exploration, and visual verification against [`../data/creditcard.csv`](../data/README.md).
 
 ### Notebook Index
 
@@ -37,6 +37,7 @@ This folder holds clean, plain-Python **Jupyter Notebooks (`.ipynb`)** with simp
 | **`day50_shap_explainability.ipynb`** | **Day 50** | Exact Lundberg TreeSHAP notebook (`23` cells / `10` code cells): Fraud `row541` vs Legit `row0` Waterfalls, Global Mean `\|SHAP\|` vs Gain, `18,500`-element parity scatter (`2.75e-6`), `250`-req HTTP ECDF (`<12ms`), SHAP Beeswarm + `V14 × V17` dependence, Sigmoid `dp/dz` + Axiom 4 Grouping, 3-mode API attribution residuals, cumulative log-odds decision paths + concentration violin & SHAP co-firing correlation heatmap | **9 Multi-Panel PNGs** (`Figures 1–9`) | [`day50_shap_explainability.ipynb`](./day50_shap_explainability.ipynb) |
 | **`day51_feast_feature_store.ipynb`** | **Day 51** | Canonical Feast Feature Store walkthrough (`23` cells / `10` code cells): `apply`/`materialize`, `37D` offline=online identity (`0.0e+00` skew), Point-in-Time AS-OF anti-leakage, `@on_demand_feature_view` UDF + Go Payer Heatmap, downstream ONNX+TreeSHAP parity, `14.34ms -> 0.86ms` SLA caching, class-conditional KS boxplots, $S^1$ diurnal circle & `40`-row decision confusion matrix | **9 Multi-Panel PNGs** (`Figures 1–9`) | [`day51_feast_feature_store.ipynb`](./day51_feast_feature_store.ipynb) |
 | **`day52_kafka_integration.ipynb`** | **Day 52** | Event-driven Kafka <-> ONNX+TreeSHAP walkthrough (`22` cells / `10` code cells): `novaris.tx.enriched -> fraud_cleared / fraud_reviews / declined` cuts, Murmur2 `1,500`-account partition balance + zero-split heatmap, `<12ms` latency ECDF, TreeSHAP attribution waterfalls, 503 CircuitBreaker drill, Little's Law scaling, poison-pill anti-HoL queue, Bayes threshold EV & Welford+PSI drift monitors | **9 Multi-Panel PNGs** (`Figures 1–9`) | [`day52_kafka_integration.ipynb`](./day52_kafka_integration.ipynb) |
+| **`day53_circuit_breaker_wiring.ipynb`** | **Day 53** | Interactive Circuit Breaker & Rule Fallback walkthrough (`21` cells / `10` code cells): 60-step `CLOSED -> OPEN -> HALF_OPEN -> CLOSED` trace, C++ ONNX vs OPEN fail-fast ECDF, 2D Trusted vs Untrusted rule surface, Little's Law concurrency shield, live `/v1/fault/mode` chaos test + recovery probabilities, outage economics vs Fail-Open/Closed, Go 5-layer waterfall, Go<->Python parity matrix & 150-tx degraded signal frequency | **9 Multi-Panel PNGs** (`Figures 1–9`) | [`day53_circuit_breaker_wiring.ipynb`](./day53_circuit_breaker_wiring.ipynb) |
 
 ```powershell
 # Open directly in VS Code / Jupyter (ensure optional plotting deps matplotlib & seaborn are installed in .venv)

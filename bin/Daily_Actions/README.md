@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Streaming_Core)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4_Progress-Day_52_CERTIFIED_(Kafka_ML_Live_1.48ms)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 4 Progress" />
+  <img src="https://img.shields.io/badge/Phase_4_Progress-Day_53_CERTIFIED_(CircuitBreaker_%2B_Rules_0.014ms)-00C853?style=flat-square&logo=go&logoColor=white" alt="Phase 4 Progress" />
   <img src="https://img.shields.io/badge/Progress-Day_1_to_84-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Progress" />
   <img src="https://img.shields.io/badge/Target-Zero_to_Production-00C853?style=flat-square&logo=target&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Architecture-Modular_Phase_Vaults-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Architecture" />
@@ -99,9 +99,9 @@ bin/Daily_Actions/
 │   ├── Day_41_Action_Log.md                    # Day 41: Full Integrated Phases 1–3 Regression Testing (`verifyregression`)
 │   ├── Day_42_Action_Log.md                    # Day 42: Phase 3 Capstone Review & Sign-Off (`10x` Zero-Race Complete)
 │   └── README.md                               # Phase 3 master index, Redlock/OCC hardening, Chaos & 10x capstone hub
-├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [DAY 52 COMPLETE — KAFKA INTEGRATION CERTIFIED]
-│   ├── README.md                               # Phase 4 master index, FastAPI/XGBoost/ONNX/SHAP/Feast/Kafka & Days 43–56 roadmap
-│   ├── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 testing, EDA, XGBoost, ONNX, SHAP, Feast & Kafka verification runbook
+├── Phase_4_Fraud_AI_Engine/                    # 🧠 Phase 4: Weeks 7-8 (Days 43–56) — [DAY 53 COMPLETE — CIRCUIT BREAKER WIRING CERTIFIED]
+│   ├── README.md                               # Phase 4 master index, FastAPI/XGBoost/ONNX/SHAP/Feast/Kafka/CircuitBreaker roadmap
+│   ├── COMMANDS_RUNBOOK.md                     # Progressive Phase 4 verification runbook (Days 43–53)
 │   ├── Day_43_Action_Log.md                    # Day 43: FastAPI Service Setup, Pydantic v2 Contracts, Lifespan & Live Probes
 │   ├── Day_44_Action_Log.md                    # Day 44: Kaggle Fraud EDA, <1% Imbalance, Accuracy Paradox & Feature Separation
 │   ├── Day_45_Action_Log.md                    # Day 45: Feature Engineering, Redis/Feast Parity (`37`-Col Schema) & Geo-Hop
@@ -111,7 +111,8 @@ bin/Daily_Actions/
 │   ├── Day_49_Action_Log.md                    # Day 49: Week 7 Buffer, Spaced Recall (`ADR-0017`), `ast.parse()` Audit & `6/6` Stability Gate
 │   ├── Day_50_Action_Log.md                    # Day 50: Exact Lundberg TreeSHAP Explainability (`2.75e-6` Parity, `1.43ms` P99, `/v1/explain`)
 │   ├── Day_51_Action_Log.md                    # Day 51: Canonical Feast Feature Store (`0.0e+00` Skew, `0.857ms` SQLite, `4.35ms` P99)
-│   └── Day_52_Action_Log.md                    # Day 52: Kafka Integration (`segmentio/kafka-go` <-> Live ONNX+SHAP `1.475ms` Mean, `2.736ms` P99)
+│   ├── Day_52_Action_Log.md                    # Day 52: Kafka Integration (`segmentio/kafka-go` <-> Live ONNX+SHAP `1.475ms` Mean, `2.736ms` P99)
+│   └── Day_53_Action_Log.md                    # Day 53: Circuit Breaker Wiring (`POST /v1/payments`, `verifyday53` `5/5`, `0.014ms` OPEN rules)
 ├── Phase_5_Observability/                      # 📊 Phase 5: Weeks 9-10 (Days 57–70) — [UPCOMING]
 └── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
 ```
@@ -174,7 +175,8 @@ bin/Daily_Actions/
 | **Phase 4** | **Day 50** | **Exact Game-Theoretic SHAP Explainability (`2.75e-6` Parity, `1.78e-14` Additivity, `1.43ms` P99)** | [Day 50 Action Log](./Phase_4_Fraud_AI_Engine/Day_50_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 51** | **Canonical Feast Feature Store (`0.0e+00` Skew, `0.857ms` SQLite, `4.35ms` P99, `47/47` Pytest)** | [Day 51 Action Log](./Phase_4_Fraud_AI_Engine/Day_51_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 52** | **Kafka Integration (`segmentio/kafka-go` <-> Live ONNX+SHAP+Feast, `1.475ms` Mean, `2.736ms` P99)** | [Day 52 Action Log](./Phase_4_Fraud_AI_Engine/Day_52_Action_Log.md) | ✅ *COMPLETED* |
-| ... | ... | *(Next Milestone: Day 53 — PostgreSQL Feature Snapshots & Human Triage UI Storage)* | ... | 📅 *UPCOMING* |
+| **Phase 4** | **Day 53** | **Circuit Breaker Wiring (`POST /v1/payments`, `fallback_rules`, `/v1/fault/mode`, `verifyday53` `5/5`, `0.014ms` OPEN rules)** | [Day 53 Action Log](./Phase_4_Fraud_AI_Engine/Day_53_Action_Log.md) | ✅ *COMPLETED* |
+| ... | ... | *(Next Milestone: Day 54 — Threshold Calibration Load Benchmarking & ADR-0014 Profiling)* | ... | 📅 *UPCOMING* |
 
 ---
 
