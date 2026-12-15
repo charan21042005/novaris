@@ -2788,6 +2788,20 @@ Use this engineering capacity sizing table when scaling NOVARIS Gateway + Fraud 
 +----------------------------------------------------------------------------------+
 ```
 
+---
+
+## 74. Extended Notebook Showcase (`day53_circuit_breaker_wiring.ipynb` — New `Figures 10–14` Added, `14` PNGs Total)
+
+To pair our expanded mathematical & ML chapters with hands-on visual intuition, [`day53_circuit_breaker_wiring.ipynb`](../../../services/fraud-ml/notebooks/day53_circuit_breaker_wiring.ipynb) was expanded from `9` to **`14` multi-panel Matplotlib/Seaborn figures** (`31` cells / `15` code cells, executed cleanly with `0` cell errors via `novaris-venv`):
+
+| Figure | Notebook Cell | Visual Concept Explained for Beginners & ML Engineers |
+| :---: | :---: | :--- |
+| **Figure 10** | `Cell 11` | **Pollaczek-Khinchine ($M/G/1$) Tail-Queueing Explosion & Breaker Clipping:** Compares healthy C++ ONNX ($C_S^2 \approx 0.15$) against `2%`/`5%` `200 ms` stalls and demonstrates how Go's `15 ms` timeout + `CircuitBreaker` clips extreme tail variance cleanly. |
+| **Figure 11** | `Cell 12` | **Live C++ ONNX + Feast Sigmoid Scores (`CLOSED`) vs Rule Fallback Surrogate (`OPEN`):** Drives real Feast rows (`tx-kaggle-legit0`, `tx-kaggle-fraud541 = 98.94%`) through FastAPI and compares calibrated `100*sigmoid(z)` zones against perimeter fallback rule tiers. |
+| **Figure 12** | `Cell 13` | **Gray Brownout Ring-Buffer Catch & Hysteresis Cooldown Grid:** Proves pure consecutive failure counters remain blind under alternating `50%` drops while NOVARIS's `O(1)` 10-slot circular ring window trips cleanly at **Call #6**, plus Cooldown vs Pod Boot efficiency heatmap. |
+| **Figure 13** | `Cell 14` | **Adversarial Smurfing / Structuring Game:** Plots cumulative `$4,900` sub-threshold charges attempted in `5m`, proving paired `10/25 tx/5m` velocity limits and `$1k` untrusted hardware guards cap unflagged drain ceilings. |
+| **Figure 14** | `Cell 15` | **Production Scaling & Socket Pool Sizing (`500 -> 25,000 TPS`):** Visualizes Little's Law worker concurrency across enterprise tiers alongside recommended `MaxIdleConnsPerHost` socket pools and Python Uvicorn pod counts. |
+
 <div align="center">
 
 <!-- Bottom Banner -->

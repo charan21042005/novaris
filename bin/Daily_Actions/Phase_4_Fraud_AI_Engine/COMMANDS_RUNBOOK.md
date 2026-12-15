@@ -1841,12 +1841,12 @@ curl -s -X POST http://127.0.0.1:8090/v1/fallback/score \
 
 ---
 
-### 11.5 Execute Day 53 Notebook & Audit All `10/10` Notebooks (`52` PNG Charts)
+### 11.5 Execute Day 53 Notebook & Audit All `10/10` Notebooks (`57` PNG Charts)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# Audit all 10 notebooks (Days 44–53) confirming zero cell errors and 52 PNG figures
+# Audit all 10 notebooks (Days 44–53) confirming zero cell errors and 57 PNG figures
 .\.venv\Scripts\python.exe -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]"
 ```
 

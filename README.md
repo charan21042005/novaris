@@ -244,7 +244,7 @@ novaris/
 │       ├── feature_repo/             # Canonical Feast Feature Store (Entities, FileSources, @on_demand UDF, SQLite/Redis)
 │       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
 │       ├── models/                   # Serialized xgb_fraud_baseline_v1.{json,onnx} + SHA-256 .meta.json
-│       ├── notebooks/                # Executed notebooks (Days 44–53: 10 notebooks, 52 PNG multi-panel visuals, err=0)
+│       ├── notebooks/                # Executed notebooks (Days 44–53: 10 notebooks, 57 PNG multi-panel visuals, err=0)
 │       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX/SHAP/Feast/Kafka/Breaker reports
 │       ├── tests/                    # Automated pytest suite (57/57 tests across Days 43–53)
 │       ├── Dockerfile                # Unprivileged runtime container bundling app/ + models/
