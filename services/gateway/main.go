@@ -56,6 +56,7 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/outbox"
 	"github.com/charan21042005/novaris/services/gateway/internal/ratelimit"
 	"github.com/charan21042005/novaris/services/gateway/internal/redis"
+	"github.com/charan21042005/novaris/services/gateway/internal/resilience"
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
 )
 
@@ -78,7 +79,90 @@ var (
 
 	// Day 26: Monotonic per-account sequence tracker enforcing FIFO ordering telemetry:
 	accountSeqTracker = streaming.NewAccountSequenceTracker()
+
+	// Day 53: Active Circuit-Breaker-guarded ML Fraud Scorer connecting live HTTP
+	// gateway payments to Python `services/fraud-ml` with safe rule-based fallback:
+	fraudScorerMu   sync.RWMutex
+	fraudScorer     *resilience.ResilientFraudScorer
+	fraudHTTPClient *resilience.HTTPFraudScoringClient
 )
+
+// SetFraudScorer installs the active Phase 4 Circuit-Breaker-protected Fraud Scorer.
+// Passing nil restores direct legacy mode for backwards-compatible Phase 1–3 tests.
+func SetFraudScorer(scorer *resilience.ResilientFraudScorer) {
+	fraudScorerMu.Lock()
+	defer fraudScorerMu.Unlock()
+	fraudScorer = scorer
+}
+
+// GetFraudScorer returns the active Circuit-Breaker Fraud Scorer if wired.
+func GetFraudScorer() *resilience.ResilientFraudScorer {
+	fraudScorerMu.RLock()
+	defer fraudScorerMu.RUnlock()
+	return fraudScorer
+}
+
+// WireLiveFraudMLCircuitBreaker initializes a real keep-alive HTTPFraudScoringClient
+// wrapped inside Phase 3's CircuitBreaker (`OPEN` on repeated 5xx or latency spikes)
+// and activates deterministic rule-based fallback scoring cleanly (`Day 53`).
+func WireLiveFraudMLCircuitBreaker(mlURL string, breakerCfg resilience.Config, callTimeout time.Duration) (*resilience.HTTPFraudScoringClient, *resilience.ResilientFraudScorer, error) {
+	httpCfg := resilience.DefaultHTTPFraudScoringConfig()
+	if strings.TrimSpace(mlURL) != "" {
+		httpCfg.BaseURL = strings.TrimRight(strings.TrimSpace(mlURL), "/")
+	}
+	if callTimeout <= 0 {
+		callTimeout = 15 * time.Millisecond
+	}
+	httpCfg.Timeout = callTimeout + 10*time.Millisecond
+
+	client, err := resilience.NewHTTPFraudScoringClient(httpCfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	if breakerCfg.Name == "" {
+		breakerCfg.Name = "gateway-fraud-ml-circuit-breaker"
+	}
+	if breakerCfg.FailureThreshold <= 0 {
+		breakerCfg.FailureThreshold = 3
+	}
+	if breakerCfg.CooldownTimeout <= 0 {
+		breakerCfg.CooldownTimeout = 15 * time.Second
+	}
+	if breakerCfg.HalfOpenMaxProbes <= 0 {
+		breakerCfg.HalfOpenMaxProbes = 2
+	}
+	if breakerCfg.HalfOpenSuccessTarget <= 0 {
+		breakerCfg.HalfOpenSuccessTarget = 2
+	}
+
+	breaker, err := resilience.NewCircuitBreaker(breakerCfg)
+	if err != nil {
+		client.Close()
+		return nil, nil, err
+	}
+	scorer, err := resilience.NewResilientFraudScorer(client, breaker, callTimeout)
+	if err != nil {
+		client.Close()
+		return nil, nil, err
+	}
+
+	// Best-effort startup warmup over persistent keep-alive sockets (non-fatal if ML is starting up):
+	warmCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	if err := client.CheckReady(warmCtx); err == nil {
+		_ = client.Warmup(warmCtx, 3)
+	}
+	cancel()
+
+	fraudScorerMu.Lock()
+	if fraudHTTPClient != nil && fraudHTTPClient != client {
+		fraudHTTPClient.Close()
+	}
+	fraudHTTPClient = client
+	fraudScorer = scorer
+	fraudScorerMu.Unlock()
+
+	return client, scorer, nil
+}
 
 // SetVelocityTracker configures the active sliding-window velocity tracker.
 func SetVelocityTracker(vt *redis.VelocityTracker) {
@@ -223,6 +307,7 @@ type PaymentRequest struct {
 	AmountCents int64  `json:"amount_cents"`
 	Recipient   string `json:"recipient"`
 	Currency    string `json:"currency,omitempty"`
+	DeviceTrust string `json:"device_trust,omitempty"`
 }
 
 // PaymentResponse is returned by /v1/payments upon successful multi-layer verification and atomic settlement.
@@ -240,6 +325,12 @@ type PaymentResponse struct {
 	Recipient          string    `json:"recipient,omitempty"`
 	SenderAccountID    string    `json:"sender_account_id,omitempty"`
 	RecipientAccountID string    `json:"recipient_account_id,omitempty"`
+	FraudRiskScore     *float64  `json:"fraud_risk_score,omitempty"`
+	FraudDecision      string    `json:"fraud_decision,omitempty"`
+	FraudSource        string    `json:"fraud_source,omitempty"`
+	FallbackUsed       *bool     `json:"fallback_used,omitempty"`
+	BreakerState       string    `json:"breaker_state,omitempty"`
+	FallbackRules      []string  `json:"fallback_rules,omitempty"`
 	Message            string    `json:"message"`
 	Timestamp          time.Time `json:"timestamp"`
 }
@@ -398,6 +489,70 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// --------------------------------------------------------------------------
+	// Phase 4 (Day 53): Pre-Settlement Fraud Scoring Through CircuitBreaker
+	// --------------------------------------------------------------------------
+	// Connects Phase 3's CircuitBreaker (`ResilientFraudScorer`) directly to the real
+	// Python `services/fraud-ml` HTTP service (`HTTPFraudScoringClient`) on live
+	// payments! If ML returns `DECLINED`, block BEFORE money moves (`HTTP 403`).
+	// If ML fails or spikes past `15ms`, CircuitBreaker automatically falls back
+	// to deterministic rule-based scoring (`CLEARED` / `REVIEW` / `DECLINED`)!
+	var fraudVerdict *resilience.FraudScoreResponse
+	if activeScorer := GetFraudScorer(); activeScorer != nil {
+		vel5m := int64(1)
+		vel1h := int64(1)
+		if vt := GetVelocityTracker(); vt != nil {
+			if snap, vErr := vt.GetVelocity(r.Context(), senderID, 5*time.Minute); vErr == nil {
+				vel5m = snap.Count + 1
+				vel1h = vel5m
+			}
+		}
+		dTrust := req.DeviceTrust
+		if dTrust == "" {
+			dTrust = "trusted"
+		}
+		preTxID := uuid.New().String()
+		v := activeScorer.EvaluateWithFallback(r.Context(), resilience.FraudScoreRequest{
+			TransactionID: preTxID,
+			AccountID:     senderID,
+			AmountCents:   amountCents,
+			Velocity5M:    vel5m,
+			Velocity1H:    vel1h,
+			DeviceTrust:   dTrust,
+		})
+		fraudVerdict = &v
+
+		w.Header().Set("X-Novaris-Fraud-Decision", string(v.Decision))
+		w.Header().Set("X-Novaris-Breaker-State", string(v.BreakerState))
+		w.Header().Set("X-Novaris-Fallback-Used", strconv.FormatBool(v.FallbackUsed))
+
+		if v.Decision == resilience.DecisionDeclined {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			scoreCopy := v.RiskScore
+			fbCopy := v.FallbackUsed
+			_ = json.NewEncoder(w).Encode(PaymentResponse{
+				Status:             "declined",
+				TransactionID:      preTxID,
+				MerchantID:         claims.MerchantID,
+				Role:               claims.Role,
+				AmountCents:        amountCents,
+				Recipient:          recipientID,
+				SenderAccountID:    senderID,
+				RecipientAccountID: recipientID,
+				FraudRiskScore:     &scoreCopy,
+				FraudDecision:      string(v.Decision),
+				FraudSource:        v.Source,
+				FallbackUsed:       &fbCopy,
+				BreakerState:       string(v.BreakerState),
+				FallbackRules:      v.FallbackRules,
+				Message:            fmt.Sprintf("Payment blocked by fraud screening (%s, score=%.2f%%).", v.Source, v.RiskScore),
+				Timestamp:          time.Now().UTC(),
+			})
+			return
+		}
+	}
+
 	var transactionID string
 	var eventID string
 	var eventPublished bool
@@ -523,6 +678,16 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 			RecipientAccountID: recipientID,
 			Message:            "Payment accepted and published to Kafka topic 'novaris.tx.initiated'; direct-call synchronous ledger write bypassed.",
 			Timestamp:          time.Now().UTC(),
+		}
+		if fraudVerdict != nil {
+			scoreCopy := fraudVerdict.RiskScore
+			fbCopy := fraudVerdict.FallbackUsed
+			payload.FraudRiskScore = &scoreCopy
+			payload.FraudDecision = string(fraudVerdict.Decision)
+			payload.FraudSource = fraudVerdict.Source
+			payload.FallbackUsed = &fbCopy
+			payload.BreakerState = string(fraudVerdict.BreakerState)
+			payload.FallbackRules = fraudVerdict.FallbackRules
 		}
 		_ = json.NewEncoder(w).Encode(payload)
 		return
@@ -701,6 +866,16 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		Message:            "Payment settled atomically: double-entry journal records committed to PostgreSQL ledger with OCC version increment.",
 		Timestamp:          time.Now().UTC(),
 	}
+	if fraudVerdict != nil {
+		scoreCopy := fraudVerdict.RiskScore
+		fbCopy := fraudVerdict.FallbackUsed
+		payload.FraudRiskScore = &scoreCopy
+		payload.FraudDecision = string(fraudVerdict.Decision)
+		payload.FraudSource = fraudVerdict.Source
+		payload.FallbackUsed = &fbCopy
+		payload.BreakerState = string(fraudVerdict.BreakerState)
+		payload.FallbackRules = fraudVerdict.FallbackRules
+	}
 
 	_ = json.NewEncoder(w).Encode(payload)
 }
@@ -718,6 +893,9 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 
 	// 2. In-Memory Feature Cache & Fraud Velocity API (Day 20)
 	mux.HandleFunc("/v1/features/velocity", velocityFeatureHandler())
+
+	// 2b. Day 53 Circuit Breaker & Rule-Based Fallback Telemetry Endpoint
+	mux.HandleFunc("/v1/resilience/status", resilienceStatusHandler())
 
 	// 3. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
 	// Execution order:
@@ -768,6 +946,31 @@ func velocityFeatureHandler() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(snap)
+	}
+}
+
+// resilienceStatusHandler exposes live CircuitBreaker & Rule-Based Fallback telemetry (`Day 53`).
+func resilienceStatusHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		scorer := GetFraudScorer()
+		w.Header().Set("Content-Type", "application/json")
+		if scorer == nil {
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"wired": false,
+				"mode":  "legacy-unwired",
+			})
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"wired": true,
+			"stats": scorer.Stats(),
+		})
 	}
 }
 
@@ -915,6 +1118,16 @@ func main() {
 		log.Println(" Initialized Redis sliding-window VelocityTracker (5m rolling window)")
 	}
 
+	// --------------------------------------------------------------------------
+	// Phase 4 (Day 53): Wire CircuitBreaker to Live Fraud-ML HTTP Service
+	// --------------------------------------------------------------------------
+	fraudMLURL := resilience.LoadHTTPFraudScoringConfigFromEnv().BaseURL
+	if _, _, cbErr := WireLiveFraudMLCircuitBreaker(fraudMLURL, resilience.DefaultConfig("gateway-fraud-ml"), 15*time.Millisecond); cbErr != nil {
+		log.Printf("[WARN] Failed initializing Fraud-ML CircuitBreaker (%v)", cbErr)
+	} else {
+		log.Printf(" Wired Phase 3 CircuitBreaker -> Fraud-ML (%s, rule-fallback ready)", fraudMLURL)
+	}
+
 	// Build the HTTP router with full layered middleware pipeline
 	router := SetupServerMux(cfg, db, bucketStore, idempStore)
 
@@ -985,6 +1198,13 @@ func main() {
 		_ = rEngine.Close()
 		log.Println("[SHUTDOWN] Redis engine connection pool closed.")
 	}
+
+	fraudScorerMu.Lock()
+	if fraudHTTPClient != nil {
+		fraudHTTPClient.Close()
+		log.Println("[SHUTDOWN] Fraud-ML keep-alive HTTP client closed.")
+	}
+	fraudScorerMu.Unlock()
 
 	log.Println("[SHUTDOWN] NOVARIS Gateway stopped cleanly.")
 }
