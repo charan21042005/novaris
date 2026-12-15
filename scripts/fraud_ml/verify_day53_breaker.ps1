@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 4: FRAUD AI ENGINE (Phase 4, Day 53: Circuit Breaker Verification)
 # FILE: scripts/fraud_ml/verify_day53_breaker.ps1
@@ -6,6 +6,17 @@
 #          <-> Live Python FastAPI (`C++ ONNX + /v1/fault/mode`), Simulated 503 &
 #          Timeout Outage Fallback, Self-Healing `HALF_OPEN -> CLOSED` Recovery,
 #          Executed Notebooks (`err=0`), & `< 1 ms` OPEN Fail-Fast SLA
+# ==============================================================================
+#
+# 📚 FIVE AUTOMATED VERIFICATION STAGES:
+#   [1/5] Compile & test all Go packages (`gateway`, `resilience`, `enrichment`,
+#         `settlement`) and build `cmd/verifyday53`.
+#   [2/5] Run COMPLETE Phase 4 Python `pytest` suite (`57/57` tests, Days 43–53).
+#   [3/5] Execute Python `cli_circuit_breaker` (`D53-PY-01..04`) -> JSON + MD.
+#   [4/5] Spawn live TCP Uvicorn server on `:18090`, run Go `verifyday53` against
+#         `/ready`, `/v1/score`, `/v1/fault/mode` (`error_503` + `latency_timeout`),
+#         & `/v1/fault/status`, then clean up child process inside `finally {}`.
+#   [5/5] Audit all `10/10` Jupyter notebooks (`err=0`) and JSON SLA metrics.
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"

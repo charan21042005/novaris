@@ -6,6 +6,11 @@
 # PURPOSE: Cross-Platform Linux/macOS/WSL2 CI Verifier for Day 53 Go CircuitBreaker
 #          + Multi-Factor Rule Fallback <-> Live Python FastAPI ONNX Microservice
 # ==============================================================================
+#
+# 📚 STAGES: [1/5] Go tests + build verifyday53 | [2/5] 57/57 pytest
+#            [3/5] cli_circuit_breaker -> reports/ | [4/5] Live Uvicorn + Go verifyday53
+#            [5/5] 10/10 Notebook audit (err=0) + JSON SLA compliance check
+# ==============================================================================
 
 set -euo pipefail
 
