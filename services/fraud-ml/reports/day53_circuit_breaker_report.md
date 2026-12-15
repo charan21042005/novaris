@@ -12,8 +12,10 @@
   <img src="https://img.shields.io/badge/Milestone-Day_53_of_84_(Circuit_Breaker_Wiring)-00E5FF?style=flat-square&logo=go&logoColor=white" alt="Day 53" />
   <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-7C4DFF?style=flat-square&logo=python&logoColor=white" alt="Phase 4" />
   <img src="https://img.shields.io/badge/Resilience_Gates-4%2F4_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Gates" />
-  <img src="https://img.shields.io/badge/ML_P99_Latency-2.114_ms_(%3C12ms_SLA)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="ML P99" />
-  <img src="https://img.shields.io/badge/OPEN_Fallback_Mean-0.0105_ms-FF9100?style=flat-square&logo=lightning&logoColor=white" alt="Fallback" />
+  <img src="https://img.shields.io/badge/ML_P99_Latency-4.656_ms_(%3C12ms_SLA)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="ML P99" />
+  <img src="https://img.shields.io/badge/OPEN_Fallback_Mean-0.0104_ms-FF9100?style=flat-square&logo=lightning&logoColor=white" alt="Fallback" />
+  <img src="https://img.shields.io/badge/Fail--Fast_Speedup-294.9x-00ADD8?style=flat-square&logo=speedtest&logoColor=white" alt="Speedup" />
+  <img src="https://img.shields.io/badge/AST_Leaks-0_(Zero_Trainers)-00E676?style=flat-square&logo=python&logoColor=white" alt="AST Clean" />
   <img src="https://img.shields.io/badge/Outcome-Fallback_to_rules_on_service_failure.-00C853?style=flat-square&logo=shield&logoColor=white" alt="Outcome" />
 </p>
 
@@ -21,47 +23,66 @@
 
 </div>
 
-> **Generated UTC:** `2026-12-15T04:52:29.249500+00:00` | **Service Version:** `0.2.6-day53`  
+> [!IMPORTANT]
+> **Generated UTC:** `2026-12-15T05:21:01.094026+00:00` | **Service Version:** `0.2.6-day53`  
 > **ML SLA Budget:** `< 12.0 ms` | **Go Breaker Timeout:** `25.0 ms`  
 > **Outcome Certified:** **`Fallback to rules on service failure.`**
 
 ---
 
-## 🧭 1. Martin Fowler Circuit Breaker + Multi-Factor Rule Fallback Gates
+## 🏗️ 1. Circuit Breaker State Machine & Rule Fallback Flow
+
+```mermaid
+flowchart LR
+    Req["Checkout /v1/payments"] --> CB{"CircuitBreaker"}
+    CB -->|"CLOSED"| ML["FastAPI C++ ONNX (< 12ms)"]
+    CB -->|"503 / >25ms Stall (x3)"| Open["Trip OPEN"]
+    Open -->|"0 Network Calls (< 0.05ms)"| Rules["RuleFallbackPolicy\nCLEARED | REVIEW | DECLINED"]
+    Open -->|"Cooldown Expired"| Half["HALF_OPEN Canary Probe"]
+    Half -->|"HTTP 200 Success"| CB
+```
+
+## 🧭 2. Martin Fowler Circuit Breaker + Multi-Factor Rule Fallback Gates
 
 | Gate ID | Verification Pillar | Status | Measured Evidence |
 | :--- | :--- | :---: | :--- |
 | `D53-PY-01` | **Zero-Trainer AST Isolation Across Live Serving & Rule Fallback Modules** | `✅ PASS` | Static AST walk verified 5 runtime modules (including rule_fallback.py): 0 forbidden trainer leaks |
-| `D53-PY-02` | **Controlled Fault Injection (`error_503` & `latency_timeout` & Recovery)** | `✅ PASS` | healthy=200 (ml-onnx-model), error_503=503, latency_timeout=88.9ms (target>=80ms), recovered=200 |
+| `D53-PY-02` | **Controlled Fault Injection (`error_503` & `latency_timeout` & Recovery)** | `✅ PASS` | healthy=200 (ml-onnx-model), error_503=503, latency_timeout=95.8ms (target>=80ms), recovered=200 |
 | `D53-PY-03` | **Go <-> Python Multi-Factor Rule Fallback Parity (`CLEARED` / `REVIEW` / `DECLINED`)** | `✅ PASS` | 6/6 rule scenarios matched Go fallback_rules.go exactly (`source=rule-fallback`, `fallback_used=True`) |
-| `D53-PY-04` | **Closed -> Open -> Half-Open -> Closed Cycle & Sub-Millisecond Fallback SLA** | `✅ PASS` | ML P95=1.9401ms P99=2.1136ms (<12ms), Fallback OPEN Mean=0.0105ms P99=0.0156ms (129.0x faster fail-fast, self_healed=True) |
+| `D53-PY-04` | **Closed -> Open -> Half-Open -> Closed Cycle & Sub-Millisecond Fallback SLA** | `✅ PASS` | ML P95=4.26ms P99=4.656ms (<12ms), Fallback OPEN Mean=0.0104ms P99=0.0359ms (294.9x faster fail-fast, self_healed=True) |
 
-## ⚖️ 2. Deterministic Rule Fallback Parity Matrix (Go <-> Python)
+## ⚖️ 3. Deterministic Rule Fallback Parity Matrix (Go <-> Python)
 
 | Scenario | Amount | 5m Vel | Device Trust | Expected | Verdict | Score | Eval Time |
 | :--- | ---: | ---: | :---: | :---: | :---: | ---: | ---: |
-| Low-Risk Everyday Coffee ($45, Trusted Device) | `$45.00` | `1` | `trusted` | `CLEARED` | **`CLEARED`** | `12.0` | `0.0109 ms` |
-| High-Value Wire Transfer ($6,500, Trusted) | `$6,500.00` | `1` | `trusted` | `REVIEW` | **`REVIEW`** | `75.0` | `0.0106 ms` |
-| Rapid 5m Velocity Burst (Day 32 Contract: 15 tx/5m) | `$120.00` | `15` | `trusted` | `REVIEW` | **`REVIEW`** | `75.0` | `0.0109 ms` |
-| Untrusted Hardware High-Value ($1,500, device_trust='untrusted') | `$1,500.00` | `2` | `untrusted` | `REVIEW` | **`REVIEW`** | `78.0` | `0.0104 ms` |
-| Cross-Border Geo-Hop Anomaly (Untrusted Asia-Pacific Hop) | `$1,200.00` | `1` | `untrusted` | `REVIEW` | **`REVIEW`** | `82.0` | `0.0146 ms` |
-| Card-Testing Bot Flood (32 tx/5m + $30k Whale) | `$30,000.00` | `32` | `untrusted` | `DECLINED` | **`DECLINED`** | `94.0` | `0.0139 ms` |
+| Low-Risk Everyday Coffee ($45, Trusted Device) | `$45.00` | `1` | `trusted` | `CLEARED` | **`CLEARED`** | `12.0` | `0.0295 ms` |
+| High-Value Wire Transfer ($6,500, Trusted) | `$6,500.00` | `1` | `trusted` | `REVIEW` | **`REVIEW`** | `75.0` | `0.0310 ms` |
+| Rapid 5m Velocity Burst (Day 32 Contract: 15 tx/5m) | `$120.00` | `15` | `trusted` | `REVIEW` | **`REVIEW`** | `75.0` | `0.0342 ms` |
+| Untrusted Hardware High-Value ($1,500, device_trust='untrusted') | `$1,500.00` | `2` | `untrusted` | `REVIEW` | **`REVIEW`** | `78.0` | `0.0281 ms` |
+| Cross-Border Geo-Hop Anomaly (Untrusted Asia-Pacific Hop) | `$1,200.00` | `1` | `untrusted` | `REVIEW` | **`REVIEW`** | `82.0` | `0.0377 ms` |
+| Card-Testing Bot Flood (32 tx/5m + $30k Whale) | `$30,000.00` | `32` | `untrusted` | `DECLINED` | **`DECLINED`** | `94.0` | `0.0275 ms` |
 
-## ⚡ 3. Healthy ML vs Open-Circuit Fallback SLA Comparison
+## ⚡ 4. Healthy ML vs Open-Circuit Fallback SLA Comparison
 
 | Path | Requests | Mean (ms) | P95 (ms) | P99 (ms) | Contract Status |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| **Healthy FastAPI + C++ ONNX** | `19` | `1.3531` | `1.9401` | `2.1136` | `< 12.0 ms SLA` (`100.0%`) |
-| **OPEN Circuit Rule Fallback** | `11` | `0.0105` | `—` | `0.0156` | `129.0x` faster fail-fast |
+| **Healthy FastAPI + C++ ONNX** | `49` | `3.0800` | `4.2600` | `4.6560` | `< 12.0 ms SLA` (`100.0%`) |
+| **OPEN Circuit Rule Fallback** | `11` | `0.0104` | `—` | `0.0359` | `294.9x` faster fail-fast |
+
+> [!NOTE]
+> **Why Fail-Fast Matters (`Little's Law`):** During an ML outage, short-circuiting from `3.080 ms` (or multi-second hangs) down to **`0.0104 ms`** prevents goroutine/socket pool saturation while blocking high-value whales (`$25k+`) and bot floods (`25+ tx/5m`) deterministically.
 
 ---
 
 <div align="center">
 
+<!-- Bottom Banner -->
 <p align="center">
   <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
 </p>
 
-<sub><strong>NOVARIS Day 53 Circuit Breaker & Rule Fallback Certification</strong> · Zero-Outage Fraud Protection</sub>
+<p align="center">
+  <strong>NOVARIS Day 53 Circuit Breaker & Rule Fallback Certification • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
 
 </div>

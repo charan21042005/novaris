@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-15T04:52:29.249500+00:00",
+  "generated_utc": "2026-12-15T05:21:01.094026+00:00",
   "service_version": "0.2.6-day53",
   "sla_budget_ms": 12.0,
   "breaker_timeout_ms": 25.0,
@@ -16,7 +16,7 @@
       "triggered_rules": [
         "rule_baseline_low_risk_clear"
       ],
-      "evaluation_ms": 0.0109,
+      "evaluation_ms": 0.0295,
       "matched": true
     },
     {
@@ -31,7 +31,7 @@
       "triggered_rules": [
         "rule_high_amount_ge_5000_review"
       ],
-      "evaluation_ms": 0.0106,
+      "evaluation_ms": 0.031,
       "matched": true
     },
     {
@@ -47,7 +47,7 @@
         "rule_velocity_5m_burst_ge_10_review",
         "rule_velocity_1h_fanout_ge_20_review"
       ],
-      "evaluation_ms": 0.0109,
+      "evaluation_ms": 0.0342,
       "matched": true
     },
     {
@@ -62,7 +62,7 @@
       "triggered_rules": [
         "rule_untrusted_device_ge_1000_review"
       ],
-      "evaluation_ms": 0.0104,
+      "evaluation_ms": 0.0281,
       "matched": true
     },
     {
@@ -78,7 +78,7 @@
         "rule_untrusted_device_ge_1000_review",
         "rule_cross_border_geo_hop_review"
       ],
-      "evaluation_ms": 0.0146,
+      "evaluation_ms": 0.0377,
       "matched": true
     },
     {
@@ -96,7 +96,7 @@
         "rule_velocity_1h_fanout_ge_20_review",
         "rule_untrusted_device_ge_1000_review"
       ],
-      "evaluation_ms": 0.0139,
+      "evaluation_ms": 0.0275,
       "matched": true
     }
   ],
@@ -108,7 +108,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.264
+      "latency_ms": 3.728
     },
     {
       "step": 2,
@@ -117,7 +117,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.218
+      "latency_ms": 2.812
     },
     {
       "step": 3,
@@ -126,7 +126,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.415
+      "latency_ms": 3.686
     },
     {
       "step": 4,
@@ -135,7 +135,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.28
+      "latency_ms": 2.739
     },
     {
       "step": 5,
@@ -144,7 +144,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.175
+      "latency_ms": 4.144
     },
     {
       "step": 6,
@@ -153,7 +153,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.5596,
-      "latency_ms": 1.175
+      "latency_ms": 2.005
     },
     {
       "step": 7,
@@ -162,7 +162,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.395
+      "latency_ms": 3.53
     },
     {
       "step": 8,
@@ -171,7 +171,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.2595,
-      "latency_ms": 1.208
+      "latency_ms": 3.002
     },
     {
       "step": 9,
@@ -180,7 +180,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.1438,
-      "latency_ms": 1.202
+      "latency_ms": 2.609
     },
     {
       "step": 10,
@@ -189,7 +189,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.272
+      "latency_ms": 2.782
     },
     {
       "step": 11,
@@ -198,7 +198,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.181
+      "latency_ms": 1.841
     },
     {
       "step": 12,
@@ -207,7 +207,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.5596,
-      "latency_ms": 1.187
+      "latency_ms": 4.284
     },
     {
       "step": 13,
@@ -216,7 +216,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.219
+      "latency_ms": 3.597
     },
     {
       "step": 14,
@@ -225,7 +225,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.28
+      "latency_ms": 4.063
     },
     {
       "step": 15,
@@ -234,7 +234,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.562
+      "latency_ms": 0.844
     },
     {
       "step": 16,
@@ -243,7 +243,7 @@
       "fallback_used": true,
       "decision": "REVIEW",
       "risk_score": 75.0,
-      "latency_ms": 0.526
+      "latency_ms": 1.013
     },
     {
       "step": 17,
@@ -252,7 +252,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.619
+      "latency_ms": 0.638
     },
     {
       "step": 18,
@@ -261,7 +261,7 @@
       "fallback_used": true,
       "decision": "REVIEW",
       "risk_score": 78.0,
-      "latency_ms": 0.0159
+      "latency_ms": 0.0103
     },
     {
       "step": 19,
@@ -270,7 +270,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.011
+      "latency_ms": 0.0066
     },
     {
       "step": 20,
@@ -279,7 +279,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.01
+      "latency_ms": 0.0062
     },
     {
       "step": 21,
@@ -288,7 +288,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.0093
+      "latency_ms": 0.0056
     },
     {
       "step": 22,
@@ -297,7 +297,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.0089
+      "latency_ms": 0.0055
     },
     {
       "step": 23,
@@ -306,7 +306,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.0086
+      "latency_ms": 0.0053
     },
     {
       "step": 24,
@@ -315,7 +315,7 @@
       "fallback_used": true,
       "decision": "REVIEW",
       "risk_score": 75.0,
-      "latency_ms": 0.0119
+      "latency_ms": 0.008
     },
     {
       "step": 25,
@@ -324,7 +324,7 @@
       "fallback_used": true,
       "decision": "CLEARED",
       "risk_score": 12.0,
-      "latency_ms": 0.0088
+      "latency_ms": 0.0056
     },
     {
       "step": 26,
@@ -333,7 +333,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.361
+      "latency_ms": 3.397
     },
     {
       "step": 27,
@@ -342,7 +342,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.1438,
-      "latency_ms": 1.474
+      "latency_ms": 4.106
     },
     {
       "step": 28,
@@ -351,7 +351,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 1.329
+      "latency_ms": 3.072
     },
     {
       "step": 29,
@@ -360,7 +360,7 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.0028,
-      "latency_ms": 2.157
+      "latency_ms": 2.755
     },
     {
       "step": 30,
@@ -369,25 +369,295 @@
       "fallback_used": false,
       "decision": "CLEARED",
       "risk_score": 0.5596,
-      "latency_ms": 1.916
+      "latency_ms": 2.883
+    },
+    {
+      "step": 31,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 1.964
+    },
+    {
+      "step": 32,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.2595,
+      "latency_ms": 3.881
+    },
+    {
+      "step": 33,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.605
+    },
+    {
+      "step": 34,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.885
+    },
+    {
+      "step": 35,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 3.221
+    },
+    {
+      "step": 36,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "DECLINED",
+      "risk_score": 98.2935,
+      "latency_ms": 3.275
+    },
+    {
+      "step": 37,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 3.591
+    },
+    {
+      "step": 38,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.702
+    },
+    {
+      "step": 39,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.654
+    },
+    {
+      "step": 40,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.2595,
+      "latency_ms": 3.386
+    },
+    {
+      "step": 41,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.463
+    },
+    {
+      "step": 42,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.5596,
+      "latency_ms": 2.674
+    },
+    {
+      "step": 43,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.267
+    },
+    {
+      "step": 44,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 4.436
+    },
+    {
+      "step": 45,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.1438,
+      "latency_ms": 3.108
+    },
+    {
+      "step": 46,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.439
+    },
+    {
+      "step": 47,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.634
+    },
+    {
+      "step": 48,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "DECLINED",
+      "risk_score": 98.2935,
+      "latency_ms": 2.843
+    },
+    {
+      "step": 49,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.326
+    },
+    {
+      "step": 50,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.374
+    },
+    {
+      "step": 51,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 3.835
+    },
+    {
+      "step": 52,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 4.859
+    },
+    {
+      "step": 53,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.901
+    },
+    {
+      "step": 54,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "DECLINED",
+      "risk_score": 98.2935,
+      "latency_ms": 3.536
+    },
+    {
+      "step": 55,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 4.224
+    },
+    {
+      "step": 56,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.2595,
+      "latency_ms": 2.32
+    },
+    {
+      "step": 57,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.694
+    },
+    {
+      "step": 58,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.553
+    },
+    {
+      "step": 59,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.0028,
+      "latency_ms": 2.622
+    },
+    {
+      "step": 60,
+      "breaker_state": "CLOSED",
+      "ml_called": true,
+      "fallback_used": false,
+      "decision": "CLEARED",
+      "risk_score": 0.5596,
+      "latency_ms": 2.613
     }
   ],
   "latency_metrics": {
-    "total_trace_requests": 30,
-    "healthy_ml_count": 19,
+    "total_trace_requests": 60,
+    "healthy_ml_count": 49,
     "fallback_count": 11,
     "open_fail_fast_count": 9,
-    "ml_e2e_mean_ms": 1.3531,
-    "ml_e2e_p50_ms": 1.272,
-    "ml_e2e_p95_ms": 1.9401,
-    "ml_e2e_p99_ms": 2.1136,
-    "ort_mean_ms": 0.0907,
-    "ort_p99_ms": 0.148,
-    "fallback_mean_ms": 0.0105,
-    "fallback_p99_ms": 0.0156,
+    "ml_e2e_mean_ms": 3.08,
+    "ml_e2e_p50_ms": 2.883,
+    "ml_e2e_p95_ms": 4.26,
+    "ml_e2e_p99_ms": 4.656,
+    "ort_mean_ms": 0.2059,
+    "ort_p99_ms": 0.5975,
+    "fallback_mean_ms": 0.0104,
+    "fallback_p99_ms": 0.0359,
     "ml_within_sla_rate": 1.0,
     "self_healed_closed": true,
-    "speedup_open_vs_ml": 128.97
+    "speedup_open_vs_ml": 294.87
   },
   "all_passed": true,
   "stages": [
@@ -411,11 +681,11 @@
       "stage_id": "D53-PY-02",
       "name": "Controlled Fault Injection (`error_503` & `latency_timeout` & Recovery)",
       "passed": true,
-      "summary": "healthy=200 (ml-onnx-model), error_503=503, latency_timeout=88.9ms (target>=80ms), recovered=200",
+      "summary": "healthy=200 (ml-onnx-model), error_503=503, latency_timeout=95.8ms (target>=80ms), recovered=200",
       "details": {
         "healthy_status": 200,
         "injected_503_status": 503,
-        "injected_timeout_ms": 88.94,
+        "injected_timeout_ms": 95.822,
         "recovered_status": 200,
         "fault_counters": {
           "fault_injection_enabled": true,
@@ -425,7 +695,7 @@
           "triggered_503_count": 1,
           "triggered_timeout_count": 1,
           "healthy_served_count": 2,
-          "updated_at": "2026-12-15T04:52:29.160210+00:00"
+          "updated_at": "2026-12-15T05:21:00.698194+00:00"
         }
       }
     },
@@ -443,23 +713,23 @@
       "stage_id": "D53-PY-04",
       "name": "Closed -> Open -> Half-Open -> Closed Cycle & Sub-Millisecond Fallback SLA",
       "passed": true,
-      "summary": "ML P95=1.9401ms P99=2.1136ms (<12ms), Fallback OPEN Mean=0.0105ms P99=0.0156ms (129.0x faster fail-fast, self_healed=True)",
+      "summary": "ML P95=4.26ms P99=4.656ms (<12ms), Fallback OPEN Mean=0.0104ms P99=0.0359ms (294.9x faster fail-fast, self_healed=True)",
       "details": {
-        "total_trace_requests": 30,
-        "healthy_ml_count": 19,
+        "total_trace_requests": 60,
+        "healthy_ml_count": 49,
         "fallback_count": 11,
         "open_fail_fast_count": 9,
-        "ml_e2e_mean_ms": 1.3531,
-        "ml_e2e_p50_ms": 1.272,
-        "ml_e2e_p95_ms": 1.9401,
-        "ml_e2e_p99_ms": 2.1136,
-        "ort_mean_ms": 0.0907,
-        "ort_p99_ms": 0.148,
-        "fallback_mean_ms": 0.0105,
-        "fallback_p99_ms": 0.0156,
+        "ml_e2e_mean_ms": 3.08,
+        "ml_e2e_p50_ms": 2.883,
+        "ml_e2e_p95_ms": 4.26,
+        "ml_e2e_p99_ms": 4.656,
+        "ort_mean_ms": 0.2059,
+        "ort_p99_ms": 0.5975,
+        "fallback_mean_ms": 0.0104,
+        "fallback_p99_ms": 0.0359,
         "ml_within_sla_rate": 1.0,
         "self_healed_closed": true,
-        "speedup_open_vs_ml": 128.97
+        "speedup_open_vs_ml": 294.87
       }
     }
   ]
