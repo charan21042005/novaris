@@ -1,0 +1,774 @@
+{
+  "generated_utc": "2026-12-15T11:59:22.893527+00:00",
+  "service_version": "0.2.7-day54",
+  "all_passed": true,
+  "stages": [
+    {
+      "stage_id": "D54-CAL-01",
+      "name": "Zero-Trainer AST Isolation Across Serving & Blueprint Score-Band Modules",
+      "passed": true,
+      "summary": "Static AST parse scanned 6 runtime modules (including score_bands.py): 0 forbidden sklearn/xgboost leaks",
+      "details": {
+        "checked_files": [
+          "main.py",
+          "onnx_serving.py",
+          "shap_explainer.py",
+          "kafka_bridge.py",
+          "rule_fallback.py",
+          "score_bands.py"
+        ],
+        "violations": []
+      }
+    },
+    {
+      "stage_id": "D54-CAL-02",
+      "name": "scikit-learn Precision-Recall Calibration & Float32/Float64 Flip Proof",
+      "passed": true,
+      "summary": "PR-AUC=0.8452, ROC-AUC=0.9825, MaxF1=0.8727 (@24.9), Flips@30=0, Flips@70=0",
+      "details": {
+        "holdout_rows": 85118,
+        "onnx_pr_auc": 0.845239,
+        "onnx_roc_auc": 0.982496,
+        "flips_30": 0,
+        "flips_70": 0,
+        "max_abs_diff": 3.5762786865234375e-07
+      }
+    },
+    {
+      "stage_id": "D54-CAL-03",
+      "name": "Blueprint `0-30 / 30-70 / 70-100` Band Partition & Queue Load Audit",
+      "passed": true,
+      "summary": "Approve(0-30)=84,988 (99.85%), Review(30-70)=12 (0.014% queue), Decline(70-100)=118 (Prec=0.9407, Combined Recall=0.8310)",
+      "details": {
+        "approve_count": 84988,
+        "approve_pct_traffic": 99.8473,
+        "approve_frauds_missed": 24,
+        "review_count": 12,
+        "review_pct_traffic": 0.0141,
+        "review_frauds_caught": 7,
+        "review_false_positives": 5,
+        "decline_count": 118,
+        "decline_pct_traffic": 0.1386,
+        "decline_frauds_caught": 111,
+        "decline_false_positives": 7,
+        "decline_precision": 0.940678,
+        "combined_fraud_recall": 0.830986,
+        "combined_review_plus_decline_frauds": 118,
+        "total_frauds_in_split": 142,
+        "total_transactions_in_split": 85118
+      }
+    },
+    {
+      "stage_id": "D54-CAL-04",
+      "name": "Live FastAPI `/v1/thresholds/*` & `/v1/score` Blueprint Band Verification",
+      "passed": true,
+      "summary": "/v1/thresholds/spec=Blueprint(0-30/30-70/70-100), 7/7 exact boundary cuts matched, X-Score-Bands header=True",
+      "details": {
+        "spec_ok": true,
+        "header_ok": true,
+        "onnx_live_ok": true
+      }
+    }
+  ],
+  "calibration": {
+    "generated_utc": "2026-12-15T11:59:19.635311+00:00",
+    "dataset_source": "kaggle-csv:creditcard.csv",
+    "total_dedup_rows": 283726,
+    "holdout_rows": 85118,
+    "holdout_frauds": 142,
+    "holdout_fraud_prevalence_pct": 0.1668,
+    "spec_id": "novaris-blueprint-0-30-70-100",
+    "approve_upper_threshold": 30.0,
+    "decline_lower_threshold": 70.0,
+    "matches_blueprint_0_30_70_100": true,
+    "blueprint_bands": {
+      "approve": {
+        "band": "0-30",
+        "min_inclusive": 0.0,
+        "max_exclusive": 30.0,
+        "decision": "CLEARED",
+        "kafka_topic": "novaris.tx.fraud_cleared"
+      },
+      "review": {
+        "band": "30-70",
+        "min_inclusive": 30.0,
+        "max_exclusive": 70.0,
+        "decision": "REVIEW",
+        "kafka_topic": "novaris.tx.fraud_reviews"
+      },
+      "decline": {
+        "band": "70-100",
+        "min_inclusive": 70.0,
+        "max_inclusive": 100.0,
+        "decision": "DECLINED",
+        "kafka_topic": "novaris.tx.declined"
+      }
+    },
+    "onnx_pr_auc": 0.845239,
+    "onnx_roc_auc": 0.982496,
+    "xgb_vs_onnx_flips_at_30": 0,
+    "xgb_vs_onnx_flips_at_70": 0,
+    "max_abs_prob_diff_xgb_vs_onnx": 3.5762786865234375e-07,
+    "max_f1_threshold_prob": 0.248972,
+    "max_f1_score": 0.872727,
+    "max_f2_threshold_prob": 0.106339,
+    "max_f2_score": 0.864023,
+    "brier_score_onnx": 0.00037337,
+    "pr_curve_samples": [
+      {
+        "threshold": 1.1e-05,
+        "precision": 0.001668,
+        "recall": 1.0
+      },
+      {
+        "threshold": 2.2e-05,
+        "precision": 0.001854,
+        "recall": 1.0
+      },
+      {
+        "threshold": 3.4e-05,
+        "precision": 0.002366,
+        "recall": 1.0
+      },
+      {
+        "threshold": 4.5e-05,
+        "precision": 0.003044,
+        "recall": 1.0
+      },
+      {
+        "threshold": 5.6e-05,
+        "precision": 0.003723,
+        "recall": 0.985915
+      },
+      {
+        "threshold": 6.8e-05,
+        "precision": 0.004442,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 7.9e-05,
+        "precision": 0.00522,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 9e-05,
+        "precision": 0.006015,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000102,
+        "precision": 0.006785,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000113,
+        "precision": 0.007557,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000125,
+        "precision": 0.008355,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000136,
+        "precision": 0.009058,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000147,
+        "precision": 0.009807,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000159,
+        "precision": 0.010536,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.00017,
+        "precision": 0.0112,
+        "recall": 0.971831
+      },
+      {
+        "threshold": 0.000181,
+        "precision": 0.011783,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000193,
+        "precision": 0.01245,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000204,
+        "precision": 0.013176,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000216,
+        "precision": 0.013783,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000227,
+        "precision": 0.014513,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000239,
+        "precision": 0.015177,
+        "recall": 0.964789
+      },
+      {
+        "threshold": 0.000251,
+        "precision": 0.015706,
+        "recall": 0.957746
+      },
+      {
+        "threshold": 0.000263,
+        "precision": 0.016366,
+        "recall": 0.957746
+      },
+      {
+        "threshold": 0.000274,
+        "precision": 0.016936,
+        "recall": 0.950704
+      },
+      {
+        "threshold": 0.000286,
+        "precision": 0.017452,
+        "recall": 0.943662
+      },
+      {
+        "threshold": 0.000298,
+        "precision": 0.018115,
+        "recall": 0.943662
+      },
+      {
+        "threshold": 0.000311,
+        "precision": 0.018638,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000323,
+        "precision": 0.019292,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000336,
+        "precision": 0.01994,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000349,
+        "precision": 0.020588,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000363,
+        "precision": 0.021266,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000376,
+        "precision": 0.021965,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.00039,
+        "precision": 0.022751,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000403,
+        "precision": 0.023515,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000418,
+        "precision": 0.024323,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000434,
+        "precision": 0.025204,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000451,
+        "precision": 0.026125,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000467,
+        "precision": 0.026994,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000483,
+        "precision": 0.027912,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000499,
+        "precision": 0.028907,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000517,
+        "precision": 0.030009,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000534,
+        "precision": 0.03106,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000552,
+        "precision": 0.032203,
+        "recall": 0.93662
+      },
+      {
+        "threshold": 0.000571,
+        "precision": 0.033124,
+        "recall": 0.929577
+      },
+      {
+        "threshold": 0.000592,
+        "precision": 0.034295,
+        "recall": 0.929577
+      },
+      {
+        "threshold": 0.000612,
+        "precision": 0.03558,
+        "recall": 0.929577
+      },
+      {
+        "threshold": 0.000633,
+        "precision": 0.036633,
+        "recall": 0.922535
+      },
+      {
+        "threshold": 0.000656,
+        "precision": 0.03807,
+        "recall": 0.922535
+      },
+      {
+        "threshold": 0.00068,
+        "precision": 0.039263,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000708,
+        "precision": 0.040816,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000736,
+        "precision": 0.042498,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000764,
+        "precision": 0.044369,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000796,
+        "precision": 0.046395,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000827,
+        "precision": 0.048363,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000867,
+        "precision": 0.050584,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000902,
+        "precision": 0.052889,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000938,
+        "precision": 0.055366,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.000984,
+        "precision": 0.058036,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.001038,
+        "precision": 0.060918,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.001086,
+        "precision": 0.064484,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.001138,
+        "precision": 0.068349,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.001206,
+        "precision": 0.072303,
+        "recall": 0.915493
+      },
+      {
+        "threshold": 0.001273,
+        "precision": 0.076151,
+        "recall": 0.908451
+      },
+      {
+        "threshold": 0.001363,
+        "precision": 0.081081,
+        "recall": 0.908451
+      },
+      {
+        "threshold": 0.001444,
+        "precision": 0.086752,
+        "recall": 0.908451
+      },
+      {
+        "threshold": 0.001548,
+        "precision": 0.092419,
+        "recall": 0.901408
+      },
+      {
+        "threshold": 0.001652,
+        "precision": 0.100078,
+        "recall": 0.901408
+      },
+      {
+        "threshold": 0.001795,
+        "precision": 0.108177,
+        "recall": 0.894366
+      },
+      {
+        "threshold": 0.001943,
+        "precision": 0.11814,
+        "recall": 0.894366
+      },
+      {
+        "threshold": 0.002145,
+        "precision": 0.13039,
+        "recall": 0.894366
+      },
+      {
+        "threshold": 0.002387,
+        "precision": 0.145309,
+        "recall": 0.894366
+      },
+      {
+        "threshold": 0.002642,
+        "precision": 0.163449,
+        "recall": 0.894366
+      },
+      {
+        "threshold": 0.003043,
+        "precision": 0.184094,
+        "recall": 0.880282
+      },
+      {
+        "threshold": 0.003716,
+        "precision": 0.214777,
+        "recall": 0.880282
+      },
+      {
+        "threshold": 0.00463,
+        "precision": 0.25567,
+        "recall": 0.873239
+      },
+      {
+        "threshold": 0.006218,
+        "precision": 0.320413,
+        "recall": 0.873239
+      },
+      {
+        "threshold": 0.009477,
+        "precision": 0.424658,
+        "recall": 0.873239
+      },
+      {
+        "threshold": 0.021901,
+        "precision": 0.627551,
+        "recall": 0.866197
+      },
+      {
+        "threshold": 0.936089,
+        "precision": 0.969697,
+        "recall": 0.676056
+      },
+      {
+        "threshold": 0.997312,
+        "precision": 1.0,
+        "recall": 0.007042
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold_prob": 0.05,
+        "score_cutoff": 5.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.802632,
+        "recall": 0.859155,
+        "f1": 0.829932,
+        "f2": 0.847222,
+        "fpr": 0.000353,
+        "alert_rate_pct": 0.1786,
+        "tp": 122,
+        "fp": 30,
+        "tn": 84946,
+        "fn": 20,
+        "net_savings_usd": 14800.0
+      },
+      {
+        "threshold_prob": 0.1,
+        "score_cutoff": 10.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.884058,
+        "recall": 0.859155,
+        "f1": 0.871429,
+        "f2": 0.864023,
+        "fpr": 0.000188,
+        "alert_rate_pct": 0.1621,
+        "tp": 122,
+        "fp": 16,
+        "tn": 84960,
+        "fn": 20,
+        "net_savings_usd": 15010.0
+      },
+      {
+        "threshold_prob": 0.2,
+        "score_cutoff": 20.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.902256,
+        "recall": 0.84507,
+        "f1": 0.872727,
+        "f2": 0.85592,
+        "fpr": 0.000153,
+        "alert_rate_pct": 0.1563,
+        "tp": 120,
+        "fp": 13,
+        "tn": 84963,
+        "fn": 22,
+        "net_savings_usd": 14805.0
+      },
+      {
+        "threshold_prob": 0.3,
+        "score_cutoff": 30.0,
+        "novaris_band_role": "BLUEPRINT_REVIEW_START (30-70)",
+        "precision": 0.907692,
+        "recall": 0.830986,
+        "f1": 0.867647,
+        "f2": 0.845272,
+        "fpr": 0.000141,
+        "alert_rate_pct": 0.1527,
+        "tp": 118,
+        "fp": 12,
+        "tn": 84964,
+        "fn": 24,
+        "net_savings_usd": 14570.0
+      },
+      {
+        "threshold_prob": 0.4,
+        "score_cutoff": 40.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.926829,
+        "recall": 0.802817,
+        "f1": 0.860377,
+        "f2": 0.824891,
+        "fpr": 0.000106,
+        "alert_rate_pct": 0.1445,
+        "tp": 114,
+        "fp": 9,
+        "tn": 84967,
+        "fn": 28,
+        "net_savings_usd": 14115.0
+      },
+      {
+        "threshold_prob": 0.5,
+        "score_cutoff": 50.0,
+        "novaris_band_role": "DEFAULT_SIGMOID_MIDPOINT (50)",
+        "precision": 0.933884,
+        "recall": 0.795775,
+        "f1": 0.859316,
+        "f2": 0.820029,
+        "fpr": 9.4e-05,
+        "alert_rate_pct": 0.1422,
+        "tp": 113,
+        "fp": 8,
+        "tn": 84968,
+        "fn": 29,
+        "net_savings_usd": 14005.0
+      },
+      {
+        "threshold_prob": 0.6,
+        "score_cutoff": 60.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.933884,
+        "recall": 0.795775,
+        "f1": 0.859316,
+        "f2": 0.820029,
+        "fpr": 9.4e-05,
+        "alert_rate_pct": 0.1422,
+        "tp": 113,
+        "fp": 8,
+        "tn": 84968,
+        "fn": 29,
+        "net_savings_usd": 14005.0
+      },
+      {
+        "threshold_prob": 0.7,
+        "score_cutoff": 70.0,
+        "novaris_band_role": "BLUEPRINT_DECLINE_START (70-100)",
+        "precision": 0.940678,
+        "recall": 0.78169,
+        "f1": 0.853846,
+        "f2": 0.809038,
+        "fpr": 8.2e-05,
+        "alert_rate_pct": 0.1386,
+        "tp": 111,
+        "fp": 7,
+        "tn": 84969,
+        "fn": 31,
+        "net_savings_usd": 13770.0
+      },
+      {
+        "threshold_prob": 0.8,
+        "score_cutoff": 80.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.95614,
+        "recall": 0.767606,
+        "f1": 0.851562,
+        "f2": 0.79912,
+        "fpr": 5.9e-05,
+        "alert_rate_pct": 0.1339,
+        "tp": 109,
+        "fp": 5,
+        "tn": 84971,
+        "fn": 33,
+        "net_savings_usd": 13550.0
+      },
+      {
+        "threshold_prob": 0.9,
+        "score_cutoff": 90.0,
+        "novaris_band_role": "PRE_TUNING_LEGACY_DECLINE (90)",
+        "precision": 0.971154,
+        "recall": 0.711268,
+        "f1": 0.821138,
+        "f2": 0.751488,
+        "fpr": 3.5e-05,
+        "alert_rate_pct": 0.1222,
+        "tp": 101,
+        "fp": 3,
+        "tn": 84973,
+        "fn": 41,
+        "net_savings_usd": 12580.0
+      },
+      {
+        "threshold_prob": 0.95,
+        "score_cutoff": 95.0,
+        "novaris_band_role": "Operating Sweep",
+        "precision": 0.967033,
+        "recall": 0.619718,
+        "f1": 0.755365,
+        "f2": 0.667678,
+        "fpr": 3.5e-05,
+        "alert_rate_pct": 0.1069,
+        "tp": 88,
+        "fp": 3,
+        "tn": 84973,
+        "fn": 54,
+        "net_savings_usd": 10955.0
+      }
+    ],
+    "three_band_partition": {
+      "approve_count": 84988,
+      "approve_pct_traffic": 99.8473,
+      "approve_frauds_missed": 24,
+      "review_count": 12,
+      "review_pct_traffic": 0.0141,
+      "review_frauds_caught": 7,
+      "review_false_positives": 5,
+      "decline_count": 118,
+      "decline_pct_traffic": 0.1386,
+      "decline_frauds_caught": 111,
+      "decline_false_positives": 7,
+      "decline_precision": 0.940678,
+      "combined_fraud_recall": 0.830986,
+      "combined_review_plus_decline_frauds": 118,
+      "total_frauds_in_split": 142,
+      "total_transactions_in_split": 85118
+    }
+  },
+  "boundary_probes": [
+    {
+      "input_score": 0.0,
+      "expected_decision": "CLEARED",
+      "actual_decision": "CLEARED",
+      "expected_band": "0-30",
+      "actual_band": "0-30",
+      "matched": true
+    },
+    {
+      "input_score": 29.99,
+      "expected_decision": "CLEARED",
+      "actual_decision": "CLEARED",
+      "expected_band": "0-30",
+      "actual_band": "0-30",
+      "matched": true
+    },
+    {
+      "input_score": 30.0,
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "expected_band": "30-70",
+      "actual_band": "30-70",
+      "matched": true
+    },
+    {
+      "input_score": 52.4,
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "expected_band": "30-70",
+      "actual_band": "30-70",
+      "matched": true
+    },
+    {
+      "input_score": 69.99,
+      "expected_decision": "REVIEW",
+      "actual_decision": "REVIEW",
+      "expected_band": "30-70",
+      "actual_band": "30-70",
+      "matched": true
+    },
+    {
+      "input_score": 70.0,
+      "expected_decision": "DECLINED",
+      "actual_decision": "DECLINED",
+      "expected_band": "70-100",
+      "actual_band": "70-100",
+      "matched": true
+    },
+    {
+      "input_score": 100.0,
+      "expected_decision": "DECLINED",
+      "actual_decision": "DECLINED",
+      "expected_band": "70-100",
+      "actual_band": "70-100",
+      "matched": true
+    }
+  ]
+}
