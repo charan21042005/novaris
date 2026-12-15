@@ -58,6 +58,7 @@ from app.features import (
     schema_fingerprint,
 )
 from app.schemas import FraudDecision, FraudScoreRequest, FraudScoreResponse
+from app.score_bands import BLUEPRINT_APPROVE_UPPER, BLUEPRINT_DECLINE_LOWER, classify_score_to_band
 from app.shap_explainer import LoadedShapEngine, compute_shap_explanation
 
 
@@ -383,15 +384,26 @@ def build_onnx_feature_tensor(
     return np.ascontiguousarray(vec, dtype=np.float32).reshape(1, dim), "gateway-projected-37d"
 
 
-def classify_probability_to_decision(fraud_prob: float) -> Tuple[float, FraudDecision]:
-    """Scale C++ ORT fraud probability `[0, 1]` to `risk_score [0, 100]` & `ADR-0011` tier."""
+def classify_probability_to_decision(
+    fraud_prob: float,
+    *,
+    approve_upper: float = BLUEPRINT_APPROVE_UPPER,
+    decline_lower: float = BLUEPRINT_DECLINE_LOWER,
+) -> Tuple[float, FraudDecision]:
+    """Scale C++ ORT fraud probability `[0, 1]` to `risk_score [0, 100]` & tuned Blueprint band.
+
+    Default Blueprint Spec (`Day 54 L3` & `migrations/002_fraud_and_features.sql`):
+      - `[0.0, 30.0)`   -> `CLEARED`  (Auto-Approve)
+      - `[30.0, 70.0)`  -> `REVIEW`   (Human Analyst Triage Queue `fraud_reviews`)
+      - `[70.0, 100.0]` -> `DECLINED` (Automated Pre-Settlement Decline)
+    """
     clamped = min(max(float(fraud_prob), 0.0), 1.0)
-    risk_score = round(clamped * 100.0, 4)
-    if risk_score >= 90.0:
-        return risk_score, FraudDecision.DECLINED
-    if risk_score >= 70.0:
-        return risk_score, FraudDecision.REVIEW
-    return risk_score, FraudDecision.CLEARED
+    band = classify_score_to_band(
+        clamped * 100.0,
+        approve_upper=approve_upper,
+        decline_lower=decline_lower,
+    )
+    return band.risk_score, band.decision
 
 
 def score_request_via_onnx(
@@ -423,7 +435,11 @@ def score_request_via_onnx(
     fraud_prob = _extract_fraud_probability(outputs)
     ort_ms = (time.perf_counter_ns() - ort_start_ns) / 1_000_000.0
 
-    risk_score, decision = classify_probability_to_decision(fraud_prob)
+    risk_score, decision = classify_probability_to_decision(
+        fraud_prob,
+        approve_upper=settings.approve_upper_threshold,
+        decline_lower=settings.decline_lower_threshold,
+    )
 
     # Day 50: Compute exact additive TreeSHAP feature attribution factors cleanly
     shap_kwargs: Dict[str, Any] = {}
