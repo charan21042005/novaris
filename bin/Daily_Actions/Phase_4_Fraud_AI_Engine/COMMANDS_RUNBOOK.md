@@ -1845,8 +1845,46 @@ curl -s -X POST http://127.0.0.1:8090/v1/fallback/score \
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# Audit all 10 notebooks (Days 44–53) confirming zero cell errors and 52 PNG figures
 .\.venv\Scripts\python.exe -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]"
 ```
+
+---
+
+### 11.6 Go <-> Python Rule Parity, Gateway Resilience Telemetry & Quantitative Spot Probes
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Verify W7-AUD-01 AST isolation cleanly across all 5 runtime modules (including rule_fallback.py)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py','onnx_serving.py','shap_explainer.py','kafka_bridge.py','rule_fallback.py')); assert leaks == []; print('AST Trainer Leaks:', leaks)"
+
+# 2. Prove deterministic rule fallback decisions across CLEARED ($22) / REVIEW ($7.5k, 15/5m, untrusted+geo) / DECLINED ($30k, 30/5m)
+.\.venv\Scripts\python.exe -c "from app.rule_fallback import evaluate_fallback_rules; from app.schemas import FraudScoreRequest; cases=[(2200,1,'trusted',None,None),(750000,2,'trusted',None,None),(120000,1,'untrusted',35.67,139.65),(3000000,30,'untrusted',None,None)]; [print(f'\${a/100:8,.2f} vel={v:2d} trust={t:9s} -> {r.decision.value:8s} ({r.risk_score:.1f}) {r.triggered_rules}') for a,v,t,la,lo in cases for r in [evaluate_fallback_rules(FraudScoreRequest(transaction_id='t',account_id='a',amount_cents=a,velocity_5m=v,device_trust=t,ip_latitude=la,ip_longitude=lo))]]"
+
+# 3. Inspect Go Gateway live resilience telemetry (`GET /v1/resilience/status`) when Go Gateway is running on :8080
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/resilience/status" -Method Get | ConvertTo-Json -Depth 5
+```
+
+#### Equivalent Linux / macOS Bash Verification:
+```bash
+bash ./scripts/fraud_ml/verify_day53_breaker.sh
+cd services/fraud-ml
+./.venv/bin/python -c "from app.rule_fallback import evaluate_fallback_rules; from app.schemas import FraudScoreRequest; print(evaluate_fallback_rules(FraudScoreRequest(transaction_id='t',account_id='a',amount_cents=750000,velocity_5m=2)).model_dump_json(indent=2))"
+```
+
+---
+
+### 11.7 Day 53 Troubleshooting Matrix
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`HTTP 422` when Go `verifyday53` posts to `POST /v1/fault/mode`** | Strict `extra="forbid"` or `delay_ms >= 10` rejecting `delay_ms: 0` recovery calls containing `"injected_by"` | `FaultModeRequest` configures `extra="ignore"`, `ge=0`, and explicit optional `injected_by` |
+| **`X-Fault-Mode: error_503` missing on HTTP `503` chaos replies** | Modifying `response.headers` before raising `HTTPException` leaves headers stripped by Starlette handler | Pass `headers={"X-Fault-Mode": "error_503"}` directly inside `raise HTTPException(...)` |
+| **`/v1/fault/mode` freezes while latency chaos load runs** | Synchronous `time.sleep()` blocks AnyIO worker threads | Use async coroutine `await asyncio.sleep(delay_ms / 1000.0)` inside `async def _execute_score_request` |
+| **Day 1–42 Go integration tests fail if Fraud ML is unreachable** | Wiring global `fraudScorer` inside unit test fixtures without restoring | Keep `GetFraudScorer() == nil` as clean pass-through and restore `defer SetFraudScorer(prevScorer)` |
+| **`TestEvaluateFallbackRules` / `D53-PY-03` thresholds diverge** | Editing `fallback_rules.go` without updating `app/rule_fallback.py` | Keep both identical and re-run `verify_day53_breaker.{ps1,sh}` after any policy change |
 
 ---
 
