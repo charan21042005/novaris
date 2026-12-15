@@ -23,6 +23,9 @@
   <img src="https://img.shields.io/badge/Day_49-VERIFIED_(Week_7_6%2F6_Audit)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 49 Verified" />
   <img src="https://img.shields.io/badge/Day_50-VERIFIED_(TreeSHAP_2.75e--6_%7C_1.43ms)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 50 Verified" />
   <img src="https://img.shields.io/badge/Day_51-VERIFIED_(Feast_0.0_Skew_%7C_4.35ms_P99)-00C853?style=flat-square&logo=python&logoColor=white" alt="Day 51 Verified" />
+  <img src="https://img.shields.io/badge/Day_52-VERIFIED_(Kafka_ML_Mean_1.48ms_%7C_P99_2.74ms)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 52 Verified" />
+  <img src="https://img.shields.io/badge/Day_53-VERIFIED_(CircuitBreaker_%2B_Rules_0.014ms)-00C853?style=flat-square&logo=go&logoColor=white" alt="Day 53 Verified" />
+  <img src="https://img.shields.io/badge/Day_54-VERIFIED_(Blueprint_0--30%2F30--70%2F70--100_%7C_PR--AUC_0.8452)-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 54 Verified" />
   <img src="https://img.shields.io/badge/Server_ASGI_P99-0.4120ms_(96.6%25_SLA_Margin)-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Server ASGI P99" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
@@ -1986,6 +1989,49 @@ go run ./services/gateway/cmd/verifyday54 -ml-url http://127.0.0.1:8090
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\python.exe -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]"
 ```
+
+---
+
+### 12.6 Advanced Calibration Diagnostics, AST Proof & Day 46–47 Spaced Recall One-Liners
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Verify W7-AUD-01 static AST isolation across ALL 6 runtime modules (incl. score_bands.py)
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py','onnx_serving.py','shap_explainer.py','kafka_bridge.py','rule_fallback.py','score_bands.py')); assert leaks == []; print('AST Trainer Leaks:', leaks)"
+
+# 2. Prove pure-stdlib score_bands.py half-open intervals [0,30) / [30,70) / [70,100] with zero external imports
+.\.venv\Scripts\python.exe -c "from app.score_bands import classify_score_to_band; [print(f'{s:7.2f} -> {r.decision.value:8s} ({r.band_range:6s}) blueprint={r.matches_blueprint_spec}') for s in (0.0, 29.99, 30.0, 50.0, 69.99, 70.0, 100.0) for r in [classify_score_to_band(s)]]"
+
+# 3. Verify Settings fails fast if ops accidentally misconfigures approve_upper >= decline_lower
+.\.venv\Scripts\python.exe -c "from app.config import Settings; import pytest; pytest.raises(ValueError, Settings, approve_upper_threshold=70.0, decline_lower_threshold=30.0); print('Inverted threshold validator guard: PASSED')"
+
+# 4. Run offline scikit-learn PR calibration sweep & check 0 boundary flips at 0.30 & 0.70
+.\.venv\Scripts\python.exe -c "from app.threshold_tuning import run_day54_threshold_calibration; r=run_day54_threshold_calibration(); print(f'Holdout={r.holdout_rows} | PR-AUC={r.onnx_pr_auc:.6f} | ROC-AUC={r.onnx_roc_auc:.6f} | Flips@30={r.xgb_vs_onnx_flips_at_30} | Flips@70={r.xgb_vs_onnx_flips_at_70} | Brier={r.brier_score_onnx:.8f}')"
+```
+
+#### Equivalent Linux / macOS `curl` & Python Diagnostics:
+```bash
+curl -s http://127.0.0.1:8090/v1/thresholds/spec | jq .
+curl -s -X POST http://127.0.0.1:8090/v1/thresholds/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{"fraud_probability": 0.6999}' | jq .
+curl -i -s -X POST http://127.0.0.1:8090/v1/score \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-curl-54","account_id":"acct-1","amount_cents":2500}' | grep -i "X-Score-Bands"
+```
+
+---
+
+### 12.7 Day 54 Troubleshooting Matrix
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`POST /v1/score` throws error on partial `raw_tabular` missing `Time` / `V13..V28`** | `engineer_tabular_feature_row()` rejects incomplete feature dictionaries to prevent silent skew | Populate all 30 Kaggle keys (`Time, Amount, V1..V28`, e.g., `buildFraud541RawTabular()`) |
+| **`POST /v1/explain` decodes empty fields in Go clients** | `/v1/explain` expects `ShapExplainRequest({"payload": ..., "top_k": 5})` and returns `"top_factors"` | Wrap transaction JSON under `"payload"` and unmarshal `top_factors` cleanly |
+| **`predict_proba_onnx` raises `TypeError` during cutoff math** | `predict_proba_onnx` returns `(labels_int64, probs_float64)` 2-tuple | Unpack `_, probs_onnx = predict_proba_onnx(sess, X_test_f32)` before threshold checks |
+| **`W7-AUD-01` AST check flags `score_bands.py`** | Importing `sklearn` / `numpy` alongside `classify_score_to_band` violates slim pod isolation | Keep offline PR analytics strictly inside `app/threshold_tuning.py` & stdlib inside `score_bands.py` |
+| **Boot succeeds with `approve_upper >= decline_lower`** | Missing cross-field invariant check allows empty `REVIEW` band | Enforce `@model_validator` `validate_blueprint_threshold_ordering` inside `app/config.py` |
 
 ---
 
