@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_53_Circuit_Breaker_Verified-00E5FF?style=flat-square&logo=go&logoColor=white" alt="Phase 4 Day 53" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_54_Thresholds_Verified-00E5FF?style=flat-square&logo=scikitlearn&logoColor=white" alt="Phase 4 Day 54" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -44,7 +44,7 @@ flowchart LR
 
 | File | Responsibility | Key Public Symbols & Invariants | Link |
 | :--- | :--- | :--- | :---: |
-| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.6-day53"` | [`__init__.py`](./__init__.py) |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.7-day54"` | [`__init__.py`](./__init__.py) |
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
@@ -69,6 +69,9 @@ flowchart LR
 | **`cli_kafka.py`** | Day 52 4-stage Python Kafka bridge certifier & `< 12ms` SLA telemetry report generator (`D52-PY-01..04`) | `KafkaStageResult`, `Day52KafkaReport`, `run_day52_kafka_certification`, `write_day52_kafka_artifacts`, `main()` (`python -m app.cli_kafka`) | [`cli_kafka.py`](./cli_kafka.py) |
 | **`rule_fallback.py`** | Day 53 zero-trainer-import multi-factor deterministic rule fallback engine (`CLEARED`/`REVIEW`/`DECLINED`) & fault-injection controller matching Go `fallback_rules.go` | `RuleFallbackPolicy`, `FaultInjectionState`, `evaluate_fallback_rules`, `build_rule_fallback_score_response` | [`rule_fallback.py`](./rule_fallback.py) |
 | **`cli_circuit_breaker.py`** | Day 53 4-stage Circuit Breaker, `/v1/fault/mode` chaos switching, Go rule parity & OPEN fail-fast SLA certifier (`D53-PY-01..04`) | `BreakerStageResult`, `Day53BreakerReport`, `run_day53_circuit_breaker_audit`, `write_day53_reports`, `main()` (`python -m app.cli_circuit_breaker`) | [`cli_circuit_breaker.py`](./cli_circuit_breaker.py) |
+| **`score_bands.py`** | Day 54 zero-trainer pure-stdlib `[0,30) CLEARED / [30,70) REVIEW / [70,100] DECLINED` classifier (`0` sklearn/xgb imports) | `BLUEPRINT_SPEC_ID`, `ScoreBandClassification`, `validate_band_bounds`, `is_blueprint_spec`, `classify_score_to_band`, `describe_blueprint_bands` | [`score_bands.py`](./score_bands.py) |
+| **`threshold_tuning.py`** | Day 54 offline `scikit-learn` Precision-Recall curve calibration (`PR-AUC=0.8452`), Expected Value & `0`-flip ONNX parity engine | `ThresholdOperatingPoint`, `ThreeBandPartitionStats`, `Day54ThresholdReport`, `evaluate_threshold_point`, `partition_three_blueprint_bands`, `run_day54_threshold_calibration` | [`threshold_tuning.py`](./threshold_tuning.py) |
+| **`cli_thresholds.py`** | Day 54 4-gate threshold calibration certifier (`D54-CAL-01..04`) verifying AST cleanliness, holdout PR/EV, & live `/v1/thresholds/*` | `ThresholdGateResult`, `Day54CliBundle`, `run_day54_cli_certification`, `write_day54_reports`, `main()` (`python -m app.cli_thresholds`) | [`cli_thresholds.py`](./cli_thresholds.py) |
 
 ---
 

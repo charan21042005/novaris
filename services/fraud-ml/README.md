@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Ready_for_ML)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_53_Circuit_Breaker_Verified-00E5FF?style=flat-square&logo=go&logoColor=white" alt="Phase 4 Day 53" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_54_Thresholds_Verified-00E5FF?style=flat-square&logo=scikitlearn&logoColor=white" alt="Phase 4 Day 54" />
   <img src="https://img.shields.io/badge/Language-Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Framework-FastStream_+_AsyncIO-00ADD8?style=flat-square&logo=fastapi&logoColor=white" alt="FastStream" />
   <img src="https://img.shields.io/badge/ML_Engine-XGBoost_•_LightGBM-FF6D00?style=flat-square&logo=scikitlearn&logoColor=white" alt="ML" />
@@ -36,7 +36,7 @@ The **Fraud Intelligence Service** operates as a real-time predictive firewall e
 3. **Point-in-Time Feature Snapshots (Day 5 Schema):**
    * Persists extracted feature vectors into `feature_snapshots.feature_data` using PostgreSQL `JSONB` for offline model re-training and drift analysis.
 4. **Human-in-the-Loop Review Triage:**
-   * Ambiguous transactions (e.g. risk score 70–89) automatically route to `fraud_reviews` for compliance analyst evaluation, while scores $\ge 90$ trigger instantaneous automated declines.
+   * Ambiguous transactions (`0–30 CLEARED`, **`30–70 REVIEW`**, `>= 70 DECLINED` matching Day 5 `migrations/002_fraud_and_features.sql`) automatically route to `fraud_reviews` for compliance analyst evaluation, while scores $\ge 70$ trigger instantaneous pre-settlement declines.
 
 ---
 
@@ -48,9 +48,9 @@ flowchart LR
     FeatureStore -->|"Feature Vector"| XGBoost["XGBoost Classifier<br/>Model (.onnx / .json)"]
     XGBoost --> Verdict{"Risk Score"}
 
-    Verdict -->|"Score < 70 (Low)"| Allow["Approved<br/>(tx.fraud_cleared)"]
-    Verdict -->|"70 <= Score < 90 (Medium)"| Review["Hold for Human Review<br/>(INSERT INTO fraud_reviews)"]
-    Verdict -->|"Score >= 90 (High)"| Decline["Immediate Decline<br/>(tx.declined)"]
+    Verdict -->|"Score < 30 (Low)"| Allow["Approved<br/>(tx.fraud_cleared)"]
+    Verdict -->|"30 <= Score < 70 (Medium)"| Review["Hold for Human Review<br/>(INSERT INTO fraud_reviews)"]
+    Verdict -->|"Score >= 70 (High)"| Decline["Immediate Decline<br/>(tx.declined)"]
 ```
 
 > [!NOTE]
@@ -88,6 +88,9 @@ services/fraud-ml/
 │   ├── cli_kafka.py     # Day 52 4-stage Kafka bridge certifier (`D52-PY-01..04`) exporting metrics & report
 │   ├── rule_fallback.py # Day 53 zero-trainer deterministic multi-factor fallback engine mirroring Go `fallback_rules.go`
 │   ├── cli_circuit_breaker.py # Day 53 4-stage CircuitBreaker, fault-injection & parity certifier (`D53-PY-01..04`)
+│   ├── score_bands.py   # Day 54 pure-stdlib Blueprint `0-30 / 30-70 / 70-100` score band classifier (`0` AST leaks)
+│   ├── threshold_tuning.py # Day 54 offline `sklearn` Precision-Recall curve, EV & `0`-flip ONNX calibration engine
+│   ├── cli_thresholds.py# Day 54 4-gate threshold calibration certifier (`D54-CAL-01..04`) -> JSON + MD
 │   └── README.md        # Package index & architecture documentation
 ├── feature_repo/        # Canonical Day 51 Feast Repository (`feature_store.yaml`, `features_definition.py`)
 ├── models/              # Serialized XGBoost / ONNX model binaries & schema sidecars (see models/README.md)
@@ -107,6 +110,7 @@ services/fraud-ml/
 │   ├── day51_feast_feature_store.ipynb
 │   ├── day52_kafka_integration.ipynb
 │   ├── day53_circuit_breaker_wiring.ipynb
+│   ├── day54_threshold_tuning.ipynb
 │   └── README.md
 ├── reports/             # Generated reproducible ML & EDA evidence (see reports/README.md)
 │   ├── day44_eda_summary.json
@@ -129,6 +133,8 @@ services/fraud-ml/
 │   ├── day52_kafka_report.md
 │   ├── day53_circuit_breaker_metrics.json
 │   ├── day53_circuit_breaker_report.md
+│   ├── day54_threshold_metrics.json
+│   ├── day54_threshold_report.md
 │   └── README.md        # Telemetry & analysis reports directory index
 ├── tests/               # Automated pytest harness (see tests/README.md)
 │   ├── __init__.py
@@ -143,6 +149,7 @@ services/fraud-ml/
 │   ├── test_day51_feast.py      # Feast `apply`/`materialize`, `0.0` skew, PIT anti-leak, ORT/SHAP identity & HTTP `<12ms` SLA
 │   ├── test_day52_kafka.py      # AST isolation, Murmur2 affinity, `EnrichedTransactionEvent` projection & Kafka bridge tests
 │   ├── test_day53_circuit_breaker.py # AST isolation, `/v1/fault/mode` (`503` + latency stall), Go rule parity & CLI audit tests
+│   ├── test_day54_thresholds.py # AST check (`score_bands.py`), `0-30/30-70/70-100` boundaries, `/v1/thresholds/*` & CLI tests
 │   └── README.md        # Automated pytest suite index & execution guide
 ├── Dockerfile           # Unprivileged python:3.11-slim container with `/healthz` HEALTHCHECK
 ├── pyproject.toml       # Pytest discovery & project metadata
@@ -166,6 +173,8 @@ services/fraud-ml/
 | `GET /v1/fault/status` | Day 53 active simulated-failure mode & chaos counter telemetry | `200 OK` (`mode`, `triggered_503_count`, `triggered_timeout_count`) |
 | `POST /v1/fault/mode` | Day 53 controlled chaos switch (`healthy` / `error_503` / `latency_timeout`) for Go breaker tests | `200 OK` (`FaultModeResponse`) |
 | `POST /v1/fallback/score` | Day 53 Go <-> Python multi-factor deterministic rule fallback parity audit | `200 OK` (`source: "rule-fallback"`, `triggered_rules`) |
+| `GET /v1/thresholds/spec` | Day 54 live Blueprint `0-30 / 30-70 / 70-100` specification & Kafka band routes | `200 OK` (`spec_id: "novaris-blueprint-0-30-70-100"`, `matches_blueprint: true`) |
+| `POST /v1/thresholds/evaluate` | Day 54 boundary evaluator mapping continuous `[0..100]` score or `[0..1]` prob to band | `200 OK` (`CLEARED` / `REVIEW` / `DECLINED`) or `422` |
 | `GET /docs` | Interactive Swagger UI auto-generated by FastAPI + Pydantic | Interactive OpenAPI 3.1 HTML |
 
 ```powershell

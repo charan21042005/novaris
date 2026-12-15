@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_53_Circuit_Breaker_Reports-00E5FF?style=flat-square&logo=go&logoColor=white" alt="Day 53" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_54_Threshold_Calibration_Reports-00E5FF?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 54" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -48,6 +48,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day52_kafka_report.md`** | **Day 52** | Styled Day 52 Kafka Integration report with Mermaid topology, 4/4 gates, routed verdict table & `< 12 ms` SLA telemetry | [`day52_kafka_report.md`](./day52_kafka_report.md) |
 | **`day53_circuit_breaker_metrics.json`** | **Day 53** | Machine-readable JSON sealing AST isolation, `/v1/fault/mode` chaos counts, 6-scenario Go<->Python rule parity, 60-step state trace & OPEN fail-fast SLA | [`day53_circuit_breaker_metrics.json`](./day53_circuit_breaker_metrics.json) |
 | **`day53_circuit_breaker_report.md`** | **Day 53** | Styled Day 53 Circuit Breaker Wiring & Multi-Factor Rule Fallback report certifying `Fallback to rules on service failure.` | [`day53_circuit_breaker_report.md`](./day53_circuit_breaker_report.md) |
+| **`day54_threshold_metrics.json`** | **Day 54** | Machine-readable JSON sealing AST isolation, `85,118`-row `sklearn` PR-AUC (`0.845239`), 11-pt EV sweep, `0-30/30-70/70-100` partition & `0` ONNX flips | [`day54_threshold_metrics.json`](./day54_threshold_metrics.json) |
+| **`day54_threshold_report.md`** | **Day 54** | Styled NOVARIS Day 54 Threshold Calibration report certifying `Score bands tuned to blueprint spec.` | [`day54_threshold_report.md`](./day54_threshold_report.md) |
 
 ```powershell
 # Regenerate Day 44–49 verification reports cleanly anytime
@@ -62,6 +64,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day51_feast.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day52_kafka.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day53_breaker.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day54_thresholds.ps1
 ```
 
 ---

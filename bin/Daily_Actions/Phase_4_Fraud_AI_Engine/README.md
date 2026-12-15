@@ -24,12 +24,13 @@
   <img src="https://img.shields.io/badge/Day_49-VERIFIED_(Week_7_6%2F6_Audit_%2B_0_Flips)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Day 49 Verified" />
   <img src="https://img.shields.io/badge/Day_50-VERIFIED_(Exact_TreeSHAP_%7C_2.75e--6)-00C853?style=flat-square&logo=shield&logoColor=white" alt="Day 50 Verified" />
   <img src="https://img.shields.io/badge/Day_51-VERIFIED_(Feast_0.0_Skew_%7C_4.35ms_P99)-00C853?style=flat-square&logo=python&logoColor=white" alt="Day 51 Verified" />
-  <img src="https://img.shields.io/badge/Days_54--55-UPCOMING_(PostgreSQL_%2B_Triage)-FFB300?style=flat-square&logo=postgresql&logoColor=white" alt="Days 54-55" />
   <img src="https://img.shields.io/badge/Day_52-VERIFIED_(Kafka_ML_Mean_1.48ms_%7C_P99_2.74ms)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 52 Verified" />
   <img src="https://img.shields.io/badge/Day_53-VERIFIED_(CircuitBreaker_%2B_Rules_0.014ms)-00C853?style=flat-square&logo=go&logoColor=white" alt="Day 53 Verified" />
+  <img src="https://img.shields.io/badge/Day_54-VERIFIED_(0--30_%7C_30--70_%7C_70--100_PR--AUC_0.8452)-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 54 Verified" />
+  <img src="https://img.shields.io/badge/Days_55--56-UPCOMING_(PostgreSQL_Triage_%2B_Capstone)-FFB300?style=flat-square&logo=postgresql&logoColor=white" alt="Days 55-56" />
   <img src="https://img.shields.io/badge/Day_56-CAPSTONE_TARGET_(Sub--12ms_ONNX)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56 Target" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_Model_Inference_Latency-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-DAY_53_CERTIFIED_(CIRCUIT_BREAKER_WIRING)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-DAY_54_CERTIFIED_(BLUEPRINT_SCORE_BANDS)-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-FastAPI_%7C_XGBoost_%7C_ONNX_%7C_TreeSHAP_%7C_Kafka_%7C_Redis-3776AB?style=flat-square&logo=python&logoColor=white" alt="Tech Stack" />
 </p>
 
@@ -101,7 +102,7 @@ Copy-pasteable Python/FastAPI commands, `pytest` checks, ONNX benchmark runners,
 | **Day 51** | **Feast Feature Store** | Canonical `feast 0.67.0` + `pyarrow 25.0.1` (`feature_repo/`, `feast_store.py`, `@on_demand_feature_view`), `0.0e+00` skew (`37D`, `12D`, UDF), `True` Point-in-Time anti-leakage, `0` ORT/SHAP flips, `0.857ms` SQLite cached lookup, `4.352ms` E2E P99 (`100% <12ms`), `47/47` pytest, `8/8` notebooks (`28` PNGs) | [Day 51 Action Log](./Day_51_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 52** | **Kafka Integration** | Wire `segmentio/kafka-go` (`novaris.tx.enriched`) <-> Keep-Alive HTTP `ResilientFraudScorer` <-> Python ONNX+TreeSHAP+Feast (`POST /v1/kafka/score-enriched`, `fraudconsumer`, `verifykafkafraud`): verdict routing (`fraud_cleared` / `fraud_reviews` / `declined` + DLQ), Murmur2 parity, `1.475ms` Go<->Python Mean (`2.736ms` P99 `<12ms`), `52/52` pytest, `9/9` notebooks (`43` total PNGs) | [Day 52 Action Log](./Day_52_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 53** | **Circuit Breaker Wiring** | Connect Phase 3 `CircuitBreaker` live inside Go Gateway `POST /v1/payments` & `HTTPFraudScoringClient`, implement 7-rule deterministic fallback (`fallback_rules.go` <-> `rule_fallback.py`: `CLEARED`/`REVIEW`/`DECLINED`), FastAPI chaos endpoints (`/v1/fault/mode`), `verifyday53` `5/5 CERTIFIED_PASSED`, `0.014ms` OPEN rule Mean (`97.34x` speedup), `57/57` pytest & `10/10` notebooks (`57` PNGs) | [Day 53 Action Log](./Day_53_Action_Log.md) | ✅ *Completed (100% Certified)* |
-| **Day 54** | **Week 8 ML Pipeline Stage 4** | Synthetic fraud load benchmarking, threshold calibration & Phase 4 targeted profiling (`ADR-0014` baseline checks) | *Pending (`Day_54_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 54** | **Model Tuning (`0-30/30-70/70-100`)** | Calibrate decision thresholds via `scikit-learn` Precision-Recall (`PR-AUC=0.845239`), isolate pure-stdlib `score_bands.py`, wire `/v1/thresholds/*` + `X-Score-Bands`, align ONNX serving & Go Gateway (`thresholds_day54_test.go`, `verifyday54` `5/5`: `5.148ms` P99) with `migrations/002_fraud_and_features.sql` (`0` boundary flips, `62/62` pytest, `11/11` notebooks `71` PNGs) | [Day 54 Action Log](./Day_54_Action_Log.md) | ✅ *Completed (100% Certified)* |
 | **Day 55** | **Week 8 Integration & E2E Proof** | Full integrated Phases 1–4 pipeline check (`Gateway -> Outbox -> Kafka -> Enricher -> Fraud AI + CircuitBreaker -> Settlement`) | *Pending (`Day_55_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 56** | **Phase 4 Review & Capstone Sign-Off** | Certify **`Sub-12ms model inference latency under synthetic load`** (`cmd/phase4audit`), author ML ADR & plan **Weeks 9–12 (`Observability`)** | *Pending (`Day_56_Action_Log.md`)* | 📅 *Upcoming* |
 
@@ -115,9 +116,9 @@ flowchart LR
     CB -->|"CLOSED / HALF_OPEN<br/>(< 15ms Budget)"| ONNX["Python FastAPI +<br/>ONNX Runtime (.onnx)"]
     CB -->|"OPEN / Timeout<br/>(AP Safe Fallback)"| Fallback["Deterministic Rule Fallback<br/>(Amount & Velocity Heuristic)"]
     ONNX --> Score{"Calibrated<br/>Risk Score (0-100)"}
-    Score -->|"Score < 70"| Clear["CLEARED<br/>(novaris.tx.fraud_cleared)"]
-    Score -->|"70 <= Score < 90"| Review["HOLD FOR HUMAN REVIEW<br/>(fraud_reviews + TreeSHAP)"]
-    Score -->|"Score >= 90"| Decline["DECLINED<br/>(tx.declined + TreeSHAP)"]
+    Score -->|"0 <= Score < 30"| Clear["CLEARED<br/>(novaris.tx.fraud_cleared)"]
+    Score -->|"30 <= Score < 70"| Review["HOLD FOR HUMAN REVIEW<br/>(fraud_reviews + TreeSHAP)"]
+    Score -->|"Score >= 70"| Decline["DECLINED<br/>(tx.declined + TreeSHAP)"]
     Fallback --> Clear
     Fallback --> Review
 ```

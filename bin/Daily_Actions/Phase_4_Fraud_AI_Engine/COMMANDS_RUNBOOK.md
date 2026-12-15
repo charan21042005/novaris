@@ -1888,9 +1888,110 @@ cd services/fraud-ml
 
 ---
 
-## 12. Days 54–56 — Threshold Calibration Load Benchmarking, E2E Pipeline & Phase 4 Sign-Off `[Pending]`
+## 12. Day 54 — Model Tuning & Blueprint Threshold Calibration (`0-30 / 30-70 / 70-100`)
 
-*Master end-to-end synthetic ML load scripts, `cmd/phase4audit`, cross-phase Go + Python regression runs, and Milestone sign-off commands will be finalized here on Day 56.*
+> **Goal:** Prove `scikit-learn` Precision-Recall curve calibration (`PR-AUC = 0.845239`), enforce NOVARIS Blueprint `[0, 30) CLEARED / [30, 70) REVIEW / [70, 100] DECLINED` matching `migrations/002_fraud_and_features.sql`, verify `0` ONNX vs XGBoost boundary flips at `@30` & `@70`, run `62/62` Python + Gateway Go tests, run `cmd/verifyday54` (`5/5`), and audit `11/11` notebooks (`71` PNG charts).
+
+### 12.1 Verify Go Gateway Integration Test (`thresholds_day54_test.go`) & Build `verifyday54`
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Run Day 54 5-Layer Gateway Blueprint 0-30/30-70/70-100 test + core Go packages
+go test -v -run TestDay54 ./services/gateway
+go test ./services/gateway/internal/resilience/... ./services/gateway/internal/streaming/... ./services/gateway/internal/enrichment/... ./services/enrichment/... ./services/settlement/...
+
+# 2. Verify clean compilation of the 5-stage live cross-process Day 54 verifier CLI
+go build -o "$env:TEMP\verifyday54.exe" ./services/gateway/cmd/verifyday54
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+go test -v -run TestDay54 ./services/gateway
+go build -o /tmp/verifyday54 ./services/gateway/cmd/verifyday54
+```
+
+---
+
+### 12.2 Execute Combined Pytest Suite (`62/62 PASSED`) & `cli_thresholds`
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Complete Phase 4 pytest regression suite (Days 43–54: 62/62 PASSED)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Day 54 Threshold Calibration tests only (5/5 PASSED)
+.\.venv\Scripts\python.exe -m pytest tests/test_day54_thresholds.py -v
+
+# 3. Execute 4-Stage Precision-Recall Calibration CLI & refresh JSON/MD reports
+.\.venv\Scripts\python.exe -m app.cli_thresholds
+.\.venv\Scripts\python.exe -m app.cli_thresholds --json
+```
+
+*Expected CLI summary:* `4/4 PASSED` | `D54-CAL-01: 0 AST leaks across 6 modules (incl. score_bands.py)` | `D54-CAL-02: PR-AUC=0.8452, ROC-AUC=0.9825, MaxF1=0.8727 (@24.9), Flips@30=0, Flips@70=0` | `D54-CAL-03: Approve=84,988 (99.85%), Review=12 (0.014%), Decline=118 (Prec=0.9407, Combined Recall=0.8310)` | `D54-CAL-04: 7/7 boundaries matched, X-Score-Bands header=True`.
+
+---
+
+### 12.3 One-Command End-to-End CI Verification (`verify_day54_thresholds.ps1` / `.sh`)
+
+```powershell
+# Windows PowerShell:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day54_thresholds.ps1
+```
+
+```bash
+# Linux / macOS / WSL2 Bash:
+bash ./scripts/fraud_ml/verify_day54_thresholds.sh
+```
+
+---
+
+### 12.4 Interactive Live `/v1/thresholds/*` & Go `verifyday54` Probes
+
+#### Terminal 1 — Boot Live FastAPI + C++ ONNX + TreeSHAP + Feast (`:8090`):
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090 --log-level warning
+```
+
+#### Terminal 2 — Probe `/v1/thresholds/*`, `X-Score-Bands`, & Go `verifyday54`:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Inspect Blueprint threshold spec
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/thresholds/spec" -Method Get | ConvertTo-Json -Depth 4
+
+# 2. Evaluate exact boundaries (0-30 CLEARED / 30-70 REVIEW / 70-100 DECLINED)
+@(0.0, 29.99, 30.0, 69.99, 70.0, 100.0) | ForEach-Object {
+    Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/thresholds/evaluate" -Method Post -ContentType "application/json" -Body "{`"risk_score`": $_}"
+}
+
+# 3. Verify X-Score-Bands HTTP header on live /v1/score
+$scoreReply = Invoke-WebRequest -Uri "http://127.0.0.1:8090/v1/score" -Method Post -ContentType "application/json" -Body '{"transaction_id":"tx-probe-54","account_id":"acct-1","amount_cents":2500}'
+Write-Host ("X-Score-Bands Header: " + $scoreReply.Headers["X-Score-Bands"])
+
+# 4. Run 5-stage live cross-process Go verifier (CERTIFIED_PASSED 5/5)
+go run ./services/gateway/cmd/verifyday54 -ml-url http://127.0.0.1:8090
+```
+
+---
+
+### 12.5 Audit All `11/11` Executed Jupyter Notebooks (`71` PNG Figures, `err=0`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json, pathlib; nbs=sorted(pathlib.Path('notebooks').glob('*.ipynb')); [print(f.name, 'cells='+str(len(d['cells'])), 'png='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{}))), 'err='+str(sum(1 for c in d['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))) for f in nbs for d in [json.loads(f.read_text('utf-8'))]]"
+```
+
+---
+
+## 13. Days 55–56 — E2E Pipeline Verification & Phase 4 Sign-Off `[Pending]`
+
+*Master end-to-end synthetic ML load scripts, `cmd/phase4audit`, cross-phase Go + Python regression runs, and Milestone sign-off commands will be finalized here on Days 55–56.*
 
 ---
 
