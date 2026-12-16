@@ -1,0 +1,42 @@
+{
+  "schema_version": "novaris_day55_k6_fraud_load_v1",
+  "captured_at_utc": "2026-12-16T05:52:36.929Z",
+  "profile": "baseline",
+  "target_ml_url": "http://127.0.0.1:18090",
+  "milestone_target": "Sub-12ms P99 achieved under realistic load.",
+  "outcome": "Sub-12ms P99 achieved.",
+  "duration_ms": 21004.63,
+  "throughput": {
+    "total_http_requests": 2868,
+    "http_requests_per_sec": 136.5413,
+    "iterations_total": 2866,
+    "band_cleared_total": 1999,
+    "band_review_total": 381,
+    "band_declined_total": 260,
+    "sla_12ms_breach_count": 12,
+    "http_within_12ms_rate": 0.995816
+  },
+  "latency_ms": {
+    "ort_compute_avg": 0.2213,
+    "ort_compute_p50": 0.2067,
+    "ort_compute_p95": 0.3909,
+    "ort_compute_p99": 0.4959,
+    "ort_compute_max": 0.7359,
+    "shap_explain_p50": 0.7861,
+    "shap_explain_p99": 1.3907,
+    "asgi_process_p50": 2.141,
+    "asgi_process_p95": 3.435,
+    "asgi_process_p99": 4.3084,
+    "http_score_avg": 3.6908,
+    "http_score_p50": 3.5015,
+    "http_score_p95": 6.2267,
+    "http_score_p99": 10.1557,
+    "http_score_max": 16.3431,
+    "threshold_eval_p99": 11.7086
+  },
+  "quality": {
+    "checks_pass_rate": 1,
+    "server_5xx_rate": 0,
+    "thresholds_passed": true
+  }
+}
