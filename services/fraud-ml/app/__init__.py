@@ -11,4 +11,4 @@ attribution, Feast zero-skew online/offline serving, and controlled fault
 injection (`healthy` / `error_503` / `latency_timeout`).
 """
 
-__version__ = "0.2.7-day54"
+__version__ = "0.2.8-day55"

@@ -439,6 +439,11 @@ class LatencyTelemetryResponse(BaseModel):
     inference_max_ms: float = Field(..., ge=0.0)
     e2e_mean_ms: float = Field(..., ge=0.0)
     e2e_p99_ms: float = Field(..., ge=0.0)
+    # Day 55 non-breaking percentile additions (backwards-compatible with Day 48 clients):
+    e2e_p50_ms: float = Field(default=0.0, ge=0.0)
+    e2e_p95_ms: float = Field(default=0.0, ge=0.0)
+    e2e_max_ms: float = Field(default=0.0, ge=0.0)
+    window_size: int = Field(default=2048, ge=1)
     recent_samples_ms: List[float]
 
 

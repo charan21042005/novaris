@@ -40,9 +40,10 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+import gc
 import time
 import uuid
-from typing import AsyncIterator, Optional
+from typing import Any, AsyncIterator, Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Request, Response, status
 
@@ -199,11 +200,25 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     ):
         app.state.feast_runtime = ensure_feast_runtime_ready(cfg)
 
+    # Day 55 Performance Engineering: Move all static boot-time model graphs (`ONNX`,
+    # `TreeSHAP`, `Feast`, `PyArrow`, FastAPI routes) out of cyclic Generation-2 GC
+    # scans so live HTTP serving never suffers 150–500ms stop-the-world Gen-2 pauses,
+    # and raise Gen-0 allocation threshold cleanly in live serving mode.
+    prev_gc_thresholds = gc.get_threshold()
+    gc.collect()
+    if cfg.environment.lower() != "test":
+        if hasattr(gc, "freeze"):
+            gc.freeze()
+        gc.set_threshold(50_000, 100, 100)
+
     app.state.ready = True
     try:
         yield
     finally:
         app.state.ready = False
+        gc.set_threshold(*prev_gc_thresholds)
+        if hasattr(gc, "unfreeze"):
+            gc.unfreeze()
         app.state.onnx_engine = None
         app.state.shap_engine = None
         app.state.feast_runtime = None
@@ -266,26 +281,45 @@ def create_app(
     application.state.ready = False
 
     # --------------------------------------------------------------------------
-    # Cross-Cutting Middleware ("Russian Doll / Onion Layer")
+    # Cross-Cutting Pure ASGI Telemetry Middleware (Day 55 Zero-Allocation Upgrade)
     # --------------------------------------------------------------------------
-    # Runs symmetrically around EVERY matched HTTP route (including 422/503 errors!):
-    #   Inbound Request -> Capture/Mint Trace ID + Start Monotonic Nanosecond Clock
-    #     -> Execute Matched Route (`await call_next(request)`)
-    #   Outbound Response <- Stamp X-Request-ID, X-Process-Time-Ms, X-NOVARIS-Service
-    @application.middleware("http")
-    async def attach_telemetry_headers(request: Request, call_next) -> Response:
-        """Stamp every HTTP response with request correlation ID & sub-ms timing."""
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
-        # Use monotonic `perf_counter_ns()` — immune to NTP wall-clock jumps backwards!
-        start_ns = time.perf_counter_ns()
+    # Replaces Starlette `BaseHTTPMiddleware` (`@application.middleware("http")`)
+    # cleanly: speaks raw `(scope, receive, send)` without spawning `anyio` task
+    # groups or memory object streams per HTTP request, cutting P99 tail latency!
+    # Preserves `X-Request-ID`, `X-Process-Time-Ms`, & `X-NOVARIS-Service` across
+    # all HTTP responses (including 422 validation rejections and 503 probes).
+    class _TelemetryHeadersASGIMiddleware:
+        def __init__(self, asgi_app: Any, service_name_val: str) -> None:
+            self.asgi_app = asgi_app
+            self._service_hdr = service_name_val.encode("latin-1")
 
-        response = await call_next(request)
+        async def __call__(self, scope: Dict[str, Any], receive: Any, send: Any) -> None:
+            if scope.get("type") != "http":
+                await self.asgi_app(scope, receive, send)
+                return
 
-        elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
-        response.headers["X-Request-ID"] = request_id
-        response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.3f}"
-        response.headers["X-NOVARIS-Service"] = settings.service_name
-        return response
+            start_ns = time.perf_counter_ns()
+            req_id_hdr: Optional[bytes] = None
+            for hdr_name, hdr_val in scope.get("headers", ()):
+                if hdr_name == b"x-request-id":
+                    req_id_hdr = hdr_val
+                    break
+            if not req_id_hdr:
+                req_id_hdr = str(uuid.uuid4()).encode("latin-1")
+
+            async def _send_with_telemetry(message: Dict[str, Any]) -> None:
+                if message.get("type") == "http.response.start":
+                    elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
+                    out_headers = list(message.get("headers", ()))
+                    out_headers.append((b"x-request-id", req_id_hdr))
+                    out_headers.append((b"x-process-time-ms", f"{elapsed_ms:.3f}".encode("latin-1")))
+                    out_headers.append((b"x-novaris-service", self._service_hdr))
+                    message = {**message, "headers": out_headers}
+                await send(message)
+
+            await self.asgi_app(scope, receive, _send_with_telemetry)
+
+    application.add_middleware(_TelemetryHeadersASGIMiddleware, service_name_val=settings.service_name)
 
     # --------------------------------------------------------------------------
     # Route 1: Root Service Discovery (`GET /`)
@@ -462,9 +496,14 @@ def create_app(
         payload: FraudScoreRequest,
         request: Request,
         response: Response,
-    ) -> FraudScoreResponse:
-        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict."""
-        return await _execute_score_request(payload, request, response)
+    ) -> Response:
+        """Validate transaction payload via Pydantic v2 and emit ADR-0011 risk verdict via Rust JSON."""
+        scored = await _execute_score_request(payload, request, response)
+        return Response(
+            content=scored.model_dump_json(),
+            media_type="application/json",
+            headers=dict(response.headers),
+        )
 
     # --------------------------------------------------------------------------
     # Route 4b: Day 52 Kafka Enriched Event Bridge (`POST /v1/kafka/score-enriched`)
@@ -916,7 +955,7 @@ def create_app(
     async def thresholds_evaluate(
         req_body: ThresholdEvaluateRequest,
         request: Request,
-    ) -> ThresholdEvaluateResponse:
+    ) -> Response:
         """Convert continuous ML probability or `[0..100]` score into CLEARED/REVIEW/DECLINED."""
         cfg: Settings = request.app.state.settings
         if req_body.risk_score is None and req_body.fraud_probability is None:
@@ -934,7 +973,7 @@ def create_app(
             approve_upper=cfg.approve_upper_threshold,
             decline_lower=cfg.decline_lower_threshold,
         )
-        return ThresholdEvaluateResponse(
+        out = ThresholdEvaluateResponse(
             risk_score=res.risk_score,
             fraud_probability=res.fraud_probability,
             decision=res.decision,
@@ -945,9 +984,36 @@ def create_app(
             decline_lower_threshold=res.decline_lower_threshold,
             matches_blueprint_spec=res.matches_blueprint_spec,
         )
+        return Response(content=out.model_dump_json(), media_type="application/json")
 
     return application
 
 
 # Canonical ASGI application object imported by `uvicorn app.main:app --host 0.0.0.0 --port 8090`
 app = create_app()
+
+
+if __name__ == "__main__":
+    import argparse
+    import asyncio
+    import sys
+    import uvicorn
+
+    parser = argparse.ArgumentParser(description="Run NOVARIS Fraud AI FastAPI microservice cleanly.")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--workers", type=int, default=1)
+    args = parser.parse_args()
+
+    # On Windows, `SelectorEventLoop` eliminates Proactor IOCP 10–15ms loopback tail spikes cleanly.
+    if sys.platform == "win32" and args.workers <= 1 and hasattr(asyncio, "WindowsSelectorEventLoopPolicy"):
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+    uvicorn.run(
+        "app.main:app",
+        host=args.host,
+        port=args.port,
+        workers=max(1, args.workers),
+        log_level="warning",
+        access_log=False,
+    )

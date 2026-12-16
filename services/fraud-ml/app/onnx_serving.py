@@ -173,6 +173,10 @@ class LatencyMetricsTracker:
                 "inference_max_ms": 0.0,
                 "e2e_mean_ms": 0.0,
                 "e2e_p99_ms": 0.0,
+                "e2e_p50_ms": 0.0,
+                "e2e_p95_ms": 0.0,
+                "e2e_max_ms": 0.0,
+                "window_size": int(self._ort_samples_ms.maxlen or 2048),
                 "recent_samples_ms": [],
             }
 
@@ -191,6 +195,10 @@ class LatencyMetricsTracker:
             "inference_max_ms": round(float(max_ms), 4),
             "e2e_mean_ms": round(float(np.mean(e2e_arr)), 4),
             "e2e_p99_ms": round(float(np.percentile(e2e_arr, 99)), 4),
+            "e2e_p50_ms": round(float(np.percentile(e2e_arr, 50)), 4),
+            "e2e_p95_ms": round(float(np.percentile(e2e_arr, 95)), 4),
+            "e2e_max_ms": round(float(np.max(e2e_arr)), 4),
+            "window_size": int(self._ort_samples_ms.maxlen or 2048),
             "recent_samples_ms": [round(float(x), 4) for x in ort_list[-10:]],
         }
 

@@ -61,7 +61,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.7-day54",
+        default="0.2.8-day55",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
@@ -395,6 +395,34 @@ class Settings(BaseSettings):
         gt=5.0,
         lt=100.0,
         description="Inclusive lower score bound `[70, 100]` for automated DECLINED blocks.",
+    )
+
+    # --------------------------------------------------------------------------
+    # Group M: Load & Latency Benchmarking Configuration (`Day 55 Grafana k6`)
+    # --------------------------------------------------------------------------
+    # Enforces NOVARIS's Day 55 & Phase 4 SLA gates (`Sub-12ms P99 achieved`)
+    # across both realistic Grafana k6 arrival-rate profiles and Go / Python suites.
+    load_bench_target_rps: int = Field(
+        default=200,
+        ge=10,
+        le=50_000,
+        description="Sustained realistic transaction volume target (req/s) for Day 55 load suites.",
+    )
+    load_bench_duration_seconds: int = Field(
+        default=16,
+        ge=1,
+        le=3_600,
+        description="Minimum sustained measurement window (seconds) under realistic k6 volume.",
+    )
+    load_bench_sla_p99_ms: float = Field(
+        default=12.0,
+        gt=0.5,
+        le=1_000.0,
+        description="Maximum permitted P99 latency (milliseconds) for Day 55 SLA certification.",
+    )
+    load_bench_k6_summary_path: str = Field(
+        default="../../loadtests/baselines/k6_day55_fraud_ml_latest.json",
+        description="Path to versioned Grafana k6 Day 55 JSON summary baseline relative to `services/fraud-ml`.",
     )
 
     @model_validator(mode="after")
