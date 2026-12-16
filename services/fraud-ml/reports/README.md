@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_54_Threshold_Calibration_Reports-00E5FF?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 54" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_55_Load_%26_Latency_Reports-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 55" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -50,6 +50,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day53_circuit_breaker_report.md`** | **Day 53** | Styled Day 53 Circuit Breaker Wiring & Multi-Factor Rule Fallback report certifying `Fallback to rules on service failure.` | [`day53_circuit_breaker_report.md`](./day53_circuit_breaker_report.md) |
 | **`day54_threshold_metrics.json`** | **Day 54** | Machine-readable JSON sealing AST isolation, `85,118`-row `sklearn` PR-AUC (`0.845239`), 11-pt EV sweep, `0-30/30-70/70-100` partition & `0` ONNX flips | [`day54_threshold_metrics.json`](./day54_threshold_metrics.json) |
 | **`day54_threshold_report.md`** | **Day 54** | Styled NOVARIS Day 54 Threshold Calibration report certifying `Score bands tuned to blueprint spec.` | [`day54_threshold_report.md`](./day54_threshold_report.md) |
+| **`day55_load_benchmark_metrics.json`** | **Day 55** | Machine-readable JSON sealing `D55-LOAD-01..04`, `c=1..32` sweep (`313.41 req/s`), k6 digest (`10.1557ms` P99), & Little/Kingman queueing stats | [`day55_load_benchmark_metrics.json`](./day55_load_benchmark_metrics.json) |
+| **`day55_load_benchmark_report.md`** | **Day 55** | Styled NOVARIS Day 55 Load & Latency Benchmark report certifying `Sub-12ms P99 achieved.` | [`day55_load_benchmark_report.md`](./day55_load_benchmark_report.md) |
 
 ```powershell
 # Regenerate Day 44–49 verification reports cleanly anytime
@@ -65,6 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day52_kafka.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day53_breaker.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day54_thresholds.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day55_load.ps1
 ```
 
 ---
