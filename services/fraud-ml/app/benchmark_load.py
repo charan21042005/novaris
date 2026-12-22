@@ -275,8 +275,10 @@ async def _run_single_concurrency_level_async(
     sem = asyncio.Semaphore(max(1, int(concurrency)))
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://novaris-day55-asgi") as client:
-        # Warm up handler & memory pools before sampling quantiles cleanly
-        for w in range(5):
+        # Collect prior test residue and warm up handler, Feast caches & memory pools cleanly
+        import gc
+        gc.collect()
+        for w in range(15):
             await client.post("/v1/score", json=build_realistic_transaction_payload(w, tag="warm"))
 
         async def _worker(idx: int) -> None:

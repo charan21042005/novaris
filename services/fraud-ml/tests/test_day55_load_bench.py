@@ -6,6 +6,14 @@
 #          Multi-Concurrency ASGI Sub-12ms Scaling, Grafana k6 Summary Parser,
 #          and CLI 4-Gate Certification (`D55-LOAD-01..04`) Against Regressions!
 # ==============================================================================
+#
+# 📚 TESTING PHILOSOPHY FOR BEGINNERS (WHY TEST BENCHMARK TOOLING IN PYTEST?):
+#    Performance instrumentation bugs are silent killers: an inverted utilization
+#    formula (`rho >= 1`), a dropped ASGI correlation header, or a regression that
+#    re-introduces Starlette `BaseHTTPMiddleware` task churn can push P99 > 12ms!
+#    These 4 fast, deterministic pytest checks fail CI immediately if either our
+#    queueing math, Pure ASGI telemetry headers, async P99 bounds, or CLI audit break!
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -46,6 +54,7 @@ def _day55_test_settings(**overrides) -> Settings:
 
 def test_day55_queueing_math_and_percentile_engine() -> None:
     """Verify percentile stats, Little's Law L=lambda*W, and Kingman VUT saturation behavior."""
+    # 1. Verify sorted quantile ordering & Squared Coefficient of Variation (CV^2 = Var/Mean^2)
     summary = compute_latency_percentiles([1.0, 2.0, 3.0, 4.0, 10.0])
     assert summary.count == 5
     assert summary.p50_ms == pytest.approx(3.0, abs=1e-4)
@@ -60,12 +69,15 @@ def test_day55_queueing_math_and_percentile_engine() -> None:
     high_rho_wait = compute_kingman_queue_delay_ms(0.90, 2.0)
     assert high_rho_wait > low_rho_wait * 20.0
 
+    # Guard saturation singularity cleanly: rho = 1.0 makes 1/(1 - rho) undefined!
     with pytest.raises(ValueError):
         compute_kingman_queue_delay_ms(1.0, 2.0)
 
 
 def test_day55_pure_asgi_middleware_and_latency_telemetry_fields() -> None:
     """Confirm Pure ASGI middleware preserves correlation/timing headers & extended telemetry fields."""
+    # Confirm our zero-allocation Pure ASGI middleware still forwards X-Request-ID,
+    # measures X-Process-Time-Ms & X-Inference-Time-Ms, and stamps Day 54 Blueprint bands!
     app = create_app(_day55_test_settings())
     with TestClient(app) as client:
         res = client.post(
@@ -124,7 +136,7 @@ def test_day55_k6_digest_loader_and_certification_cli() -> None:
         assert digest.http_score_p99_ms < 12.0
         assert digest.server_5xx_rate == 0.0
 
-    bundle = run_day55_certification(requests_per_level=60, require_k6=digest.found)
+    bundle = run_day55_certification(requests_per_level=120, require_k6=digest.found)
     assert bundle.all_passed is True
     assert bundle.outcome_certified == "Sub-12ms P99 achieved."
     assert len(bundle.stages) == 4

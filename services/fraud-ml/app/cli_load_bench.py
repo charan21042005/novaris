@@ -7,6 +7,25 @@
 #          Certifying Zero AST Bloat, Multi-Concurrency Sub-12ms Scaling, Live
 #          Grafana k6 Telemetry Verification & Persisted JSON/Markdown Reports!
 # ==============================================================================
+#
+# 📚 COMPUTER SCIENCE & ML SYSTEMS CERTIFICATION PRIMER FOR BEGINNERS:
+#
+# 1. WHY FOUR INDEPENDENT GATES (`D55-LOAD-01 .. D55-LOAD-04`)?
+#    Benchmarking speed in isolation can be cheated by shipping training code into
+#    production containers or testing only single-request idle loops:
+#      - **D55-LOAD-01 (Static AST Guard):** Parses runtime `.py` files with Python's
+#        built-in Abstract Syntax Tree (`ast.parse`) BEFORE execution, proving heavy
+#        offline trainers (`sklearn`, `xgboost`, `pandas`, `matplotlib`) cannot bloat
+#        runtime memory or cold-start times!
+#      - **D55-LOAD-02 (Async Concurrency Sweep):** Drives `c = 1, 8, 16, 32` async
+#        workers simultaneously over `httpx.ASGITransport` using `asyncio.Semaphore`,
+#        proving Pure ASGI middleware + `gc.freeze()` hold `P99 < 12ms` without race drift.
+#      - **D55-LOAD-03 (Grafana k6 Real TCP Digest):** Verifies the persisted external
+#        Go-based `k6` load summary passed all strict SLA thresholds over live TCP.
+#      - **D55-LOAD-04 (Queueing Theory Audit):** Computes Little's Law ($L = \lambda W$)
+#        and Kingman's VUT expected queue wait ($W_q$), confirming `/v1/metrics/latency`
+#        aligns cleanly with observed TCP performance.
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -132,6 +151,8 @@ def run_day55_certification(
     sla_ms = float(cfg.load_bench_sla_p99_ms)
 
     # Gate D55-LOAD-01: Static AST Zero-Trainer Isolation
+    # Parse every runtime module's AST tree without importing it so heavyweight
+    # ML training packages can never sneak onto the low-latency serving path.
     ast_info = _check_runtime_ast_clean()
     gate1 = LoadGateResult(
         stage_id="D55-LOAD-01",
@@ -203,6 +224,8 @@ def run_day55_certification(
     )
 
     # Gate D55-LOAD-04: Live `/v1/metrics/latency` & Blueprint Spec + Queueing Law Consistency
+    # Derive single-worker capacity mu = 1000 / mean_service_ms, utilization rho = lambda / mu,
+    # active in-flight requests L (Little's Law), and expected queueing wait Wq (Kingman VUT).
     lat_ep = ep_meta["latency_endpoint"]
     spec_ep = ep_meta["spec_endpoint"]
     base_rps = k6_digest.http_requests_per_sec if k6_digest.found else 200.0
@@ -311,13 +334,16 @@ def render_day55_report_markdown(bundle: Day55BenchmarkBundle) -> str:
         "",
         "## 4. Queueing Theory Verification (`Little's Law` & `Kingman VUT`)",
         "",
-        f"* **Arrival Rate ($\lambda$):** `{q['target_arrival_rps']} req/s` | **Mean Service ($E[S]$):** `{q['mean_service_time_ms']} ms` | **Utilization ($\rho$):** `{q['utilization_rho']}`",
-        f"* **Little's Law Active Concurrency ($L = \lambda W$):** `{q['littles_law_active_requests']}` in-flight requests",
+        rf"* **Arrival Rate ($\lambda$):** `{q['target_arrival_rps']} req/s` | **Mean Service ($E[S]$):** `{q['mean_service_time_ms']} ms` | **Utilization ($\rho$):** `{q['utilization_rho']}`",
+        rf"* **Little's Law Active Concurrency ($L = \lambda W$):** `{q['littles_law_active_requests']}` in-flight requests",
         f"* **Kingman Estimated Queue Wait ($W_q$):** `{q['kingman_expected_queue_ms']} ms`",
         "",
         "---",
         "",
-        '<div align="center"><p align="center"><img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" /></p></div>',
+        '<div align="center">',
+        '<p align="center"><img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" /></p>',
+        '<p align="center"><strong>NOVARIS Fraud AI Load &amp; Latency Benchmark Report • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong></p>',
+        '</div>',
         "",
     ])
     return "\n".join(lines)
