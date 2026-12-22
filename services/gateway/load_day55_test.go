@@ -7,6 +7,18 @@
 //          Sustain Zero Data Races, Zero 5xx Crashes, Exact `0-30/30-70/70-100`
 //          Band Enforcement, and Sub-12ms AI Scoring P99!
 // ==============================================================================
+//
+// 📚 CONCURRENCY & GO GATEWAY LOAD PRIMER FOR BEGINNERS:
+//
+// 1. WHY TEST ALL 5 GATEWAY LAYERS TOGETHER UNDER PARALLEL GOROUTINES?
+//    In production, Python's ONNX inference (`< 1ms`) never operates alone. Each
+//    Go payment traverses: (1) JWT Auth, (2) RWMutex Token Bucket Rate Limiter,
+//    (3) HMAC-SHA256 replay validator, (4) SHA-256 Idempotency engine, & (5) the
+//    Martin Fowler `CircuitBreaker` calling Python `POST /v1/score` over HTTP!
+//    This test launches `12` parallel goroutines across persistent Keep-Alive HTTP
+//    sockets to prove thread-safety, exact band enforcement (`200 CLEARED` /
+//    `200 REVIEW` / `403 DECLINED`), AND strictly `< 12.0 ms` Fraud AI P99!
+// ==============================================================================
 
 package main
 
@@ -151,6 +163,8 @@ func TestDay55_GatewayConcurrentFraudScoringSub12msZeroRace(t *testing.T) {
 			if wResp, wErr := client.Do(warmReq); wErr == nil {
 				wResp.Body.Close()
 			}
+			// Brief 2ms stagger prevents all 12 goroutines firing identically on millisecond 0
+			// (avoiding lockstep convoy artifacts while still driving heavy overlapping traffic).
 			for step := 0; step < perWorker; step++ {
 				time.Sleep(2 * time.Millisecond) // Realistic asynchronous arrival pacing across 12 workers
 				slot := (workerID*perWorker + step) % 10

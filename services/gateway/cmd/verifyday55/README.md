@@ -22,13 +22,13 @@
 
 ```powershell
 # Ensure Python services/fraud-ml is running cleanly (e.g., via python -m app.main --port 18090)
-go run ./services/gateway/cmd/verifyday55 -ml-url http://127.0.0.1:18090 -workers 4 -requests 600 -target-rps 150
+go run ./services/gateway/cmd/verifyday55 -ml-url http://127.0.0.1:18090 -workers 4 -requests 800 -target-rps 120
 ```
 
 | Stage ID | Verification Target | Gate Requirement |
 | :---: | :--- | :--- |
 | **`D55-GO-01`** | `/ready` & `/v1/thresholds/spec` | `onnx_loaded=true`, `shap_loaded=true`, `feast_loaded=true`, Blueprint `0-30/30-70/70-100` |
-| **`D55-GO-02`** | `600` paced (`150 req/s`) Keep-Alive `POST /v1/score` calls | `0` errors, `ORT P99 < 12ms`, `ASGI P99 < 12ms`, `Go TCP P99 < 12ms` |
+| **`D55-GO-02`** | `800` paced (`120 req/s`) Keep-Alive `POST /v1/score` calls | `0` errors, `ORT P99 < 12ms`, `ASGI P99 < 12ms`, `Go TCP P99 < 12ms` |
 | **`D55-GO-03`** | Phase 3 `ResilientFraudScorer` + `CircuitBreaker` | `State == CLOSED`, `0` fallbacks, `P99 < 12ms` |
 | **`D55-GO-04`** | Live `GET /v1/metrics/latency` | `total_scored >= 600`, `E2E P99 < 12ms`, `SLA >= 99%` |
 

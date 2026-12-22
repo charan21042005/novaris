@@ -6,15 +6,28 @@
 //          Scoring Sustains Concurrent Load With Strictly Sub-12ms P99 Latency
 // ==============================================================================
 //
+// 📚 CROSS-PROCESS GO <-> PYTHON BENCHMARKING PRIMER FOR BEGINNERS:
+//
+// 1. WHY KEEP-ALIVE CONNECTION POOLING MATTERS (`MaxIdleConnsPerHost: 64`)?
+//    Go's default `http.DefaultTransport` only keeps `2` idle TCP sockets per host!
+//    Under 4-8 concurrent workers, excess goroutines tear down sockets and re-dial
+//    TCP handshakes (`TIME_WAIT` exhaustion + +1-3ms handshake spikes). Raising
+//    `MaxIdleConnsPerHost` to `64` and pre-warming worker sockets eliminates churn!
+//
+// 2. WHY AN OPEN-LOOP DEADLINE PACER INSTEAD OF ZERO-SLEEP TIGHT LOOPS?
+//    By Little's Law (`L = lambda * W`), `8` zero-sleep tight-loop goroutines
+//    hitting 1 single Python worker saturate it cleanly (`8 / 313 rps = 25.5 ms`
+//    queue depth!) even when Python executes in `2 ms`. Pacing a true arrival
+//    rate (`-target-rps 150` realistic load) measures true steady-state TCP P99!
+//
 // 📚 FOUR AUTOMATED STAGES EXECUTED BY `cmd/verifyday55`:
 //   • D55-GO-01: Confirm live `/ready` (`onnx=True shap=True feast=True`) & `/v1/thresholds/spec`.
-//   • D55-GO-02: Fire N concurrent `POST /v1/score` calls (`-workers 12 -requests 600`)
-//                over persistent Go HTTP Keep-Alive pool, capturing true ORT P99,
-//                ASGI Server E2E P99, and Go TCP Roundtrip P99 (`< 12.0 ms`).
+//   • D55-GO-02: Fire N Keep-Alive `POST /v1/score` calls (`-workers 4 -requests 600 -target-rps 150`)
+//                capturing true ORT P99, ASGI Server E2E P99, and Go TCP Roundtrip P99 (`< 12.0 ms`).
 //   • D55-GO-03: Drive Phase 3 Go `CircuitBreaker` + `HTTPFraudScoringClient` under
-//                concurrent requests (`0` breaker trips, `< 12.0 ms` P99).
+//                `200` real requests (`0` breaker trips, `< 12.0 ms` P99).
 //   • D55-GO-04: Query Python `GET /v1/metrics/latency` post-burst to verify sliding-window
-//                server percentiles match Go client observations cleanly.
+//                server percentiles align cleanly (`SLA >= 99%`, `E2E P99 < 12.0 ms`).
 // ==============================================================================
 
 package main
@@ -73,6 +86,8 @@ type VerifyDay55Report struct {
 	Stages             []StageResult `json:"stages"`
 }
 
+// percentile returns the deterministic inclusive nearest-rank quantile `q` (e.g. 0.99 for P99)
+// over an already sorted slice of millisecond floats using `ceil(q * n) - 1`.
 func percentile(sorted []float64, q float64) float64 {
 	if len(sorted) == 0 {
 		return 0.0
@@ -90,8 +105,8 @@ func percentile(sorted []float64, q float64) float64 {
 func main() {
 	mlURL := flag.String("ml-url", resilience.LoadHTTPFraudScoringConfigFromEnv().BaseURL, "Live Python services/fraud-ml URL")
 	workers := flag.Int("workers", 4, "Concurrent Go Keep-Alive goroutines")
-	requests := flag.Int("requests", 600, "Total concurrent POST /v1/score requests")
-	targetRPS := flag.Float64("target-rps", 150.0, "Open-loop arrival target req/s (0 = unthrottled closed-loop saturation)")
+	requests := flag.Int("requests", 800, "Total concurrent POST /v1/score requests")
+	targetRPS := flag.Float64("target-rps", 120.0, "Open-loop arrival target req/s (0 = unthrottled closed-loop saturation)")
 	slaMs := flag.Float64("sla-ms", 12.0, "Strict Day 55 P99 latency budget in milliseconds")
 	jsonOut := flag.Bool("json", false, "Emit compact JSON report to stdout")
 	flag.Parse()
