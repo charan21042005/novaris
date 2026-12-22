@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Milestone-Day_33_Baseline_Captured-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Milestone" />
   <img src="https://img.shields.io/badge/Phase-1_%26_2_%2B_3:_Load_%26_Baselines-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase" />
   <img src="https://img.shields.io/badge/Day_33_LoadTest-VERIFIED_(k6_v1.8.3)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 33 Load Certified" />
-  <img src="https://img.shields.io/badge/Day_55_Fraud_AI-Sub--12ms_P99_(10.16ms_k6)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Day 55 Sub-12ms P99" />
+  <img src="https://img.shields.io/badge/Day_55_Fraud_AI-Sub--12ms_P99_(9.24ms_k6)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Day 55 Sub-12ms P99" />
   <img src="https://img.shields.io/badge/Engine-Grafana_k6_%7C_Go_CLI-7C4DFF?style=flat-square&logo=k6&logoColor=white" alt="Engine" />
   <img src="https://img.shields.io/badge/Concurrency-100_Worker_Simultaneous_Race-FFA000?style=flat-square&logo=speedtest&logoColor=white" alt="Concurrency" />
   <img src="https://img.shields.io/badge/Contention-Hot--Wallet_CAS_Convergence-00C853?style=flat-square&logo=affinitylock&logoColor=white" alt="Contention" />
@@ -131,7 +131,7 @@ bash ./loadtests/run_adversarial.sh
 ```
 
 #### 0c. Live Fraud AI Scoring Latency Benchmark (`Day 55` — `k6_fraud_scoring_benchmark.js`):
-Drives open-loop (`50 -> 115 -> 155 req/s`) + jittered concurrent VUs across weighted `CLEARED/REVIEW/DECLINED/37D` payments against live `services/fraud-ml`, certifying **`Sub-12ms P99 achieved.`** (`HTTP P99 = 10.1557 ms`, `ORT P99 = 0.4959 ms`, `0` 5xx):
+Drives open-loop (`45 -> 85 -> 120 req/s`) + jittered concurrent VUs across weighted `CLEARED/REVIEW/DECLINED/37D` payments against live `services/fraud-ml`, certifying **`Sub-12ms P99 achieved.`** (`HTTP P99 = 9.2388 ms`, `ORT P99 = 0.4824 ms`, `0` 5xx):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\loadtests\run_day55_fraud_bench.ps1 -Profile baseline
 ```

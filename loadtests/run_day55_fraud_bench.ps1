@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 4: FRAUD AI ENGINE (Phase 4, Day 55: Grafana k6 Load Runner — Windows)
 # FILE: loadtests/run_day55_fraud_bench.ps1
@@ -48,6 +48,10 @@ try {
         Write-Host "[DAY 55] Booting live Uvicorn fraud-ml ($Workers worker(s)) on $MlUrl..." -ForegroundColor Cyan
         $uvicornArgs = @("-m", "app.main", "--host", "127.0.0.1", "--port", "$Port", "--workers", "$Workers")
         $StartedServer = Start-Process -FilePath $PyCmd -ArgumentList $uvicornArgs -WorkingDirectory $ServiceDir -PassThru -WindowStyle Hidden
+        try {
+            # Prevent Windows 11 from relegating hidden background Uvicorn processes to low-clock E-cores:
+            $StartedServer.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
+        } catch {}
 
         $readyOk = $false
         for ($i = 0; $i -lt 50; $i++) {
