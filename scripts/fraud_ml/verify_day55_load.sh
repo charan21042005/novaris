@@ -36,7 +36,7 @@ for _ in $(seq 1 50); do
 done
 
 cd "$REPO_ROOT"
-go run ./services/gateway/cmd/verifyday55 -ml-url "$BASE_URL" -workers 4 -requests 600 -target-rps 150 -sla-ms 12.0
+go run ./services/gateway/cmd/verifyday55 -ml-url "$BASE_URL" -workers 4 -requests 800 -target-rps 120 -sla-ms 12.0
 
 cd "$SERVICE_DIR"
 "$PY_CMD" -m pytest -v

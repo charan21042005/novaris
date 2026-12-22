@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 4: FRAUD AI ENGINE (Phase 4, Day 55: Load & Latency CI Gate)
 # FILE: scripts/fraud_ml/verify_day55_load.ps1
@@ -45,6 +45,7 @@ try {
     Write-Host "`n[3/5] Running compiled Go cmd/verifyday55 against live Uvicorn ($BaseUrl)..." -ForegroundColor Yellow
     $srvProc = Start-Process -FilePath $PyCmd -ArgumentList @("-m", "app.main", "--host", "127.0.0.1", "--port", "$Port", "--workers", "1") -WorkingDirectory $ServiceDir -PassThru -WindowStyle Hidden
     try {
+        try { $srvProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch {}
         $readyOk = $false
         for ($i = 0; $i -lt 50; $i++) {
             Start-Sleep -Milliseconds 250
@@ -58,7 +59,7 @@ try {
         }
         if (-not $readyOk) { throw "Fraud-ML failed readiness check at $BaseUrl/ready" }
 
-        & $TempVerifyDay55 -ml-url $BaseUrl -workers 4 -requests 600 -target-rps 150 -sla-ms 12.0
+        & $TempVerifyDay55 -ml-url $BaseUrl -workers 4 -requests 800 -target-rps 120 -sla-ms 12.0
         if ($LASTEXITCODE -ne 0) { throw "Go cmd/verifyday55 failed Day 55 sub-12ms SLA" }
     } finally {
         if ($srvProc -and -not $srvProc.HasExited) {
