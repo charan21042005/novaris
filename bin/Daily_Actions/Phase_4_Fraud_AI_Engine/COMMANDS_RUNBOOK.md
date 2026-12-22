@@ -2039,7 +2039,7 @@ curl -i -s -X POST http://127.0.0.1:8090/v1/score \
 
 ## 13. Day 55 — Load & Latency Testing (`Grafana k6`, Pure ASGI + `gc.freeze()`, `cmd/verifyday55`, & `c=32` Sweep) ✅
 
-> **Certified Milestone Summary:** Proves **`Sub-12ms P99 achieved.`** under concurrent realistic volume across Grafana `k6 v1.8.3` (`HTTP P99 = 10.1557 ms`), compiled Go `cmd/verifyday55` (`Go TCP P99 = 4.535 ms`), 12-worker Go Gateway `TestDay55` (`FraudAI_P99 = 2.868 ms`), Python `c = 1..32` sweeps (`313.41 req/s`, `ASGI P99 = 3.3043 ms`), `66/66` Pytest, & `12/12` Notebooks (`14` visuals in Day 55)! See [`Day_55_Action_Log.md`](./Day_55_Action_Log.md) for the complete textbook report.
+> **Certified Milestone Summary:** Proves **`Sub-12ms P99 achieved.`** under concurrent realistic volume across Grafana `k6 v1.8.3` (`HTTP P99 = 9.2388 ms`), compiled Go `cmd/verifyday55` (`Go TCP P99 = 5.825 ms`), 12-worker Go Gateway `TestDay55` (`FraudAI_P99 = 1.288 ms`), Python `c = 1..32` sweeps (peak `356.41 req/s` at `c=16`, `Max ASGI P99 = 4.5628 ms`), `66/66` Pytest, & `12/12` Notebooks (`14` visuals in Day 55)! See [`Day_55_Action_Log.md`](./Day_55_Action_Log.md) for the complete `4,135`-line textbook report.
 
 ### 13.1 Automated 5-Stage End-to-End CI Certification (`verify_day55_load.ps1` / `.sh`)
 
@@ -2084,11 +2084,11 @@ bash ./loadtests/run_day55_fraud_bench.sh baseline
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\python.exe -m app.main --host 127.0.0.1 --port 18090 --workers 1
 
-# Terminal 2: Fire Go Keep-Alive Burst (150 req/s paced) + CircuitBreaker Endurance + Latency Audit
+# Terminal 2: Fire Go Keep-Alive Burst (800 reqs @ 120 req/s paced) + CircuitBreaker Endurance + Latency Audit
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
-go run ./services/gateway/cmd/verifyday55 -ml-url http://127.0.0.1:18090 -workers 4 -requests 600 -target-rps 150 -sla-ms 12.0
+go run ./services/gateway/cmd/verifyday55 -ml-url http://127.0.0.1:18090 -workers 4 -requests 800 -target-rps 120 -sla-ms 12.0
 
-# Run 12-worker full 5-layer Go Gateway stress test (240 authenticated checkouts in 0.47s):
+# Run 12-worker full 5-layer Go Gateway stress test (240 authenticated checkouts in 0.49s):
 go test -v -run TestDay55 ./services/gateway
 ```
 
@@ -2107,11 +2107,39 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 .\.venv\Scripts\python.exe -m app.cli_load_bench --requests-per-level 200
 
 # 3. Verify Little's Law & Kingman VUT queueing predictions interactively:
-.\.venv\Scripts\python.exe -c "from app.benchmark_load import compute_littles_law_concurrency, compute_kingman_queue_delay_ms; print('L=', round(compute_littles_law_concurrency(136.54, 3.5015), 4), 'Wq_ms=', round(compute_kingman_queue_delay_ms(0.4781, 3.5015), 4))"
+.\.venv\Scripts\python.exe -c "from app.benchmark_load import compute_littles_law_concurrency, compute_kingman_queue_delay_ms; print('L=', round(compute_littles_law_concurrency(110.89, 2.6743), 4), 'Wq_ms=', round(compute_kingman_queue_delay_ms(0.2965, 2.6743), 4))"
 
 # 4. Re-execute Day 55 companion notebook (31 cells, 14 PNG charts, 0 errors):
 .\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml notebooks/day55_load_latency_benchmark.ipynb
 ```
+
+---
+
+### 13.5 Advanced Queueing, Telemetry Header & AST One-Liners
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Verify D55-LOAD-01 AST trainer isolation across all 6 serving runtime modules (0 leaks):
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py','onnx_serving.py','shap_explainer.py','kafka_bridge.py','rule_fallback.py','score_bands.py')); assert leaks == []; print('D55 AST Leaks:', leaks)"
+
+# 2. Parse committed k6 baseline JSON directly via Day 55 K6BaselineDigest loader:
+.\.venv\Scripts\python.exe -c "from app.benchmark_load import load_k6_summary_report; d = load_k6_summary_report(); print(f'Profile={d.profile} | Reqs={d.total_http_requests} ({d.http_requests_per_sec} req/s) | HTTP_P99={d.http_score_p99_ms}ms | Thresholds={d.thresholds_passed}')"
+
+# 3. Verify extended LatencyTelemetryResponse percentiles against live /v1/metrics/latency:
+Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/metrics/latency" -Method Get | ConvertTo-Json -Depth 3
+```
+
+---
+
+### 13.6 Day 55 Troubleshooting Matrix (`Quick Fix Reference`)
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **Hidden PowerShell CI server shows `~2x` slower `k6 HTTP P99`** | Windows 11 schedules `-WindowStyle Hidden` jobs into `EcoQoS` E-cores | Assign `$StartedServer.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal` (wired in CI scripts) |
+| **Grafana `k6` exits with code `99`** | Latency threshold (`p(99)<12`) or `5xx` gate intentionally failed CI | Inspect `loadtests/baselines/k6_day55_fraud_ml_latest.json` & close competing heavy background workloads |
+| **Go `verifyday55` reports high TCP P50 vs low ASGI P50** | Unpaced closed-loop bursts saturate TCP listen backlog (`Little's Law`) | Run open-loop pacing `-workers 4 -requests 800 -target-rps 120` & reuse `MaxIdleConnsPerHost` pools |
+| **`day55_load_benchmark_report.md` renders literal newline/CR inside LaTeX** | Non-raw Python f-string parsed `\rho` as `\r` carriage return | Fixed cleanly using Python raw f-strings `rf"... ($\rho$) ..."` in `app/cli_load_bench.py` |
 
 ---
 

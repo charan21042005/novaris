@@ -50,7 +50,7 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day53_circuit_breaker_report.md`** | **Day 53** | Styled Day 53 Circuit Breaker Wiring & Multi-Factor Rule Fallback report certifying `Fallback to rules on service failure.` | [`day53_circuit_breaker_report.md`](./day53_circuit_breaker_report.md) |
 | **`day54_threshold_metrics.json`** | **Day 54** | Machine-readable JSON sealing AST isolation, `85,118`-row `sklearn` PR-AUC (`0.845239`), 11-pt EV sweep, `0-30/30-70/70-100` partition & `0` ONNX flips | [`day54_threshold_metrics.json`](./day54_threshold_metrics.json) |
 | **`day54_threshold_report.md`** | **Day 54** | Styled NOVARIS Day 54 Threshold Calibration report certifying `Score bands tuned to blueprint spec.` | [`day54_threshold_report.md`](./day54_threshold_report.md) |
-| **`day55_load_benchmark_metrics.json`** | **Day 55** | Machine-readable JSON sealing `D55-LOAD-01..04`, `c=1..32` sweep (`313.41 req/s`), k6 digest (`10.1557ms` P99), & Little/Kingman queueing stats | [`day55_load_benchmark_metrics.json`](./day55_load_benchmark_metrics.json) |
+| **`day55_load_benchmark_metrics.json`** | **Day 55** | Machine-readable JSON sealing `D55-LOAD-01..04`, `c=1..32` sweep (`356.41 req/s` @ `c=16`, `Max ASGI P99=4.5628ms`), k6 digest (`9.2388ms` P99), & Little/Kingman queueing stats | [`day55_load_benchmark_metrics.json`](./day55_load_benchmark_metrics.json) |
 | **`day55_load_benchmark_report.md`** | **Day 55** | Styled NOVARIS Day 55 Load & Latency Benchmark report certifying `Sub-12ms P99 achieved.` | [`day55_load_benchmark_report.md`](./day55_load_benchmark_report.md) |
 
 ```powershell
