@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4_Capstone-COMPLETED_(Sub--12ms_P99)-00E676?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Capstone" />
   <img src="https://img.shields.io/badge/Documentation-ADR_Standard-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Standard" />
   <img src="https://img.shields.io/badge/Format-Michael_Nygard_RFC-00C853?style=flat-square&logo=markdown&logoColor=white" alt="Format" />
   <img src="https://img.shields.io/badge/Status-Living_Repository-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Status" />
@@ -62,6 +63,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0015 (`ADR-002`)](./0015-concurrency-design-decisions-adr002.md)** | **Phase 3 Concurrency Design Decisions & Safety Invariants ([`docs/ADR-002`](../ADR-002-concurrency-design-decisions.md))** | 2026-12-06 | ✅ **Accepted** | Phase 3 Concurrency Architecture (`CAP`, `Redlock`, `OCC`, `CircuitBreaker`, `Idempotency`, `pprof`) |
 | **[ADR-0016 (`Phase 3 Capstone`)](./0016-phase3-capstone-signoff-and-phase4-fraud-ai-blueprint.md)** | **Phase 3 Capstone Sign-Off (`Day 42`) & Weeks 7–8 Fraud AI Engine Architecture Blueprint** | 2026-12-07 | ✅ **Accepted** | Phase 3 Capstone Sign-Off, `10x` Zero-Race Milestone, Phase 4 FastAPI/ONNX/SHAP Handoff |
 | **[ADR-0017 (`Week 7 Review`)](./0017-week7-fraud-ai-review-and-onnx-serving-readiness.md)** | **Week 7 Fraud AI Review (`Day 49`), Class-Imbalance Proof, ONNX vs Python Rationale & Stability Gate** | 2026-12-08 | ✅ **Accepted** | Phase 4 Week 7 Sign-Off, `3.58e-7` ONNX Parity Re-Run, Zero-`xgboost` Serving & Day 50 Readiness |
+| **[ADR-0018 (`Phase 4 Capstone`)](./0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md)** | **Phase 4 Capstone Sign-Off (`Day 56`) & Weeks 9–10 Observability & SRE Blueprint** | 2026-12-23 | ✅ **Accepted** | Phase 4 Capstone Sign-Off (`Fraud AI Engine Complete`), `Sub-12ms P99` Sealed, Phase 5 Prometheus/OTel Handoff |
 
 ---
 
