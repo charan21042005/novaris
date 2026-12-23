@@ -64,6 +64,7 @@ The **API Gateway** is the single ingress point for all external merchants, paym
 29. **Live Fraud ML Circuit Breaker Wiring & Multi-Factor Rule Fallback (Day 53):** Connects Phase 3's lock-free `CircuitBreaker` (`internal/resilience`) directly to live Python `services/fraud-ml` inside `POST /v1/payments` (`WireLiveFraudMLCircuitBreaker`, `GET /v1/resilience/status`, pre-settlement `HTTP 403` fraud blocking + `X-Novaris-*` telemetry headers), backed by our 7-rule deterministic fallback engine (`fallback_rules.go`) and verified live against simulated HTTP `503` / `45 ms` latency failures via [`cmd/verifyday53/`](./cmd/verifyday53/README.md) and [`circuitbreaker_day53_test.go`](./circuitbreaker_day53_test.go).
 30. **Blueprint `0-30 / 30-70 / 70-100` Threshold Calibration Verification (Day 54):** Validates live Gateway `POST /v1/payments` enforcement (`200 CLEARED` for `< 30`, `200 REVIEW` + `X-Novaris-Fraud-Decision: REVIEW` for `30–70`, `403 DECLINED` for `>= 70`) via [`thresholds_day54_test.go`](./thresholds_day54_test.go) and cross-process CLI [`cmd/verifyday54/`](./cmd/verifyday54/README.md) (`5/5 CERTIFIED_PASSED` against live Python `services/fraud-ml` & `migrations/002_fraud_and_features.sql`).
 31. **Cross-Process Concurrent Load & Sub-12ms Inference Benchmarking (Day 55):** Proves sub-12ms P99 latency holds under realistic concurrent bursts across `12`-worker 5-layer Go Gateway checkouts ([`load_day55_test.go`](./load_day55_test.go): `240` checkouts in `0.49s`, `FraudAI_P99 = 1.288 ms`) and live Go Keep-Alive TCP verifier [`cmd/verifyday55/`](./cmd/verifyday55/README.md) (`800` paced `120.1 req/s` calls hitting **`Go TCP P99 = 5.825 ms`**, `ResilientScorer P99 = 3.060 ms`, `0` breaker trips, `100.00%` `< 12ms` SLA).
+32. **Phase 4 Capstone Sign-Off (`Fraud AI engine complete.` — Day 56):** Unifies all 5 Phase 4 deliverables and the `<12ms` milestone target inside [`phase4_capstone_test.go`](./phase4_capstone_test.go) (`Pillars 1-4` fault recovery + `320` parallel 5-layer checkouts @ `FraudAI_P99 = 1.212 ms`, `0` races) and cross-process CLI [`cmd/phase4audit/`](./cmd/phase4audit/README.md) (`P4-GO-01..05`, `600` reqs @ `120.2/s`, `Go TCP P99 = 6.881 ms`, `PHASE_4_CAPSTONE_COMPLETED`).
 
 ---
 
@@ -315,6 +316,8 @@ go test -v -run TestDay21 .
 * 👉 **[`thresholds_day54_test.go`](./thresholds_day54_test.go):** Full 5-layer Gateway checkout integration test proving `29.99 -> 200 CLEARED`, `30.00/69.99 -> 200 REVIEW`, and `70.00/96.40 -> 403 DECLINED`.
 * 👉 **[`cmd/verifyday55/` Day 55 Cross-Process Load Verifier](./cmd/verifyday55/README.md):** Live 4-stage Go Keep-Alive + `ResilientFraudScorer` verifier (`Go TCP P99 = 5.825 ms`, `0` errors, `CERTIFIED_PASSED`).
 * 👉 **[`load_day55_test.go`](./load_day55_test.go):** 12-worker concurrent 5-layer Go Gateway stress test (`240` checkouts, `FraudAI_P99 = 1.288 ms`, `0` races).
+* 👉 **[`cmd/phase4audit/`](./cmd/phase4audit/README.md):** Live 5-gate Phase 4 Capstone Go <-> Python cross-process certifier (`Go TCP P99 = 6.881 ms`, `PHASE_4_CAPSTONE_COMPLETED`).
+* 👉 **[`phase4_capstone_test.go`](./phase4_capstone_test.go):** Master Phase 4 Gateway integration suite (`Pillars 1-4` CircuitBreaker recovery + `320` checkouts, `FraudAI_P99 = 1.212 ms`).
 
 ---
 

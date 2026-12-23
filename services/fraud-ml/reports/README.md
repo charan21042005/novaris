@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_55_Load_%26_Latency_Reports-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 55" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_56_Capstone_Reports_(6%2F6_PASSED)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 56" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Freports-3776AB?style=flat-square&logo=python&logoColor=white" alt="Reports" />
 </p>
 
@@ -52,6 +52,8 @@ This folder archives structured, reproducible verification artifacts generated b
 | **`day54_threshold_report.md`** | **Day 54** | Styled NOVARIS Day 54 Threshold Calibration report certifying `Score bands tuned to blueprint spec.` | [`day54_threshold_report.md`](./day54_threshold_report.md) |
 | **`day55_load_benchmark_metrics.json`** | **Day 55** | Machine-readable JSON sealing `D55-LOAD-01..04`, `c=1..32` sweep (`356.41 req/s` @ `c=16`, `Max ASGI P99=4.5628ms`), k6 digest (`9.2388ms` P99), & Little/Kingman queueing stats | [`day55_load_benchmark_metrics.json`](./day55_load_benchmark_metrics.json) |
 | **`day55_load_benchmark_report.md`** | **Day 55** | Styled NOVARIS Day 55 Load & Latency Benchmark report certifying `Sub-12ms P99 achieved.` | [`day55_load_benchmark_report.md`](./day55_load_benchmark_report.md) |
+| **`phase4_capstone_metrics.json`** | **Day 56** | Machine-readable JSON sealing `P4-CAP-01..06` (`PR-AUC=0.8452`, `TreeSHAP 1.51e-14`, `Feast 0.0`, `0` AST leaks, `k6 9.5443ms`, `Sweep Max ASGI 3.7388ms`) & retro notes | [`phase4_capstone_metrics.json`](./phase4_capstone_metrics.json) |
+| **`phase4_capstone_report.md`** | **Day 56** | Styled NOVARIS Day 56 Phase 4 Capstone Sign-Off report certifying `Fraud AI engine complete.` | [`phase4_capstone_report.md`](./phase4_capstone_report.md) |
 
 ```powershell
 # Regenerate Day 44–49 verification reports cleanly anytime
@@ -68,6 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day53_breaker.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day54_thresholds.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day55_load.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\capstone\run_day56_phase4_capstone.ps1
 ```
 
 ---

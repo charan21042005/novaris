@@ -26,7 +26,8 @@
   <img src="https://img.shields.io/badge/Day_52-VERIFIED_(Kafka_ML_Mean_1.48ms_%7C_P99_2.74ms)-00C853?style=flat-square&logo=apachekafka&logoColor=white" alt="Day 52 Verified" />
   <img src="https://img.shields.io/badge/Day_53-VERIFIED_(CircuitBreaker_%2B_Rules_0.014ms)-00C853?style=flat-square&logo=go&logoColor=white" alt="Day 53 Verified" />
   <img src="https://img.shields.io/badge/Day_54-VERIFIED_(Blueprint_0--30%2F30--70%2F70--100_%7C_PR--AUC_0.8452)-00C853?style=flat-square&logo=scikitlearn&logoColor=white" alt="Day 54 Verified" />
-  <img src="https://img.shields.io/badge/Day_55-VERIFIED_(k6_HTTP_P99_10.16ms_%7C_Go_TCP_4.54ms)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 55 Verified" />
+  <img src="https://img.shields.io/badge/Day_55-VERIFIED_(k6_HTTP_P99_9.54ms_%7C_Go_TCP_5.83ms)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 55 Verified" />
+  <img src="https://img.shields.io/badge/Day_56-COMPLETED_(Phase_4_Capstone_%7C_71%2F71_Pytest_%7C_13%2F13_NBs)-00E676?style=flat-square&logo=target&logoColor=white" alt="Day 56 Completed" />
   <img src="https://img.shields.io/badge/Server_ASGI_P99-0.4120ms_(96.6%25_SLA_Margin)-00E5FF?style=flat-square&logo=checkmarx&logoColor=white" alt="Server ASGI P99" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
@@ -102,7 +103,7 @@ This document is the **living central command cheat sheet** for **Phase 4: Real-
 7. [Day 49 — Week 7 Buffer, Review & Readiness Audit `[Pending]`](#7-day-49--week-7-buffer-review--readiness-audit-pending)
 8. [Day 50 — Fallback Scoring + Go Circuit Breaker Integration `[Pending]`](#8-day-50--fallback-scoring--go-circuit-breaker-integration-pending)
 9. [Days 51–55 — TreeSHAP Explainability, Kafka `novaris.tx.enriched` Triage & Integration `[Pending]`](#9-days-5155--treeshap-explainability-kafka-novaristxenriched-triage--integration-pending)
-10. [Day 56 — Phase 4 Capstone Sign-Off (`Sub-12ms` Synthetic Load Gate) `[Pending]`](#10-day-56--phase-4-capstone-sign-off-sub-12ms-synthetic-load-gate-pending)
+10. [Day 56 — Phase 4 Capstone Sign-Off (`Fraud AI engine complete.` | `71/71` Pytest | `5/5` Go `phase4audit`) ✅](#14-day-56--phase-4-capstone-review--e2e-sign-off-fraud-ai-engine-complete-)
 11. [Day 55 — Load & Latency Testing (`Grafana k6`, Pure ASGI + `gc.freeze()`, `cmd/verifyday55`, & `c=32` Sweep) ✅](#13-day-55--load--latency-testing-grafana-k6-pure-asgi--gcfreeze-cmdverifyday55--c32-sweep-)
 
 ---
@@ -2143,9 +2144,61 @@ Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/metrics/latency" -Method Get |
 
 ---
 
-## 14. Day 56 — Phase 4 Capstone Review & E2E Sign-Off `[Pending]`
+## 14. Day 56 — Phase 4 Capstone Review & E2E Sign-Off (`Fraud AI engine complete.`) ✅
 
-*Unified `cmd/phase4audit`, end-to-end Phase 1–4 capstone verification, ML ADR publication, and Phase 5 Observability readiness commands will be finalized here on Day 56.*
+### 14.1 One-Command Full 5-Stage Phase 4 Capstone CI Pipeline (`Go + k6 + phase4audit + 71 Pytest + 13 NBs`)
+
+```powershell
+# Windows PowerShell (`-NoNewWindow` + `AboveNormal` parity + 25x PEP 659 warmup):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\capstone\run_day56_phase4_capstone.ps1
+
+# Wrapper equivalent inside scripts/fraud_ml/:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_day56_phase4_capstone.ps1
+```
+
+```bash
+# Linux / macOS / WSL2 Bash (includes Go `-race` ThreadSanitizer!):
+bash ./scripts/capstone/run_day56_phase4_capstone.sh
+```
+
+---
+
+### 14.2 Go Phase 4 Master Integration Suite (`TestPhase4`) & Compiled Cross-Process `cmd/phase4audit`
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Master 5-Layer Go Gateway Capstone Suite (`Pillars 1-4` Fault Drill + `320` concurrent checkouts, FraudAI P99=1.212ms):
+go test -v -count=1 -run TestPhase4_CapstoneMasterCertification ./services/gateway
+
+# 2. Standalone Go CLI mock tests (`P4-GO-01..05` in-process verification):
+go test -v -count=1 ./services/gateway/cmd/phase4audit/...
+
+# 3. Live cross-process `cmd/phase4audit` against tuned FastAPI on `:18090` (`600` reqs @ `120.2 req/s`, Go TCP P99=6.881ms):
+# (Terminal 1: Set-Location services/fraud-ml && .\.venv\Scripts\python.exe -m app.main --host 127.0.0.1 --port 18090 --workers 1)
+go run ./services/gateway/cmd/phase4audit -ml-url http://127.0.0.1:18090 -workers 4 -requests 600 -target-rps 120 -sla-ms 12.0
+go run ./services/gateway/cmd/phase4audit -ml-url http://127.0.0.1:18090 -json
+```
+
+---
+
+### 14.3 Python 6-Gate Capstone Auditor (`app.cli_phase4_capstone`), Cumulative Pytest (`71/71`) & Notebook (`13/13`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run Day 56 Pytest suite (`5/5 PASSED`) and full cumulative Phase 4 suite (`71/71 PASSED`):
+.\.venv\Scripts\python.exe -m pytest tests/test_day56_phase4_capstone.py -v
+.\.venv\Scripts\python.exe -m pytest -v
+
+# 2. Execute 6-Gate Master Capstone Audit (`P4-CAP-01..06` -> reports/phase4_capstone_*.{json,md}):
+.\.venv\Scripts\python.exe -m app.cli_phase4_capstone
+.\.venv\Scripts\python.exe -m app.cli_phase4_capstone --json
+
+# 3. Re-execute Day 56 interactive notebook (`26` cells, `12` PNG figures -> `109` total Phase 4 charts, `0` errors):
+.\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml notebooks/day56_phase4_capstone.ipynb
+```
 
 ---
 

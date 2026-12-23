@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4-Day_55_Load_%26_Latency_Certified-00C853?style=flat-square&logo=k6&logoColor=white" alt="Phase 4 Day 55" />
+  <img src="https://img.shields.io/badge/Phase_4-Day_56_CAPSTONE_COMPLETE_(0.3.0--day56)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Phase 4 Day 56" />
   <img src="https://img.shields.io/badge/Package-services%2Ffraud--ml%2Fapp-3776AB?style=flat-square&logo=python&logoColor=white" alt="Package" />
   <img src="https://img.shields.io/badge/Contracts-Go_CircuitBreaker_Parity-FF6D00?style=flat-square&logo=pydantic&logoColor=white" alt="Go Parity" />
   <img src="https://img.shields.io/badge/Target-Sub--12ms_ONNX_Inference-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="SLA" />
@@ -44,7 +44,7 @@ flowchart LR
 
 | File | Responsibility | Key Public Symbols & Invariants | Link |
 | :--- | :--- | :--- | :---: |
-| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.2.8-day55"` | [`__init__.py`](./__init__.py) |
+| **`__init__.py`** | Package identity & semantic milestone version marker | `__version__ = "0.3.0-day56"` | [`__init__.py`](./__init__.py) |
 | **`config.py`** | Immutable 12-Factor environment configuration (`NOVARIS_FRAUD_ML_*` + `.env`) | `Settings(BaseSettings)` (`frozen=True`), `get_settings()` (`@lru_cache(maxsize=1)`), TCP bounds `1..65535`, `inference_sla_ms=12.0` | [`config.py`](./config.py) |
 | **`schemas.py`** | Go-parity Pydantic v2 request/response contracts & validation rules | `FraudDecision` (`CLEARED` / `REVIEW` / `DECLINED`), `FraudScoreRequest` (`amount_cents > 0`, non-blank IDs), `FraudScoreResponse`, `HealthResponse`, `ReadyResponse`, `RootServiceInfoResponse` | [`schemas.py`](./schemas.py) |
 | **`main.py`** | FastAPI ASGI factory, lifespan readiness hook, telemetry middleware & endpoints | `create_app(custom_settings=None)`, `_lifespan(app)`, `attach_telemetry_headers`, `compute_day43_stub_score`, module `app` | [`main.py`](./main.py) |
@@ -74,6 +74,8 @@ flowchart LR
 | **`cli_thresholds.py`** | Day 54 4-gate threshold calibration certifier (`D54-CAL-01..04`) verifying AST cleanliness, holdout PR/EV, & live `/v1/thresholds/*` | `ThresholdGateResult`, `Day54CliBundle`, `run_day54_cli_certification`, `write_day54_reports`, `main()` (`python -m app.cli_thresholds`) | [`cli_thresholds.py`](./cli_thresholds.py) |
 | **`benchmark_load.py`** | Day 55 asynchronous multi-concurrency ASGI sweep (`c = 1, 8, 16, 32`), `Little's Law` & `Kingman VUT` queueing kernels, and Grafana `k6` digest parser | `LatencyPercentileSummary`, `ConcurrencyLevelResult`, `K6BaselineDigest`, `compute_littles_law_concurrency`, `compute_kingman_queue_delay_ms`, `run_async_concurrency_sweep`, `load_k6_summary_report` | [`benchmark_load.py`](./benchmark_load.py) |
 | **`cli_load_bench.py`** | Day 55 4-gate Load & Latency certifier (`D55-LOAD-01..04`) auditing AST cleanliness, `800`-call `c=1..32` sweep, live `k6` TCP P99 (`9.2388ms`), & `/v1/metrics/latency` | `LoadGateResult`, `Day55BenchmarkBundle`, `run_day55_certification`, `write_day55_artifacts`, `main()` (`python -m app.cli_load_bench`) | [`cli_load_bench.py`](./cli_load_bench.py) |
+| **`phase4_capstone.py`** | Day 56 unified 6-gate Phase 4 Capstone Master Auditor (`P4-CAP-01..06`) & styled Markdown renderer certifying `Fraud AI engine complete.` | `Phase4CapstonePillar`, `Phase4CapstoneReport`, `run_phase4_capstone_audit`, `render_phase4_capstone_markdown`, `write_phase4_capstone_artifacts` | [`phase4_capstone.py`](./phase4_capstone.py) |
+| **`cli_phase4_capstone.py`** | Day 56 executable Capstone CLI exporting `phase4_capstone_{metrics.json,report.md}` and enforcing exit `0` across all 6 gates | `main()` (`python -m app.cli_phase4_capstone [--out-dir reports] [--json]`) | [`cli_phase4_capstone.py`](./cli_phase4_capstone.py) |
 
 ---
 
