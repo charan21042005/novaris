@@ -4,11 +4,23 @@
 # FILE: scripts/frontend/verify_day58_ui.ps1
 # PURPOSE: End-to-End Automated Verification of Tailwind v4, Shadcn UI, Responsive Nav & Themes
 # ==============================================================================
+#
+# HOW THIS 5-STAGE DAY 58 GATE WORKS:
+#   Stage [1/5]: Confirms `frontend/components.json` Shadcn manifest presence.
+#   Stage [2/5]: Runs `tsc -b --noEmit` guaranteeing zero strict TypeScript errors.
+#   Stage [3/5]: Executes `vitest run` (`10/10` specs across App + UI/Theme/Drawer).
+#   Stage [4/5]: Builds `vite build` + inspects `dist/assets/*.css` to prove Rust
+#                Oxide compiled real responsive & glass Tailwind utilities (`grid-cols-1`,
+#                `backdrop-blur`) rather than empty CSS placeholders!
+#   Stage [5/5]: Boots live Vite server on dedicated port 15173 (`--strictPort`)
+#                probing HTTP 200 delivery of `tokens.css`, `button.tsx` & `SidebarNav.tsx`.
+# ==============================================================================
 
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $FrontendDir = Join-Path $RepoRoot "frontend"
+# Non-conflicting CI verification port keeping user's interactive `:5173` server intact:
 $VitePort = 15173
 $BaseUrl = "http://127.0.0.1:$VitePort"
 
@@ -43,6 +55,7 @@ try {
     npm run build
     if ($LASTEXITCODE -ne 0) { throw "Vite production build failed" }
 
+    # Prove Tailwind v4 Oxide extracted real responsive grid & backdrop-blur utilities into CSS:
     $cssFiles = Get-ChildItem -Path (Join-Path $FrontendDir "dist\assets") -Filter "*.css"
     if (-not $cssFiles) { throw "Expected compiled Tailwind CSS chunk in dist/assets" }
     $cssText = ($cssFiles | Get-Content -Raw) -join "`n"
@@ -58,6 +71,7 @@ try {
         -PassThru `
         -NoNewWindow
 
+    # Poll TCP socket cleanly for up to 10s until Vite dev server answers HTTP 200:
     $ready = $false
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 250
@@ -73,6 +87,7 @@ try {
     }
     if (-not $ready) { throw "Vite dev server failed to respond on $BaseUrl within 10s" }
 
+    # Probe compiled dual-theme stylesheet, Shadcn Button primitive & responsive SidebarNav over HTTP:
     $cssResp = Invoke-WebRequest -Uri "$BaseUrl/src/styles/tokens.css" -UseBasicParsing
     if ($cssResp.StatusCode -ne 200 -or $cssResp.Content -notmatch "data-theme='light'") {
         throw "/src/styles/tokens.css did not serve compiled Tailwind + dual-theme CSS"

@@ -4,6 +4,16 @@
 // FILE: frontend/tests/ui.test.tsx
 // PURPOSE: Automated Verification of Shadcn Primitives, `cn()`, Navigation & Themes
 // ==============================================================================
+//
+// 📚 WHY TEST BOTH RUNTIME CLASSES (`cn()`) AND DOM INTERACTIONS (`Drawer`, `Theme`)?
+//    1. `cn()` checks prove Tailwind utility collision resolution mathematically
+//       (`px-2` replaces `px-4`, leaving non-conflicting `py-2` & `text-sm` intact).
+//    2. `Button asChild` proves Radix Slot composes valid `<a>` anchors cleanly.
+//    3. `theme-toggle-btn` asserts BOTH shell attributes AND root `<html>`
+//       `data-theme` / `.dark` mutations so future Radix portals stay themed.
+//    4. `desktop-sidebar-nav` + `mobile-nav-drawer` verify responsive navigation
+//       flows end-to-end without leaving stale mobile overlays on route selection.
+// ==============================================================================
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -42,11 +52,13 @@ describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dua
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
+    // Flip to Daylight Slate theme and confirm root `<html>` & `.dark` stay synchronized:
     fireEvent.click(screen.getByTestId('theme-toggle-btn'));
     expect(frame).toHaveAttribute('data-theme', 'light');
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
+    // Flip back to Dark Obsidian:
     fireEvent.click(screen.getByTestId('theme-toggle-btn'));
     expect(frame).toHaveAttribute('data-theme', 'dark');
   });
@@ -85,6 +97,7 @@ describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dua
     const drawer = screen.getByTestId('mobile-nav-drawer');
     expect(drawer).toBeInTheDocument();
 
+    // Selecting any route inside the mobile drawer navigates AND dismisses drawer cleanly:
     fireEvent.click(within(drawer).getByRole('button', { name: /Checkout Simulator/i }));
     expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
     expect(screen.getByTestId('scheduled-route-checkout')).toBeInTheDocument();
