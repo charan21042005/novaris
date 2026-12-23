@@ -47,9 +47,9 @@ try {
         $MlUrl = "http://127.0.0.1:$Port"
         Write-Host "[DAY 55] Booting live Uvicorn fraud-ml ($Workers worker(s)) on $MlUrl..." -ForegroundColor Cyan
         $uvicornArgs = @("-m", "app.main", "--host", "127.0.0.1", "--port", "$Port", "--workers", "$Workers")
-        $StartedServer = Start-Process -FilePath $PyCmd -ArgumentList $uvicornArgs -WorkingDirectory $ServiceDir -PassThru -WindowStyle Hidden
+        $StartedServer = Start-Process -FilePath $PyCmd -ArgumentList $uvicornArgs -WorkingDirectory $ServiceDir -PassThru -NoNewWindow
         try {
-            # Prevent Windows 11 from relegating hidden background Uvicorn processes to low-clock E-cores:
+            # Keep ephemeral Uvicorn on Windows Performance cores cleanly (no hidden-window EcoQoS throttle):
             $StartedServer.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
         } catch {}
 
@@ -69,13 +69,24 @@ try {
         if (-not $readyOk) {
             throw "Uvicorn failed readiness check at $MlUrl/ready"
         }
-        Write-Host "  GET /ready -> onnx=$($resp.onnx_loaded) shap=$($resp.shap_loaded) feast=$($resp.feast_loaded)" -ForegroundColor Green
+        # Pre-warm CPython PEP 659 specializing bytecode & Pydantic serializers prior to measurement:
+        $warmBody = '{"transaction_id":"tx-d55-warm","account_id":"acct-warm","amount_cents":2500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}'
+        for ($w = 0; $w -lt 25; $w++) {
+            $null = Invoke-RestMethod -Uri "$MlUrl/v1/score" -Method Post -ContentType "application/json" -Body $warmBody -TimeoutSec 2
+            if ($w -lt 5) {
+                $null = Invoke-RestMethod -Uri "$MlUrl/v1/thresholds/evaluate" -Method Post -ContentType "application/json" -Body '{"risk_score":15.0}' -TimeoutSec 2
+            }
+        }
+        Write-Host "  GET /ready -> onnx=$($resp.onnx_loaded) shap=$($resp.shap_loaded) feast=$($resp.feast_loaded) (warmed 25x)" -ForegroundColor Green
     }
 
     $SummaryJson = "loadtests/baselines/k6_day55_fraud_ml_latest.json"
     $SummaryMd = "loadtests/baselines/k6_day55_fraud_ml_summary.md"
 
     Write-Host "[DAY 55] Executing Grafana k6 load profile '$Profile' against $MlUrl..." -ForegroundColor Yellow
+    try {
+        [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
+    } catch {}
     & $K6Exe run `
         -e "PROFILE=$Profile" `
         -e "ML_URL=$MlUrl" `
