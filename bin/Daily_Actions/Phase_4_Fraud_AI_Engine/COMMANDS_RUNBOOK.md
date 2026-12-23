@@ -2202,6 +2202,97 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 
 ---
 
+### 14.4 Interactive Python Verification Probes (`From Memory: SHAP`, `Explain: Cutoff Shift`, `Murmur2`, `AST`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Verify From Memory (Live SHAP Efficiency Residual across CLEARED / REVIEW / DECLINED <= 1e-13):
+.\.venv\Scripts\python.exe -c "from fastapi.testclient import TestClient; from app.main import create_app; from app.config import Settings;
+with TestClient(create_app(Settings(environment='test'))) as c:
+    for tier, amt, v5, tr in [('CLEARED',2500,1,'trusted'),('REVIEW',600000,5,'new'),('DECLINED',1250000,26,'untrusted')]:
+        r = c.post('/v1/score', json={'transaction_id':f'tx-{tier}','account_id':'a1','amount_cents':amt,'velocity_5m':v5,'velocity_1h':v5*2,'device_trust':tr}).json()
+        print(f'{tier:8s} | score={r[\"risk_score\"]:6.2f} | dec={r[\"decision\"]:8s} | err={r[\"shap_additivity_error\"]:.2e} | top1={r[\"explanation_factors\"][0][\"feature\"]}')"
+
+# 2. Verify Explain (Lowering Approval Threshold Trade-Off across holdout 85,118 txns):
+.\.venv\Scripts\python.exe -c "import json; sw=json.load(open('reports/day54_threshold_metrics.json'))['calibration']['threshold_sweep'];
+[print(f'cutoff={pt[\"score_cutoff\"]:4.1f} | Prec={pt[\"precision\"]*100:5.2f}% | Rec={pt[\"recall\"]*100:5.2f}% | FP={pt[\"fp\"]:2d} | Alert={pt[\"alert_rate_pct\"]:.4f}% | Net=\${pt[\"net_savings_usd\"]:,.0f}') for pt in sw if pt['score_cutoff'] in (5.0, 15.0, 30.0, 70.0)]"
+
+# 3. Verify P4-CAP-05 AST Zero-Trainer Enforcement across all 6 production runtime modules:
+.\.venv\Scripts\python.exe -c "from app.week7_audit import audit_serving_ast_excludes_training_imports; leaks = audit_serving_ast_excludes_training_imports(target_files=('main.py','onnx_serving.py','shap_explainer.py','kafka_bridge.py','rule_fallback.py','score_bands.py')); assert leaks == []; print('AST Leaks:', leaks)"
+
+# 4. Verify Little's Law & In-Process Async Multi-Concurrency Sub-12ms Sweep (c = 1, 8, 16):
+.\.venv\Scripts\python.exe -c "from app.config import Settings; from app.benchmark_load import run_async_concurrency_sweep;
+res, _ = run_async_concurrency_sweep(Settings(model_mode='onnx-runtime', environment='development'), concurrency_levels=(1,8,16), requests_per_level=120);
+[print(f'c={r.concurrency:2d} | rps={r.throughput_rps:6.1f} | ORT_P99={r.ort_compute_p99_ms:.4f}ms | ASGI_P99={r.asgi_process_p99_ms:.4f}ms | SLA={r.within_12ms_sla_rate*100:.1f}%') for r in res]"
+```
+
+---
+
+### 14.5 Live HTTP Probes (`Invoke-RestMethod` & `curl`), Environment Overrides & Audit Report Inspection
+
+```powershell
+# Boot live Windows Selector-Loop Uvicorn server (Terminal 1):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m app.main --host 127.0.0.1 --port 18090 --workers 1
+
+# Terminal 2: Inspect /ready, /v1/thresholds/spec, /v1/feast/status, & live /v1/score SHAP JSON
+Invoke-RestMethod -Uri "http://127.0.0.1:18090/ready" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/thresholds/spec" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/feast/status" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:18090/v1/score" -Method Post -ContentType "application/json" -Body '{"transaction_id":"tx-cli-probe","account_id":"acct-1","amount_cents":1250000,"velocity_5m":26,"velocity_1h":42,"device_trust":"untrusted"}' | ConvertTo-Json -Depth 4
+
+# Verify sealed Day 56 JSON & Grafana k6 baselines from PowerShell:
+Get-Content ".\reports\phase4_capstone_metrics.json" | ConvertFrom-Json | Select-Object service_version, passed_gates, total_gates, outcome_certified
+```
+
+```bash
+# Linux / macOS / WSL2 curl equivalent:
+curl -sS http://127.0.0.1:18090/ready | jq .
+curl -sS -X POST http://127.0.0.1:18090/v1/score \
+  -H "Content-Type: application/json" \
+  -d '{"transaction_id":"tx-cli-probe","account_id":"acct-1","amount_cents":2500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}' | jq .
+```
+
+---
+
+### 14.6 Headless Audit of All `13/13` Jupyter Notebooks (`109` PNG Charts) & Production Docker Image Build
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Confirm 13/13 notebooks & count all 109 embedded 140 DPI PNG visualizations (`0` errors):
+@'
+import json, pathlib
+nbs = sorted(pathlib.Path("notebooks").glob("day*.ipynb"))
+tot = 0
+for p in nbs:
+    nb = json.loads(p.read_text("utf-8"))
+    pngs = sum(1 for c in nb["cells"] for o in c.get("outputs", []) if "image/png" in o.get("data", {}))
+    errs = sum(1 for c in nb["cells"] for o in c.get("outputs", []) if o.get("output_type") == "error")
+    assert errs == 0, f"{p.name} errored"
+    tot += pngs
+    print(f"{p.name}: cells={len(nb['cells'])} png={pngs} err={errs}")
+print(f"VERIFIED: {len(nbs)} notebooks | {tot} total PNGs | 0 errors")
+'@ | .\.venv\Scripts\python.exe -
+
+# 2. Optional: Build hardened unprivileged python:3.11-slim Docker image for Phase 5 cluster deployment:
+docker build -t novaris-fraud-ml:v0.3.0-day56 .
+```
+
+---
+
+### 14.7 Day 56 Capstone Troubleshooting Matrix (`Quick Fix Reference`)
+
+| Symptom Observed | Root Cause | Clean Fix |
+| :--- | :--- | :--- |
+| **`k6 HTTP P99` transiently exceeds `12 ms` while `ASGI P99` stays `3.5–5 ms`** | Win11 `-WindowStyle Hidden` triggers `EcoQoS` E-core throttling or AV scans compiled temp `.exe` | Launch Uvicorn & `k6` with `-NoNewWindow` + `AboveNormal` P-core priority & `25x` pre-warm (`run_day55_fraud_bench.ps1`) |
+| **Test suite shows `pkg_version != "0.3.0-day56"`** | Stale editable install or un-refreshed Python bytecode cache | Re-run from `services/fraud-ml` using `.\.venv\Scripts\python.exe -m pytest` |
+| **`cmd/phase4audit` fails `P4-GO-04` (`k6` digest check)** | `loadtests/baselines/k6_day55_fraud_ml_latest.json` missing or stale failure run | Run `.\loadtests\run_day55_fraud_bench.ps1 -Profile baseline` cleanly first (`or run_day56_phase4_capstone.ps1`) |
+| **Notebook execution raises `KeyError: 'shap_value'`** | Wire schema key is `shap_log_odds` (`app/schemas.py`) | Already standardized cleanly across [`day56_phase4_capstone.ipynb`](../../../services/fraud-ml/notebooks/day56_phase4_capstone.ipynb) |
+
+---
+
 <div align="center">
 
 <!-- Bottom Banner -->

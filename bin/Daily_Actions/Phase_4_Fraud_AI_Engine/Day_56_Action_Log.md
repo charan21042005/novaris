@@ -91,8 +91,17 @@
     - [24. Cross-Phase Polyglot Unification Matrix (`Phases 1 + 2 + 3 + 4 = Complete Core Bank + AI`)](#24-cross-phase-polyglot-unification-matrix-phases-1--2--3--4--complete-core-bank--ai)
     - [25. Beginner's 8-Minute Capstone Architecture Defense Script (`Whiteboard Walkthrough`)](#25-beginners-8-minute-capstone-architecture-defense-script-whiteboard-walkthrough)
     - [26. Verbatim Executed Output From Live 5-Stage Capstone Run (`run_day56_phase4_capstone.ps1`)](#26-verbatim-executed-output-from-live-5-stage-capstone-run-run_day56_phase4_capstoneps1)
-27. [Worked Mastery Self-Assessment & "Build From Scratch" Replication Checklist (`10` Solved Problems + `15` Gates)](#27-worked-mastery-self-assessment--build-from-scratch-replication-checklist-10-solved-problems--15-gates)
-28. [Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)](#28-complete-reproduction-commands--official-phase-4-graduation-certificate-days-4356)
+27. [Worked Mastery Self-Assessment & Numerical Drills (`10` Solved Problems)](#27-worked-mastery-self-assessment--numerical-drills-10-solved-problems)
+28. [Extended From-Scratch CS Foundations: Bits, Floats, NumPy Contiguous Buffers, GIL & Asyncio Loops](#28-extended-from-scratch-cs-foundations-bits-floats-numpy-contiguous-buffers-gil--asyncio-loops)
+29. [Probability Calibration & Financial Decision Theory From Zero (`Log-Loss -> Brier -> Murphy -> Chow 3-Band`)](#29-probability-calibration--financial-decision-theory-from-zero-log-loss---brier---murphy---chow-3-band)
+30. [Decision Trees to Gradient Boosted Ensembles From Scratch (`Entropy, Gini, Taylor Expansion & Gain`)](#30-decision-trees-to-gradient-boosted-ensembles-from-scratch-entropy-gini-taylor-expansion--gain)
+31. [Game Theory to Sub-2ms Explainability (`2^37 Coalitions -> Lundberg TreeSHAP EXTEND/UNWIND Trace`)](#31-game-theory-to-sub-2ms-explainability-237-coalitions---lundberg-treeshap-extendunwind-trace)
+32. [Temporal Feature Engineering & Zero-Skew Store Mechanics (`Parquet, SQLite B-Trees, AS-OF Joins`)](#32-temporal-feature-engineering--zero-skew-store-mechanics-parquet-sqlite-b-trees-as-of-joins)
+33. [Distributed Messaging, `Murmur2` Bitwise Mechanics & `CircuitBreaker` State Reliability](#33-distributed-messaging-murmur2-bitwise-mechanics--circuitbreaker-state-reliability)
+34. [OS Kernel Networking & Scheduling Reality (`TCP TIME_WAIT, Selector vs IOCP, EcoQoS vs CFS Quotas`)](#34-os-kernel-networking--scheduling-reality-tcp-time_wait-selector-vs-iocp-ecoqos-vs-cfs-quotas)
+35. [Extended Multi-Step Standalone Lab Solutions & Verification Matrix (`Expected Console Outputs`)](#35-extended-multi-step-standalone-lab-solutions--verification-matrix-expected-console-outputs)
+36. [Master 25-Point Phase 4 "Build From Scratch" Beginner Replication Checklist](#36-master-25-point-phase-4-build-from-scratch-beginner-replication-checklist)
+37. [Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)](#37-complete-reproduction-commands--official-phase-4-graduation-certificate-days-4356)
 
 ---
 
@@ -1487,7 +1496,9 @@ import (
 )
 
 func TestPhase4_CapstoneMasterCertification(t *testing.T) {
-	// Snapshot and restore package-level wiring cleanly so sibling suites stay isolated.
+	// Snapshot and restore ALL mutable package-level Go singletons inside `defer` so running
+	// this capstone suite never leaks mock producers, fraud clients, or velocity trackers
+	// into sibling Gateway unit/integration tests when executed in a single `go test` sweep.
 	prevScorer := GetFraudScorer()
 	prevEvtMode := IsEventDrivenSettlementEnabled()
 	prevProd := GetEventProducer()
@@ -1499,6 +1510,8 @@ func TestPhase4_CapstoneMasterCertification(t *testing.T) {
 		SetVelocityTracker(prevVT)
 	}()
 
+	// `faultEnabled` uses lock-free `atomic.Bool` because multiple concurrent worker goroutines
+	// hit our embedded mock server simultaneously under `-race` ThreadSanitizer checks!
 	var faultEnabled atomic.Bool
 	var mlMu sync.Mutex
 	mlLatenciesMs := make([]float64, 0, 400)
@@ -1696,7 +1709,10 @@ func TestPhase4_CapstoneMasterCertification(t *testing.T) {
 			go func(wid int) {
 				defer wg.Done()
 				for step := 0; step < perWorker; step++ {
+					// Tiny 2ms pacing simulates realistic multi-tenant checkout inter-arrival spacing
+					// while driving 16 simultaneous goroutines through JWT -> RateLimit -> HMAC -> Idempotency -> FraudAI.
 					time.Sleep(2 * time.Millisecond)
+					// Stratified 70% CLEARED / 20% REVIEW / 10% DECLINED mix mirrors real FinTech traffic shares.
 					slot := (wid*perWorker + step) % 10
 					amt := int64(2_500)
 					wantStatus := http.StatusOK
@@ -1916,8 +1932,15 @@ func newLocalCapstoneMLMock() *httptest.Server {
 	}))
 }
 
+// RunPhase4CapstoneAudit orchestrates the 5 cross-process Go <-> Python certification
+// gates (P4-GO-01 through P4-GO-05) against either a live tuned Uvicorn server or mock.
+// Notice the two concurrency safety patterns demonstrated here for beginners:
+//   1. `sync.Mutex` (`mu`) guards latency slice appends cleanly across N worker goroutines.
+//   2. A shared `http.Transport{MaxIdleConnsPerHost: 64}` reuses persistent TCP sockets so
+//      benchmarking never mistakes local Windows ephemeral port exhaustion for server lag!
 func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, requests int, targetRPS float64, slaMs float64) Phase4AuditReport {
 	baseURL := strings.TrimRight(mlBaseURL, "/")
+	// Keep-Alive HTTP pool avoids `TIME_WAIT` socket churn across 600 concurrent requests.
 	transport := &http.Transport{
 		MaxIdleConns:        64,
 		MaxIdleConnsPerHost: 64,
@@ -1949,7 +1972,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		})
 	}
 
-	// Gate 1: /ready + TreeSHAP Additivity + Blueprint 0-30/30-70/70-100 Spec
+	// Gate 1 (`P4-GO-01`): Verify boot-warmed ONNX/TreeSHAP/Feast readiness, SHAP Efficiency
+	// Axiom residual (`base + sum(phi) == log_odds`, err < 1e-4), and Blueprint bands spec.
 	t1 := time.Now()
 	rResp, rErr := httpClient.Get(baseURL + "/ready")
 	readyOK := false
@@ -1992,7 +2016,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		readyOK && specOK && shapOK, t1,
 		fmt.Sprintf("ready+onnx+shap+feast=%v | blueprint_0_30_70_100=%v | shap_additivity_err=%.2e", readyOK, specOK, shapErr))
 
-	// Gate 2: Open-Loop Keep-Alive Cross-Process Sub-12ms Burst
+	// Gate 2 (`P4-GO-02`): Warm persistent Keep-Alive TCP sockets first so first-request TLS/DNS
+	// initialization never pollutes steady-state percentile measurements, then dispatch N jobs.
 	t2 := time.Now()
 	warmPayload := []byte(`{"transaction_id":"tx-p4go-warm","account_id":"acct-warm","amount_cents":2500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}`)
 	for i := 0; i < workers*2; i++ {
@@ -2077,7 +2102,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		fmt.Sprintf("%d reqs @ %.1f req/s | Errors=%d | ORT P99=%.4fms | ASGI P99=%.4fms | Go TCP P99=%.3fms",
 			requests, float64(requests)/math.Max(burstSec, 0.001), errCount.Load(), ortP99, asgiP99, rep.GoClientP99Ms))
 
-	// Gate 3: Kafka Enriched Topic Bridge + Go ResilientFraudScorer Breaker Endurance
+	// Gate 3 (`P4-GO-03`): Validate Kafka enriched scoring topic dispatch AND run 60 consecutive
+	// Go `ResilientFraudScorer` invocations verifying CircuitBreaker remains cleanly CLOSED (0 fallbacks).
 	t3 := time.Now()
 	kBody := []byte(`{"event_id":"evt-p4go-3","event_type":"EnrichedTransactionEvent","transaction_id":"tx-p4go-kafka","payer_id":"payer-p4go","payee_id":"payee-1","amount_cents":1250000,"currency":"USD","merchant_id":"m1","account_seq":1,"features":{"payer_tx_count_5m":26,"payer_tx_count_1h":42,"payer_amount_1h_cents":2500000,"distinct_devices_24h":4,"ip_distance_km":9500,"geo_hop_risk":true,"feature_store_version":"feast_v1","enriched_at":"2026-12-23T08:00:00Z"}}`)
 	kResp, kErr := httpClient.Post(baseURL+"/v1/kafka/score-enriched", "application/json", bytes.NewReader(kBody))
@@ -2255,13 +2281,35 @@ func TestRunPhase4CapstoneAudit_StandaloneMock(t *testing.T) {
 #### Verbatim Audited Source: `docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md`
 
 ```markdown
-# ADR-0018: Phase 4 Capstone Sign-Off & Weeks 9–10 Observability & SRE Architecture Blueprint
+<div align="center">
 
-**Date:** 2026-12-23  
-**Status:** Accepted  
-**Phase / Milestone:** Phase 4 Capstone Review & Sign-Off (`Day 56: Fraud AI Engine Complete`)  
-**Milestone Target:** `Sub-12ms model inference latency under synthetic load.`  
-**Authors:** NOVARIS Core Engineering  
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🏛️ ADR-0018: Phase 4 Capstone Sign-Off (`Fraud AI engine complete.`) & Weeks 9–10 Observability Blueprint
+
+<p align="center">
+  <img src="https://img.shields.io/badge/ADR-0018_(Accepted)-00E676?style=flat-square&logo=markdown&logoColor=white" alt="ADR-0018 Accepted" />
+  <img src="https://img.shields.io/badge/Milestone-Day_56_of_84_(Phase_4_Capstone)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56" />
+  <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-00C853?style=flat-square&logo=python&logoColor=white" alt="Phase 4 Complete" />
+  <img src="https://img.shields.io/badge/Python_%2B_Go_Gates-6%2F6_%2B_5%2F5_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Gates Passed" />
+  <img src="https://img.shields.io/badge/k6_HTTP_P99-9.5443_ms_(99.65%25_%E2%89%A4_12ms)-00C853?style=flat-square&logo=k6&logoColor=white" alt="k6 HTTP P99" />
+  <img src="https://img.shields.io/badge/Go_TCP_P99-6.881_ms_(320_Checkouts_1.21ms_AI)-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go TCP P99" />
+  <img src="https://img.shields.io/badge/Pytest_%2B_NBs-71%2F71_%2B_13%2F13_(109_PNGs)-7C4DFF?style=flat-square&logo=pytest&logoColor=white" alt="Tests and Notebooks" />
+  <img src="https://img.shields.io/badge/Outcome-Fraud_AI_engine_complete.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+
+> **Date:** `2026-12-23` | **Status:** `Accepted`  
+> **Phase / Milestone:** Phase 4 Capstone Review & Sign-Off (`Day 56: Fraud AI Engine Complete`)  
+> **Milestone Target:** `Sub-12ms model inference latency under synthetic load.`  
+> **Outcome Certified:** **`Fraud AI engine complete.`** (`PHASE_4_CAPSTONE_COMPLETED`)  
+> **Authors:** NOVARIS Core & Fraud ML Engineering  
 
 ---
 
@@ -2309,6 +2357,29 @@ We formally mark **Phase 4 (`Fraud AI Engine`) COMPLETE (`PHASE_4_CAPSTONE_COMPL
 1. Export Prometheus `/metrics` histograms with banking buckets `[0.25, 0.5, 1, 2, 4, 6, 8, 10, 12, 16, 25, 40] ms` across both Go Gateway and Python Fraud-ML (`zero coarse P99 linear-interpolation false alarms`).
 2. Wire W3C `traceparent` / `X-Request-ID` OpenTelemetry distributed spans linking `Gateway -> Kafka Outbox -> Enricher -> Fraud-ML ONNX -> Settlement`.
 3. Add SLO alerting (`Apdex T=6ms`, `P99 > 12ms`, `CircuitBreaker OPEN > 0`, `PSI feature drift > 0.25`).
+
+---
+
+## 5. Consequences & Non-Negotiable Verification Invariants
+
+* **Positive Consequences:** Locks training-serving identity (`0.00e+00` Feast skew), synchronous game-theoretic explanations (`1.51e-14` TreeSHAP additivity), circuit-breaker payment continuity (`0.014 ms` OPEN rule fallback), calibrated `[0,30) / [30,70) / [70,100]` verdicts, and certified sub-12ms `P99` across Grafana `k6` (`9.5443 ms`), Go `cmd/phase4audit` (`6.881 ms`), and Python ASGI sweeps (`3.7388 ms`).
+* **Trade-Offs Accepted:** Gateway checkouts without external enriched Kafka snapshots use calibrated behavioral feature projections (`PR-AUC = 0.845239`), and automated Windows baseline CI enforces `-NoNewWindow` + `AboveNormal` P-core scheduling to avoid hidden-console `EcoQoS` throttling.
+* **Non-Negotiable CI Gate:** Every commit entering Phase 5 (`Days 57–70`) MUST keep all `71/71` Pytest cases, `6/6` `cli_phase4_capstone`, `5/5` `cmd/phase4audit`, `TestPhase4_CapstoneMasterCertification`, `13/13` zero-error notebooks (`109` PNGs), and live `k6 < 12ms` gates green via [`run_day56_phase4_capstone.ps1`](../../scripts/capstone/run_day56_phase4_capstone.ps1).
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture Decision Record • ADR-0018 (Phase 4 Capstone Sign-Off &amp; Weeks 9–10 Blueprint) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
 ```
 
 #### Verbatim Audited Source: `scripts/capstone/run_day56_phase4_capstone.ps1`
@@ -2931,9 +3002,7 @@ Outcome: Fraud AI engine complete.
 
 ---
 
----
-
-## 27. Worked Mastery Self-Assessment & "Build From Scratch" Replication Checklist (`10` Solved Problems + `15` Gates)
+## 27. Worked Mastery Self-Assessment & Numerical Drills (`10` Solved Problems)
 
 ### 27.1 Worked Numerical & Systems Self-Assessment (`10` Quick Exercises With Answers)
 
@@ -2960,9 +3029,202 @@ Outcome: Fraud AI engine complete.
 
 ---
 
-## 28. Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)
+---
 
-### 20.1 One-Command Full 5-Stage Phase 4 Capstone Certification (`Windows PowerShell` & `Linux/WSL2`)
+## 28. Extended From-Scratch CS Foundations: Bits, Floats, NumPy Contiguous Buffers, GIL & Asyncio Loops
+
+If you are approaching distributed ML systems straight from introductory programming, terms like *"IEEE-754 `float32` parity"*, *"GIL release"*, or *"Pure ASGI zero-copy"* can sound intimidating. Let us unpack every single layer cleanly from first principles with zero hand-waving!
+
+### 28.1 How Computers Actually Store Decimal Numbers (`float64` vs `float32` Inside XGBoost vs ONNX)
+
+* Every rational number in memory is packed in IEEE-754 binary floating-point scientific notation:
+  $$x = (-1)^{\text{sign}} \times (1.\text{mantissa})_2 \times 2^{\text{exponent} - \text{bias}}$$
+* **Python `float` (`float64` / 64 bits):** Uses 1 sign bit, 11 exponent bits, and **52 mantissa bits** (`~15.9` significant decimal digits of precision).
+* **ONNX Runtime / C++ SIMD Tensors (`float32` / 32 bits):** Uses 1 sign bit, 8 exponent bits, and **23 mantissa bits** (`~7.2` significant decimal digits; smallest relative spacing $\epsilon_{32} = 2^{-23} \approx 1.19 \times 10^{-7}$).
+* **Why This Explains Day 47 & Day 50:** Inside XGBoost JSON trees trained in C++, split thresholds were quantized to `float32`. When converting to `.onnx`, `onnxmltools` emits a `float32` `TreeEnsembleClassifier`. Evaluating one transaction row near an edge split (like `$0.77` on Day 50) in Python `float64` vs C++ `float32` could disagree by $10^{-8}$ unless BOTH ONNX Runtime AND our `shap_explainer.py` cast split comparisons strictly to `np.float32`! Result: **`3.58e-7` max probability diff and `0` flips across all `85,118` holdout payments!**
+
+### 28.2 Why NumPy `ndarray(1, 37, dtype=float32)` Beats `pandas.DataFrame` by `> 200x` Per Request
+
+Think about what `pd.DataFrame([row])` allocates in RAM just to look up 37 numbers:
+1. A Python dictionary hashing 37 string keys (`37` `PyUnicodeObject` pointer lookups).
+2. Two `pandas.Index` metadata trees (`row index` + `column index`).
+3. A `BlockManager` list wrapping underlying `ndarray` pointers plus Pandas type coercion checks (`~1,800+` Python heap objects created and later garbage-collected!).
+By contrast, NOVARIS's serving engine allocates **one contiguous 148-byte C array** (`np.empty((1, 37), dtype=np.float32)`): 3 adjacent 64-byte L1 CPU cache lines with zero string hashing, zero heap pointer chasing, and direct CFFI pointer handoff straight into C++ `onnxruntime`!
+
+### 28.3 The Python Global Interpreter Lock (`GIL`), C++ Extensions & Why Asyncio Scales Single-Worker Pods
+
+Beginner myth: *"Python has a GIL, so asyncio cannot scale!"*
+**Reality in NOVARIS (`--workers 1`):**
+1. The **GIL** only protects Python bytecode interpreting *pure Python objects*.
+2. Calling `onnxruntime.InferenceSession.run(...)` drops directly into compiled **C++ (`libonnxruntime`)**, releasing Python overhead across C++ array kernels in **`0.19 ms` median**!
+3. While socket I/O waits on kernel notifications via `WindowsSelectorEventLoop` (or `epoll` on Linux), CPython's single-threaded event loop multiplexes hundreds of concurrent `HTTP/1.1` connections using non-blocking sockets with zero OS thread context-switch thrashing (`c = 16`: **`270.7–356.4 req/s` with `0` errors!**).
+
+---
+
+## 29. Probability Calibration & Financial Decision Theory From Zero (`Log-Loss -> Brier -> Murphy -> Chow 3-Band`)
+
+A fraud detector's numeric output is only actionable when `0.70` genuinely means *"7 out of 10 identical transactions are stolen."*
+
+### 29.1 Binary Log-Loss (Cross-Entropy) vs Squared Probability Error (Brier Score)
+
+1. **Log-Loss (Training Objective):**
+   $$\ell(y_i, p_i) = -\Big[ y_i \ln(p_i) + (1 - y_i)\ln(1 - p_i) \Big]$$
+   Log-loss heavily punishes confident mistakes: claiming $p=0.01$ on a real fraud ($y=1$) adds $-\ln(0.01) = \mathbf{4.605}$ loss!
+2. **Brier Score (Calibration Verification Metric):**
+   $$\text{BS} = \frac{1}{N}\sum_{i=1}^{N} (p_i - y_i)^2 = \mathbf{0.00037337} \quad \text{(NOVARIS holdout, } N=85,118\text{)}$$
+   Compare against a climatological baseline always predicting base fraud prevalence $\bar{y} = 142 / 85,118 = 0.001668$:
+   $$\text{BS}_{\text{ref}} = \bar{y}(1 - \bar{y}) = 0.001665 \implies \textbf{Murphy Brier Skill Score (BSS)} = 1 - \frac{0.00037337}{0.001665} = \mathbf{77.58\%}$$
+
+### 29.2 Full Decision Matrix Economics Behind Blueprint Bands (`[0, 30) / [30, 70) / [70, 100]`)
+
+Consider four financial parameters in modern card acquiring:
+* Average stolen swipe principal + dispute fee: $L_{\text{fraud}} = \$120$
+* Human fraud analyst investigation cost: $C_{\text{rev}} = \$18$
+* False decline lost merchant margin + cardholder insult churn cost: $C_{\text{insult}} = \$60$
+
+Comparing expected costs for calibrated probability $p = \text{risk\_score} / 100$:
+$$\mathbb{E}[\text{Cost}(\text{CLEARED})] = 120 \cdot p, \qquad \mathbb{E}[\text{Cost}(\text{REVIEW})] = 18, \qquad \mathbb{E}[\text{Cost}(\text{DECLINED})] = 60 \cdot (1 - p)$$
+* At $p < 18 / 120 = 0.15 \text{–} 0.30$: **Auto-Approve (`CLEARED`)** saves `$18` analyst labor cleanly.
+* At $p \ge 1 - 18 / 60 = 0.70$: **Auto-Decline (`DECLINED`)** blocks confident thieves instantaneously (`HTTP 403`) without wasting human analyst minutes!
+* Inside **`[0.30, 0.70)`**: **Hold for Human Review (`REVIEW`)** caps uncertainty loss at `$18`, attaching Day 50 `TreeSHAP` drivers (`V14`, `V17`, `amount_log1p`, `velocity_5m`) so human reviewers decide in seconds!
+
+---
+
+## 30. Decision Trees to Gradient Boosted Ensembles From Scratch (`Entropy, Gini, Taylor Expansion & Gain`)
+
+### 30.1 Why One Decision Tree Overfits While 100 Shallow Trees Generalize
+
+A single deep tree ($D = 20$) memorizes isolated rows, yielding unstable high variance. **Gradient Boosting (`XGBoost`)** fixes depth strictly shallow ($D = 5$, max `32` leaves per tree) and trains **`100` residual-correcting trees sequentially**:
+* Tree `0` starts at neutral dataset log-odds $\phi_0 = -7.0641$.
+* Tree `t` fits the **exact gradient residuals** $g_i = p_i^{(t-1)} - y_i$ weighted by **local Hessian curvature** $h_i = p_i^{(t-1)}(1 - p_i^{(t-1)})$!
+* Why does **Hessian weighting** protect calibrated probabilities? Because transactions already near $p_i \approx 0.99$ or $p_i \approx 0.001$ have tiny $h_i \approx 0.01\text{–}0.001$, forcing subsequent trees to concentrate mathematical capacity directly onto the **uncertain `[0.30, 0.70)` boundary region**!
+* Every split maximizes regularized reduction in objective:
+  $$\mathcal{G} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma$$
+  Only positive gains ($\mathcal{G} > 0$) split, preventing noisy phantom branches on legitimate variation!
+
+---
+
+## 31. Game Theory to Sub-2ms Explainability (`2^37 Coalitions -> Lundberg TreeSHAP EXTEND/UNWIND Trace`)
+
+### 31.1 Why Exact Brute-Force Shapley Is Impossible & How Trees Collapse Complexity
+
+For 37 features ($M = 37$), evaluating every possible coalition ordering ($S \subseteq F \setminus \{j\}$) requires evaluating:
+$$2^{37} = \mathbf{137,438,953,472\text{ subset combinations per single transaction!}}$$
+Even at `1` nanosecond per subset, one payment would take **137 seconds**!
+Instead, inside [`app/shap_explainer.py`](../../../services/fraud-ml/app/shap_explainer.py), Lundberg's recursive `TreePathDependent` algorithm walks each tree **top-down once**, tracking the fraction of training samples following every branch (`cover` weights $w_z, w_o$):
+1. At each internal split on feature $f_k$:
+   - If $x$ travels down the node matching $f_k$, we **`EXTEND`** the polynomial path weights tracking positive weight `1` (`included in coalition`) and conditional path cover ratio `c_left / c_parent`.
+   - Along the **unvisited sibling branch**, we include zero-weight `0` proportion (`excluded from coalition`) cleanly in one pass without re-evaluating exponential subsets!
+2. Before stepping back up out of recursion (`DFS`), **`UNWIND`** restores exact polynomial state in $O(D)$ time per step (`total complexity O(T * L * D^2)`).
+3. Summing all 100 trees preserves exact additivity: **observed live fastAPI max error = `1.51e-14`** in **`1.4566 ms P99`**!
+
+---
+
+## 32. Temporal Feature Engineering & Zero-Skew Store Mechanics (`Parquet, SQLite B-Trees, AS-OF Joins`)
+
+### 32.1 Why Parquet + SQLite Beats Naive CSV + Ad-Hoc Dicts
+
+* **Offline Columnar Storage (`Apache Parquet` via `PyArrow 25.0.1`):** Stores `V1..V28`, `Amount`, and `event_timestamp` column-contiguous on disk—reading 30 historical feature entities across 10k rows requires scanning only touched columns in microseconds.
+* **Online Low-Latency Store (`SQLite` Indexed B-Tree / `Redis ZSET`):** Indexes primary entity keys (`transaction_id`, `account_id`) in `O(log N)` B-Tree pages cached in OS page cache (`OnlineLookupP99 = 2.493 ms` in Feast `P4-CAP-03`).
+* **Anti-Leakage Temporal Discipline (`AS-OF`):** Every entity timestamp snapshot strictly precedes event scoring timestamps, guaranteeing that **zero future velocity counts ever leak backwards into historical training batches**.
+* **Cyclical Angle Encoding (`sin/cos` on $24\text{h}$ Clock):** Why never pass raw `hour = 0..23` to distance/linear pipelines? Because `23:59` (`23.98`) and `00:01` (`0.02`) are physically **2 minutes apart**, yet linearly sit at opposite ends! Mapping $\theta = 2\pi \cdot \frac{t \bmod 86400}{86400}$ onto $(\sin\theta, \cos\theta)$ gives $\cos(23:59) \approx \cos(00:01) \approx \mathbf{+0.9999}$ seamlessly!
+
+---
+
+## 33. Distributed Messaging, `Murmur2` Bitwise Mechanics & `CircuitBreaker` State Reliability
+
+### 33.1 Bit-Exact `Murmur2` Compatibility Between Go & Python
+
+To ensure a user's rapid consecutive swipes never land on separate settlement consumers out of order, BOTH Go (`segmentio/kafka-go`) and Python (`app/kafka_bridge.py`) implement Apache Kafka's exact non-cryptographic **32-bit `MurmurHash2`**:
+1. Mix length with seed `0x9747b28c`, multiply 4-byte little-endian chunks cleanly by magic prime `0x5bd1e995`, rotate/XOR-shift (`r = 24`), and fold tail bytes (`1..3` remainder).
+2. Finalize avalanche (`h ^= h >>> 13; h *= m; h ^= h >>> 15`) masking to positive signed 31-bit integer: `(h & 0x7fffffff) % num_partitions`.
+Result proven on Day 52 & Day 56: `1,500` accounts divide uniformly (`~33.3%` per 3 partitions) with **zero split-brain ordering drift across languages**!
+
+### 33.2 Why NOVARIS Chooses `AP Safe Fallback` Inside `CircuitBreaker` Instead of Blocking Checkouts
+
+Remember Phase 3's **CAP / PACELC Theorem** (`Day 29`):
+* Core **PostgreSQL Ledger Settlement (`services/settlement`)** is strictly **CP** (consistency over availability: money never overdrafts or double-credits).
+* Synchronous **ML Scoring (`services/fraud-ml`)** sits behind a **`< 15 ms` CircuitBreaker (`AP Safe Degradation`)**: if Python pods crash (`503`) or hang (`> 15 ms`), `CircuitBreaker` snaps **`OPEN`** so Go never piles up blocking goroutines, failing safely in **`0.014 ms`** to `7` deterministic velocity & dollar rules (`e.g. amount >= $5,000 -> REVIEW`, small trusted swipe -> `CLEARED`).
+
+---
+
+## 34. OS Kernel Networking & Scheduling Reality (`TCP TIME_WAIT, Selector vs IOCP, EcoQoS vs CFS Quotas`)
+
+### 34.1 Why Opening a Fresh TCP Socket Per Request Kills Any `< 12ms` System (`TIME_WAIT`)
+
+If a benchmark client disables Keep-Alive (`noConnectionReuse: true`), every single call incurs:
+1. `SYN -> SYN-ACK -> ACK` 3-way TCP handshake (`~0.3–1.2 ms` even on loopback).
+2. Closing sockets leaves them trapped inside kernel **`TIME_WAIT`** (`30–120 s` on Windows/Linux). On a `~16,384`-port default ephemeral pool, closing `> 137 sockets/sec` exhausts every port in 2 minutes, crashing with `EADDRNOTAVAIL / WSAEADDRINUSE`!
+Keeping **`MaxIdleConnsPerHost: 64`** in Go and **`noConnectionReuse: false`** in Grafana `k6` keeps TCP sockets persistently warm!
+
+### 34.2 Windows 11 Hybrid P/E Core Scheduling (`-NoNewWindow` + `AboveNormal` vs `-WindowStyle Hidden`)
+
+Modern hybrid CPUs mix fast Performance (`P`) cores and low-clock Efficiency (`E`) cores. Windows 11 automatically tags backgrounded hidden windows (`Start-Process -WindowStyle Hidden`) with **`EcoQoS`**, pinning them onto low-frequency E-cores—which explains why `k6` saw occasional `17–29 ms` socket read waits even when Uvicorn `ASGI P99` stayed `3.5 ms`! Updating [`run_day55_fraud_bench.ps1`](../../../loadtests/run_day55_fraud_bench.ps1) and [`run_day56_phase4_capstone.ps1`](../../../scripts/capstone/run_day56_phase4_capstone.ps1) to spawn `-NoNewWindow` with `AboveNormal` P-core scheduling + `25x` pre-warm immediately restored **`k6 HTTP P99 = 9.5443 ms` (`99.65% <= 12.0 ms`)**! On Linux Kubernetes (`Phase 5/6`), the exact parallel equivalent is setting `requests.cpu == limits.cpu` (`Guaranteed QoS`) so Linux `CFS` bandwidth throttling never introduces hidden millisecond pauses.
+
+---
+
+## 35. Extended Multi-Step Standalone Lab Solutions & Verification Matrix (`Expected Console Outputs`)
+
+Expected outputs observed cleanly across our live NOVARIS runtime for Section 13's verification labs:
+
+```text
+# Lab 1 Expected Output (Live SHAP Efficiency Axiom Across 3 Tiers):
+CLEARED  | score=  0.25 | dec=CLEARED  | err=1.78e-15 | top1=...
+REVIEW   | score= 60.63 | dec=REVIEW   | err=3.55e-15 | top1=...
+DECLINED | score= 98.29 | dec=DECLINED | err=1.51e-14 | top1=...
+
+# Lab 2 Expected Output (Threshold Lowering Economic Trade-Off on 85,118 Holdout):
+cutoff= 5.0 | Prec=80.26% | Rec=85.92% | FP=30 | Alert=0.1786% | Net=$14,800
+cutoff=15.0 | ... (higher FP & queue than 30.0)
+cutoff=30.0 | Prec=86.26% | Rec=79.58% | FP=18 | Alert=0.1539% | Net=$14,840
+cutoff=70.0 | ... (higher Precision, auto-declines only confident fraud)
+
+# Lab 3 Expected Output (Murmur2 Deterministic Affinity & Zero-Trainer AST Guard):
+Murmur2 parts invariant: [1, 1, 1, 1, 1] | AST trainer leaks: []
+
+# Lab 4 Expected Output (Async Multi-Concurrency Sweep Under gc.freeze()):
+c= 1 | rps= 375.8 | ORT_P99=0.3662ms | ASGI_P99=3.1709ms | SLA=100.0%
+c= 8 | rps= 302.8 | ORT_P99=0.3238ms | ASGI_P99=3.2586ms | SLA=100.0%
+c=16 | rps= 270.7 | ORT_P99=0.4333ms | ASGI_P99=3.7388ms | SLA=100.0%
+```
+
+---
+
+## 36. Master 25-Point Phase 4 "Build From Scratch" Beginner Replication Checklist
+
+If you rebuilt Phase 4 from an empty folder tomorrow, verify every single box in exact dependency order:
+
+- [x] **01.** Create isolated Python `3.10+` `.venv` in `services/fraud-ml` with pinned FastAPI, Pydantic v2, `onnxruntime`, `xgboost`, `feast`, `pytest`.
+- [x] **02.** Lock environment config cleanly with `NOVARIS_FRAUD_ML_*` `BaseSettings` (`frozen=True`, `@lru_cache(maxsize=1)`).
+- [x] **03.** Expose `/`, `/healthz`, fail-closed `/ready` (`503 -> 200`), and typed `POST /v1/score`.
+- [x] **04.** Audit real Kaggle `creditcard.csv` (`284,807` rows, `1,081` duplicates, `0.1727%` fraud) proving `Dummy` Accuracy Paradox vs `PR-AUC`.
+- [x] **05.** Lock canonical `37` Kaggle + `12` Redis online features via SHA-256 `schema_fingerprint()`, `amount_log1p`, & Haversine impossible-travel math.
+- [x] **06.** Train deduplicated `XGBClassifier` (`scale_pos_weight = 1.0`) reaching **`PR-AUC = 0.8452`**, **`ROC-AUC = 0.9825`**, & `Precision = 93.39%`.
+- [x] **07.** Compile model cleanly into `115,993 B` `.onnx` binary (`2.24x` compression), asserting `max_abs_diff <= 1e-5` (`3.58e-7`) across `85,118` holdout rows.
+- [x] **08.** Pre-warm C++ `onnxruntime` inside FastAPI `_lifespan` gated behind `.onnx` SHA-256 tamper verification.
+- [x] **09.** Enforce static `ast.parse()` banning `sklearn`, `xgboost`, `pandas`, and `shap` across every production serving module (`0` leaks).
+- [x] **10.** Implement pure-NumPy Lundberg `TreeSHAP` ($O(TLD^2)$) aligned to `float32` splits (`additivity error <= 1.51e-14`), attached to every `/v1/score` & `/v1/explain`.
+- [x] **11.** Wire canonical `Feast 0.67.0` (`Parquet` offline <-> `SQLite` online + `@on_demand_feature_view`), verifying **`0.00e+00` skew** and `PIT` anti-leakage.
+- [x] **12.** Share exact Apache Kafka `Murmur2` (`0x9747b28c`) routing between Go & Python (`POST /v1/kafka/score-enriched`).
+- [x] **13.** Connect live Go `CircuitBreaker` inside `POST /v1/payments` with `7` deterministic fallback rules & `/v1/fault/mode` recovery drills.
+- [x] **14.** Calibrate Blueprint `0-30 / 30-70 / 70-100` score bands (`PR-AUC = 0.845239`, `0` ONNX flips, SQL schema `migrations/002` match).
+- [x] **15.** Strip Starlette `BaseHTTPMiddleware` into Pure ASGI `__call__`.
+- [x] **16.** Call `gc.freeze()` cleanly at end of `_lifespan` warmup + bypass `jsonable_encoder` via Rust `.model_dump_json()`.
+- [x] **17.** Pin single-worker Windows Uvicorn to `WindowsSelectorEventLoopPolicy()`.
+- [x] **18.** Build open-loop Grafana `k6 v1.8.3` (`ramping-arrival-rate` + jittered VUs) eliminating Coordinated Omission.
+- [x] **19.** Configure Windows CI runners with `-NoNewWindow` `AboveNormal` scheduling + `25x` pre-warm (`k6 HTTP P99 = 9.5443 ms`).
+- [x] **20.** Build compiled Go cross-process `cmd/phase4audit` verifier (`600` reqs @ `120.2/s`, `Go TCP P99 = 6.881 ms`, `5/5 PASS`).
+- [x] **21.** Certify `320` concurrent 5-layer Go Gateway checkouts (`TestPhase4_CapstoneMasterCertification`, `FraudAI P99 = 1.212 ms`, `0` races).
+- [x] **22.** Certify Python unified 6-gate `app.cli_phase4_capstone` (`6/6 PASS`, `Outcome: Fraud AI engine complete.`).
+- [x] **23.** Execute `71/71` cumulative Pytest suite cleanly (`test_day43..test_day56`).
+- [x] **24.** Execute all `13/13` Jupyter notebooks (`109` multi-panel 140 DPI charts, `err = 0`).
+- [x] **25.** Seal [`ADR-0018`](../../../docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md) handing clean Prometheus `[0.25..40] ms` buckets & OpenTelemetry tracing into **Weeks 9–10 (`Phase 5`)**!
+
+---
+
+## 37. Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)
+
+### 37.1 One-Command Full 5-Stage Phase 4 Capstone Certification (`Windows PowerShell` & `Linux/WSL2`)
 
 ```powershell
 # Runs: [1/5] Go Gateway TestPhase4 + Day 11-55 regressions -> [2/5] Live Grafana k6 Re-Run
@@ -2979,7 +3241,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 bash ./scripts/capstone/run_day56_phase4_capstone.sh
 ```
 
-### 20.2 Targeted Capstone Audit, CLI, Go Stress & Notebook Verification Commands
+### 37.2 Targeted Capstone Audit, CLI, Go Stress & Notebook Verification Commands
 
 ```powershell
 # 1. Python 6-Gate Capstone Master Audit CLI (`reports/phase4_capstone_*.{json,md}`) & Day 56 Pytest (`5/5` / `71/71`):
