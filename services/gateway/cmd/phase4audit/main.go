@@ -145,8 +145,15 @@ func newLocalCapstoneMLMock() *httptest.Server {
 	}))
 }
 
+// RunPhase4CapstoneAudit orchestrates the 5 cross-process Go <-> Python certification
+// gates (P4-GO-01 through P4-GO-05) against either a live tuned Uvicorn server or mock.
+// Notice the two concurrency safety patterns demonstrated here for beginners:
+//   1. `sync.Mutex` (`mu`) guards latency slice appends cleanly across N worker goroutines.
+//   2. A shared `http.Transport{MaxIdleConnsPerHost: 64}` reuses persistent TCP sockets so
+//      benchmarking never mistakes local Windows ephemeral port exhaustion for server lag!
 func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, requests int, targetRPS float64, slaMs float64) Phase4AuditReport {
 	baseURL := strings.TrimRight(mlBaseURL, "/")
+	// Keep-Alive HTTP pool avoids `TIME_WAIT` socket churn across 600 concurrent requests.
 	transport := &http.Transport{
 		MaxIdleConns:        64,
 		MaxIdleConnsPerHost: 64,
@@ -178,7 +185,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		})
 	}
 
-	// Gate 1: /ready + TreeSHAP Additivity + Blueprint 0-30/30-70/70-100 Spec
+	// Gate 1 (`P4-GO-01`): Verify boot-warmed ONNX/TreeSHAP/Feast readiness, SHAP Efficiency
+	// Axiom residual (`base + sum(phi) == log_odds`, err < 1e-4), and Blueprint bands spec.
 	t1 := time.Now()
 	rResp, rErr := httpClient.Get(baseURL + "/ready")
 	readyOK := false
@@ -221,7 +229,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		readyOK && specOK && shapOK, t1,
 		fmt.Sprintf("ready+onnx+shap+feast=%v | blueprint_0_30_70_100=%v | shap_additivity_err=%.2e", readyOK, specOK, shapErr))
 
-	// Gate 2: Open-Loop Keep-Alive Cross-Process Sub-12ms Burst
+	// Gate 2 (`P4-GO-02`): Warm persistent Keep-Alive TCP sockets first so first-request TLS/DNS
+	// initialization never pollutes steady-state percentile measurements, then dispatch N jobs.
 	t2 := time.Now()
 	warmPayload := []byte(`{"transaction_id":"tx-p4go-warm","account_id":"acct-warm","amount_cents":2500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}`)
 	for i := 0; i < workers*2; i++ {
@@ -306,7 +315,8 @@ func RunPhase4CapstoneAudit(ctx context.Context, mlBaseURL string, workers int, 
 		fmt.Sprintf("%d reqs @ %.1f req/s | Errors=%d | ORT P99=%.4fms | ASGI P99=%.4fms | Go TCP P99=%.3fms",
 			requests, float64(requests)/math.Max(burstSec, 0.001), errCount.Load(), ortP99, asgiP99, rep.GoClientP99Ms))
 
-	// Gate 3: Kafka Enriched Topic Bridge + Go ResilientFraudScorer Breaker Endurance
+	// Gate 3 (`P4-GO-03`): Validate Kafka enriched scoring topic dispatch AND run 60 consecutive
+	// Go `ResilientFraudScorer` invocations verifying CircuitBreaker remains cleanly CLOSED (0 fallbacks).
 	t3 := time.Now()
 	kBody := []byte(`{"event_id":"evt-p4go-3","event_type":"EnrichedTransactionEvent","transaction_id":"tx-p4go-kafka","payer_id":"payer-p4go","payee_id":"payee-1","amount_cents":1250000,"currency":"USD","merchant_id":"m1","account_seq":1,"features":{"payer_tx_count_5m":26,"payer_tx_count_1h":42,"payer_amount_1h_cents":2500000,"distinct_devices_24h":4,"ip_distance_km":9500,"geo_hop_risk":true,"feature_store_version":"feast_v1","enriched_at":"2026-12-23T08:00:00Z"}}`)
 	kResp, kErr := httpClient.Post(baseURL+"/v1/kafka/score-enriched", "application/json", bytes.NewReader(kBody))

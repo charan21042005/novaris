@@ -40,7 +40,9 @@ import (
 )
 
 func TestPhase4_CapstoneMasterCertification(t *testing.T) {
-	// Snapshot and restore package-level wiring cleanly so sibling suites stay isolated.
+	// Snapshot and restore ALL mutable package-level Go singletons inside `defer` so running
+	// this capstone suite never leaks mock producers, fraud clients, or velocity trackers
+	// into sibling Gateway unit/integration tests when executed in a single `go test` sweep.
 	prevScorer := GetFraudScorer()
 	prevEvtMode := IsEventDrivenSettlementEnabled()
 	prevProd := GetEventProducer()
@@ -52,6 +54,8 @@ func TestPhase4_CapstoneMasterCertification(t *testing.T) {
 		SetVelocityTracker(prevVT)
 	}()
 
+	// `faultEnabled` uses lock-free `atomic.Bool` because multiple concurrent worker goroutines
+	// hit our embedded mock server simultaneously under `-race` ThreadSanitizer checks!
 	var faultEnabled atomic.Bool
 	var mlMu sync.Mutex
 	mlLatenciesMs := make([]float64, 0, 400)
@@ -249,7 +253,10 @@ func TestPhase4_CapstoneMasterCertification(t *testing.T) {
 			go func(wid int) {
 				defer wg.Done()
 				for step := 0; step < perWorker; step++ {
+					// Tiny 2ms pacing simulates realistic multi-tenant checkout inter-arrival spacing
+					// while driving 16 simultaneous goroutines through JWT -> RateLimit -> HMAC -> Idempotency -> FraudAI.
 					time.Sleep(2 * time.Millisecond)
+					// Stratified 70% CLEARED / 20% REVIEW / 10% DECLINED mix mirrors real FinTech traffic shares.
 					slot := (wid*perWorker + step) % 10
 					amt := int64(2_500)
 					wantStatus := http.StatusOK
