@@ -222,7 +222,7 @@ If the Machine Learning inference pod experiences an unexpected crash or network
 novaris/
 ├── api/                              # OpenAPI 3.0 specifications (openapi.yaml, openapi.json)
 ├── assets/                           # SVG header/footer banners & visual documentation assets
-├── bin/Daily_Actions/                # Phase 1–4 Daily Engineering Action Logs & Runbooks
+├── bin/Daily_Actions/                # Phase 1–5 Daily Engineering Action Logs & Runbooks
 ├── deployments/
 │   ├── docker-compose.yml            # Local dev mesh (Postgres 16, Redis 7, Kafka KRaft)
 │   └── postman/                      # End-to-end Postman gateway verification collections
@@ -230,7 +230,10 @@ novaris/
 │   ├── adr/                          # Architecture Decision Records (ADR-0001 .. ADR-0017)
 │   ├── ADR-002-concurrency-design-decisions.md
 │   └── README.md
-├── frontend/                         # [Phase 5 Upcoming] Analyst Dashboard (React 19 + Vite)
+├── frontend/                         # [Phase 5 Active: Day 57 Verified] React 19 + TypeScript 7 + Vite 8 Ops Console
+│   ├── src/                          # App, main, components/, config/, styles/, types/ (each README-documented)
+│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library automated specs (5/5 PASSED)
+│   └── vite.config.ts                # Native ESM dev server (:5173), /api/gateway + /api/fraud + /ws proxies
 ├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
 ├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
 ├── scripts/                          # PowerShell & Bash runners (fraud_ml, chaos, pprof, regression)
