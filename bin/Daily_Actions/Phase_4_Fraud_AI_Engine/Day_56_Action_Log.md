@@ -5580,10 +5580,27 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
                         [x] Canonical Feast 0.67.0 Store (0.00e+00 Skew | PIT Safe)
                         [x] Live Kafka + Go CircuitBreaker Fallback + 0-30/70-100
                         [x] Sub-12ms Verified Under Load (k6 P99=9.5443ms | Go=6.881ms)
-   Quality & Isolation: 71/71 Pytest | 0 AST Leaks | 13/13 Notebooks (109 PNGs)
+   Quality & Isolation: 71/71 Pytest | 0 AST Leaks | 13/13 Notebooks (109 -> 117 PNGs)
    Next Milestone     : Weeks 9–10 (Phase 5: Observability, Tracing & Production SRE)
 ================================================================================
 ```
+
+---
+
+## 69. Extended Day 56 Visual Showcase (`day56_phase4_capstone.ipynb` — Visuals `13–20` Executed, `42` Cells / `20` PNGs / `0` Errors -> `117` Cumulative Charts)
+
+[`services/fraud-ml/notebooks/day56_phase4_capstone.ipynb`](../../../services/fraud-ml/notebooks/day56_phase4_capstone.ipynb) has been expanded zero-regression from `26` cells (`12` visuals) to **`42` executed cells and `20` multi-panel 140 DPI PNG charts (`err = 0 PASS`, `3.19 MB`)**, bringing cumulative visual certifications across all `13/13` Phase 4 Jupyter notebooks (`day44..day56`) to **`117` embedded figures**:
+
+| Extended Visual | Multi-Panel Data Science & Engineering Plot | Live Insight Demonstrated |
+| :---: | :--- | :--- |
+| **Visual 13** | **Chow (1970) 3-Band Bayes Cost Curves & Calibration Scorecard** | Plots $\mathbb{E}[\text{Cost}]$ (`$120p`, `$18`, `$60(1-p)`) alongside holdout PR-AUC, ROC-AUC, & Murphy BSS (`Brier = 0.000373`). |
+| **Visual 14** | **SHAP Sigmoid Derivative ($dp/dz = p(1-p)$) & `/v1/explain` 37D Top-8** | Shows probability sensitivity peaking at $p=0.50$ and audits live 37-feature log-odds attributions (`1.51e-14` error). |
+| **Visual 15** | **Feast Temporal `AS-OF` Anti-Leakage & Cyclical $S^1$ Midnight Circle** | Contrasts strict $\tau \le 210\text{s}$ (`v=2`) against leaky future (`v=19`) and maps `23:59 <-> 00:01` cosine proximity (`+0.9999`). |
+| **Visual 16** | **`rule_fallback.py` Escalation Heatmap & Effective Bank Recall Decay** | Renders exact 7-rule Go/Py parity grid (`12..94`) + demonstrates why `99.65%` `<12ms` SLA keeps bank fraud recall near `83%`. |
+| **Visual 17** | **Coordinated Omission Shockwave & Binomial Sample Power (`n=50 vs 2,538`)** | Exposes `180 ms` open-loop queue cascade and proves why `n=50` falsely passes `5%`-broken servers `7.7%` of the time vs `n=2,538`! |
+| **Visual 18** | **Kingman VUT Hockey-Stick ($\rho = 20.3\%$) & 12-Hop Fan-Out Amplifier** | Plots live Day 56 utilization cleanly inside flat zone and shows why `95%` hop SLAs fail `46%` by hop 12 vs `99.65%`. |
+| **Visual 19** | **K8s Guaranteed-QoS HPA Scaling (`1k..15k TPS`) & `2,000`-Boot 95% P99 CI** | Computes pod scaling (`--workers 1`, $\rho \le 45\%$) alongside non-parametric `2,000`-resample `95% P99 CI` cleanly under `12.0 ms`. |
+| **Visual 20** | **Grand Phase 4 Mastery Hexagon (`6` Axes = `100%`) & `visuals_rendered: 20` Seal** | Certifies every ML, Explainability, Feast, Resilience, Latency & Test dimension in one unifying polar radar chart! |
 
 ---
 

@@ -2196,7 +2196,7 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
 .\.venv\Scripts\python.exe -m app.cli_phase4_capstone
 .\.venv\Scripts\python.exe -m app.cli_phase4_capstone --json
 
-# 3. Re-execute Day 56 interactive notebook (`26` cells, `12` PNG figures -> `109` total Phase 4 charts, `0` errors):
+# 3. Re-execute Day 56 interactive notebook (`42` cells, `20` PNG figures -> `117` total Phase 4 charts, `0` errors):
 .\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml notebooks/day56_phase4_capstone.ipynb
 ```
 
@@ -2256,12 +2256,12 @@ curl -sS -X POST http://127.0.0.1:18090/v1/score \
 
 ---
 
-### 14.6 Headless Audit of All `13/13` Jupyter Notebooks (`109` PNG Charts) & Production Docker Image Build
+### 14.6 Headless Audit of All `13/13` Jupyter Notebooks (`117` PNG Charts) & Production Docker Image Build
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# 1. Confirm 13/13 notebooks & count all 109 embedded 140 DPI PNG visualizations (`0` errors):
+# 1. Confirm 13/13 notebooks & count all 117 embedded 140 DPI PNG visualizations (`0` errors):
 @'
 import json, pathlib
 nbs = sorted(pathlib.Path("notebooks").glob("day*.ipynb"))
