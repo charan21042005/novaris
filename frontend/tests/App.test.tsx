@@ -4,6 +4,14 @@
 // FILE: frontend/tests/App.test.tsx
 // PURPOSE: Automated Verification of React 19 Shell, Virtual DOM Diff & Config
 // ==============================================================================
+//
+// 📚 TESTING LIBRARY PHILOSOPHY (`Arrange -> Act -> Assert`):
+//    Instead of peeking into private React hooks, these specs interact via true
+//    browser ARIA roles (`role="tab"`, `role="button"`, `role="heading"`). Spec #3
+//    explicitly captures the `<header>` DOM object reference BEFORE clicking
+//    Virtual DOM Probe actions and asserts strict JS reference equality (`toBe`)
+//    afterward—mathematically proving selective Fiber diffing left `<header>` intact!
+// ==============================================================================
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -41,6 +49,7 @@ describe('NOVARIS Day 57 — React 19 + TypeScript + Vite Operations Blank Shell
   it('demonstrates Virtual DOM reconciliation: state updates re-render only changed nodes while header stays mounted', () => {
     render(<App />);
 
+    // Capture exact live DOM reference to `<header>` before triggering child state changes:
     const headerBefore = screen.getByTestId('novaris-shell-header');
 
     // Switch tab to the interactive Virtual DOM probe:
