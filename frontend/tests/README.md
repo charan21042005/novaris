@@ -1,0 +1,58 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🧪 NOVARIS Frontend Automated Test Suite (`/frontend/tests`)
+### Vitest 5.1.2 + JSDOM + React Testing Library Component & Virtual DOM Diff Verification (`5/5 PASSED`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_57_5%2F5_Specs_PASSED_(154ms)-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 5/5" />
+  <img src="https://img.shields.io/badge/Environment-JSDOM_31.3.0_%2B_Testing_Library-7C4DFF?style=flat-square&logo=testinglibrary&logoColor=white" alt="Testing Library" />
+</p>
+
+---
+
+</div>
+
+## 📌 Package Overview
+
+[`frontend/tests`](../README.md) validates React 19 UI rendering, accessibility ARIA roles, Virtual DOM node-preservation guarantees, and immutable shell configuration in Node.js via **Vitest 5.1.2** + **JSDOM** (`npm run test`).
+
+```mermaid
+flowchart LR
+    Vitest["Vitest 5.1.2\n(vite.config.ts JSDOM)"] --> Setup["tests/setup.ts\njest-dom matchers + afterEach cleanup()"]
+    Setup --> Specs["tests/App.test.tsx (5 Specs)"]
+    Specs --> S1["1. Blank Shell & React 19 Badge"]
+    Specs --> S2["2. All 6 Week 9 Capability Slots"]
+    Specs --> S3["3. Virtual DOM Diff & Header Identity"]
+    Specs --> S4["4. Density Toggle & Blueprint Tab"]
+    Specs --> S5["5. Frozen Proxy Env Defaults"]
+```
+
+---
+
+## 📂 Test Files Index
+
+| File | Coverage Scope | Key Assertions Verified | Link |
+| :--- | :--- | :--- | :---: |
+| **`setup.ts`** | Global Vitest setup & teardown | Registers `@testing-library/jest-dom/vitest` DOM matchers and executes `afterEach(() => cleanup())` for clean test isolation | [`setup.ts`](./setup.ts) |
+| **`App.test.tsx`** | End-to-end Day 57 shell verification (`5/5 PASSED` in `154ms`) | Verifies NOVARIS blank shell, `6` module slots, Virtual DOM cycle `#1->#2->#3` (`CLEARED -> REVIEW -> DECLINED`) while proving `<header>` DOM node reference identity never remounts, density toggle, & frozen `/api/*` proxies | [`App.test.tsx`](./App.test.tsx) |
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Frontend Test Suite • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
