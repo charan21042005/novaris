@@ -1,54 +1,115 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/src/App.tsx
-// PURPOSE: Root Shell Composition Managing View Tabs & Layout Density State
-// ==============================================================================
-//
-// 📚 CONCEPT: DECLARATIVE STATE -> VIRTUAL DOM RECONCILIATION
-//    Notice how `<App />` holds ONLY lightweight UI shell state (`activeView`,
-//    `density`). We NEVER imperatively manipulate `document.body.classList` or
-//    clear child nodes with `innerHTML`. Changing `activeView` simply causes
-//    React 19 to reconcile `<main>` cleanly while `<ShellHeader />` and
-//    `<footer>` keep their existing DOM nodes mounted without flickering.
+// PURPOSE: Responsive Multi-Region App Shell With Nav Rail, Mobile Drawer & Theme
 // ==============================================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
+import { ScheduledModulePlaceholder } from '@/components/ScheduledModulePlaceholder';
 import { ShellHeader } from '@/components/ShellHeader';
+import { SidebarNav } from '@/components/SidebarNav';
 import { VirtualDomProbe } from '@/components/VirtualDomProbe';
-import { getShellEnvironmentConfig } from '@/config/environment';
-import type { ShellDensity, ShellViewMode } from '@/types/shell';
+import { SHELL_NAV_ITEMS, getShellEnvironmentConfig } from '@/config/environment';
+import type { ShellDensity, ShellThemeMode, ShellViewMode } from '@/types/shell';
 
 export function App() {
   const env = getShellEnvironmentConfig();
   const [activeView, setActiveView] = useState<ShellViewMode>('canvas');
   const [density, setDensity] = useState<ShellDensity>('comfortable');
+  const [theme, setTheme] = useState<ShellThemeMode>('dark');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+
+  // Sync active theme attribute onto root `<html>` so CSS Custom Properties,
+  // Radix portals, and Tailwind `dark:*` variants cascade uniformly:
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  function handleSelectView(view: ShellViewMode): void {
+    setActiveView(view);
+    setMobileNavOpen(false);
+  }
 
   function handleToggleDensity(): void {
     setDensity((prev) => (prev === 'comfortable' ? 'compact' : 'comfortable'));
   }
 
+  function handleToggleTheme(): void {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
+
+  const activeNavItem = SHELL_NAV_ITEMS.find((item) => item.id === activeView);
+
   return (
-    <div className="nv-app-frame" data-density={density} data-testid="novaris-app-frame">
+    <div
+      className="nv-canvas-atmosphere relative flex min-h-screen flex-col text-foreground transition-colors"
+      data-density={density}
+      data-theme={theme}
+      data-testid="novaris-app-frame"
+    >
+      <div className="nv-dot-grid pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
+
       <ShellHeader
         env={env}
         activeView={activeView}
         density={density}
-        onSelectView={setActiveView}
+        theme={theme}
+        mobileNavOpen={mobileNavOpen}
+        onSelectView={handleSelectView}
         onToggleDensity={handleToggleDensity}
+        onToggleTheme={handleToggleTheme}
+        onOpenMobileNav={() => setMobileNavOpen(true)}
       />
 
-      <main className="nv-main" data-testid="novaris-main-workspace">
-        {activeView === 'canvas' && <BlankWorkspaceCanvas env={env} />}
-        {activeView === 'vdom-probe' && <VirtualDomProbe />}
-        {activeView === 'blueprint' && <ArchitectureBlueprintPane env={env} />}
-      </main>
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1">
+        <SidebarNav
+          activeView={activeView}
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          onSelectView={handleSelectView}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          onCloseMobile={() => setMobileNavOpen(false)}
+        />
 
-      <footer className="nv-footer" data-testid="novaris-shell-footer">
-        <div className="nv-footer-inner">
-          <span>{env.appName} • Phase 5 Blank Shell</span>
+        <main
+          className={
+            density === 'compact'
+              ? 'flex-1 px-4 py-4 sm:px-6'
+              : 'flex-1 px-4 py-6 sm:px-6 lg:px-8'
+          }
+          data-testid="novaris-main-workspace"
+        >
+          {activeView === 'canvas' && (
+            <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
+          )}
+          {activeView === 'vdom-probe' && <VirtualDomProbe />}
+          {activeView === 'blueprint' && (
+            <ArchitectureBlueprintPane env={env} theme={theme} />
+          )}
+          {(activeView === 'telemetry' ||
+            activeView === 'triage' ||
+            activeView === 'checkout' ||
+            activeView === 'mlops') &&
+            activeNavItem && (
+              <ScheduledModulePlaceholder
+                item={activeNavItem}
+                onBackToShell={handleSelectView}
+              />
+            )}
+        </main>
+      </div>
+
+      <footer
+        className="relative z-10 border-t border-border bg-card/85 backdrop-blur-sm"
+        data-testid="novaris-shell-footer"
+      >
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs text-muted-foreground sm:px-6">
+          <span>{env.appName} • Phase 5 Tailwind v4 + Shadcn UI Shell</span>
           <span>
             Mode: {env.isStrictDevMode ? 'Vite Native ESM Dev' : 'Production Bundle'} • Zero Mock
             Data

@@ -1,69 +1,89 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/src/components/ArchitectureBlueprintPane.tsx
-// PURPOSE: Inspectable Vite Proxy & Polyglot Backend Contract Summary
-// ==============================================================================
-//
-// 📚 SAME-ORIGIN POLICY & KUBERNETES INGRESS SYMMETRY:
-//    Using relative API bases (`/api/gateway`, `/api/fraud`, `/ws`) lets Vite
-//    act as a local dev reverse proxy on :5173 so React components NEVER bake
-//    hardcoded ports (`localhost:8080`) into TypeScript code—matching Phase 6
-//    Kubernetes Nginx/Envoy Ingress rules identically!
+// PURPOSE: Inspectable Tailwind v4 Theme Polarity & Vite Same-Origin Proxy Spec
 // ==============================================================================
 
-import type { ShellEnvironmentConfig } from '@/types/shell';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { ShellEnvironmentConfig, ShellThemeMode } from '@/types/shell';
 
 interface ArchitectureBlueprintPaneProps {
   readonly env: ShellEnvironmentConfig;
+  readonly theme: ShellThemeMode;
 }
 
 /**
- * Displays the exact dev proxy & port topology bridging Day 57's browser origin
- * (`:5173`) to NOVARIS's certified Go Gateway (`:8080`) and Fraud-ML ONNX Engine (`:8090`).
+ * Summarizes NOVARIS's Tailwind v4 + Shadcn design-system architecture alongside
+ * Vite's same-origin proxy map bridging UI `:5173` -> Go `:8080` & Fraud-ML `:8090`.
  */
-export function ArchitectureBlueprintPane({ env }: ArchitectureBlueprintPaneProps) {
+export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintPaneProps) {
   return (
-    <section className="nv-blueprint-box" aria-labelledby="blueprint-heading">
-      <div>
-        <span className="nv-eyebrow">Origin Boundary • Same-Origin Vite Proxy</span>
-        <h2 id="blueprint-heading" className="nv-slot-title" style={{ fontSize: '1.2rem' }}>
-          Polyglot Frontend-to-Backend Routing Topology
-        </h2>
-        <p className="nv-hero-copy" style={{ marginTop: '0.5rem' }}>
-          By proxying <code>/api/gateway</code>, <code>/api/fraud</code>, and <code>/ws</code>{' '}
-          inside Vite&apos;s dev server, the React console talks identically to relative paths in
-          both local development and future Kubernetes Ingress (Phase 6)—avoiding fragile hardcoded{' '}
-          <code>localhost:8080</code> URLs inside UI components.
-        </p>
+    <Card className="border-border shadow-md">
+      <CardHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="cyan">Day 58 Design System • TailwindCSS v4 + Shadcn UI</Badge>
+          <Badge variant="emerald">Active Theme: {theme.toUpperCase()}</Badge>
+        </div>
+        <CardTitle className="mt-1 text-xl">
+          Polyglot Frontend-to-Backend Routing &amp; Theme Polarity Specification
+        </CardTitle>
+        <CardDescription>
+          Semantic CSS variables switch instantaneously between Dark Obsidian and Daylight modes
+          while preserving identical relative `/api/*` proxy contracts cleanly.
+        </CardDescription>
+      </CardHeader>
 
-        <pre className="nv-code-strip">
+      <CardContent>
+        <Tabs defaultValue="proxy" className="w-full">
+          <TabsList>
+            <TabsTrigger value="proxy">Vite Reverse Proxy Routes</TabsTrigger>
+            <TabsTrigger value="theme">Tailwind v4 + Shadcn Tokens</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="proxy" className="pt-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
 {`Browser (:5173)
   ├── ${env.gatewayBaseUrl}/*  ──► Go 5-Layer Gateway (:8080)
   ├── ${env.fraudMlBaseUrl}/*    ──► Fraud-ML ONNX + SHAP (:8090)
   └── ${env.webSocketUrl}            ──► Full-Duplex WS Hub (Day 59)`}
-        </pre>
-      </div>
-
-      <div>
-        <span className="nv-eyebrow">Tooling Guarantee • Day 57 Scaffold</span>
-        <h3 className="nv-slot-title" style={{ fontSize: '1.1rem' }}>
-          Compile-Time &amp; Runtime Quality Gates
-        </h3>
-        <p className="nv-hero-copy" style={{ marginTop: '0.5rem' }}>
-          Every component enters strict TypeScript verification (<code>strict: true</code>,{' '}
-          <code>noUncheckedIndexedAccess</code>, <code>verbatimModuleSyntax</code>), Vite bundle
-          splitting (<code>react-vendor</code>), and deterministic Vitest + Testing Library DOM
-          assertions before Day 58 installs TailwindCSS and Shadcn UI primitives.
-        </p>
-
-        <pre className="nv-code-strip">
-{`npm run typecheck   # tsc -b --noEmit (0 type drift)
+              </pre>
+              <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
+{`npm run typecheck   # tsc -b --noEmit (0 errors)
 npm run test        # Vitest JSDOM + Testing Library
-npm run build       # TypeScript + Vite Rolldown bundle
+npm run build       # TypeScript + Vite 8 + Tailwind v4
 npm run dev         # Native ESM HMR on 127.0.0.1:5173`}
-        </pre>
-      </div>
-    </section>
+              </pre>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="theme" className="pt-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--background</span>
+                <p className="mt-1 font-mono text-xs font-bold text-foreground">
+                  {theme === 'dark' ? '#050914 (Obsidian)' : '#f4f7fb (Daylight Slate)'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-card p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--card / --border</span>
+                <p className="mt-1 font-mono text-xs font-bold text-foreground">
+                  {theme === 'dark' ? '#0b1324 • Slate Glass' : '#ffffff • Crisp Hairline'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-secondary/70 p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--primary Accent</span>
+                <p className="mt-1 font-mono text-xs font-bold text-primary">
+                  {theme === 'dark' ? '#00e5ff (Electric Cyan)' : '#0284c7 (Institutional Sky)'}
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   );
 }
