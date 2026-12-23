@@ -4,6 +4,17 @@
 // FILE: frontend/src/components/ShellHeader.tsx
 // PURPOSE: Sticky Tailwind + Shadcn Command Header With Mobile Drawer & Theme Toggle
 // ==============================================================================
+//
+// 📚 RESPONSIVE CHROME & BACKDROP GLAZING EXPLAINED:
+//    1. `sticky top-0 z-30 bg-card/80 backdrop-blur-lg`:
+//       Combines Tailwind v4 CSS color mixing (`80%` surface opacity) with GPU
+//       frosted glass blur so scrolling triage rows glide subtly behind the bar.
+//    2. Responsive Progressive Controls:
+//       - `lg:hidden`: Hamburger drawer button appears ONLY on phones/tablets
+//         (`<1024px`), hiding cleanly once desktop `SidebarNav` renders on screen.
+//       - `hidden sm:block`: Subtitle hides cleanly on compact `375px` phones so
+//         action controls never clip horizontally.
+// ==============================================================================
 
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +38,7 @@ interface ShellHeaderProps {
   readonly onOpenMobileNav: () => void;
 }
 
+// Hoisted static array avoiding per-render heap allocation across state toggles:
 const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },
@@ -55,6 +67,7 @@ export function ShellHeader({
     >
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
+          {/* Mobile-only slide-over drawer trigger (`< 1024px`) */}
           <Button
             variant="outline"
             size="icon"
@@ -67,6 +80,7 @@ export function ShellHeader({
             <Menu />
           </Button>
 
+          {/* Inline zero-HTTP SVG brand emblem aligned with telemetry palette */}
           <div
             className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/35 bg-gradient-to-br from-cyan-400/20 to-emerald-400/15 shadow-sm"
             aria-hidden="true"
@@ -137,6 +151,7 @@ export function ShellHeader({
             Density: {density}
           </Button>
 
+          {/* Dual-polarity institutional theme switcher (Obsidian Dark <-> Daylight Slate) */}
           <Button
             variant="outline"
             size="sm"
@@ -145,7 +160,11 @@ export function ShellHeader({
             data-testid="theme-toggle-btn"
             className="font-mono text-xs"
           >
-            {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-sky-600" />}
+            {theme === 'dark' ? (
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
+            ) : (
+              <Moon className="h-3.5 w-3.5 text-sky-600" />
+            )}
             <span>{theme === 'dark' ? 'Theme: dark' : 'Theme: light'}</span>
           </Button>
 

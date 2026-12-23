@@ -2,7 +2,14 @@
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 // MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 58)
 // FILE: frontend/src/components/ui/separator.tsx
-// PURPOSE: Clean Structural Hairline Divider Primitive
+// PURPOSE: Accessible Hairline Structural Divider Primitive
+// ==============================================================================
+//
+// 📚 WAI-ARIA SEPARATOR SEMANTICS:
+//    Screen readers inspect `role="separator"` paired with `aria-orientation`
+//    (`horizontal` vs `vertical`) rather than guessing whether an empty `<div>`
+//    is decorative spacing or an actual logical boundary between sidebar header
+//    controls and primary console route navigation.
 // ==============================================================================
 
 import type { ComponentProps } from 'react';

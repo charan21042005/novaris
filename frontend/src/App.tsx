@@ -4,6 +4,18 @@
 // FILE: frontend/src/App.tsx
 // PURPOSE: Responsive Multi-Region App Shell With Nav Rail, Mobile Drawer & Theme
 // ==============================================================================
+//
+// 📚 LAYOUT SHELL STATE & DUAL-THEME POLARITY ARCHITECTURE:
+//    1. Root `<html>` Theme Synchronization (`useEffect`):
+//       Synchronizing BOTH `data-theme="dark|light"` AND `.dark` onto
+//       `document.documentElement` (`<html>`) ensures portals injected directly
+//       into `document.body` (such as future Day 61 Radix Dialogs/Tooltips)
+//       inherit identical theme variables automatically without theme clipping.
+//    2. Single Handler Closing Mobile Navigation (`handleSelectView`):
+//       Whenever an operator taps a route inside the mobile drawer (`<1024px`),
+//       updating `activeView` AND closing `mobileNavOpen` together prevents the
+//       drawer from lingering over the newly opened screen.
+// ==============================================================================
 
 import { useEffect, useState } from 'react';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
@@ -24,7 +36,7 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
   // Sync active theme attribute onto root `<html>` so CSS Custom Properties,
-  // Radix portals, and Tailwind `dark:*` variants cascade uniformly:
+  // Radix portals, and Tailwind `dark:*` variants cascade uniformly across DOM layers:
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -32,6 +44,7 @@ export function App() {
 
   function handleSelectView(view: ShellViewMode): void {
     setActiveView(view);
+    // Close mobile slide-over drawer cleanly after selecting any destination route:
     setMobileNavOpen(false);
   }
 
@@ -52,6 +65,7 @@ export function App() {
       data-theme={theme}
       data-testid="novaris-app-frame"
     >
+      {/* Subtle fixed blueprint dot mesh rendered strictly behind interactive UI */}
       <div className="nv-dot-grid pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
 
       <ShellHeader
