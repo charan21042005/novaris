@@ -49,7 +49,15 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
 ## 📑 Table of Contents
 
 0. [Pre-Phase 5 Readiness Check (Certified Phase 1–4 Baseline & Node/Python Toolchain)](#0-pre-phase-5-readiness-check-certified-phase-14-baseline--nodepython-toolchain)
-1. [Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) `[Verified]`](#1-day-57--react-project-setup-react-1931--typescript-712--vite-845-verified)
+1. [Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) ✅](#1-day-57--react-project-setup-react-1931--typescript-712--vite-845-)
+   - 1.1 Node.js & Toolchain Readiness Inspection
+   - 1.2 Clean NPM Dependency Installation & Vulnerability Audit (`0 Vulnerabilities`)
+   - 1.3 Strict TypeScript 7 Compiler Verification (`tsc -b --noEmit`)
+   - 1.4 Automated `Vitest` + JSDOM + Testing Library Suite (`5/5 PASSED` + Coverage)
+   - 1.5 Vite 8 Production Bundle (`dist/` Chunks) & Static Preview Server (`:4173`)
+   - 1.6 Full 4-Stage Automated Day 57 Certification Harness (`verify_day57_react.ps1` / `.sh`)
+   - 1.7 Interactive Live Vite HMR Dev Server (`:5173`) & Manual HTTP/ESM Probes
+   - 1.8 Day 57 Troubleshooting, Clean Rebuild & Port Recovery Commands
 2. [Day 58 — UI Foundation (`TailwindCSS + Shadcn UI`) `[Pending]`](#2-day-58--ui-foundation-tailwindcss--shadcn-ui-pending)
 3. [Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`](#3-day-59--websocket-basics-live-real-time-push-with-zero-refresh-pending)
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
@@ -92,9 +100,103 @@ bash ./scripts/capstone/run_day56_phase4_capstone.sh
 
 ---
 
-## 1. Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) `[Verified]`
+## 1. Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) ✅
 
-### Full 4-Stage Automated Verification Gate (`tsc + Vitest 5/5 + Vite Build + Live Dev Server`)
+### 1.1 Node.js & Toolchain Readiness Inspection
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Verify Node.js >= 22 (observed v24.14.0) & npm >= 10 (observed 11.9.0):
+node --version
+npm --version
+
+# Inspect top-level installed dependency versions (`react`, `vite`, `typescript`, `vitest`):
+npm ls --depth=0
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd frontend
+node --version && npm --version && npm ls --depth=0
+```
+
+---
+
+### 1.2 Clean NPM Dependency Installation & Vulnerability Audit (`0 Vulnerabilities`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Clean install reading package.json & package-lock.json (`99 packages`, `0 vulnerabilities`):
+npm install
+
+# Reproducible CI lockfile install (deletes & rebuilds node_modules deterministically from package-lock.json):
+npm ci
+
+# Inspect package security vulnerabilities:
+npm audit
+```
+
+---
+
+### 1.3 Strict TypeScript 7 Compiler Verification (`tsc -b --noEmit`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Check composite project references (`tsconfig.app.json` + `tsconfig.node.json`) with zero JS output:
+npm run typecheck
+
+# Equivalent verbose compiler trace showing checked configs & timing:
+npx tsc -b --noEmit --verbose
+```
+
+*Note:* TypeScript `7.1.2` removed legacy `"baseUrl"`. Always resolve `@/*` directly via `"paths": { "@/*": ["./src/*"] }` in [`tsconfig.app.json`](../../../frontend/tsconfig.app.json).
+
+---
+
+### 1.4 Automated `Vitest` + JSDOM + Testing Library Suite (`5/5 PASSED` + Coverage)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Run full JSDOM UI & Virtual DOM reconciliation test suite (`5/5` passed in 154ms):
+npm run test
+
+# Run verbose reporter displaying individual spec timings:
+npx vitest run --reporter=verbose
+
+# Filter a single test by substring (`Virtual DOM reconciliation`):
+npx vitest run -t "Virtual DOM reconciliation"
+
+# Launch interactive watch mode while developing new components:
+npm run test:watch
+```
+
+---
+
+### 1.5 Vite 8 Production Bundle (`dist/` Chunks) & Static Preview Server (`:4173`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Enforce TypeScript check first, then emit minified & hashed `dist/` chunks (`156ms`):
+npm run build
+
+# Inspect generated production files & sizes (`dist/index.html` + `dist/assets/*.js`):
+Get-ChildItem -Recurse dist | Select-Object Name, Length
+
+# Serve the compiled production `dist/` static site locally at http://127.0.0.1:4173:
+npm run preview
+```
+
+---
+
+### 1.6 Full 4-Stage Automated Day 57 Certification Harness (`verify_day57_react.ps1` / `.sh`)
+
+This single command executes **all 4 verification stages** (`tsc -b --noEmit` -> `vitest run` -> `vite build` -> live Vite server boot on `:15173` verifying `HTTP 200` on `/`, `/@vite/client`, `/src/main.tsx`, and `/src/App.tsx`, stopping the background Vite process cleanly inside `finally`):
 
 #### Windows PowerShell:
 ```powershell
@@ -107,28 +209,43 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 bash ./scripts/frontend/verify_day57_react.sh
 ```
 
-### Interactive Frontend Commands (`frontend/`)
+*Expected terminal seal:* **`DAY_57_REACT_VITE_SHELL_VERIFIED`**
+
+---
+
+### 1.7 Interactive Live Vite HMR Dev Server (`:5173`) & Manual HTTP/ESM Probes
+
+Run the live development server in **Terminal 1** and probe compiled ESM output manually in **Terminal 2**:
 
 ```powershell
+# Terminal 1 — Boot live HMR Vite dev server (`ready in ~313ms`):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
-
-# Install npm packages cleanly (`0` audit vulnerabilities):
-npm install
-
-# Run strict TypeScript 7 compiler check (`tsc -b --noEmit`):
-npm run typecheck
-
-# Execute Vitest + JSDOM + Testing Library specs (`5/5` passed in 154ms):
-npm run test
-
-# Compile production Vite bundle (`dist/index.html` + `react-vendor` chunk in 156ms):
-npm run build
-
-# Start live Vite HMR dev server at http://127.0.0.1:5173 (ready in 313ms):
 npm run dev
 ```
 
-*Expected verification stamp:* **`DAY_57_REACT_VITE_SHELL_VERIFIED`** (`GET /`, `/@vite/client`, `/src/main.tsx`, `/src/App.tsx` -> `HTTP 200 OK`)
+```powershell
+# Terminal 2 — Probe live HTTP status & compiled React 19 ESM modules over TCP:
+Invoke-WebRequest -Uri "http://127.0.0.1:5173/" -UseBasicParsing | Select-Object StatusCode
+Invoke-WebRequest -Uri "http://127.0.0.1:5173/@vite/client" -UseBasicParsing | Select-Object StatusCode
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/main.tsx" -UseBasicParsing).Content
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/config/environment.ts" -UseBasicParsing).Content
+```
+
+---
+
+### 1.8 Day 57 Troubleshooting, Clean Rebuild & Port Recovery Commands
+
+```powershell
+# 1. Check whether port 5173 or 15173 is held by an orphaned Node/Vite process:
+Get-NetTCPConnection -LocalPort 5173,15173 -ErrorAction SilentlyContinue | Format-Table LocalPort, State, OwningProcess
+
+# 2. Wipe TypeScript incremental buildinfo & Vite pre-bundle dependency cache cleanly:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .\node_modules\.vite, .\node_modules\.tmp, .\dist
+npm run typecheck
+npm run test
+npm run build
+```
 
 ---
 
