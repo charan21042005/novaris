@@ -9,10 +9,10 @@
 ### Declarative React 19 Functional Components With Zero-Mock Honesty & Interactive Virtual DOM Reconciliation (`Day 57+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_57_VERIFIED_(Components)-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Day 57" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_58_VERIFIED_(Shadcn_%2B_Layout)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
   <img src="https://img.shields.io/badge/React-19.3.1_Automatic_JSX-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
-  <img src="https://img.shields.io/badge/Accessibility-ARIA_Tablist_%2B_Focus_Visible-00E676?style=flat-square&logo=accessibility&logoColor=white" alt="Accessibility" />
-  <img src="https://img.shields.io/badge/Vitest-5%2F5_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Accessibility-ARIA_Tablist_%2B_Radix_UI-00E676?style=flat-square&logo=accessibility&logoColor=white" alt="Accessibility" />
+  <img src="https://img.shields.io/badge/Vitest-10%2F10_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
 </p>
 
 ---
@@ -29,7 +29,10 @@
 
 | File | Component Export | Role in Operations Shell | Link |
 | :--- | :--- | :--- | :---: |
-| **`ShellHeader.tsx`** | `ShellHeader` | Sticky glassmorphic header bar with inline SVG NOVARIS shield emblem, ARIA `role="tablist"` view selector (`Blank Shell`, `Virtual DOM Probe`, `Proxy & Architecture`), layout density switch, and live React 19 indicator | [`ShellHeader.tsx`](./ShellHeader.tsx) |
+| **`ui/`** | Owned Shadcn UI accessible component primitives | `button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx` | [`ui/README.md`](./ui/README.md) |
+| **`SidebarNav.tsx`** | `SidebarNav` | Collapsible desktop sticky rail (`276px <-> 76px`) + accessible `<1024px` mobile drawer with active route highlighting | [`SidebarNav.tsx`](./SidebarNav.tsx) |
+| **`ScheduledModulePlaceholder.tsx`** | `ScheduledModulePlaceholder` | Clean Shadcn placeholder frame for scheduled Day `59–70` views (`telemetry`, `triage`, `checkout`, `mlops`) with zero mock data | [`ScheduledModulePlaceholder.tsx`](./ScheduledModulePlaceholder.tsx) |
+| **`ShellHeader.tsx`** | `ShellHeader` | Sticky backdrop-blur top command bar with mobile menu button, brand mark, ARIA quick tabs, Density toggle, Moon/Sun Theme switch & live indicator | [`ShellHeader.tsx`](./ShellHeader.tsx) |
 | **`BlankWorkspaceCanvas.tsx`** | `BlankWorkspaceCanvas` | Primary Day 57 landing view displaying the zero-mock operations shell status card, runtime specs (`React 19.3.1`, `TypeScript Strict`, `/api/gateway`, `/api/fraud`), and all `6` Week 9 rollout cards | [`BlankWorkspaceCanvas.tsx`](./BlankWorkspaceCanvas.tsx) |
 | **`VirtualDomProbe.tsx`** | `VirtualDomProbe` | Interactive `UI = f(state)` Fiber diffing demonstrator with `12 (CLEARED)`, `54 (REVIEW)`, and `89 (DECLINED)` sample triggers proving selective DOM commits while parent headers stay untouched | [`VirtualDomProbe.tsx`](./VirtualDomProbe.tsx) |
 | **`ArchitectureBlueprintPane.tsx`** | `ArchitectureBlueprintPane` | Read-only proxy routing map (`/api/gateway`, `/api/fraud`, `/ws`) and local CLI verification strip inside the shell | [`ArchitectureBlueprintPane.tsx`](./ArchitectureBlueprintPane.tsx) |

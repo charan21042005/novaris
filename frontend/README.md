@@ -10,12 +10,12 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_57_React_19_Shell_VERIFIED-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Day 57" />
+  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_58_UI_Foundation_VERIFIED-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_Virtual_DOM)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(Strict_Mode)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM_HMR)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_%2B_Testing_Library-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
-  <img src="https://img.shields.io/badge/Upcoming-TailwindCSS_%E2%80%A2_Shadcn_UI_%E2%80%A2_ECharts_%E2%80%A2_WS-7C4DFF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Upcoming Days" />
+  <img src="https://img.shields.io/badge/TailwindCSS_%2B_Shadcn-v4.3.5_%2B_Radix_UI_(Dual_Theme)-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind v4" />
+  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(10%2F10_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 10/10" />
 </p>
 
 ---
@@ -27,9 +27,9 @@
 The **`/frontend`** workspace is NOVARIS's real-time human visibility and intervention surface for **Phase 5 (`Days 57–70`, Weeks 9–10)**. It connects directly to Go's 5-layer API Gateway (`:8080`) and Python's sub-12ms Fraud-ML ONNX + TreeSHAP Engine (`:8090`) via clean Vite dev proxies (`/api/gateway`, `/api/fraud`, `/ws`).
 
 ### Progressive Phase 5 Rollout (`Days 57–64`):
-1. **Day 57 — React 19 + TypeScript + Vite Blank Shell (`LIVE NOW`):** Strict TypeScript workspace, semantic design tokens (`src/styles/`), glassmorphic operations header, Week 9 capability slot cards (zero mock transactions), and an interactive **Virtual DOM Reconciliation Probe**.
-2. **Day 58 — UI Foundation (`Next`):** `TailwindCSS` + `Shadcn UI` navigation rail, theming & responsive shell primitives.
-3. **Day 59 — Full-Duplex WebSocket Stream:** Persistent `ws://` feed pushing live payment decisions with zero polling.
+1. **Day 57 — React 19 + TypeScript + Vite Blank Shell (`VERIFIED`):** Strict TypeScript workspace, semantic design tokens (`src/styles/`), glassmorphic operations header, Week 9 capability slot cards (zero mock transactions), and an interactive **Virtual DOM Reconciliation Probe**.
+2. **Day 58 — UI Foundation (`TailwindCSS v4 + Shadcn UI` — `LIVE NOW`):** `@tailwindcss/vite` `@theme inline` styling, `components.json` + owned `src/components/ui/*` primitives (`Button`, `Badge`, `Card`, `Tabs`, `Separator`), `cn()` utility (`lib/utils.ts`), collapsible desktop `SidebarNav` + mobile drawer, scheduled `Days 59–70` placeholders, and instant Dark Obsidian <-> Daylight Slate polarity (`10/10` Vitest specs).
+3. **Day 59 — Full-Duplex WebSocket Stream (`Next`):** Persistent `ws://` feed pushing live payment decisions with zero polling.
 4. **Day 60 — Live Telemetry (`Apache ECharts`):** Real-time TPS throughput & `<12ms` P50/P95/P99 latency curves.
 5. **Day 61 — Analyst Triage Workbench:** Interactive `[30, 70)` `REVIEW` queue visualizing per-case **TreeSHAP** risk drivers.
 6. **Days 63–64 — Merchant Checkout Simulator & `TanStack Query` Wiring:** End-to-end zero-mock payment submission -> scoring -> triage workflow.
@@ -67,8 +67,9 @@ frontend/
 
 | Entry | Role | Link |
 | :--- | :--- | :---: |
-| **`src/`** | Application source (`App.tsx`, `main.tsx`, `components/`, `config/`, `styles/`, `types/`) | [`src/README.md`](./src/README.md) |
-| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`5/5` passed) | [`tests/README.md`](./tests/README.md) |
+| **`components.json`** | Shadcn UI CLI & path-alias schema manifest (`new-york`, `rsc: false`, `lucide`) | [`components.json`](./components.json) |
+| **`src/`** | Application source (`App.tsx`, `main.tsx`, `lib/`, `components/`, `components/ui/`, `config/`, `styles/`, `types/`) | [`src/README.md`](./src/README.md) |
+| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`10/10` passed) | [`tests/README.md`](./tests/README.md) |
 | **`index.html`** | Single-root HTML5 entry template + inline SVG favicon | [`index.html`](./index.html) |
 | **`package.json`** | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`) & pinned React 19 / Vite 8 / TS 7 deps | [`package.json`](./package.json) |
 | **`package-lock.json`** | Exact resolved npm package lockfile (`0` audit vulnerabilities) | [`package-lock.json`](./package-lock.json) |

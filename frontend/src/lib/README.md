@@ -1,0 +1,37 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🛠️ NOVARIS Frontend Utility Helpers (`/frontend/src/lib`)
+### Shadcn UI Class Merging Engine (`cn()` Via `clsx` + `tailwind-merge`) (`Day 58+`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_5-Day_58_VERIFIED_(Utilities)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
+  <img src="https://img.shields.io/badge/Dependencies-clsx_2.1.1_%2B_tailwind--merge_3.7.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="cn deps" />
+</p>
+
+---
+
+</div>
+
+## 📌 Package Overview
+
+[`frontend/src/lib`](../README.md) contains foundational zero-side-effect helpers consumed cleanly by Shadcn UI primitives (`components/ui/*`) and responsive layout containers.
+
+| File | Exported Symbols | Role | Link |
+| :--- | :--- | :--- | :---: |
+| **`utils.ts`** | `cn(...inputs: ClassValue[])` | Combines conditional class arrays cleanly (`clsx`) and deduplicates conflicting Tailwind utility groups (`twMerge`), guaranteeing deterministic prop override precedence | [`utils.ts`](./utils.ts) |
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+</div>

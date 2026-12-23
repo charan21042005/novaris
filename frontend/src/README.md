@@ -43,7 +43,8 @@ flowchart TB
 
 | Subfolder | Responsibility | Files Inside | Link |
 | :--- | :--- | :--- | :---: |
-| **`components/`** | Declarative React 19 UI building blocks | `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx` | [`components/README.md`](./components/README.md) |
+| **`components/`** | Declarative React 19 layout, nav rail, mobile drawer & Shadcn UI primitives (`ui/`) | `SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `ui/` | [`components/README.md`](./components/README.md) |
+| **`lib/`** | Core frontend helper functions (`cn()` Tailwind utility merger) | `utils.ts` | [`lib/README.md`](./lib/README.md) |
 | **`config/`** | Frozen Vite runtime config & Week 9 module descriptors | `environment.ts` | [`config/README.md`](./config/README.md) |
 | **`styles/`** | Zero-runtime CSS custom tokens & layout stylesheet | `tokens.css`, `shell.css` | [`styles/README.md`](./styles/README.md) |
 | **`types/`** | Immutable TypeScript union & interface definitions | `shell.ts` | [`types/README.md`](./types/README.md) |

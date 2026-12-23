@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_57_5%2F5_Specs_PASSED_(154ms)-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 5/5" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_58_10%2F10_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 10/10" />
   <img src="https://img.shields.io/badge/Environment-JSDOM_31.3.0_%2B_Testing_Library-7C4DFF?style=flat-square&logo=testinglibrary&logoColor=white" alt="Testing Library" />
 </p>
 
@@ -40,7 +40,8 @@ flowchart LR
 | File | Coverage Scope | Key Assertions Verified | Link |
 | :--- | :--- | :--- | :---: |
 | **`setup.ts`** | Global Vitest setup & teardown | Registers `@testing-library/jest-dom/vitest` DOM matchers and executes `afterEach(() => cleanup())` for clean test isolation | [`setup.ts`](./setup.ts) |
-| **`App.test.tsx`** | End-to-end Day 57 shell verification (`5/5 PASSED` in `154ms`) | Verifies NOVARIS blank shell, `6` module slots, Virtual DOM cycle `#1->#2->#3` (`CLEARED -> REVIEW -> DECLINED`) while proving `<header>` DOM node reference identity never remounts, density toggle, & frozen `/api/*` proxies | [`App.test.tsx`](./App.test.tsx) |
+| **`App.test.tsx`** | Day 57–58 shell integration specs (`5/5 PASSED`) | Verifies styled operations shell, `6` module slots, Virtual DOM cycle `#1->#2->#3` (`headerBefore` DOM identity intact), density switch, & frozen `/api/*` proxies | [`App.test.tsx`](./App.test.tsx) |
+| **`ui.test.tsx`** | Day 58 Tailwind v4 + Shadcn UI & navigation specs (`5/5 PASSED`) | Verifies `cn()` conflict resolution, `Button asChild`, Dark/Light `<html>` polarity sync, desktop sidebar collapse + scheduled route nav, & mobile drawer auto-close | [`ui.test.tsx`](./ui.test.tsx) |
 
 ---
 

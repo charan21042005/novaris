@@ -230,10 +230,11 @@ novaris/
 │   ├── adr/                          # Architecture Decision Records (ADR-0001 .. ADR-0017)
 │   ├── ADR-002-concurrency-design-decisions.md
 │   └── README.md
-├── frontend/                         # [Phase 5 Active: Day 57 Verified] React 19 + TypeScript 7 + Vite 8 Ops Console
-│   ├── src/                          # App, main, components/, config/, styles/, types/ (each README-documented)
-│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library automated specs (5/5 PASSED)
-│   └── vite.config.ts                # Native ESM dev server (:5173), /api/gateway + /api/fraud + /ws proxies
+├── frontend/                         # [Phase 5 Active: Days 57–58 Verified] React 19 + TS 7 + Tailwind v4 + Shadcn UI
+│   ├── components.json               # Shadcn UI CLI config (`new-york`, `rsc: false`, Lucide)
+│   ├── src/                          # App, main, lib/utils.ts, ui/, SidebarNav, dual-theme tokens
+│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library automated specs (10/10 PASSED)
+│   └── vite.config.ts                # Native ESM dev server (:5173), @tailwindcss/vite, /api & /ws proxies
 ├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
 ├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
 ├── scripts/                          # PowerShell & Bash runners (fraud_ml, chaos, pprof, regression)
