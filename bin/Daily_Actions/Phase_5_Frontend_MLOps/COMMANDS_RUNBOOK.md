@@ -61,11 +61,12 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
 2. [Day 58 — UI Foundation (`TailwindCSS v4.3.5 + Shadcn UI + Radix`, Nav & Dual Themes) ✅](#2-day-58--ui-foundation-tailwindcss-v435--shadcn-ui--radix-nav--dual-themes-)
    - 2.1 TailwindCSS v4 + Shadcn Dependencies & `components.json` Validation
    - 2.2 Strict TypeScript + Combined Vitest Specs (`10/10 PASSED`: `App.test.tsx` + `ui.test.tsx`)
-   - 2.3 Tailwind v4 Production CSS Audit & `ui-vendor` Chunk Verification (`dist/assets/`)
+   - 2.3 Tailwind v4 Production CSS Audit, `ui-vendor` Split & Static Preview Server (`:4173`)
    - 2.4 Full 5-Stage Automated Day 58 Certification Harness (`verify_day58_ui.ps1` / `.sh`)
-   - 2.5 Cumulative Day 57 + Day 58 Regression Gate
-   - 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Inspection
-   - 2.7 Troubleshooting Day 58 Tailwind Cascade & Radix UI Issues
+   - 2.5 Cumulative Day 57 + Day 58 Regression Gate (`PowerShell & Bash`)
+   - 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Probes
+   - 2.7 Targeted TailwindCSS Token & `cn()` Interactive Node REPL Checks
+   - 2.8 Clean Rebuild, Vite Cache Flush & Cascade Layer Troubleshooting
 3. [Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`](#3-day-59--websocket-basics-live-real-time-push-with-zero-refresh-pending)
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
 5. [Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`](#5-day-61--analyst-triage-ui-flagged-review-queue--shap-display-pending)
@@ -260,6 +261,7 @@ npm run build
 
 ### 2.1 TailwindCSS v4 + Shadcn Dependencies & `components.json` Validation
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
 
@@ -269,36 +271,61 @@ npm audit
 Get-Content components.json
 ```
 
----
-
-### 2.2 Strict TypeScript + Combined Vitest Specs (`10/10 PASSED`: `App.test.tsx` + `ui.test.tsx`)
-
-```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
-
-# Check all TypeScript definitions cleanly (`0` errors):
-npm run typecheck
-
-# Run full JSDOM UI suite (`App.test.tsx` 5/5 + `ui.test.tsx` 5/5 = 10/10 PASSED):
-npx vitest run --reporter=verbose
-
-# Run targeted Day 58 UI & theme specs only:
-npx vitest run tests/ui.test.tsx
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd frontend
+npm ls --depth=0 && npm audit && cat components.json
 ```
 
 ---
 
-### 2.3 Tailwind v4 Production CSS Audit & `ui-vendor` Chunk Verification (`dist/assets/`)
+### 2.2 Strict TypeScript + Combined Vitest Specs (`10/10 PASSED`: `App.test.tsx` + `ui.test.tsx`)
 
+#### Windows PowerShell:
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
 
-# Compile TypeScript + Vite 8 + Tailwind v4 Rust Oxide bundle (`754ms`):
+# 1. Check all TypeScript definitions cleanly (`0` errors across Shadcn primitives & App):
+npm run typecheck
+
+# 2. Run full JSDOM UI suite (`App.test.tsx` 5/5 + `ui.test.tsx` 5/5 = 10/10 PASSED):
+npx vitest run --reporter=verbose
+
+# 3. Run targeted Day 58 UI specs or filter a single theme/drawer test by keyword:
+npx vitest run tests/ui.test.tsx
+npx vitest run -t "toggles global theme polarity"
+npx vitest run -t "mobile navigation drawer"
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd frontend
+npm run typecheck && npx vitest run --reporter=verbose
+```
+
+---
+
+### 2.3 Tailwind v4 Production CSS Audit, `ui-vendor` Split & Static Preview Server (`:4173`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Compile TypeScript + Vite 8 + Tailwind v4 Rust Oxide bundle (`754ms` -> `7.72 kB` gzip CSS):
 npm run build
 
-# Verify utility classes (`grid-cols-1`, `backdrop-blur`) emitted into CSS & `ui-vendor` chunk created:
+# Verify utility classes (`grid-cols-1`, `backdrop-blur`) emitted & `ui-vendor` chunk created:
 Get-ChildItem dist\assets | Select-Object Name, Length
 Select-String -Path dist\assets\*.css -Pattern "grid-cols-1|backdrop-blur|data-theme"
+
+# Launch compiled production static bundle preview at http://127.0.0.1:4173:
+npm run preview
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd frontend
+npm run build && ls -lh dist/assets/ && grep -E "grid-cols-1|backdrop-blur|data-theme" dist/assets/*.css
 ```
 
 ---
@@ -320,7 +347,7 @@ bash ./scripts/frontend/verify_day58_ui.sh
 
 ---
 
-### 2.5 Cumulative Day 57 + Day 58 Regression Gate
+### 2.5 Cumulative Day 57 + Day 58 Regression Gate (`PowerShell & Bash`)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
@@ -328,9 +355,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
 ```
 
+```bash
+bash ./scripts/frontend/verify_day57_react.sh && bash ./scripts/frontend/verify_day58_ui.sh
+```
+
 ---
 
-### 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Inspection
+### 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Probes
+
+Run the live Vite HMR server in **Terminal 1** (`Ctrl+Shift+M` in Chrome DevTools tests `375px` mobile drawer vs `1024px+` collapsible rail, and clicking `Theme: dark` switches Obsidian $\leftrightarrow$ Daylight cleanly):
 
 ```powershell
 # Terminal 1 — Launch responsive Tailwind + Shadcn UI dev server (`http://127.0.0.1:5173`):
@@ -339,20 +372,37 @@ npm run dev
 ```
 
 ```powershell
-# Terminal 2 — Probe live ESM compilation of theme CSS, Shadcn Button & SidebarNav:
+# Terminal 2 — Probe live ESM compilation of theme CSS, Shadcn Button, Card & SidebarNav:
 (Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/styles/tokens.css" -UseBasicParsing).Content | Select-String -Pattern "data-theme"
 (Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/components/ui/button.tsx" -UseBasicParsing).StatusCode
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/components/ui/tabs.tsx" -UseBasicParsing).StatusCode
 (Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/components/SidebarNav.tsx" -UseBasicParsing).StatusCode
 ```
 
 ---
 
-### 2.7 Troubleshooting Day 58 Tailwind Cascade & Radix UI Issues
+### 2.7 Targeted TailwindCSS Token & `cn()` Interactive Node REPL Checks
 
 ```powershell
-# If Vite caches pre-Day-58 deps cleanly flush optimizer cache & re-verify:
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .\node_modules\.vite, .\dist
+
+# Verify tailwind-merge + clsx conflict resolution cleanly in Node v24 without Vite:
+node --input-type=module -e "import { clsx } from 'clsx'; import { twMerge } from 'tailwind-merge'; console.log(twMerge(clsx('px-4 py-2 text-sm', false && 'hidden', 'px-2 text-primary')));"
+```
+
+---
+
+### 2.8 Clean Rebuild, Vite Cache Flush & Cascade Layer Troubleshooting
+
+```powershell
+# 1. Inspect open listeners on Vite dev/test ports:
+Get-NetTCPConnection -LocalPort 5173,4173,15173 -ErrorAction SilentlyContinue | Format-Table LocalPort, State, OwningProcess
+
+# 2. If Vite caches pre-Day-58 deps cleanly flush optimizer cache & re-verify:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .\node_modules\.vite, .\node_modules\.tmp, .\dist
+npm run typecheck
+npm run test
 npm run build
 ```
 
