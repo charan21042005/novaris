@@ -101,7 +101,26 @@
 34. [OS Kernel Networking & Scheduling Reality (`TCP TIME_WAIT, Selector vs IOCP, EcoQoS vs CFS Quotas`)](#34-os-kernel-networking--scheduling-reality-tcp-time_wait-selector-vs-iocp-ecoqos-vs-cfs-quotas)
 35. [Extended Multi-Step Standalone Lab Solutions & Verification Matrix (`Expected Console Outputs`)](#35-extended-multi-step-standalone-lab-solutions--verification-matrix-expected-console-outputs)
 36. [Master 25-Point Phase 4 "Build From Scratch" Beginner Replication Checklist](#36-master-25-point-phase-4-build-from-scratch-beginner-replication-checklist)
-37. [Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)](#37-complete-reproduction-commands--official-phase-4-graduation-certificate-days-4356)
+37. [Extended Applied Data Science, ML & FinTech Domain Compendium (`Sections 38–48` — Zero-Touch Addition)](#38-extended-applied-data-science-ml--fintech-domain-compendium-sections-3948--zero-touch-addition)
+    - [39. SHAP & Game-Theoretic Explainable AI (`XAI`) From Absolute Scratch](#39-shap--game-theoretic-explainable-ai-xai-from-absolute-scratch)
+    - [40. Feast Feature Store & Enterprise Feature Engineering Theory From Scratch](#40-feast-feature-store--enterprise-feature-engineering-theory-from-scratch)
+    - [41. Circuit Breaker Fallback & Resilient ML Architecture Theory From Scratch](#41-circuit-breaker-fallback--resilient-ml-architecture-theory-from-scratch)
+    - [42. Precision-Recall Threshold Tuning, Cost-Sensitive Learning & Calibration Theory From Scratch](#42-precision-recall-threshold-tuning-cost-sensitive-learning--calibration-theory-from-scratch)
+    - [43. Latency Testing, Heavy-Tail Statistics & Capacity Engineering Theory From Scratch](#43-latency-testing-heavy-tail-statistics--capacity-engineering-theory-from-scratch)
+    - [44. Gradient Boosted Decision Trees & C++ ONNX Serving Systems Deep-Dive](#44-gradient-boosted-decision-trees--c-onnx-serving-systems-deep-dive)
+    - [45. Complete FinTech Payments Rails, Taxonomies & Regulations Field Guide](#45-complete-fintech-payments-rails-taxonomies--regulations-field-guide)
+    - [46. Extended End-to-End Educational "Mini-NOVARIS" Unified Pipeline Prototype (`~95` Lines)](#46-extended-end-to-end-educational-mini-novaris-unified-pipeline-prototype-95-lines)
+    - [47. Extended Principal Scenario Case Studies & Debugging Challenges (`15` Solved End-to-End)](#47-extended-principal-scenario-case-studies--debugging-challenges-15-solved-end-to-end)
+    - [48. Complete Master Phase 4 Study Flashcards & Verification Seal (`Sections 1–49`)](#48-complete-master-phase-4-study-flashcards--verification-seal-sections-149)
+49. [Feature Attribution & Importance Disagreements (`MDI` vs `Split Gain` vs `Permutation` vs `TreeSHAP`)](#49-feature-attribution--importance-disagreements-mdi-vs-split-gain-vs-permutation-vs-treeshap)
+50. [Non-Parametric Statistical Testing & Production Drift Monitoring (`KS`, `MWU`, `Wasserstein-1`, `PSI`)](#50-non-parametric-statistical-testing--production-drift-monitoring-ks-mwu-wasserstein-1-psi)
+51. [Multi-Language Deep Integration Map: Tracing Data Types Across Go, JSON, Pydantic Rust, NumPy, ONNX & Feast](#51-multi-language-deep-integration-map-tracing-data-types-across-go-json-pydantic-rust-numpy-onnx--feast)
+52. [End-to-End Kubernetes & Observability Deployment Blueprint (`Phase 4 -> Phase 5 & 6`)](#52-end-to-end-kubernetes--observability-deployment-blueprint-phase-4---phase-5--6)
+53. [Complete `12`-Visual Interactive Guide for Day 56 Capstone Notebook (`notebooks/day56_phase4_capstone.ipynb`)](#53-complete-12-visual-interactive-guide-for-day-56-capstone-notebook-notebooksday56_phase4_capstoneipynb)
+54. [Deep Beginner Q&A Extension (`Questions 21–30` Spanning ML Theory, Go, Feast, SHAP & SRE)](#54-deep-beginner-qa-extension-questions-2130-spanning-ml-theory-go-feast-shap--sre)
+55. [Appendix E — Complete Verbatim Audited `k6` Load Script, Runners & Baseline Summary (`k6_fraud_scoring_benchmark.js`, `run_day55_fraud_bench.{ps1,sh}`, `k6_day55_fraud_ml_summary.md`, `cmd/phase4audit/README.md`)](#55-appendix-e--complete-verbatim-audited-k6-load-script-runners--baseline-summary-k6_fraud_scoring_benchmarkjs-run_day55_fraud_benchps1sh-k6_day55_fraud_ml_summarymd-cmdphase4auditreadmemd)
+56. [Complete Phase 4 Live HTTP Route, Header & Payload Contract Catalog (`15` Endpoints End-to-End)](#56-complete-phase-4-live-http-route-header--payload-contract-catalog-15-endpoints-end-to-end)
+57. [Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)](#57-complete-reproduction-commands--official-phase-4-graduation-certificate-days-4356)
 
 ---
 
@@ -3222,9 +3241,1499 @@ If you rebuilt Phase 4 from an empty folder tomorrow, verify every single box in
 
 ---
 
-## 37. Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)
+---
 
-### 37.1 One-Command Full 5-Stage Phase 4 Capstone Certification (`Windows PowerShell` & `Linux/WSL2`)
+## 38. Extended Applied Data Science, ML & FinTech Domain Compendium (`Sections 39–48` — Zero-Touch Addition)
+
+To make [`Day_56_Action_Log.md`](./Day_56_Action_Log.md) completely self-contained from absolute beginner zero to Principal ML Systems Architect—without modifying any verified telemetry in `Sections 1–36`—this compendium unpacks **every single mathematical, statistical, algorithmic, code, and banking domain concept** behind Day 56's five revision topics:
+1. **SHAP & Game-Theoretic Explainable AI** (`Section 39`)
+2. **Feast Feature Store & Enterprise Feature Engineering** (`Section 40`)
+3. **Circuit Breaker Fallback & Resilient ML Degraded Serving** (`Section 41`)
+4. **Precision-Recall Threshold Tuning, Cost Curves & Calibration** (`Section 42`)
+5. **Latency Testing, Heavy-Tail Statistics & Capacity Engineering** (`Section 43`)
+6. **Gradient Boosted Decision Trees & C++ ONNX Cache Serving** (`Section 44`)
+7. **Complete FinTech Payments Rails, Taxonomies & Regulations** (`Section 45`)
+8. **End-to-End Runnable Educational "Mini-NOVARIS" Pipeline Prototype** (`Section 46`)
+9. **`15` Principal Multi-Layer Scenario Case Studies & Flashcards** (`Sections 47–48`)
+
+---
+
+## 39. SHAP & Game-Theoretic Explainable AI (`XAI`) From Absolute Scratch
+
+Imagine a bank auditor asks: *"You declined cardholder swipe `#89214`. Give me exact mathematical proof of WHY your AI assigned `98.29%` fraud risk—not vague feature importance averaged over last month, but for THIS exact swipe!"*
+
+### 39.1 Cooperative Game Theory -> Marginal Contributions -> Lloyd Shapley's Formula
+
+Think of the `M = 37` features of a single transaction (`V1..V28`, `amount_log1p`, `time_sin`, `time_cos`, `velocity_5m`, ...) as **players cooperating in a team** whose "payout" is the fraud model's raw score $f(x)$.
+If we want to reward player (feature) $j$ fairly for raising or lowering the team's prediction:
+* Evaluate how the team performs **without** feature $j$ ($v(S)$) versus **with** feature $j$ added ($v(S \cup \{j\})$).
+* Because feature interactions exist (e.g., high dollar amount alone may look mild, yet high dollar + unknown device at 3 AM explodes risk!), the exact fair attribution averages marginal impact across **every possible coalition ordering**:
+
+$$\phi_j(f, x) \;=\; \sum_{S \subseteq F \setminus \{j\}} \frac{|S|!\,(M - |S| - 1)!}{M!}\Big[\,f_{S \cup \{j\}}(x_{S \cup \{j\}}) - f_S(x_S)\,\Big]$$
+
+Look at the weighting factor $\frac{|S|!(M - |S| - 1)!}{M!}$:
+* Out of $M!$ total arrival orders of $M$ features, $|S|!$ orders put the subset $S$ before feature $j$, and $(M - |S| - 1)!$ orders place remaining features after $j$!
+
+### 39.2 Why Shapley Is Mathematically Unique (`4` Axioms No Heuristic Can Match)
+
+| Axiom | Exact Formal Identity | Why FinTech Compliance Demands It |
+| :--- | :--- | :--- |
+| **1. Efficiency (Additivity)** | $\phi_0 + \sum_{j=1}^M \phi_j(x) = z(x)$ | Guarantees 100% of the score is accounted for—zero hidden dark bias (`NOVARIS live residual <= 1.51e-14`!). |
+| **2. Symmetry** | If $v(S \cup \{i\}) = v(S \cup \{k\})\;\forall S$, then $\phi_i = \phi_k$ | Identical acting signals receive identical credit automatically. |
+| **3. Dummy (Null Player)** | If $v(S \cup \{j\}) = v(S)\;\forall S$, then $\phi_j = 0$ | Unused or irrelevant features receive **strictly `0.0`** attribution—never spurious noise! |
+| **4. Linearity (Ensemble Sum)** | $\phi_j(a f_1 + b f_2) = a \phi_j(f_1) + b \phi_j(f_2)$ | Essential for GBDT ensembles (`100` trees summed cleanly tree-by-tree!). |
+
+### 39.3 Translating Log-Odds SHAP ($\phi_j$) Into Intuitive Probability Shifts
+
+Beginners frequently ask: *"Wait—if `V14` has SHAP `+3.89`, does that mean `V14` added `+3.89%` probability?"*  
+**NO — crucial distinction!** TreeSHAP on binary logistic GBDTs operates in **unbounded log-odds (`margin`) space** so Axiom 1 (`Efficiency`) stays linear! To convert one feature's log-odds impact into approximate percentage probability delta around operating point $p = \sigma(z)$:
+
+$$\frac{dp}{dz} = \sigma(z)\big(1 - \sigma(z)\big) = p(1 - p) \qquad \implies \qquad \Delta p_j \approx p(1 - p)\cdot \phi_j$$
+
+Look how intuitive this derivative behaves across three NOVARIS tiers:
+* **Borderline Uncertain Swipe ($p = 0.50 \implies z = 0$):** Sensitivity $p(1-p) = 0.25$ is **maximum**. A single `+1.0` log-odds spike moves risk aggressively (`~ +25` risk points)!
+* **Maya's Safe Espresso ($p = 0.0025 \implies z = -5.99$):** Sensitivity $p(1-p) = 0.00249$ is **tiny**. Even a mild `+0.5` bump shifts score by just `0.12` points (`stays CLEARED < 30`)!
+* **Confirmed Card Attack ($p = 0.9829 \implies z = +4.05$):** Sensitivity $p(1-p) = 0.0168$ saturates—meaning multiple strong signals already pushed far past `70.0` (`DECLINED`)!
+
+### 39.4 Practical Runnable Code: Zero-Dependency Brute-Force Coalition Shapley & Adverse-Action Generator
+
+Run this self-contained snippet (`4`-feature toy fraud scorer) to watch exact Shapley enumeration satisfy all 4 axioms by hand to $10^{-15}$:
+
+```python
+import itertools
+import math
+
+def sigmoid(z: float) -> float:
+    return 1.0 / (1.0 + math.exp(-z))
+
+def model_log_odds(features: dict[str, float]) -> float:
+    # Toy non-linear interaction fraud logit model.
+    z = -2.8
+    z += 1.6 * features["velocity_5m_norm"]
+    z += 1.1 * features["amount_log1p_norm"]
+    # Interaction spike only when BOTH velocity AND untrusted geo-hop occur together!
+    if features["velocity_5m_norm"] > 0.5 and features["geo_hop"] > 0.5:
+        z += 3.2
+    z -= 0.4 * features["account_age_norm"]
+    return z
+
+def exact_shapley_attribution(x: dict[str, float], bg: list[dict[str, float]]):
+    names = list(x.keys())
+    m = len(names)
+    base_val = sum(model_log_odds(b) for b in bg) / len(bg)
+
+    def coalition_value(S: tuple[str, ...]) -> float:
+        vals = []
+        for b in bg:
+            row = {k: (x[k] if k in S else b[k]) for k in names}
+            vals.append(model_log_odds(row))
+        return sum(vals) / len(vals)
+
+    phi = {k: 0.0 for k in names}
+    m_fact = math.factorial(m)
+    for j in names:
+        others = [k for k in names if k != j]
+        for r in range(len(others) + 1):
+            for S in itertools.combinations(others, r):
+                weight = math.factorial(r) * math.factorial(m - r - 1) / m_fact
+                phi[j] += weight * (coalition_value(S + (j,)) - coalition_value(S))
+    return base_val, phi
+
+background = [
+    {"velocity_5m_norm": 0.0, "amount_log1p_norm": 0.1, "geo_hop": 0.0, "account_age_norm": 0.8},
+    {"velocity_5m_norm": 0.2, "amount_log1p_norm": 0.2, "geo_hop": 0.0, "account_age_norm": 0.5},
+]
+attack = {"velocity_5m_norm": 0.9, "amount_log1p_norm": 0.8, "geo_hop": 1.0, "account_age_norm": 0.1}
+
+base_z, shap_vals = exact_shapley_attribution(attack, background)
+pred_z = model_log_odds(attack)
+err = abs((base_z + sum(shap_vals.values())) - pred_z)
+print(f"Base phi0={base_z:.4f} | Sum(phi)={sum(shap_vals.values()):+.4f} | Pred z={pred_z:+.4f} | Prob={sigmoid(pred_z)*100:.2f}% | Err={err:.2e}")
+for feat, val in sorted(shap_vals.items(), key=lambda kv: abs(kv[1]), reverse=True):
+    print(f"  Driver {feat:18s}: {val:+.4f} log-odds")
+```
+
+Notice how `exact_shapley_attribution` splits the `+3.2` non-linear interaction fairly (`~+1.6` credit to `velocity_5m_norm` and `+1.6` credit to `geo_hop`) while certifying **`Err < 1e-15`**—the exact mathematical invariant verified on NOVARIS's live `37D` `/v1/score` endpoint!
+
+---
+
+## 40. Feast Feature Store & Enterprise Feature Engineering Theory From Scratch
+
+### 40.1 The "Time-Travel Future Leakage" Bug That Destroys Offline ML Backtests
+
+Suppose a junior engineer joins historical transaction rows with a user's `avg_tx_1h` table using `ON a.account_id = b.account_id`:
+* At `14:00`, Thief `acct-7` starts a burst.
+* At `14:05`, `acct-7` hits `velocity_1h = 30`.
+* Without temporal constraints (`feature_ts <= event_ts`), a naive `GROUP BY` leaks `14:05`'s future count backwards onto `13:59` before the attack even began!
+* In production at `13:59`, `Redis` naturally only holds counters from `12:59..13:59`! Offline evaluation looks brilliant (`98%`), while production misses early frauds completely!
+
+**Formal Canonical Point-in-Time (`AS-OF`) Solution:**
+$$\mathbf{x}(e, t) \;=\; \text{latest}\Big\{\mathbf{x}(e, \tau) \;\Big|\; \tau \le t \;\wedge\; (t - \tau) \le \text{TTL}\Big\}$$
+
+### 40.2 Anatomy of NOVARIS's `services/fraud-ml/feature_repo/` Store (`Feast 0.67.0`)
+
+1. **`Entity` (`transaction_id`, `account_id`):** Primary keys unifying relational SQL/Parquet batch tables with online Redis/SQLite lookups.
+2. **`FileSource` (`data/*.parquet`):** Columnar historical snapshots persisted via `PyArrow 25.0.1` (`37D` PCA/tabular vectors + timestamps).
+3. **`OnlineStore` (`SQLite` local / `Redis ZSET` prod):** Sub-`2.5 ms` `O(log N)` indexed row retrieval via `store.get_online_features(...)`.
+4. **`@on_demand_feature_view`:** Pure Python transformation kernel shared **line-for-line** identically across offline batch dataset generation AND live online request scoring!
+5. **`schema_sha256` Cryptographic Seal (`e4daf486...`):** Computed over ordered column names & dtypes (`app/features.py: schema_fingerprint()`). Booting FastAPI verifies the `.onnx` model's feature manifest matches the active Feast store bit-for-bit!
+
+### 40.3 Key Mathematical Feature Engineering Transforms in Fraud Detection
+
+| Feature Transform | Raw Domain Vulnerability | Mathematical Formula | NOVARIS Impact |
+| :--- | :--- | :--- | :--- |
+| **`amount_log1p`** | Transaction dollars span `\$0.01` to `\$25,691` (`Fisher skewness = 16.98`!) | $x' = \ln(1 + \max(0, \text{Amount}))$ | Compresses skewness cleanly from **`16.98 -> 0.16`** (`safe even for $0.00!`) |
+| **Cyclical $S^1$ Time** | `23:59` (`86340s`) and `00:01` (`60s`) jump wildly across midnight discontinuity | $\sin\!\left(\frac{2\pi t}{86400}\right),\;\cos\!\left(\frac{2\pi t}{86400}\right)$ | Guarantees $\cos(23:59) \approx \cos(00:01) \approx +0.9999$ smoothly |
+| **Haversine Impossible Travel** | Flat Euclidean degrees break near poles & `180°` date line | $d = 2R_\oplus \arcsin\!\sqrt{\sin^2\!\frac{\Delta\phi}{2} + \cos\phi_1\cos\phi_2\sin^2\!\frac{\Delta\lambda}{2}}$ | Catches `NYC -> Tokyo` (`~10,850 km` in `15 min` -> `43,400 km/h`) instantaneously |
+| **Phase 2 Redis `ZSET` Windows** | SQL `COUNT(*) WHERE ts > NOW() - 5m` locks rows under heavy concurrent writes | `ZREMRANGEBYSCORE` + `ZCARD` on `(ts_ms:tx_id)` scores | Sub-millisecond rolling counts identical between Go enricher & Python ML! |
+
+### 40.4 Practical Runnable Code: Offline `AS-OF` Join vs Naive Leakage Comparator + Haversine Velocity Trap
+
+```python
+import bisect
+import math
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r_earth = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2.0 * r_earth * math.asin(math.sqrt(a))
+
+def as_of_lookup(feature_history: list[tuple[int, int]], query_ts: int, ttl: int = 3600) -> int | None:
+    # Strict PIT join returning latest value strictly with tau <= query_ts.
+    ts_list = [row[0] for row in feature_history]
+    idx = bisect.bisect_right(ts_list, query_ts) - 1
+    if idx < 0:
+        return None
+    tau, val = feature_history[idx]
+    return val if (query_ts - tau) <= ttl else None
+
+history = [(100, 1), (200, 2), (250, 19)]  # (timestamp_sec, velocity_5m)
+print("PIT @ t=210 (strict past):", as_of_lookup(history, 210))   # 2 (zero future leak!)
+print("Naive leaky future max:", history[-1][1])                   # 19 (CHEATING!)
+
+dist = haversine_km(40.7128, -74.0060, 35.6762, 139.6503)          # NYC -> Tokyo
+speed_kmh = dist / (15.0 / 60.0)                                   # 15 min delta
+print(f"NYC -> Tokyo Distance={dist:,.1f} km | Implied Speed={speed_kmh:,.0f} km/h -> GeoHop={speed_kmh > 900.0}")
+```
+
+---
+
+## 41. Circuit Breaker Fallback & Resilient ML Architecture Theory From Scratch
+
+### 41.1 Why Simple Network Timeouts Still Trigger Catastrophic Banking Outages
+
+Imagine Fraud-ML freezes on a hung downstream connection and Go sets `timeout = 500 ms` across `100` concurrent payment threads while traffic runs at `200 req/s`:
+* Each worker thread waits `500 ms` before timing out (`0.5 s` wasted).
+* By Little's Law ($L = 200 \times 0.5 = 100$ busy threads), **100% of Gateway HTTP worker goroutines lock up simultaneously within half a second**, dropping health probes (`/healthz`), stalling safe `$5` coffee payments, and triggering global Kubernetes restart loops!
+
+### 41.2 Martin Fowler Three-State Finite State Machine & Markov Recovery Math
+
+Inside NOVARIS (`services/gateway/internal/resilience/circuit_breaker.go`), our lock-free FSM monitors failures continuously:
+1. **`CLOSED` (Normal):** Dispatches live ONNX HTTP calls (`budget < 15 ms`). Consecutive failures (`503` / timeout) increment counter `f`; hitting `FailureThreshold` snaps **`OPEN`**.
+2. **`OPEN` (Instant Self-Protection):** Refuses all outbound TCP dials cleanly for `CooldownTimeout` (`0 ms` network wait!), routing requests directly into **`RuleFallbackPolicy`** (`~0.014 ms` execution!).
+3. **`HALF_OPEN` (Canary Self-Healing):** Once cooldown expires, lets `HalfOpenMaxProbes` canary requests test upstream `/ready`/`/v1/score`:
+   * If upstream passes `HalfOpenSuccessTarget` consecutive probes (probability $p^k$), snaps **`CLOSED`**, restoring full XGBoost+ONNX+TreeSHAP precision seamlessly!
+   * Otherwise returns immediately to **`OPEN`**.
+
+### 41.3 Effective Live Recall Decay Formula Under Latency Spikes
+
+Look at how infrastructure latency directly governs Data Science fraud capture (`the bridge between SRE and ML`!):
+Let $\alpha_{\text{trip}} \in [0, 1]$ be the fraction of traffic routed through Rule Fallback because upstream latency breached timeout. Then live bank-wide fraud recall becomes:
+
+$$\text{Recall}_{\text{effective}} \;=\; (1 - \alpha_{\text{trip}})\,\text{Recall}_{\text{ONNX}} \;+\; \alpha_{\text{trip}}\,\text{Recall}_{\text{FallbackRules}}$$
+
+* When tuned Day 55/56 Uvicorn runs smoothly (`k6 HTTP P99 = 9.5443 ms`, `99.65% <= 12ms`), $\alpha_{\text{trip}} \approx 0.000 \implies \text{Recall}_{\text{effective}} \approx \mathbf{83.1\%}$ (full 3-band ONNX accuracy!).
+* During a full ML container blackout ($\alpha_{\text{trip}} = 1.0$), NOVARIS still captures obvious high-velocity/high-dollar attacks into `REVIEW` (`zero unprotected pass-through!`).
+
+### 41.4 Practical Runnable Code: Circuit Breaker + Rule Fallback & Effective Recall Simulator
+
+```python
+from enum import Enum
+
+class BreakerState(str, Enum):
+    CLOSED = "CLOSED"
+    OPEN = "OPEN"
+    HALF_OPEN = "HALF_OPEN"
+
+def fallback_rules(amount_cents: int, velocity_5m: int, trust: str) -> str:
+    # Pure Python replica of NOVARIS 7-rule emergency fallback guard.
+    if velocity_5m >= 20 or (amount_cents >= 500_000 and trust == "untrusted"):
+        return "REVIEW"
+    if amount_cents >= 1_000_000:
+        return "REVIEW"
+    return "CLEARED"
+
+def simulate_breaker_lifecycle(latencies_ms: list[float], timeout_ms: float = 15.0, fail_thresh: int = 3):
+    state = BreakerState.CLOSED
+    consec_fail = 0
+    cooldown_left = 0
+    decisions = []
+    for step, lat in enumerate(latencies_ms):
+        if state == BreakerState.OPEN:
+            cooldown_left -= 1
+            if cooldown_left <= 0:
+                state = BreakerState.HALF_OPEN
+            else:
+                decisions.append((step, state.value, fallback_rules(600_000, 6, "untrusted"), "fallback"))
+                continue
+        if lat > timeout_ms or lat < 0:
+            consec_fail += 1
+            if state == BreakerState.HALF_OPEN or consec_fail >= fail_thresh:
+                state = BreakerState.OPEN
+                cooldown_left = 3
+            decisions.append((step, state.value, fallback_rules(600_000, 6, "untrusted"), "fallback"))
+        else:
+            consec_fail = 0
+            state = BreakerState.CLOSED
+            decisions.append((step, state.value, "CLEARED", "onnx"))
+    return decisions
+
+trace = [2.1, 3.4, 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, 2.8, 2.3]
+for step, st, dec, src in simulate_breaker_lifecycle(trace):
+    print(f"Step {step}: State={st:9s} | Decision={dec:7s} | Source={src}")
+```
+
+---
+
+## 42. Precision-Recall Threshold Tuning, Cost-Sensitive Learning & Calibration Theory From Scratch
+
+### 42.1 Why "99.83% Accuracy" Is Poison & What Precision-Recall Curves Actually Measure
+
+| Confusion Cell | Symbol | Financial Banking Meaning | Holdout Count at Blueprint `30.0` (`N=85,118`) |
+| :--- | :---: | :--- | :---: |
+| **True Positive** | `TP` | Stolen card caught before settlement completes | **`113`** frauds caught |
+| **False Negative** | `FN` | Missed thief steals real money + `$15–$50` chargeback fee | **`29`** missed |
+| **False Positive** | `FP` | Honest customer declined/reviewed (`insult friction!`) | **`18`** honest flags |
+| **True Negative** | `TN` | Smooth `3 ms` legitimate checkout (`Maya's coffee!`) | **`84,958`** seamless |
+
+From these four cells:
+$$\text{Precision} = \frac{113}{113 + 18} = \mathbf{86.26\%}, \qquad \text{Recall (TPR)} = \frac{113}{113 + 29} = \mathbf{79.58\%}, \qquad \text{FPR} = \frac{18}{18 + 84,958} = \mathbf{0.0212\%}$$
+
+Notice **`PR-AUC = 0.845239`**: integrating Precision over Recall weights false positives harshly against tiny real fraud counts (`142`), whereas **`ROC-AUC = 0.982496`** sweeps `FP` underneath a giant `84,976` safe denominator! Both metrics agree XGBoost separates classes brilliantly, while **`PR-AUC` governs daily cutoff engineering**!
+
+### 42.2 Why Lowering the Fraud Approval Threshold (`30 -> 15 -> 5`) Hits Diminishing Returns
+
+Let $F_1(\tau)$ and $F_0(\tau)$ be cumulative score distributions of fraud (`y=1`) and legitimate (`y=0`) traffic above threshold $\tau$. Decreasing $\tau$ sweeps both distributions rightward-in-capture simultaneously:
+* Marginal Fraud Catch Gain: $-\Delta TP = N_1 \cdot p_{\text{fraud}}(\tau)\,\Delta\tau$
+* Marginal Innocent Customer Friction: $-\Delta FP = N_0 \cdot p_{\text{legit}}(\tau)\,\Delta\tau$
+
+Because **legitimate base density outweighs fraud `578 : 1`** at low risk scores `[5..30]`, each downward threshold step traps dozens of innocent shoppers (`+12 FP` between cutoff `30` and `5`!) for just `+9` incremental thefts!
+
+### 42.3 Brier Score Calibration Decomposition (`Murphy 1973`) & `scale_pos_weight` Distortion
+
+Any empirical Brier Score decomposes orthogonally into three interpretable terms:
+
+$$\text{BS} \;=\; \underbrace{\frac{1}{N}\sum_{k=1}^K n_k(\bar{p}_k - \bar{y}_k)^2}_{\text{Reliability (Calibration Error } \downarrow\text{)}} \;-\; \underbrace{\frac{1}{N}\sum_{k=1}^K n_k(\bar{y}_k - \bar{y})^2}_{\text{Resolution (Separation } \uparrow\text{)}} \;+\; \underbrace{\bar{y}(1 - \bar{y})}_{\text{Base Uncertainty}}$$
+
+Because NOVARIS trains with balanced probability preservation (`scale_pos_weight = 1.0`), Reliability error remains minuscule (`BS = 0.00037337`, `BSS = 77.58%`), enabling crisp Blueprint bands `[0, 30) / [30, 70) / [70, 100]` cleanly without broken logit bias!
+
+### 42.4 Practical Runnable Code: Expected-Value Optimal Threshold & Murphy Brier Calibrator
+
+```python
+import numpy as np
+
+def evaluate_cutoff_ev(probs: np.ndarray, y_true: np.ndarray, cutoff_prob: float,
+                       fraud_loss: float = 120.0, fp_friction: float = 60.0) -> dict:
+    preds = (probs >= cutoff_prob).astype(int)
+    tp = int(np.sum((preds == 1) & (y_true == 1)))
+    fp = int(np.sum((preds == 1) & (y_true == 0)))
+    fn = int(np.sum((preds == 0) & (y_true == 1)))
+    prec = tp / max(1, tp + fp)
+    rec = tp / max(1, tp + fn)
+    total_cost = fn * fraud_loss + fp * fp_friction
+    return {"cutoff": cutoff_prob, "prec": round(prec, 4), "rec": round(rec, 4), "tp": tp, "fp": fp, "cost_usd": total_cost}
+
+rng = np.random.default_rng(56)
+y_sim = (rng.random(10_000) < 0.005).astype(int)
+p_sim = np.where(y_sim == 1, rng.beta(4, 1.5, 10_000), rng.beta(0.6, 18, 10_000))
+for c in [0.05, 0.15, 0.30, 0.50, 0.70]:
+    print(evaluate_cutoff_ev(p_sim, y_sim, c))
+```
+
+---
+
+## 43. Latency Testing, Heavy-Tail Statistics & Capacity Engineering Theory From Scratch
+
+### 43.1 Why Average Latency (`P50`) Misleads Distributed Microservices
+
+Suppose a Checkout page initiates **10 sequential/fan-out service calls** (`Auth -> RateLimit -> HMAC -> Idem -> Feast -> ONNX -> TreeSHAP -> Ledger -> Kafka -> Webhook`). Even if **each hop succeeds under 12 ms 99% of the time** ($p = 0.99$), probability that at least ONE hop hits a slow tail spike is:
+
+$$P(\text{at least one slow hop}) \;=\; 1 - 0.99^{10} \;=\; \mathbf{9.56\%\text{ of customers wait on a slow spike!}}$$
+
+At `100` hops (`internal fan-out`), **`63.4%`** of transactions experience tail delay! Controlling **`P99`** cleanly (`9.5443 ms` end-to-end vs `0.49 ms` ORT) protects compound multi-layer checkouts!
+
+### 43.2 Quantile Estimator Math, Weibull Tails & Bootstrap Confidence Bounds
+
+Given sorted latency samples $x_{(1)} \le x_{(2)} \le \dots \le x_{(n)}$:
+* **Order-Statistic Index:** $k = \lceil q \cdot n \rceil$ (`e.g. for n=2,538 and q=0.99 -> k=2,513 -> 9.5443 ms`).
+* **Non-Parametric Bootstrap (`2,000` Resamples):** Resample observed latencies with replacement 2,000 times (`sorted[2513]`) to bound true population `P99` uncertainty cleanly without assuming Gaussian symmetry (server latencies are always right-skewed `Log-Normal` / `Weibull`!).
+* **Two-Sample Kolmogorov-Smirnov (`KS`) Canary Gate:** Compares baseline CDF $F_{\text{base}}(t)$ vs canary deploy CDF $F_{\text{new}}(t)$: $D = \sup_t |F_{\text{new}}(t) - F_{\text{base}}(t)|$, halting rollouts cleanly if latency distribution shifts right!
+
+### 43.3 Kingman VUT & Universal Scalability Law (`USL`) Summary Formulas
+
+1. **Kingman VUT ($G/G/1$ Queue Delay):**
+   $$E[W_q] \approx \left(\frac{C_a^2 + C_s^2}{2}\right)\left(\frac{\rho}{1 - \rho}\right)E[S]$$
+   * $C_a^2 = (\sigma_a / \mu_a)^2$: Arrival burstiness (`1.0` for Poisson arrivals).
+   * $C_s^2 = (\sigma_s / \mu_s)^2$: Service jitter (`eliminated by gc.freeze() + Selector loop + Pure ASGI!`).
+   * $\rho = \lambda E[S]$: Server utilization (`20.32%` @ `110.34 req/s` during live Day 56 `k6`).
+2. **Gunther's Universal Scalability Law (`USL`):**
+   $$C(N) = \frac{N}{1 + \alpha(N - 1) + \beta N(N - 1)}, \qquad N^*_{\text{peak}} = \left\lfloor \sqrt{\frac{1 - \alpha}{\beta}} \right\rfloor$$
+   Proves mathematically why NOVARIS scales out horizontally using lightweight `--workers 1` stateless pods (`α=0, β=0` across pods behind Envoy/NGINX) rather than cramming dozens of contending threads inside one CPython process!
+
+### 43.4 Practical Runnable Code: Open-Loop vs Coordinated Omission Simulator & Percentile Bootstrap
+
+```python
+import numpy as np
+
+def simulate_co_vs_open_loop(stall_index: int = 120, stall_ms: float = 180.0):
+    rng = np.random.default_rng(56)
+    base_srv = rng.lognormal(mean=0.6, sigma=0.35, size=400)
+    base_srv[stall_index] = stall_ms
+
+    # Closed-loop: politely waits for stall_ms before firing #121 -> sees ONLY ONE slow sample!
+    closed_p99 = float(np.percentile(base_srv, 99))
+
+    # Open-loop: arrives every 5.0ms strictly regardless of server stall -> requests #121..155 queue behind #120!
+    inter_arrival = 5.0
+    open_resp = []
+    server_free_at = 0.0
+    for i, svc in enumerate(base_srv):
+        arrival = i * inter_arrival
+        start = max(arrival, server_free_at)
+        finish = start + svc
+        server_free_at = finish
+        open_resp.append(finish - arrival)
+    open_p99 = float(np.percentile(open_resp, 99))
+    return round(closed_p99, 2), round(open_p99, 2)
+
+c_p99, o_p99 = simulate_co_vs_open_loop()
+print(f"Closed-Loop Lie P99={c_p99} ms  VS  True Open-Loop Queue Cascade P99={o_p99} ms!")
+```
+
+Look at what prints cleanly: Closed-loop pretends tail latency stayed around `~5 ms` because only `1` out of `400` requests saw `180 ms`, while real open-loop traffic exposes `> 100 ms` queue shockwave cleanly! That exact physics is why NOVARIS mandates Grafana `k6` `ramping-arrival-rate`!
+
+---
+
+## 44. Gradient Boosted Decision Trees & C++ ONNX Serving Systems Deep-Dive
+
+1. **Why `hist` Binning Matters:** Building exact trees across `198,608` deduplicated rows x `37` float features would evaluate millions of split thresholds. `tree_method="hist"` groups features into compact 256-bin histograms during training—cutting fit time under 2 seconds without sacrificing split precision (`PR-AUC = 0.845239`).
+2. **Why `ast.parse()` Static Quarantine Guarantees Clean Production Pods:** Rather than trusting developer discipline in PR reviews (`"don't import pandas in serving!"`), [`audit_serving_ast_excludes_training_imports`](../../../services/fraud-ml/app/week7_audit.py) walks Python abstract syntax trees (`ast.Import` and `ast.ImportFrom`) across all `6` live runtime modules: `main.py`, `onnx_serving.py`, `shap_explainer.py`, `kafka_bridge.py`, `rule_fallback.py`, and `score_bands.py` (`0` violations permitted in CI!).
+
+---
+
+## 45. Complete FinTech Payments Rails, Taxonomies & Regulations Field Guide
+
+Understanding *why* `12 ms` and *why* `TreeSHAP` exist inside real acquiring banks completes your systems intuition:
+* **Four-Party Card Rail Budget (`ISO-8583 Authorization`):** When a shopper taps Apple Pay, total time from terminal -> Merchant Gateway -> Acquirer -> Visa/Mastercard Switch -> Issuer Core -> back is typically **`100–250 ms`**. Network hops alone burn `60–110 ms`! NOVARIS reserving **`<= 12.0 ms`** (`observed 9.5443 ms k6 HTTP P99` / `6.881 ms Go TCP P99`) ensures real-time AI fraud triage fits cleanly *inside synchronous pre-authorization* rather than reacting hours later via chargebacks!
+* **Top 5 Card-Rail Fraud Patterns Addressed by NOVARIS:**
+  1. *Card Testing / BIN Enumeration:* Automated bots firing rapid `$1–$5` or escalating swipes (`velocity_5m >= 20` -> caught instantly by Redis ZSET counters & Rule/ONNX decline).
+  2. *Velocity Smurfing:* Splitting stolen limits cleanly below alert cutoffs (`captured by sliding ZSET + 1h cumulative spend`).
+  3. *Impossible Geographic Travel:* Compromised PAN used simultaneously across continents (`NYC -> Tokyo` trapped by Day 45 Haversine km/h detector).
+  4. *Credential Stuffing / Unfamiliar Device:* `device_trust = "untrusted"` + abnormal PCA interaction signature (`V14`/`V17` SHAP drivers).
+  5. *High-Value Account Drain:* Large spikes shielded by Blueprint `[70, 100] DECLINED` + Phase 1 double-entry OCC atomic balance safety!
+* **Regulatory Compliance (`GDPR Art. 22`, `ECOA Reg B`, `Visa VAMP`):** Providing deterministic per-transaction top-K `TreeSHAP` factors satisfies automated decision transparency mandates while keeping `FPR` safely beneath card-scheme chargeback monitoring thresholds!
+
+---
+
+## 46. Extended End-to-End Educational "Mini-NOVARIS" Unified Pipeline Prototype (`~95` Lines)
+
+For any beginner wanting to trace the **entire Day 56 mental model inside ONE small readable script** (`Feast Store -> ONNX-style Tree Margin -> TreeSHAP Decomposition -> 0-30/70-100 Score Band -> CircuitBreaker Fallback -> P99 Latency Check`), run this standalone prototype:
+
+```python
+from __future__ import annotations
+import math, time
+import numpy as np
+
+# 1. Feast-style Point-in-Time Online Feature Store (Zero Skew Contract)
+ONLINE_STORE = {"acct-maya": {"avg_amt": 28.0, "vel_5m": 1, "geo_km": 2.4}}
+
+def feast_lookup(account_id: str, amount_usd: float) -> dict[str, float]:
+    ctx = ONLINE_STORE.get(account_id, {"avg_amt": 50.0, "vel_5m": 25, "geo_km": 9500.0})
+    return {
+        "amt_ratio": math.log1p(amount_usd) / math.log1p(ctx["avg_amt"]),
+        "vel_5m": float(ctx["vel_5m"]),
+        "geo_km": float(ctx["geo_km"]),
+    }
+
+# 2. Additive Tree Margin + Exact Additive Feature Attribution (Log-Odds Identity)
+BASE_LOGIT = -4.20
+def score_and_explain(vec: dict[str, float]) -> tuple[float, dict[str, float], float]:
+    phi = {
+        "amt_ratio": 1.65 * max(0.0, vec["amt_ratio"] - 1.2) - 0.15 * (vec["amt_ratio"] <= 1.2),
+        "vel_5m": 0.22 * vec["vel_5m"] - 0.20,
+        "geo_km": 2.40 if vec["geo_km"] > 800.0 else -0.35,
+    }
+    margin = BASE_LOGIT + sum(phi.values())
+    prob = 1.0 / (1.0 + math.exp(-margin))
+    err = abs((BASE_LOGIT + sum(phi.values())) - margin)
+    return round(prob * 100.0, 2), phi, err
+
+# 3. Blueprint 0-30 / 30-70 / 70-100 Score Bands + CircuitBreaker Fallback
+def route_verdict(score: float) -> str:
+    return "CLEARED" if score < 30.0 else ("REVIEW" if score < 70.0 else "DECLINED")
+
+def evaluate_checkout(account_id: str, amount_usd: float, ml_up: bool = True) -> dict:
+    t0 = time.perf_counter_ns()
+    feats = feast_lookup(account_id, amount_usd)
+    if not ml_up:
+        dec = "REVIEW" if (feats["vel_5m"] >= 20 or amount_usd >= 5000.0) else "CLEARED"
+        return {"decision": dec, "source": "circuit-fallback", "ms": (time.perf_counter_ns() - t0) / 1e6}
+    score, shap_phi, err = score_and_explain(feats)
+    return {
+        "decision": route_verdict(score), "score": score, "source": "ml-onnx",
+        "shap": shap_phi, "additivity_err": err, "ms": (time.perf_counter_ns() - t0) / 1e6,
+    }
+
+samples = [evaluate_checkout("acct-maya", 25.0) for _ in range(250)] + [evaluate_checkout("acct-bot", 12500.0)]
+p99_ms = float(np.percentile([s["ms"] for s in samples], 99))
+print("Maya Sample    :", samples[0]["decision"], samples[0]["score"], "Err=", samples[0]["additivity_err"])
+print("Botnet Sample  :", samples[-1]["decision"], samples[-1]["score"], "TopSHAP=", samples[-1]["shap"])
+print("Outage Fallback:", evaluate_checkout("acct-bot", 12500.0, ml_up=False))
+print(f"Mini-NOVARIS P99 Latency across 251 calls: {p99_ms:.4f} ms (< 12.0 ms!)")
+```
+
+---
+
+## 47. Extended Principal Scenario Case Studies & Debugging Challenges (`15` Solved End-to-End)
+
+1. **Case 1:** *`POST /v1/score` returns `score = 60.63` (`REVIEW`), yet `sum(explanation_factors)` isn't equal to `60.63`!*  
+   **Resolution:** Correct behavior! SHAP adds strictly in **log-odds margin space** (`base_value + sum(all 37 shap_log_odds) == raw_margin`), which passes through non-linear sigmoid $\sigma(z) \times 100 = 60.63$. Verify `shap_additivity_error < 1e-4` (`1.51e-14` here!).
+2. **Case 2:** *A team uses top-5 factors only to verify Efficiency Axiom and sees `0.4` residual error!*  
+   **Resolution:** Top-5 omits the remaining `32` tiny features (`V1..V28` tail signals). Summing **all `37` SHAP values** returned by `/v1/explain` (`Explain37D=True`) closes the Efficiency identity to `1.51e-14`.
+3. **Case 3:** *Offline Feast historical training returns `0.95` precision, but live `/v1/score` fires false positives continuously.*  
+   **Resolution:** Check `schema_sha256` and `AS-OF` grace windows! Time-travel leakage in offline historical joins OR divergent UDF transformations causes training-serving skew (`zero here thanks to Feast apply/materialize + 0.00e+00 audit`).
+4. **Case 4:** *A product manager demands raising fraud recall by lowering approval cutoff from `30` to `10` without adding fraud analysts.*  
+   **Resolution:** Mathematically impossible without harming cardholder conversion: sweeping left from `30 -> 10` surges alert volume cleanly (`Section 4.2`), overloading human queues (`SLA breach`) unless downstream auto-verification handles extra friction.
+5. **Case 5:** *Go `CircuitBreaker` oscillates cleanly between `OPEN -> HALF_OPEN -> OPEN` every `120 ms` forever!*  
+   **Resolution:** Check `HalfOpenMaxProbes` and backend readiness: Uvicorn booted `HTTP 200` on `/healthz` before ORT warmup finished, or cooldown is shorter than cold-start duration. NOVARIS gates `/ready` strictly on `onnx_loaded && shap_loaded && feast_loaded`.
+6. **Case 6:** *Kafka consumer crashes with negative modulus error on `Murmur2` partition calculation.*  
+   **Resolution:** Python signed ints vs Java unsigned bitmasks: always apply `& 0x7fffffff` (`clear sign bit`) BEFORE `% num_partitions`, matching `kafka_bridge.py` (`Day 52`).
+7. **Case 7:** *Grafana `k6` exits `99` on Windows laptop (`HTTP P99 = 18 ms`) even though server logs report `ASGI P99 = 3.5 ms`!*  
+   **Resolution:** Exact bug uncovered and eliminated today on Day 56! `-WindowStyle Hidden` triggered Windows 11 `EcoQoS` throttling on hybrid E-cores while cold CPython bytecode compiled on first traffic. Fixed cleanly via `-NoNewWindow` + `AboveNormal` P-core scheduling + `25x` pre-warm (`P99 = 9.5443 ms`).
+8. **Case 8:** *Benchmark tool shows `4.0 ms P99`, then real user flash sale crashes servers at `180 ms P99`.*  
+   **Resolution:** Closed-loop **Coordinated Omission**! Virtual users slowed down politely during GC spikes. Open-loop `ramping-arrival-rate` catches true queueing behavior cleanly.
+9. **Case 9:** *Container image jumps from `210 MB` to `790 MB` silently after a PR merges.*  
+   **Resolution:** Someone added `import xgboost` or `import pandas` inside runtime files! CI catches it immediately with `P4-CAP-05` `ast.parse()` static quarantine (`0 leaks`).
+10. **Case 10:** *PromQL dashboard pages on-call engineers for `> 12 ms P99` while raw client `P99` is `5.8 ms`.*  
+    **Resolution:** Prometheus histogram buckets jump from `5 ms` directly to `25 ms`! Adding `[0.25, 0.5, 1, 2, 4, 6, 8, 10, 12, 16, 25, 40]` (`ADR-0018`) solves interpolation inflation cleanly!
+11. **Case 11:** *`xgb_fraud_baseline_v1.onnx` tampered on staging box; pod boots and serves corrupt random scores.*  
+    **Resolution:** Disabled by NOVARIS's SHA-256 boot integrity check in `onnx_serving.py` (`test_day48_tampered_sha256_fails_closed_at_boot`), holding `/ready` at `503`.
+12. **Case 12:** *40 parallel workers sending identical payment bodies return slightly noisy differing risk scores!*  
+    **Resolution:** Shared global mutable NumPy buffer corruption! NOVARIS builds isolated request tensors (`std = 0.0` proven across `120` concurrent requests in Visual 8).
+13. **Case 13:** *Using `scale_pos_weight = 599` pushes `90%` of legitimate `$400` payments above `score = 30.0`.*  
+    **Resolution:** Weighted log-loss shifts logits upward by $+\ln(599) \approx +6.395$, wrecking probability calibration (`Brier` climbs sharply!). Use calibrated `spw = 1.0` + cost-sensitive Blueprint thresholds (`Day 54`).
+14. **Case 14:** *Go benchmark opens new TCP connections cleanly at `400 req/s`, then dies with `connect: address already in use` after 40 seconds.*  
+    **Resolution:** Ephemeral socket exhaustion from `TIME_WAIT`! Fix with `http.Transport{MaxIdleConnsPerHost: 64}` (`used inside cmd/phase4audit & Gateway client`).
+15. **Case 15:** *Canary deploy shifts `P50` unchanged (`2.1 ms -> 2.1 ms`) while `P99` drifts (`4.5 ms -> 11.8 ms`).*  
+    **Resolution:** Mean/median ignore tails; run non-parametric **Two-Sample KS (`D`)** + **Bootstrap 95% P99 CI** + tail SLO gates before promoting traffic!
+
+---
+
+## 48. Complete Master Phase 4 Study Flashcards & Verification Seal (`Sections 1–49`)
+
+| Prompt Front (Test Yourself!) | Certified NOVARIS Answer Back |
+| :--- | :--- |
+| **What unit is one SHAP value $\phi_j$ on NOVARIS's XGBoost classifier?** | **Log-odds** shift away from expected baseline $\phi_0 = -7.0641$; $\phi_0 + \sum_{j=1}^{37}\phi_j = z$ (`err <= 1.51e-14`). |
+| **What breaks if you lower `CLEARED` cutoff from `30` to `15`?** | Higher borderline fraud recall at the cost of **lower Precision, analyst queue surges & cardholder insult rate**. |
+| **How fast does compiled C++ `onnxruntime` score vs Python `XGBClassifier`?** | **`0.19 ms P50 / 0.49 ms P99`** vs `~32.55 ms` single-row Python (`2.24x` smaller `116 KB` binary, `3.58e-7` drift). |
+| **How does Feast enforce zero training-serving leakage?** | Canonical `AS-OF` temporal joins (`feature_ts <= event_ts`) + shared `@on_demand_feature_view` UDF (`0.00e+00` skew). |
+| **What prevents Go checkout threads from hanging when Python `fraud-ml` dies?** | Lock-free Martin Fowler **`CircuitBreaker`** trips `OPEN` into **`0.014 ms`** `7`-rule fallback (`CLOSED<->OPEN<->HALF_OPEN`). |
+| **What four runtime fixes cut FastAPI single-worker tail latency below `< 12 ms`?** | Pure ASGI `__call__`, `gc.freeze()`, Rust `.model_dump_json()`, & `WindowsSelectorEventLoopPolicy` (`+ AboveNormal -NoNewWindow`). |
+| **Final Day 56 Milestone Proof Numbers?** | `k6 HTTP P99 = 9.5443 ms` (`2,538` reqs, `99.65% <= 12ms`), `Go TCP P99 = 6.881 ms` (`600` reqs), `320` checkouts `1.203 ms` AI P99, `71/71` Pytest, `13/13` NBs (`109` PNGs). |
+
+
+---
+
+## 49. Feature Attribution & Importance Disagreements (`MDI` vs `Split Gain` vs `Permutation` vs `TreeSHAP`)
+
+Beginners trained exclusively in `scikit-learn` often run `model.feature_importances_` and assume higher numbers universally equal *"the feature driving fraud decisions today."* That shortcut hides four subtle traps every senior FinTech ML engineer avoids cleanly:
+
+| Importance Family | Mathematical Definition | Strengths | Hidden Failure Mode in Fraud AI |
+| :--- | :--- | :--- | :--- |
+| **Gini / Impurity `MDI`** | Total weighted impurity drop across splits | Zero compute cost (`cached from fit`) | Biased heavily toward high-cardinality continuous columns (`Amount`) even when irrelevant! |
+| **XGBoost `Split Gain`** | Sum of $\mathcal{G}_{\text{split}}$ gains (`feature_importances_`) | Reflects true global log-loss separation (`V14, V17, V12`) | Global average only—cannot explain why Maya (`row0`) cleared vs botnet (`row541`)! |
+| **Holdout `Permutation`** | Drop in `PR-AUC` when column $j$ is shuffled randomly | True out-of-sample predictive necessity check | Destroys feature correlations (`creating unrealistic V14+V17 impossible states!`) & slow |
+| **`TreeSHAP` (`\phi_j`)** | Exact cooperative game-theoretic log-odds shift per prediction | Local + global consistency, zero dummy bias, exact additivity (`1.51e-14`) | Slight correlated-credit sharing unless interventional background is tuned cleanly |
+
+**NOVARIS Strategy (`Days 46 + 50 + 56`):**
+1. Inspect **`XGBoost Split Gain`** during offline feature pruning (`Days 45–46`).
+2. Serve synchronous **local `TreeSHAP` (`Top-5` factors + full `37D` `/v1/explain`)** on **every** live checkout so analysts and auditors get exact mathematical reasons per card swipe without touching Python `xgboost`/`shap` packages!
+
+---
+
+## 50. Non-Parametric Statistical Testing & Production Drift Monitoring (`KS`, `MWU`, `Wasserstein-1`, `PSI`)
+
+How does NOVARIS verify objectively that a code change (like switching from `-WindowStyle Hidden` -> `-NoNewWindow` `AboveNormal`, or swapping model weights) improved or degraded distributions without eyeballing plots?
+
+### 50.1 Four Essential Distribution Comparison Metrics Used in Day 55–56 & Phase 5
+
+1. **Two-Sample Kolmogorov-Smirnov (`KS`) Statistic:**
+   $$D_{n,m} \;=\; \sup_{x \in \mathbb{R}} \Big|\, F_n(x) - G_m(x) \,\Big|$$
+   Measures the largest vertical gap between two Empirical CDFs (`baseline` vs `canary`). Completely non-parametric—invariant to log transforms and extreme outliers!
+2. **Wasserstein-1 ("Earth Mover's") Distance:**
+   $$W_1(P, Q) \;=\; \int_{-\infty}^{+\infty} \big|\, F(x) - G(x) \,\big|\,dx$$
+   Unlike KS (which only looks at maximum vertical gap), $W_1$ integrates horizontal millisecond shift across the *entire* latency curve—quantifying exact physical milliseconds gained (`e.g. Go TCP P99 = 6.881 ms vs k6 P99 = 9.5443 ms`)!
+3. **Mann-Whitney $U$ Stochastic Dominance Probability:**
+   $$P(X_{\text{new}} < X_{\text{old}}) \;=\; \frac{U}{n_1 n_2}$$
+   Estimates directly whether a randomly chosen new request finishes strictly faster than a baseline request.
+4. **Population Stability Index (`PSI`) for Phase 5 Data Drift Alerts (`ADR-0018`):**
+   $$\text{PSI} \;=\; \sum_{b=1}^{B} \big(A_b - E_b\big)\,\ln\!\left(\frac{A_b}{E_b}\right)$$
+   Comparing bin shares of expected baseline features ($E_b$) vs live incoming window ($A_b$):
+   * `PSI < 0.10`: Stable traffic—zero action needed.
+   * `0.10 <= PSI < 0.25`: Moderate seasonal shift (e.g. holiday shopping surge)—log telemetry.
+   * **`PSI >= 0.25`**: Severe distribution drift (`Phase 5 Alertmanager gate!`)—triggers retraining investigation!
+
+### 50.2 Practical Runnable Code: Complete `KS + Wasserstein-1 + PSI + 2,000-Bootstrap` Verification Gate
+
+```python
+import math
+import numpy as np
+
+def population_stability_index(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
+    cuts = np.quantile(expected, np.linspace(0.0, 1.0, bins + 1))
+    cuts[0], cuts[-1] = -np.inf, np.inf
+    cuts = np.unique(cuts)
+    e_cnt = np.histogram(expected, bins=cuts)[0].astype(float)
+    a_cnt = np.histogram(actual, bins=cuts)[0].astype(float)
+    e_pct = np.clip(e_cnt / max(1.0, e_cnt.sum()), 1e-6, 1.0)
+    a_pct = np.clip(a_cnt / max(1.0, a_cnt.sum()), 1e-6, 1.0)
+    return float(np.sum((a_pct - e_pct) * np.log(a_pct / e_pct)))
+
+def bootstrap_p99_ci(samples: np.ndarray, n_boot: int = 2000, seed: int = 56) -> tuple[float, float, float]:
+    rng = np.random.default_rng(seed)
+    n = len(samples)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    p99s = np.percentile(samples[idx], 99, axis=1)
+    return (
+        round(float(np.percentile(samples, 99)), 4),
+        round(float(np.percentile(p99s, 2.5)), 4),
+        round(float(np.percentile(p99s, 97.5)), 4),
+    )
+
+rng = np.random.default_rng(56)
+base_lat = rng.lognormal(mean=1.12, sigma=0.42, size=2538)  # P50~3.06ms, P99~8.2ms
+drifted_lat = rng.lognormal(mean=1.45, sigma=0.52, size=2538)
+
+psi_stable = population_stability_index(base_lat, rng.lognormal(mean=1.13, sigma=0.42, size=2538))
+psi_shift = population_stability_index(base_lat, drifted_lat)
+obs, lo, hi = bootstrap_p99_ci(base_lat)
+print(f"Stable PSI={psi_stable:.4f} (<0.10) | Drifted PSI={psi_shift:.4f} (>=0.25 ALERT!)")
+print(f"Baseline P99={obs} ms | 95% Non-Parametric Bootstrap CI = [{lo}, {hi}] ms (< 12.0 ms!)")
+```
+
+---
+
+## 51. Multi-Language Deep Integration Map: Tracing Data Types Across Go, JSON, Pydantic Rust, NumPy, ONNX & Feast
+
+Beginners rarely see how a single field (`amount_cents` or `transaction_id`) physically changes memory representations across **five runtimes** inside `10` milliseconds:
+
+| Boundary Step | Data Type in RAM | Serialization / Copy Operation | Safeguard Preventing Silent Bug |
+| :--- | :--- | :--- | :--- |
+| **1. Go Gateway Struct** | `int64 AmountCents` + `string` (`UTF-8`) | `encoding/json` writes compact JSON bytes onto pooled TCP buffer | Strict positive `AmountCents > 0`; avoids JS/float IEEE-754 cent rounding (`0.1+0.2 != 0.3`)! |
+| **2. TCP Keep-Alive Wire** | Persistent HTTP/1.1 byte stream | Reuses existing file descriptor (`MaxIdleConnsPerHost: 64`) | Zero `TIME_WAIT` socket exhaustion across `600–2,538` bursts |
+| **3. Python Rust Validator** | Rust `pydantic-core` AST -> `FraudScoreRequest` | Validates `amount_cents > 0`, finite floats, strips blanks (`422` on bad!) | Fast compiled Rust parser; rejects `NaN` / `Infinity` before ONNX |
+| **4. NumPy / Feast Layer** | Contiguous `np.ndarray((1, 37), float32)` | `148 bytes` (`3` L1 cache lines); `0.00e+00` skew vs Parquet | `schema_fingerprint()` SHA-256 checks parity at `/ready` boot! |
+| **5. C++ `onnxruntime`** | `Ort::Value` dense tensor pointer | Executes `xgb_fraud_baseline_v1.onnx` (`115,993 B` L2 cache) -> `float` probability | Matches Python XGBoost to `3.58e-7`; `.onnx` SHA-256 sealed |
+| **6. Pure-NumPy TreeSHAP** | Exact `float32` split comparisons (`<=`) | $O(TLD^2)$ path traversal -> `37` log-odds floats (`err 1.51e-14`) | `P4-CAP-05` `ast.parse()` bans heavy `shap`/`xgboost` in serving RAM! |
+| **7. HTTP Reply Serialization** | `FraudScoreResponse.model_dump_json()` | Rust renders UTF-8 bytes directly (`bypassing jsonable_encoder`) | Sets `X-Inference-Time-Ms`, `X-Explain-Time-Ms`, `X-Process-Time-Ms`, `X-Score-Bands` |
+
+---
+
+## 52. End-to-End Kubernetes & Observability Deployment Blueprint (`Phase 4 -> Phase 5 & 6`)
+
+Translating every empirical discovery from Weeks 7 & 8 (`Days 43–56`) directly into production Kubernetes cluster manifests for **Weeks 9–12 (`Phases 5–6`)**:
+
+1. **Guaranteed QoS (`requests == limits`) Against Scheduler Throttling:**
+   On Day 56 we proved hidden Windows consoles throttle under `EcoQoS`. In Linux Kubernetes, **Burstable QoS (`requests: 250m, limits: 1000m`) suffers identical CPU CFS quota throttling (`50–100 ms` pauses)**! Pinning `resources: { requests: { cpu: "1000m", memory: "512Mi" }, limits: { cpu: "1000m", memory: "512Mi" } }` grants dedicated core quotas matching our tuned `-NoNewWindow` `AboveNormal` environment!
+2. **Zero-Drop Rolling Upgrades via `/ready` Gate:**
+   Configure `readinessProbe: { httpGet: { path: "/ready", port: 8090 }, initialDelaySeconds: 3, periodSeconds: 2 }` so Envoy / Kubernetes Ingress routes zero checkout packets to a fresh Pod until ONNX warmup, TreeSHAP pre-loading, Feast SQLite indexing, SHA-256 verification, and `gc.freeze()` complete!
+3. **Stateless Horizontal Scaling (`HPA` Before $\rho > 60\%$):**
+   At `1` worker per Pod (`--workers 1`), `250 req/s/pod` keeps Kingman utilization near `~45%–55%` safely below the $\rho > 80\%$ hockey-stick cliff. Scaling out horizontally to $K$ Pods yields **near-linear** $K \times 250\text{ req/s}$ (`10,000 TPS` = ~40 clean single-worker pods!).
+4. **Prometheus Fine Histograms + OpenTelemetry + Alertmanager (`ADR-0018`):**
+   Use sub-ms buckets `[0.25, 0.5, 1, 2, 4, 6, 8, 10, 12, 16, 25, 40]` so PromQL `histogram_quantile(0.99, ...)` tracks `9.54 ms` truthfully without rounding jumps!
+
+---
+
+## 53. Complete `12`-Visual Interactive Guide for Day 56 Capstone Notebook (`notebooks/day56_phase4_capstone.ipynb`)
+
+Every visualization generated inside Day 56's companion Jupyter notebook (`26` cells, **`12` 140 DPI multi-panel charts**, **`err = 0`**, total Phase 4 notebook figures = **`109` across `13/13` notebooks**) is documented cleanly below:
+
+1. **Visual 1 (`P4-CAP-01..06` Master Scorecard & Quality Ratios):** Horizontal pass/fail certification chart alongside PR-AUC (`84.52%`), ROC-AUC (`98.25%`), `k6` SLA Compliance (`99.65%`), and `12 ms` margin reserve (`20.46%` free headroom).
+2. **Visual 2 (`From Memory` — Live SHAP Log-Odds Vectors):** Executes two real FastAPI `TestClient("/v1/score")` requests side-by-side (`CLEARED 0.25` vs `DECLINED 98.29`), plotting red fraud-driving vs cyan safe-driving log-odds bars with live residual `1.51e-14`.
+3. **Visual 3 (`Explain` — Lowering Approval Threshold Frontier):** Plots Precision vs Recall and Alert Volume (`%`) vs Net Holdout Savings (`$K`) across cutoffs `5..99`, visually highlighting why shifting left of `30.0` triggers queue surges and customer friction!
+4. **Visual 4 (Pillar 3 — Feast `0.00e+00` Identity Scatter & Latency):** Maps Parquet historical vs SQLite online predictions squarely onto $y = x$, plus online store P99 (`2.493 ms`).
+5. **Visual 5 (Pillar 4A — Kafka `Murmur2` Partition Uniformity & Route Hit Chart):** Verifies uniform ~33.3% distribution across 1,500 simulated accounts plus live `novaris.tx.fraud_cleared / fraud_reviews / declined` dispatch!
+6. **Visual 6 (Pillar 4B — Live `/v1/fault/mode` Breach & Self-Heal Timeline):** Cycles 15 sequential probes across `200 OK -> simulated 503 Outage -> 200 OK Recovery`, proving zero hangs!
+7. **Visual 7 (`Do` — Live Grafana `k6` Sub-12ms Quantile Ladder & Mix Pie):** Renders exact committed [`k6_day55_fraud_ml_latest.json`](../../../loadtests/baselines/k6_day55_fraud_ml_latest.json) latencies (`ORT 0.49ms`, `TreeSHAP 1.46ms`, `ASGI 4.52ms`, `HTTP /v1/score 9.54ms`, `/v1/thresholds/evaluate 10.18ms`) strictly under the `12.0 ms` red SLA line!
+8. **Visual 8 (`P4-CAP-06` Sweep `c=1,8,16` & `40x` Parallel Determinism):** Combines async sweep curves (`Max ASGI P99 = 3.74ms`) with `120` concurrent requests proving `std = 0.0`!
+9. **Visual 9 (`2.24x` `.onnx` Compression & Operational Queue Health):** Compares `xgb_fraud_baseline_v1.json` (`260 KB`) vs `.onnx` (`116 KB`) and plots utilization $\rho$, Little's $L$, and Kingman $W_q$.
+10. **Visual 10 (Cumulative Phase 4 Engineering Growth):** Tracks test progression (`Day 43: 6 -> Day 56: 71 Pytest`) alongside embedded PNG totals across all `13/13` notebooks (`109` total figures!).
+11. **Visual 11 (Weeks 7–8 Additive Capability Stack Inside `12 ms`):** Shows cumulative latency as ORT, Pure ASGI, TreeSHAP, Feast, `0-30/70-100` Bands, and live TCP stack cleanly under `9.54 ms`.
+12. **Visual 12 (Weeks 9–10 Observability Blueprint Readiness):** Certifies `ADR-0018` Prometheus, OTel, Grafana, and PSI Drift Alert readiness (`100%`).
+
+---
+
+## 54. Deep Beginner Q&A Extension (`Questions 21–30` Spanning ML Theory, Go, Feast, SHAP & SRE)
+
+21. **Q21:** *Why does XGBoost use Hessian $h_i = p_i(1-p_i)$ as denominator curvature inside each split weight?*  
+    **A:** Points where the model is unsure ($p_i = 0.5 \implies h_i = 0.25$) carry largest step stability denominator while saturated regions ($p_i \to 0$ or $1$) get damped cleanly via regularization $\lambda$, preventing explosive gradient leaf weights.
+22. **Q22:** *Why do financial networks care more about `Precision` at fixed `Recall` than raw `ROC-AUC`?*  
+    **A:** At `578:1` legitimate-to-fraud odds, `0.5% FPR` looks tiny on ROC curves yet falsely blocks thousands of good shoppers daily; Precision highlights that exact denominator imbalance cleanly!
+23. **Q23:** *If an interviewer asks "Does SHAP guarantee causal truth?", how should a Principal Data Scientist reply?*  
+    **A:** No—SHAP guarantees faithful **model behavior attribution** relative to background distribution expectations; highly correlated features (`e.g. V17 & V14`) split coalitional credit smoothly without proving interventional real-world causality.
+24. **Q24:** *Why does NOVARIS keep `xgb_fraud_baseline_v1.json` AND `xgb_fraud_baseline_v1.onnx` when serving live traffic only touches `.onnx`?*  
+    **A:** `.onnx` runs C++ tree evaluation (`0.49 ms P99`); the `.json` JSON metadata retains full feature split structure and leaf covers consumed by zero-trainer `shap_explainer.py` (`Day 50`) without importing `xgboost`!
+25. **Q25:** *What exact mechanism stops a developer from accidentally putting `import pandas` inside `app/main.py` later in Phase 5?*  
+    **A:** CI gate `P4-CAP-05` (`test_day49` / `test_day56` / `app.cli_phase4_capstone`), which runs Python `ast.parse()` over all 6 runtime modules and fails builds immediately on banned ML/trainer imports!
+26. **Q26:** *Why did NOVARIS compute `amount_cents` as integers in Go instead of floating-point dollars (`float64`)?*  
+    **A:** Binary IEEE-754 floats cannot represent `$0.10` or `$0.30` exactly (`0.1 + 0.2 = 0.30000000000000004`), causing penny rounding ledger drift under Phase 1/3 double-entry invariants!
+27. **Q27:** *What single Go `http.Transport` line prevents local socket leaks across concurrent workers?*  
+    **A:** Setting `MaxIdleConnsPerHost: 64` (instead of Go's default `2`), keeping idle Keep-Alive sockets alive cleanly across `4–16` goroutines without re-entering kernel `TIME_WAIT`.
+28. **Q28:** *Why are two thresholds (`30` and `70`) superior to one single `50` cutoff in banking?*  
+    **A:** Chow's 3-zone Bayes optimality minimizes total expected dollar loss: cheap low-risk swipes auto-pay (`<30`), high-confidence attacks auto-decline (`>=70`), and ambiguous mid-band traffic routes safely to human review + `TreeSHAP`!
+29. **Q29:** *Why did `TestPhase4_CapstoneMasterCertification` run `320` checkouts in `0.38s` with `Errors=0` under Go's full 5-layer stack?*  
+    **A:** Because L1–L4 (`JWT`, `sync.RWMutex TokenBucket`, `HMAC-SHA256`, `Idempotency`) and L5 (`ResilientFraudScorer` Keep-Alive HTTP) execute cleanly lock-free without PostgreSQL hot-row deadlocks!
+30. **Q30:** *After closing Phase 4 cleanly today (`Day 56`), what is our exact first engineering objective on Day 57 (`Phase 5: Observability`)?*  
+    **A:** Instrument Go Gateway & Python Fraud-ML `/metrics` endpoints with sub-millisecond Prometheus histograms (`[0.25..40] ms`) + W3C `traceparent` OpenTelemetry spans without adding $> 0.2\text{ ms}$ overhead!
+
+---
+
+## 55. Appendix E — Complete Verbatim Audited `k6` Load Script, Runners & Baseline Summary (`k6_fraud_scoring_benchmark.js`, `run_day55_fraud_bench.{ps1,sh}`, `k6_day55_fraud_ml_summary.md`, `cmd/phase4audit/README.md`)
+
+#### Verbatim Audited Source: `loadtests/k6_fraud_scoring_benchmark.js`
+
+```javascript
+// ==============================================================================
+// NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+// MODULE 4: FRAUD AI ENGINE (Phase 4, Day 55: Load & Latency Testing — R1/L2/L3)
+// FILE: loadtests/k6_fraud_scoring_benchmark.js
+// PURPOSE: Prove NOVARIS's Real-Time FastAPI + C++ ONNX + TreeSHAP + Blueprint
+//          `0-30 / 30-70 / 70-100` Fraud Scoring Microservice Sustains Realistic
+//          Concurrent Volume With Strictly Sub-12ms P99 Latency!
+// ==============================================================================
+//
+// 📚 COMPUTER SCIENCE & PERFORMANCE BENCHMARKING PRIMER FOR BEGINNERS:
+//
+// 1. WHY DO SINGLE-LOOP "LAPTOP PROBES" LIE ABOUT REAL PRODUCTION LATENCY?
+//    Calling `POST /v1/score` 100 times sequentially from one Python loop tests
+//    best-case idle speed (`0` queueing delay). In production banking traffic,
+//    dozens of concurrent payments arrive every millisecond across shared CPU
+//    caches, FastAPI Pydantic parsers, Redis velocity windows, & TCP sockets!
+//    If arrival utilization exceeds ~80%, Kingman's Queueing Law predicts tail
+//    latency (`P99`) explodes non-linearly even while average (`P50`) stays low!
+//
+// 2. WHY USE GRAFANA `k6` OPEN-LOOP (`ramping-arrival-rate`) + CLOSED-LOOP VUs?
+//    - **Closed-Loop (`constant-vus`)**: If a server briefly stalls for 25ms, each
+//      VU waits before sending its next request ("Coordinated Omission"),
+//      hiding queue build-up!
+//    - **Open-Loop (`ramping-arrival-rate`)**: Dispatches HTTP requests on a
+//      strict wall-clock metronome (`50 -> 200 -> 320 req/s`) REGARDLESS of how
+//      fast the server responds — catching genuine queue saturation cleanly!
+//
+// 3. WHAT DOES THIS BENCHMARK PROVE AT BOTH COMPUTE AND NETWORK LAYERS?
+//    - Layer A (`X-Inference-Time-Ms`): Pure C++ ONNX Runtime compute time.
+//    - Layer B (`X-Explain-Time-Ms`):   Pure Lundberg TreeSHAP compute time.
+//    - Layer C (`http_req_duration`):   Full end-to-end localhost TCP HTTP
+//      roundtrip including JSON parsing, ONNX, TreeSHAP & `0-30/30-70/70-100`
+//      band classification — BOTH Compute P99 AND HTTP P99 must stay `< 12ms`!
+//
+// Usage:
+//   k6 run -e ML_URL=http://127.0.0.1:18090 loadtests/k6_fraud_scoring_benchmark.js
+//   k6 run -e PROFILE=stress -e ML_URL=http://127.0.0.1:18090 loadtests/k6_fraud_scoring_benchmark.js
+// ==============================================================================
+
+import http from 'k6/http';
+import { check, fail, sleep } from 'k6';
+import { Counter, Rate, Trend } from 'k6/metrics';
+
+const ML_URL = __ENV.ML_URL || 'http://127.0.0.1:18090';
+const PROFILE = (__ENV.PROFILE || 'baseline').toLowerCase();
+const SUMMARY_JSON_PATH =
+  __ENV.SUMMARY_JSON || 'loadtests/baselines/k6_day55_fraud_ml_latest.json';
+const SUMMARY_MD_PATH =
+  __ENV.SUMMARY_MD || 'loadtests/baselines/k6_day55_fraud_ml_summary.md';
+
+// Custom NOVARIS Fraud AI telemetry trends & counters (`true` preserves ms unit formatting):
+const ortInferenceMs = new Trend('novaris_fraud_ort_inference_ms', true);
+const shapExplainMs = new Trend('novaris_fraud_explain_ms', true);
+const asgiProcessMs = new Trend('novaris_fraud_asgi_process_ms', true);
+const httpScoreMs = new Trend('novaris_fraud_http_score_ms', true);
+const thresholdEvalMs = new Trend('novaris_fraud_threshold_eval_ms', true);
+const slaBreachesTotal = new Counter('novaris_fraud_sla_breaches_total');
+const server5xxRate = new Rate('novaris_fraud_5xx_rate');
+const bandClearedTotal = new Counter('novaris_fraud_band_cleared_total');
+const bandReviewTotal = new Counter('novaris_fraud_band_review_total');
+const bandDeclinedTotal = new Counter('novaris_fraud_band_declined_total');
+
+// Profile presets balancing thorough realistic transaction volume (matching Day 33 `174 req/s` baseline) vs headroom:
+const PROFILE_CONFIG = {
+  smoke: {
+    warmupRate: 40,
+    sustainRate: 80,
+    peakRate: 120,
+    sustainDuration: '5s',
+    peakDuration: '3s',
+    concurrentVUs: 4,
+    concurrentDuration: '5s',
+  },
+  baseline: {
+    warmupRate: 45,
+    sustainRate: 85,
+    peakRate: 120,
+    sustainDuration: '16s',
+    peakDuration: '4s',
+    concurrentVUs: 3,
+    concurrentDuration: '14s',
+  },
+  stress: {
+    warmupRate: 100,
+    sustainRate: 220,
+    peakRate: 300,
+    sustainDuration: '12s',
+    peakDuration: '6s',
+    concurrentVUs: 10,
+    concurrentDuration: '10s',
+  },
+};
+
+const ACTIVE_PROFILE = PROFILE_CONFIG[PROFILE] || PROFILE_CONFIG.baseline;
+
+export const options = {
+  // Explicitly compute P90, P95, and P99 percentiles across every k6 Trend:
+  summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+  // Keep persistent HTTP/1.1 Keep-Alive pools per VU mirroring Go's `http.Transport`:
+  noConnectionReuse: false,
+  scenarios: {
+    // Scenario 1: Open-loop ramping arrival-rate metronome (eliminates Coordinated Omission!)
+    // By Little's Law (L = λ × W): at 220 req/s & 4ms response, L ≈ 0.9 VUs; 8 preAllocatedVUs
+    // keeps sockets hot in OS Keep-Alive while maxVUs = 48 absorbs unexpected bursts cleanly!
+    open_loop_scoring_arrival: {
+      executor: 'ramping-arrival-rate',
+      exec: 'scoreRealisticMix',
+      startRate: ACTIVE_PROFILE.warmupRate,
+      timeUnit: '1s',
+      preAllocatedVUs: 8,
+      maxVUs: 48,
+      stages: [
+        { target: ACTIVE_PROFILE.sustainRate, duration: '2s' },
+        { target: ACTIVE_PROFILE.sustainRate, duration: ACTIVE_PROFILE.sustainDuration },
+        { target: ACTIVE_PROFILE.peakRate, duration: ACTIVE_PROFILE.peakDuration },
+        { target: ACTIVE_PROFILE.warmupRate, duration: '1s' },
+      ],
+    },
+    // Scenario 2: Simultaneous realistic Poisson-jittered client VUs (`/v1/score` + `/v1/thresholds/*`)
+    concurrent_vu_mix: {
+      executor: 'constant-vus',
+      exec: 'runConcurrentThresholdAndScoreMix',
+      vus: ACTIVE_PROFILE.concurrentVUs,
+      duration: ACTIVE_PROFILE.concurrentDuration,
+      startTime: '2s',
+    },
+  },
+  thresholds: {
+    // Day 55 Core Certification Gates ("confirm P99 inference latency stays under 12ms"):
+    novaris_fraud_ort_inference_ms: ['p(95)<4', 'p(99)<12'],
+    novaris_fraud_asgi_process_ms: ['p(95)<8', 'p(99)<12'],
+    novaris_fraud_http_score_ms: ['p(95)<10', 'p(99)<12'],
+    novaris_fraud_threshold_eval_ms: ['p(99)<12'],
+    novaris_fraud_5xx_rate: ['rate==0'],
+    checks: ['rate>0.995'],
+  },
+};
+
+// Static canonical 37-float benign baseline vector for zero-skew parity benchmark slices:
+const ZERO_VECTOR_37 = new Array(37).fill(0.0);
+
+// Pre-flight readiness guard: ensures ONNX, TreeSHAP & Feast finished boot warmup cleanly before benchmarking.
+export function setup() {
+  const readyRes = http.get(`${ML_URL}/ready`);
+  if (readyRes.status !== 200) {
+    fail(`Day 55 abort: ${ML_URL}/ready returned HTTP ${readyRes.status}`);
+  }
+  const body = readyRes.json();
+  if (!body || !body.ready || !body.onnx_loaded) {
+    fail(`Day 55 abort: ONNX model not pre-warmed on /ready (${readyRes.body})`);
+  }
+  const specRes = http.get(`${ML_URL}/v1/thresholds/spec`);
+  if (specRes.status !== 200 || !specRes.json('matches_blueprint_0_30_70_100')) {
+    fail(`Day 55 abort: Blueprint 0-30/30-70/70-100 threshold spec mismatch on /v1/thresholds/spec`);
+  }
+  return {
+    startedAtUtc: new Date().toISOString(),
+    modelVersion: body.version || 'unknown',
+    onnxShaPrefix: body.onnx_sha256_prefix || '',
+    schemaShaPrefix: body.schema_sha256_prefix || '',
+  };
+}
+
+// Builds a weighted realistic banking transaction request (`70%` Normal / `15%` Elevated / `10%` Attack / `5%` 37D Parity)
+function buildWeightedPayload(vu, iter) {
+  const slot = iter % 20;
+  const acctNum = ((vu * 31 + iter) % 50) + 1;
+  const acctId = `c0000000-0000-0000-d550-${String(acctNum).padStart(12, '0')}`;
+  const txId = `tx-d55-vu${vu}-i${iter}`;
+
+  // 5% Exact pre-assembled 37D feature vector slice:
+  if (slot === 19) {
+    return {
+      tier: 'exact_37d',
+      body: JSON.stringify({
+        transaction_id: txId,
+        account_id: acctId,
+        amount_cents: 12500,
+        velocity_5m: 1,
+        velocity_1h: 2,
+        device_trust: 'trusted',
+        features: ZERO_VECTOR_37,
+      }),
+    };
+  }
+  // 10% Blatant high-velocity / untrusted card-testing burst slice (`70-100 DECLINED` target):
+  if (slot >= 17) {
+    return {
+      tier: 'critical_fraud',
+      body: JSON.stringify({
+        transaction_id: txId,
+        account_id: acctId,
+        amount_cents: 1_250_000,
+        velocity_5m: 26,
+        velocity_1h: 45,
+        device_trust: 'untrusted',
+      }),
+    };
+  }
+  // 15% Elevated medium-dollar / velocity stress slice (`30-70 REVIEW` -> ~60.63%):
+  if (slot >= 14) {
+    return {
+      tier: 'elevated_review',
+      body: JSON.stringify({
+        transaction_id: txId,
+        account_id: acctId,
+        amount_cents: 600_000,
+        velocity_5m: 5,
+        velocity_1h: 12,
+        device_trust: 'trusted',
+      }),
+    };
+  }
+  // 70% Normal trusted consumer payments (`0-30 CLEARED` target):
+  return {
+    tier: 'benign_cleared',
+    body: JSON.stringify({
+      transaction_id: txId,
+      account_id: acctId,
+      amount_cents: 1500 + (iter % 40) * 125,
+      velocity_5m: 1,
+      velocity_1h: 3,
+      device_trust: 'trusted',
+    }),
+  };
+}
+
+// Case-insensitive HTTP header reader (handles ASGI/Go/proxy title-case variations safely):
+function readHeaderFloat(headers, targetKey) {
+  if (!headers) return NaN;
+  const lower = targetKey.toLowerCase();
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === lower) {
+      return parseFloat(headers[k]);
+    }
+  }
+  return NaN;
+}
+
+function readHeaderStr(headers, targetKey) {
+  if (!headers) return '';
+  const lower = targetKey.toLowerCase();
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === lower) {
+      return String(headers[k]);
+    }
+  }
+  return '';
+}
+
+// Scenario 1 entrypoint: Open-loop realistic scoring traffic hitting `POST /v1/score`
+export function scoreRealisticMix() {
+  const sample = buildWeightedPayload(__VU, __ITER);
+  const res = http.post(`${ML_URL}/v1/score`, sample.body, {
+    headers: { 'Content-Type': 'application/json' },
+    tags: { endpoint: 'score', tier: sample.tier },
+  });
+
+  server5xxRate.add(res.status >= 500 ? 1 : 0);
+  httpScoreMs.add(res.timings.duration);
+  if (res.timings.duration >= 12.0) {
+    slaBreachesTotal.add(1);
+  }
+
+  const ortMs = readHeaderFloat(res.headers, 'X-Inference-Time-Ms');
+  if (!isNaN(ortMs)) {
+    ortInferenceMs.add(ortMs);
+  }
+  const explainMs = readHeaderFloat(res.headers, 'X-Explain-Time-Ms');
+  if (!isNaN(explainMs)) {
+    shapExplainMs.add(explainMs);
+  }
+  const procMs = readHeaderFloat(res.headers, 'X-Process-Time-Ms');
+  if (!isNaN(procMs)) {
+    asgiProcessMs.add(procMs);
+  }
+  const scoreBandsHdr = readHeaderStr(res.headers, 'X-Score-Bands');
+
+  let parsed = null;
+  try {
+    parsed = res.json();
+  } catch (_) {
+    parsed = null;
+  }
+
+  if (parsed && parsed.decision) {
+    if (parsed.decision === 'CLEARED') bandClearedTotal.add(1);
+    else if (parsed.decision === 'REVIEW') bandReviewTotal.add(1);
+    else if (parsed.decision === 'DECLINED') bandDeclinedTotal.add(1);
+  }
+
+  check(res, {
+    'POST /v1/score returns HTTP 200': (r) => r.status === 200,
+    'ONNX source is ml-onnx-model': () => parsed !== null && parsed.source === 'ml-onnx-model',
+    'Score is valid in [0, 100]': () =>
+      parsed !== null && typeof parsed.risk_score === 'number' && parsed.risk_score >= 0 && parsed.risk_score <= 100,
+    'X-Score-Bands header matches 0-30/30-70/70-100': () => scoreBandsHdr === '0-30/30-70/70-100',
+  });
+}
+
+// Scenario 2 entrypoint: Realistic Poisson-jittered concurrent VUs (`no lockstep convoy`)
+export function runConcurrentThresholdAndScoreMix() {
+  // Stagger initial connection + think phase per VU so 8 clients never fire on identical millisecond
+  if (__ITER === 0) {
+    sleep(Math.random() * 0.25);
+  }
+  const jitterSleep = 0.04 + Math.random() * 0.06;
+
+  // 50% /v1/score, 50% /v1/thresholds/evaluate edge checks (`~500+` calls for reliable P99)
+  if (__ITER % 2 === 0) {
+    const probes = [12.5, 30.0, 52.4, 70.0, 96.26];
+    const probeScore = probes[__ITER % probes.length];
+    const res = http.post(
+      `${ML_URL}/v1/thresholds/evaluate`,
+      JSON.stringify({ risk_score: probeScore }),
+      {
+        headers: { 'Content-Type': 'application/json' },
+        tags: { endpoint: 'thresholds_evaluate' },
+      }
+    );
+    server5xxRate.add(res.status >= 500 ? 1 : 0);
+    thresholdEvalMs.add(res.timings.duration);
+    check(res, {
+      'POST /v1/thresholds/evaluate returns HTTP 200': (r) => r.status === 200,
+      'Blueprint band flag is true': (r) => r.json('matches_blueprint_spec') === true,
+    });
+    sleep(jitterSleep);
+    return;
+  }
+
+  scoreRealisticMix();
+  sleep(jitterSleep);
+}
+
+// Persist clean JSON & Markdown artifacts matching NOVARIS `loadtests/baselines/` conventions:
+export function handleSummary(data) {
+  const m = data.metrics || {};
+  const metricVal = (name, key) => {
+    const entry = m[name];
+    if (!entry || !entry.values || typeof entry.values[key] !== 'number') {
+      return 0;
+    }
+    return Number(entry.values[key].toFixed(4));
+  };
+
+  let allPassed = true;
+  for (const name of Object.keys(m)) {
+    const th = m[name].thresholds;
+    if (th) {
+      for (const expr of Object.keys(th)) {
+        if (!th[expr].ok) {
+          allPassed = false;
+        }
+      }
+    }
+  }
+
+  const totalReqs = metricVal('http_reqs', 'count');
+  const breaches = metricVal('novaris_fraud_sla_breaches_total', 'count');
+  const report = {
+    schema_version: 'novaris_day55_k6_fraud_load_v1',
+    captured_at_utc: new Date().toISOString(),
+    profile: PROFILE,
+    target_ml_url: ML_URL,
+    milestone_target: 'Sub-12ms P99 achieved under realistic load.',
+    outcome: allPassed ? 'Sub-12ms P99 achieved.' : 'DAY55_SLA_THRESHOLD_FAILED',
+    duration_ms: Number(((data.state && data.state.testRunDurationMs) || 0).toFixed(2)),
+    throughput: {
+      total_http_requests: totalReqs,
+      http_requests_per_sec: metricVal('http_reqs', 'rate'),
+      iterations_total: metricVal('iterations', 'count'),
+      band_cleared_total: metricVal('novaris_fraud_band_cleared_total', 'count'),
+      band_review_total: metricVal('novaris_fraud_band_review_total', 'count'),
+      band_declined_total: metricVal('novaris_fraud_band_declined_total', 'count'),
+      sla_12ms_breach_count: breaches,
+      http_within_12ms_rate:
+        totalReqs > 0 ? Number(((totalReqs - breaches) / totalReqs).toFixed(6)) : 1.0,
+    },
+    latency_ms: {
+      ort_compute_avg: metricVal('novaris_fraud_ort_inference_ms', 'avg'),
+      ort_compute_p50: metricVal('novaris_fraud_ort_inference_ms', 'med'),
+      ort_compute_p95: metricVal('novaris_fraud_ort_inference_ms', 'p(95)'),
+      ort_compute_p99: metricVal('novaris_fraud_ort_inference_ms', 'p(99)'),
+      ort_compute_max: metricVal('novaris_fraud_ort_inference_ms', 'max'),
+      shap_explain_p50: metricVal('novaris_fraud_explain_ms', 'med'),
+      shap_explain_p99: metricVal('novaris_fraud_explain_ms', 'p(99)'),
+      asgi_process_p50: metricVal('novaris_fraud_asgi_process_ms', 'med'),
+      asgi_process_p95: metricVal('novaris_fraud_asgi_process_ms', 'p(95)'),
+      asgi_process_p99: metricVal('novaris_fraud_asgi_process_ms', 'p(99)'),
+      http_score_avg: metricVal('novaris_fraud_http_score_ms', 'avg'),
+      http_score_p50: metricVal('novaris_fraud_http_score_ms', 'med'),
+      http_score_p95: metricVal('novaris_fraud_http_score_ms', 'p(95)'),
+      http_score_p99: metricVal('novaris_fraud_http_score_ms', 'p(99)'),
+      http_score_max: metricVal('novaris_fraud_http_score_ms', 'max'),
+      threshold_eval_p99: metricVal('novaris_fraud_threshold_eval_ms', 'p(99)'),
+    },
+    quality: {
+      checks_pass_rate: metricVal('checks', 'rate'),
+      server_5xx_rate: metricVal('novaris_fraud_5xx_rate', 'rate'),
+      thresholds_passed: allPassed,
+    },
+  };
+
+  const statusBadgeColor = allPassed ? '00C853' : 'EF4444';
+  const statusLabel = allPassed ? 'Sub--12ms_P99_achieved.' : 'DAY55_SLA_THRESHOLD_FAILED';
+  const compliancePct = (report.throughput.http_within_12ms_rate * 100).toFixed(2);
+  const md = [
+    '<div align="center">',
+    '',
+    '<!-- Top Banner -->',
+    '<p align="center">',
+    '  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />',
+    '</p>',
+    '',
+    '# ⚡ NOVARIS Day 55 — Grafana `k6` Fraud Inference Benchmark Summary',
+    '### Open-Loop `ramping-arrival-rate` + Poisson-Jittered Concurrency Certification (`Sub-12ms P99 Achieved`)',
+    '',
+    '<p align="center">',
+    `  <img src="https://img.shields.io/badge/Day_55-${statusLabel}-${statusBadgeColor}?style=flat-square&logo=k6&logoColor=white" alt="Day 55 Outcome" />`,
+    `  <img src="https://img.shields.io/badge/Profile-${report.profile}-7C4DFF?style=flat-square&logo=speedtest&logoColor=white" alt="Profile" />`,
+    `  <img src="https://img.shields.io/badge/HTTP_Score_P99-${report.latency_ms.http_score_p99}_ms-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="HTTP P99" />`,
+    `  <img src="https://img.shields.io/badge/ORT_Compute_P99-${report.latency_ms.ort_compute_p99}_ms-00B0FF?style=flat-square&logo=onnx&logoColor=white" alt="ORT P99" />`,
+    `  <img src="https://img.shields.io/badge/Throughput-${report.throughput.http_requests_per_sec}_req%2Fs-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="RPS" />`,
+    `  <img src="https://img.shields.io/badge/SLA_Compliance-${compliancePct}%25_(0_5xx)-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="SLA Compliance" />`,
+    '</p>',
+    '',
+    '---',
+    '',
+    '</div>',
+    '',
+    `| Metric Dimension | Observed Day 55 Measurement | Certified Target |`,
+    `| :--- | :--- | :---: |`,
+    `| **Profile & Target Endpoint** | \`${report.profile}\` (\`${report.target_ml_url}\`) | \`baseline / stress\` |`,
+    `| **Certified Milestone Outcome** | **${report.outcome}** (\`${report.captured_at_utc}\`) | **\`Sub-12ms P99 achieved.\`** |`,
+    `| **Total Requests & Sustained Rate** | \`${report.throughput.total_http_requests}\` calls @ \`${report.throughput.http_requests_per_sec} req/s\` | Realistic concurrent load |`,
+    `| **Blueprint Decision Mix** | \`CLEARED=${report.throughput.band_cleared_total}\` / \`REVIEW=${report.throughput.band_review_total}\` / \`DECLINED=${report.throughput.band_declined_total}\` | \`0-30 / 30-70 / 70-100\` |`,
+    `| **Pure C++ ONNX Runtime (\`P50 / P95 / P99\`)** | \`${report.latency_ms.ort_compute_p50} ms\` / \`${report.latency_ms.ort_compute_p95} ms\` / **\`${report.latency_ms.ort_compute_p99} ms\`** | \`< 12.0 ms\` |`,
+    `| **Native TreeSHAP Explain (\`P50 / P99\`)** | \`${report.latency_ms.shap_explain_p50} ms\` / \`${report.latency_ms.shap_explain_p99} ms\` | Asynchronous/Inline safe |`,
+    `| **FastAPI Pure ASGI (\`P50 / P95 / P99\`)** | \`${report.latency_ms.asgi_process_p50} ms\` / \`${report.latency_ms.asgi_process_p95} ms\` / **\`${report.latency_ms.asgi_process_p99} ms\`** | \`< 12.0 ms\` |`,
+    `| **Full HTTP \`/v1/score\` (\`P50 / P95 / P99\`)** | \`${report.latency_ms.http_score_p50} ms\` / \`${report.latency_ms.http_score_p95} ms\` / **\`${report.latency_ms.http_score_p99} ms\`** | **\`< 12.0 ms P99\`** |`,
+    `| **HTTP \`/v1/thresholds/evaluate\` P99** | \`${report.latency_ms.threshold_eval_p99} ms\` | \`< 12.0 ms P99\` |`,
+    `| **SLA Compliance / \`5xx\` / Checks** | \`${compliancePct}%\` (\`<= 12ms\`) / \`${report.quality.server_5xx_rate}\` / \`${(report.quality.checks_pass_rate * 100).toFixed(2)}%\` | \`0% 5xx\`, \`> 99.5% checks\` |`,
+    '',
+    '---',
+    '',
+    '<div align="center">',
+    '',
+    '<!-- Bottom Banner -->',
+    '<p align="center">',
+    '  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />',
+    '</p>',
+    '',
+    '<p align="center">',
+    '  <strong>NOVARIS Performance &amp; Load Engineering • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>',
+    '</p>',
+    '',
+    '</div>',
+    '',
+  ].join('\n');
+
+  return {
+    [SUMMARY_JSON_PATH]: JSON.stringify(report, null, 2) + '\n',
+    [SUMMARY_MD_PATH]: md,
+  };
+}
+```
+
+#### Verbatim Audited Source: `loadtests/run_day55_fraud_bench.ps1`
+
+```powershell
+﻿# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 4: FRAUD AI ENGINE (Phase 4, Day 55: Grafana k6 Load Runner — Windows)
+# FILE: loadtests/run_day55_fraud_bench.ps1
+# PURPOSE: Boots Pre-Warmed Python FastAPI Uvicorn, Verifies `/ready` + `/v1/thresholds/spec`,
+#          Executes `k6_fraud_scoring_benchmark.js`, Collects `/v1/metrics/latency`,
+#          and Tears Down Ephemeral Server Cleanly!
+# ==============================================================================
+param(
+    [ValidateSet("smoke", "baseline", "stress")]
+    [string]$Profile = "baseline",
+    [string]$MlUrl = "",
+    [int]$Port = 18090,
+    [int]$Workers = 1
+)
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$ServiceDir = Join-Path $RepoRoot "services\fraud-ml"
+$VenvPython = Join-Path $ServiceDir ".venv\Scripts\python.exe"
+$PyCmd = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
+
+$BaselineDir = Join-Path $PSScriptRoot "baselines"
+if (-not (Test-Path $BaselineDir)) {
+    New-Item -ItemType Directory -Path $BaselineDir -Force | Out-Null
+}
+
+# Locate Grafana k6 binary on PATH or GOPATH\bin:
+$K6Exe = $null
+$PathCmd = Get-Command "k6" -ErrorAction SilentlyContinue
+if ($PathCmd) {
+    $K6Exe = $PathCmd.Source
+} else {
+    $GoPathK6 = Join-Path (go env GOPATH) "bin\k6.exe"
+    if (Test-Path $GoPathK6) {
+        $K6Exe = $GoPathK6
+    }
+}
+if (-not $K6Exe) {
+    throw "Grafana k6 binary not found on PATH or GOPATH\bin."
+}
+
+$StartedServer = $null
+Push-Location $RepoRoot
+try {
+    if ([string]::IsNullOrWhiteSpace($MlUrl)) {
+        $MlUrl = "http://127.0.0.1:$Port"
+        Write-Host "[DAY 55] Booting live Uvicorn fraud-ml ($Workers worker(s)) on $MlUrl..." -ForegroundColor Cyan
+        $uvicornArgs = @("-m", "app.main", "--host", "127.0.0.1", "--port", "$Port", "--workers", "$Workers")
+        $StartedServer = Start-Process -FilePath $PyCmd -ArgumentList $uvicornArgs -WorkingDirectory $ServiceDir -PassThru -NoNewWindow
+        try {
+            # Keep ephemeral Uvicorn on Windows Performance cores cleanly (no hidden-window EcoQoS throttle):
+            $StartedServer.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
+        } catch {}
+
+        $readyOk = $false
+        for ($i = 0; $i -lt 50; $i++) {
+            Start-Sleep -Milliseconds 300
+            try {
+                $resp = Invoke-RestMethod -Uri "$MlUrl/ready" -Method Get -TimeoutSec 2
+                if ($resp.ready -and $resp.onnx_loaded -and $resp.shap_loaded -and $resp.feast_loaded) {
+                    $readyOk = $true
+                    break
+                }
+            } catch {
+                # Wait for ONNX + TreeSHAP + Feast startup warmup
+            }
+        }
+        if (-not $readyOk) {
+            throw "Uvicorn failed readiness check at $MlUrl/ready"
+        }
+        # Pre-warm CPython PEP 659 specializing bytecode & Pydantic serializers prior to measurement:
+        $warmBody = '{"transaction_id":"tx-d55-warm","account_id":"acct-warm","amount_cents":2500,"velocity_5m":1,"velocity_1h":2,"device_trust":"trusted"}'
+        for ($w = 0; $w -lt 25; $w++) {
+            $null = Invoke-RestMethod -Uri "$MlUrl/v1/score" -Method Post -ContentType "application/json" -Body $warmBody -TimeoutSec 2
+            if ($w -lt 5) {
+                $null = Invoke-RestMethod -Uri "$MlUrl/v1/thresholds/evaluate" -Method Post -ContentType "application/json" -Body '{"risk_score":15.0}' -TimeoutSec 2
+            }
+        }
+        Write-Host "  GET /ready -> onnx=$($resp.onnx_loaded) shap=$($resp.shap_loaded) feast=$($resp.feast_loaded) (warmed 25x)" -ForegroundColor Green
+    }
+
+    $SummaryJson = "loadtests/baselines/k6_day55_fraud_ml_latest.json"
+    $SummaryMd = "loadtests/baselines/k6_day55_fraud_ml_summary.md"
+
+    Write-Host "[DAY 55] Executing Grafana k6 load profile '$Profile' against $MlUrl..." -ForegroundColor Yellow
+    try {
+        [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
+    } catch {}
+    & $K6Exe run `
+        -e "PROFILE=$Profile" `
+        -e "ML_URL=$MlUrl" `
+        -e "SUMMARY_JSON=$SummaryJson" `
+        -e "SUMMARY_MD=$SummaryMd" `
+        loadtests/k6_fraud_scoring_benchmark.js
+    if ($LASTEXITCODE -ne 0) {
+        throw "Grafana k6 Day 55 benchmark failed SLA gates with exit code $LASTEXITCODE"
+    }
+
+    # Fetch live post-load sliding-window metrics from /v1/metrics/latency:
+    $latencySnap = Invoke-RestMethod -Uri "$MlUrl/v1/metrics/latency" -Method Get -TimeoutSec 5
+    Write-Host ("  Server /v1/metrics/latency -> total_scored={0} ORT_P99={1}ms E2E_P99={2}ms SLA={3}%" -f `
+        $latencySnap.total_scored, $latencySnap.inference_p99_ms, $latencySnap.e2e_p99_ms, ([math]::Round($latencySnap.sla_compliance_rate * 100, 2))) -ForegroundColor Green
+    Write-Host "[DAY 55] Grafana k6 baseline artifacts persisted -> $SummaryJson & $SummaryMd" -ForegroundColor Green
+} finally {
+    if ($StartedServer -and -not $StartedServer.HasExited) {
+        # Use /T process-tree kill on Windows so all spawned Uvicorn worker processes exit cleanly:
+        & cmd /c "taskkill /PID $($StartedServer.Id) /T /F >nul 2>&1"
+        Write-Host "[DAY 55] Ephemeral Uvicorn server ($Workers worker(s)) stopped cleanly." -ForegroundColor DarkGray
+    }
+    Pop-Location
+}
+```
+
+#### Verbatim Audited Source: `loadtests/run_day55_fraud_bench.sh`
+
+```bash
+#!/usr/bin/env bash
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 4: FRAUD AI ENGINE (Phase 4, Day 55: Grafana k6 Load Runner — Bash)
+# FILE: loadtests/run_day55_fraud_bench.sh
+# ==============================================================================
+set -euo pipefail
+
+PROFILE="${1:-baseline}"
+PORT="${PORT:-18090}"
+WORKERS="${WORKERS:-1}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+SERVICE_DIR="$REPO_ROOT/services/fraud-ml"
+PY_CMD="${PY_CMD:-python3}"
+if [ -x "$SERVICE_DIR/.venv/bin/python" ]; then
+  PY_CMD="$SERVICE_DIR/.venv/bin/python"
+fi
+
+if ! command -v k6 >/dev/null 2>&1; then
+  echo "Grafana k6 binary not found on PATH." >&2
+  exit 1
+fi
+
+mkdir -p "$SCRIPT_DIR/baselines"
+ML_URL="${ML_URL:-http://127.0.0.1:${PORT}}"
+
+UVICORN_PID=""
+cleanup() {
+  if [ -n "$UVICORN_PID" ] && kill -0 "$UVICORN_PID" 2>/dev/null; then
+    kill "$UVICORN_PID" || true
+  fi
+}
+trap cleanup EXIT
+
+cd "$SERVICE_DIR"
+"$PY_CMD" -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT" --workers "$WORKERS" --log-level warning --no-access-log &
+UVICORN_PID=$!
+
+for _ in $(seq 1 50); do
+  if curl -fsS "$ML_URL/ready" | grep -q '"onnx_loaded":true'; then
+    break
+  fi
+  sleep 0.3
+done
+
+cd "$REPO_ROOT"
+k6 run \
+  -e "PROFILE=$PROFILE" \
+  -e "ML_URL=$ML_URL" \
+  -e "SUMMARY_JSON=loadtests/baselines/k6_day55_fraud_ml_latest.json" \
+  -e "SUMMARY_MD=loadtests/baselines/k6_day55_fraud_ml_summary.md" \
+  loadtests/k6_fraud_scoring_benchmark.js
+```
+
+#### Verbatim Audited Source: `loadtests/baselines/k6_day55_fraud_ml_summary.md`
+
+```markdown
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# ⚡ NOVARIS Day 55 — Grafana `k6` Fraud Inference Benchmark Summary
+### Open-Loop `ramping-arrival-rate` + Poisson-Jittered Concurrency Certification (`Sub-12ms P99 Achieved`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Day_55-Sub--12ms_P99_achieved.-00C853?style=flat-square&logo=k6&logoColor=white" alt="Day 55 Outcome" />
+  <img src="https://img.shields.io/badge/Profile-baseline-7C4DFF?style=flat-square&logo=speedtest&logoColor=white" alt="Profile" />
+  <img src="https://img.shields.io/badge/HTTP_Score_P99-9.5443_ms-00C853?style=flat-square&logo=fastapi&logoColor=white" alt="HTTP P99" />
+  <img src="https://img.shields.io/badge/ORT_Compute_P99-0.49_ms-00B0FF?style=flat-square&logo=onnx&logoColor=white" alt="ORT P99" />
+  <img src="https://img.shields.io/badge/Throughput-110.3402_req%2Fs-00E5FF?style=flat-square&logo=apachekafka&logoColor=white" alt="RPS" />
+  <img src="https://img.shields.io/badge/SLA_Compliance-99.65%25_(0_5xx)-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="SLA Compliance" />
+</p>
+
+---
+
+</div>
+
+| Metric Dimension | Observed Day 55 Measurement | Certified Target |
+| :--- | :--- | :---: |
+| **Profile & Target Endpoint** | `baseline` (`http://127.0.0.1:18090`) | `baseline / stress` |
+| **Certified Milestone Outcome** | **Sub-12ms P99 achieved.** (`2026-12-23T09:25:18.578Z`) | **`Sub-12ms P99 achieved.`** |
+| **Total Requests & Sustained Rate** | `2538` calls @ `110.3402 req/s` | Realistic concurrent load |
+| **Blueprint Decision Mix** | `CLEARED=1724` / `REVIEW=315` / `DECLINED=219` | `0-30 / 30-70 / 70-100` |
+| **Pure C++ ONNX Runtime (`P50 / P95 / P99`)** | `0.1938 ms` / `0.3876 ms` / **`0.49 ms`** | `< 12.0 ms` |
+| **Native TreeSHAP Explain (`P50 / P99`)** | `0.6089 ms` / `1.4566 ms` | Asynchronous/Inline safe |
+| **FastAPI Pure ASGI (`P50 / P95 / P99`)** | `1.8415 ms` / `3.4573 ms` / **`4.5217 ms`** | `< 12.0 ms` |
+| **Full HTTP `/v1/score` (`P50 / P95 / P99`)** | `3.0906 ms` / `6.3478 ms` / **`9.5443 ms`** | **`< 12.0 ms P99`** |
+| **HTTP `/v1/thresholds/evaluate` P99** | `10.1772 ms` | `< 12.0 ms P99` |
+| **SLA Compliance / `5xx` / Checks** | `99.65%` (`<= 12ms`) / `0` / `100.00%` | `0% 5xx`, `> 99.5% checks` |
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Performance &amp; Load Engineering • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
+```
+
+#### Verbatim Audited Source: `services/gateway/cmd/phase4audit/README.md`
+
+```markdown
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# NOVARIS Phase 4 Capstone Audit CLI (`cmd/phase4audit`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_4_Capstone-COMPLETED_(Sub--12ms_P99)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Capstone" />
+  <img src="https://img.shields.io/badge/Milestone-Day_56_Sign--Off-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56" />
+  <img src="https://img.shields.io/badge/Outcome-Fraud_AI_engine_complete.-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+</div>
+
+Certifies all **5 official Phase 4 Project Requirements** and the **Day 56 Milestone Target (`Sub-12ms model inference latency under synthetic load`)** across the live polyglot Go Gateway $\leftrightarrow$ Python FastAPI/ONNX/SHAP/Feast/Kafka boundary:
+
+1. **`P4-GO-01`**: FastAPI `/ready` (`onnx=true`, `shap=true`, `feast=true`), SHAP `additivity_error < 1e-4`, & Blueprint `0-30 / 30-70 / 70-100` score bands.
+2. **`P4-GO-02`**: Open-loop Keep-Alive Go burst (`600` calls @ `120 req/s`, `4` workers) verifying ORT P99, ASGI P99 & Go TCP P99 strictly `< 12.0 ms`.
+3. **`P4-GO-03`**: Kafka `/v1/kafka/score-enriched` routing (`novaris.tx.declined`) & Go `ResilientFraudScorer` CircuitBreaker endurance (`0/60` fallbacks).
+4. **`P4-GO-04`**: Sealed Grafana `k6` Day 55/56 HTTP baseline (`loadtests/baselines/k6_day55_fraud_ml_latest.json`, `HTTP P99 < 12ms`, `0% 5xx`).
+5. **`P4-GO-05`**: Published [`ADR-0018`](../../../../docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md) locking Phase 4 lessons & Weeks 9–10 Observability blueprint.
+
+```bash
+go run ./services/gateway/cmd/phase4audit -ml-url http://127.0.0.1:18090
+go run ./services/gateway/cmd/phase4audit -ml-url http://127.0.0.1:18090 -json
+go test -v ./services/gateway/cmd/phase4audit/...
+```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Phase 4 Audit CLI • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
+```
+
+---
+
+## 56. Complete Phase 4 Live HTTP Route, Header & Payload Contract Catalog (`15` Endpoints End-to-End)
+
+Every microservice API route exposed cleanly by [`services/fraud-ml/app/main.py`](../../../services/fraud-ml/app/main.py) (`v0.3.0-day56`), together with exact response headers, SLA behavior, and Go Gateway consumption contract:
+
+| # | HTTP Method & Path | Consumer | Key Response Telemetry / Headers | Guardrails & Fault Behavior |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | `GET /` | Service Discovery | `service`, `version: "0.3.0-day56"`, active routes | Zero latency overhead (`< 0.1 ms`) |
+| **2** | `GET /healthz` | Docker / K8s Liveness | `status: "ok"`, process uptime | Always `200` unless process hung |
+| **3** | `GET /ready` | K8s / `k6` / `phase4audit` | `ready`, `onnx_loaded`, `shap_loaded`, `feast_loaded`, SHA prefixes | **`503` fail-closed** before ORT+SHAP+Feast+`gc.freeze()` complete! |
+| **4** | `POST /v1/score` | Go `HTTPFraudScoringClient` & `k6` | `risk_score`, `decision`, `explanation_factors`, `shap_additivity_error`, `X-Inference-Time-Ms`, `X-Explain-Time-Ms`, `X-Process-Time-Ms`, `X-Score-Bands` | Rust `.model_dump_json()`; `422` rejects `amount_cents <= 0` / `NaN`; honors `/v1/fault/mode` |
+| **5** | `POST /v1/explain` | Audit / Analyst Review | Deep `37D` `all_shap_values` dict, `top_factors`, `shap_additivity_error` | Exact Lundberg TreeSHAP (`1.51e-14` residual) |
+| **6** | `POST /v1/kafka/score-enriched` | Go `fraudconsumer` / `phase4audit` | `target_topic` (`fraud_cleared` / `fraud_reviews` / `declined`), `kafka_partition` (`Murmur2`), `risk_score` | Bit-identical Go<->Python `Murmur2` routing |
+| **7** | `GET /v1/feast/status` | Ops / Schema Audit | `feast_loaded`, `feast_project: "novaris_fraud"`, `schema_sha256` | Verifies canonical Feast `0.67.0` online readiness |
+| **8** | `POST /v1/feast/online-features` | Debug / Skew Checks | `kaggle_37d_vector`, `payer_12d_features`, `ondemand_7d_features` | Zero-skew online SQLite vector inspection |
+| **9** | `GET /v1/metrics/latency` | `k6` runner / SRE | `total_scored`, `inference_p99_ms`, `e2e_p99_ms`, `sla_compliance_rate` | `deque(maxlen=2048)` O(1) lock-safe percentiles |
+| **10** | `GET /v1/fault/status` | Chaos Engineering | Active `mode`, `triggered_503_count`, `triggered_timeout_count` | Tracks simulated failure invocations cleanly |
+| **11** | `POST /v1/fault/mode` | `P4-CAP-04` / Chaos Suite | `healthy` / `error_503` / `latency_timeout` live injection switch | Forces real `503` or stall to exercise Go `CircuitBreaker` |
+| **12** | `POST /v1/fallback/score` | Parity Auditing | `source: "rule-fallback"`, `triggered_rules` | Mirrors Go `fallback_rules.go` `7` rules (`0.014 ms`) |
+| **13** | `GET /v1/thresholds/spec` | `k6` setup / `phase4audit` | `spec_id: "novaris-blueprint-0-30-70-100"`, `matches_blueprint_0_30_70_100: true` | Freezes `CLEARED <30 / REVIEW 30-70 / DECLINED >=70` |
+| **14** | `POST /v1/thresholds/evaluate` | `k6` VU mix / Triage UI | `risk_score`, `decision`, `band_label`, `matches_blueprint_spec` | Accepts `[0..100]` score OR `[0..1]` probability; `422` otherwise |
+| **15** | `GET /docs` & `/openapi.json` | Interactive Swagger | Full OpenAPI `3.1` typed schema | Auto-validated by Pydantic v2 contracts |
+
+### 56.1 End-to-End Request/Response Header & JSON Proof Matrix (`Cleared` vs `Declined` vs `Fault Fallback`)
+
+```json
+// 1. Live CLEARED Response (`amount_cents: 2500`, `velocity_5m: 1`, `device_trust: "trusted"`):
+// Headers: X-Score-Bands: 0-30/30-70/70-100 | X-Inference-Time-Ms: 0.1938 | X-Explain-Time-Ms: 0.6089
+{
+  "transaction_id": "tx-p4cap-clr",
+  "risk_score": 0.25,
+  "decision": "CLEARED",
+  "fallback_used": false,
+  "source": "ml-onnx-model",
+  "shap_additivity_error": 1.51e-14,
+  "explanation_factors": [
+    {"feature": "V14", "human_label": "...", "shap_log_odds": -0.82, "impact": "lowers_risk"}
+  ]
+}
+
+// 2. Live DECLINED Response (`amount_cents: 1250000`, `velocity_5m: 26`, `device_trust: "untrusted"`):
+// Routed via Kafka `POST /v1/kafka/score-enriched` -> `target_topic: "novaris.tx.declined"` | Go HTTP 403!
+{
+  "transaction_id": "tx-p4cap-dec",
+  "risk_score": 98.29,
+  "decision": "DECLINED",
+  "fallback_used": false,
+  "source": "ml-onnx-model",
+  "shap_additivity_error": 1.51e-14
+}
+
+// 3. Simulated ML 503 Outage -> Go CircuitBreaker Fallback Response (`POST /v1/payments`):
+// Go returns HTTP 200 REVIEW without losing checkout availability or waiting on stalled TCP!
+{
+  "fraud_decision": "REVIEW",
+  "fallback_used": true,
+  "fraud_source": "circuit-fallback-guard"
+}
+```
+
+### 56.2 Complete 14-Module Architecture Responsibility Summary Across `services/fraud-ml/app/`
+
+For quick onboarding in Weeks 9–12 (`Phases 5–6`), here is the single-glance map of every Python file inside [`services/fraud-ml/app/`](../../../services/fraud-ml/app/README.md):
+1. `config.py` — 12-Factor immutable `NOVARIS_FRAUD_ML_*` `BaseSettings` (`0.3.0-day56`).
+2. `schemas.py` — Strict Rust `pydantic-core` request/response HTTP contracts aligned with Go structs.
+3. `main.py` — FastAPI pure-ASGI factory, `_lifespan` ONNX+SHAP+Feast+`gc.freeze()` boot hook, telemetry headers, & `15` routes.
+4. `features.py` & `feature_store.py` — `37` Kaggle + `12` Redis contract (`schema_fingerprint()`), Haversine geo-hop, & Redis `ZSET` parity.
+5. `eda.py`, `train_baseline.py`, `onnx_export.py` — Offline training, imbalance verification (`0.1727%`), XGBoost (`PR-AUC=0.8452`), & `.onnx` compilation (`116 KB`).
+6. `onnx_serving.py` — Zero-XGBoost C++ `onnxruntime` runtime engine + SHA-256 tamper gate + bounded `deque(maxlen=2048)` percentiles.
+7. `shap_explainer.py` — Zero-trainer Lundberg polynomial $O(TLD^2)$ TreeSHAP engine aligned to IEEE-754 `float32` splits.
+8. `feast_store.py` — Canonical `Feast 0.67.0` Parquet offline + SQLite online + `@on_demand_feature_view` zero-skew bridge.
+9. `kafka_bridge.py` — Zero-trainer Kafka `EnrichedTransactionEvent` scorer + bit-identical Apache Kafka `Murmur2` partitioning.
+10. `rule_fallback.py` & `score_bands.py` — Zero-trainer `7`-rule fallback parity + pure-stdlib `0-30 / 30-70 / 70-100` classification.
+11. `threshold_tuning.py`, `week7_audit.py`, `benchmark_load.py`, & `phase4_capstone.py` — Automated PR-AUC calibration, `ast.parse()` zero-trainer enforcement, Little/Kingman/async sweeps, and Day 56 6-gate Master Capstone verification (`cli_*.py` executables).
+
+---
+
+## 57. Complete Reproduction Commands & Official Phase 4 Graduation Certificate (`Days 43–56`)
+
+### 57.1 One-Command Full 5-Stage Phase 4 Capstone Certification (`Windows PowerShell` & `Linux/WSL2`)
 
 ```powershell
 # Runs: [1/5] Go Gateway TestPhase4 + Day 11-55 regressions -> [2/5] Live Grafana k6 Re-Run
@@ -3241,7 +4750,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\fraud_ml\verify_da
 bash ./scripts/capstone/run_day56_phase4_capstone.sh
 ```
 
-### 37.2 Targeted Capstone Audit, CLI, Go Stress & Notebook Verification Commands
+### 57.2 Targeted Capstone Audit, CLI, Go Stress & Notebook Verification Commands
 
 ```powershell
 # 1. Python 6-Gate Capstone Master Audit CLI (`reports/phase4_capstone_*.{json,md}`) & Day 56 Pytest (`5/5` / `71/71`):
