@@ -1,10 +1,32 @@
-# ADR-0018: Phase 4 Capstone Sign-Off & Weeks 9–10 Observability & SRE Architecture Blueprint
+<div align="center">
 
-**Date:** 2026-12-23  
-**Status:** Accepted  
-**Phase / Milestone:** Phase 4 Capstone Review & Sign-Off (`Day 56: Fraud AI Engine Complete`)  
-**Milestone Target:** `Sub-12ms model inference latency under synthetic load.`  
-**Authors:** NOVARIS Core Engineering  
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🏛️ ADR-0018: Phase 4 Capstone Sign-Off (`Fraud AI engine complete.`) & Weeks 9–10 Observability Blueprint
+
+<p align="center">
+  <img src="https://img.shields.io/badge/ADR-0018_(Accepted)-00E676?style=flat-square&logo=markdown&logoColor=white" alt="ADR-0018 Accepted" />
+  <img src="https://img.shields.io/badge/Milestone-Day_56_of_84_(Phase_4_Capstone)-00E5FF?style=flat-square&logo=target&logoColor=white" alt="Day 56" />
+  <img src="https://img.shields.io/badge/Phase-4_of_6:_Fraud_AI_Engine-00C853?style=flat-square&logo=python&logoColor=white" alt="Phase 4 Complete" />
+  <img src="https://img.shields.io/badge/Python_%2B_Go_Gates-6%2F6_%2B_5%2F5_PASSED-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Gates Passed" />
+  <img src="https://img.shields.io/badge/k6_HTTP_P99-9.5443_ms_(99.65%25_%E2%89%A4_12ms)-00C853?style=flat-square&logo=k6&logoColor=white" alt="k6 HTTP P99" />
+  <img src="https://img.shields.io/badge/Go_TCP_P99-6.881_ms_(320_Checkouts_1.21ms_AI)-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go TCP P99" />
+  <img src="https://img.shields.io/badge/Pytest_%2B_NBs-71%2F71_%2B_13%2F13_(109_PNGs)-7C4DFF?style=flat-square&logo=pytest&logoColor=white" alt="Tests and Notebooks" />
+  <img src="https://img.shields.io/badge/Outcome-Fraud_AI_engine_complete.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+
+> **Date:** `2026-12-23` | **Status:** `Accepted`  
+> **Phase / Milestone:** Phase 4 Capstone Review & Sign-Off (`Day 56: Fraud AI Engine Complete`)  
+> **Milestone Target:** `Sub-12ms model inference latency under synthetic load.`  
+> **Outcome Certified:** **`Fraud AI engine complete.`** (`PHASE_4_CAPSTONE_COMPLETED`)  
+> **Authors:** NOVARIS Core & Fraud ML Engineering  
 
 ---
 
@@ -52,3 +74,26 @@ We formally mark **Phase 4 (`Fraud AI Engine`) COMPLETE (`PHASE_4_CAPSTONE_COMPL
 1. Export Prometheus `/metrics` histograms with banking buckets `[0.25, 0.5, 1, 2, 4, 6, 8, 10, 12, 16, 25, 40] ms` across both Go Gateway and Python Fraud-ML (`zero coarse P99 linear-interpolation false alarms`).
 2. Wire W3C `traceparent` / `X-Request-ID` OpenTelemetry distributed spans linking `Gateway -> Kafka Outbox -> Enricher -> Fraud-ML ONNX -> Settlement`.
 3. Add SLO alerting (`Apdex T=6ms`, `P99 > 12ms`, `CircuitBreaker OPEN > 0`, `PSI feature drift > 0.25`).
+
+---
+
+## 5. Consequences & Non-Negotiable Verification Invariants
+
+* **Positive Consequences:** Locks training-serving identity (`0.00e+00` Feast skew), synchronous game-theoretic explanations (`1.51e-14` TreeSHAP additivity), circuit-breaker payment continuity (`0.014 ms` OPEN rule fallback), calibrated `[0,30) / [30,70) / [70,100]` verdicts, and certified sub-12ms `P99` across Grafana `k6` (`9.5443 ms`), Go `cmd/phase4audit` (`6.881 ms`), and Python ASGI sweeps (`3.7388 ms`).
+* **Trade-Offs Accepted:** Gateway checkouts without external enriched Kafka snapshots use calibrated behavioral feature projections (`PR-AUC = 0.845239`), and automated Windows baseline CI enforces `-NoNewWindow` + `AboveNormal` P-core scheduling to avoid hidden-console `EcoQoS` throttling.
+* **Non-Negotiable CI Gate:** Every commit entering Phase 5 (`Days 57–70`) MUST keep all `71/71` Pytest cases, `6/6` `cli_phase4_capstone`, `5/5` `cmd/phase4audit`, `TestPhase4_CapstoneMasterCertification`, `13/13` zero-error notebooks (`109` PNGs), and live `k6 < 12ms` gates green via [`run_day56_phase4_capstone.ps1`](../../scripts/capstone/run_day56_phase4_capstone.ps1).
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Architecture Decision Record • ADR-0018 (Phase 4 Capstone Sign-Off &amp; Weeks 9–10 Blueprint) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
