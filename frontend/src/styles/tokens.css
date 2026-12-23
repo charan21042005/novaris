@@ -1,0 +1,93 @@
+/* ============================================================================
+ * NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+ * MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+ * FILE: frontend/src/styles/tokens.css
+ * PURPOSE: Semantic FinTech Design System Tokens (Zero-Runtime CSS Variables)
+ * ============================================================================
+ *
+ * 🎨 WHY DESIGN TOKENS BEFORE TAILWINDCSS (DAY 58)?
+ *    Separating raw color/typography/spacing primitives into `--nv-*` CSS Custom
+ *    Properties on Day 57 gives instant visual polish today AND plugs directly
+ *    into Day 58's Tailwind CSS v4 `@theme` + Shadcn UI HSL variables cleanly
+ *    with zero color rewrites or hardcoded hex duplication.
+ * ============================================================================ */
+
+:root {
+  /* Core Institutional Obsidian Canvas Palette */
+  --nv-bg-canvas: #050914;
+  --nv-bg-surface: #0b1324;
+  --nv-bg-elevated: #111c33;
+  --nv-bg-glass: rgba(11, 19, 36, 0.78);
+
+  /* Crisp Hairline Borders */
+  --nv-border-subtle: rgba(148, 163, 184, 0.16);
+  --nv-border-strong: rgba(56, 189, 248, 0.36);
+
+  /* Typography Hierarchy */
+  --nv-text-primary: #f1f5f9;
+  --nv-text-secondary: #94a3b8;
+  --nv-text-muted: #64748b;
+
+  /* FinTech Semantic Signals (Cyan Pulse / Emerald Settled / Amber Next / Violet ML) */
+  --nv-accent-cyan: #00e5ff;
+  --nv-accent-cyan-soft: rgba(0, 229, 255, 0.12);
+  --nv-accent-emerald: #00e676;
+  --nv-accent-emerald-soft: rgba(0, 230, 118, 0.12);
+  --nv-accent-amber: #ffb300;
+  --nv-accent-amber-soft: rgba(255, 179, 0, 0.13);
+  --nv-accent-violet: #7c4dff;
+  --nv-accent-violet-soft: rgba(124, 77, 255, 0.14);
+
+  /* Typography Stacks (Clean System Neo-Grotesque + Monospace Numerals) */
+  --nv-font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --nv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
+
+  /* Elevation & Radii */
+  --nv-radius-sm: 8px;
+  --nv-radius-md: 12px;
+  --nv-radius-lg: 18px;
+  --nv-shadow-panel: 0 20px 50px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--nv-border-subtle);
+  --nv-shadow-glow: 0 0 36px -12px rgba(0, 229, 255, 0.32);
+
+  /* Spacing Scale */
+  --nv-space-page: clamp(1rem, 2.5vw, 2.25rem);
+  --nv-transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--nv-bg-canvas);
+  color: var(--nv-text-primary);
+  font-family: var(--nv-font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--nv-font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
