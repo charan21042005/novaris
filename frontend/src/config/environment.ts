@@ -1,112 +1,150 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/src/config/environment.ts
-// PURPOSE: Single Source of Truth for Shell Config & Week 9-10 Module Metadata
-// ==============================================================================
-//
-// 📚 ARCHITECTURAL LESSON — SINGLE FROZEN CONFIGURATION + ZERO-MOCK HONESTY:
-//    1. Why avoid scattering `import.meta.env.VITE_*` across React components?
-//       If 15 components independently read env strings with slightly different
-//       fallback defaults (`:8080` vs `/api/gateway`), half the UI breaks when
-//       deployed behind Kubernetes Ingress (`Phase 6`). Centralizing configuration
-//       here guarantees ONE consistent contract across the entire app.
-//
-//    2. Why `Object.freeze(...)`?
-//       In JavaScript, objects are mutable by default (`cfg.gatewayBaseUrl = ...`).
-//       Freezing runtime config + module descriptors enforces true immutability
-//       at runtime as well as TypeScript compile time (`readonly` fields).
-//
-//    3. Why keep zero fake transaction rows on Day 57?
-//       Days 59 (`WebSocket`) & 64 (`TanStack Query`) connect live telemetry.
-//       Displaying explicit capability slots keeps the shell strictly truthful.
+// PURPOSE: Single Source of Truth for Shell Config, Navigation Items & Phase 5 Slots
 // ==============================================================================
 
-// React exposes its exact compiled library version string (e.g. "19.3.1") so our
-// header telemetry badge displays the true live runtime version automatically:
 import { version as reactRuntimeVersion } from 'react';
-import type { Phase5ModuleDescriptor, ShellEnvironmentConfig } from '@/types/shell';
+import type {
+  Phase5ModuleDescriptor,
+  ShellEnvironmentConfig,
+  ShellNavItem,
+} from '@/types/shell';
 
 /**
  * Builds the frozen shell environment descriptor from Vite's `import.meta.env`.
- *
- * Proxy Path Alignment:
- *   - `/api/gateway` -> proxied by Vite (`vite.config.ts`) to `http://127.0.0.1:8080`
- *   - `/api/fraud`   -> proxied by Vite (`vite.config.ts`) to `http://127.0.0.1:8090`
- *   - `/ws`          -> upgraded by Vite (`ws: true`) to Go's Day 59 WebSocket Hub
  */
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 57 Shell',
+    buildPhase: 'Phase 5 • Day 58 UI Shell',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
     webSocketUrl: import.meta.env.VITE_WS_URL?.trim() || '/ws',
-    // Vite automatically injects `import.meta.env.DEV === true` during `vite dev`
-    // and `false` inside static production builds (`vite build`):
     isStrictDevMode: Boolean(import.meta.env.DEV),
   });
 }
 
 /**
- * Curriculum-aligned capability slots previewing where Days 58-64 attach inside
- * this React shell. Deliberately excludes fake/mock transaction rows (reserved
- * for real Day 59+ backend WebSockets and Day 64 zero-mock TanStack wiring).
+ * Structured sidebar & mobile-drawer navigation topology built on Day 58 BEFORE
+ * Days 59–70 wire WebSockets, ECharts, TreeSHAP triage, & Airflow/MLflow telemetry.
+ */
+export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
+  {
+    id: 'canvas',
+    label: 'UI Foundation Shell',
+    shortBadge: 'LIVE',
+    section: 'Workspace',
+    description: 'Overview of active Day 58 TailwindCSS + Shadcn UI foundation & rollout slots.',
+  },
+  {
+    id: 'telemetry',
+    label: 'Live Ops Telemetry',
+    shortBadge: 'D59–60',
+    section: 'Scheduled Modules',
+    description: 'Real-time WebSocket feed + Apache ECharts TPS & <12ms P99 latency curves.',
+  },
+  {
+    id: 'triage',
+    label: 'Analyst SHAP Triage',
+    shortBadge: 'D61',
+    section: 'Scheduled Modules',
+    description: 'Calibrated [30, 70) flagged transaction queue with ranked TreeSHAP reasons.',
+  },
+  {
+    id: 'checkout',
+    label: 'Checkout Simulator',
+    shortBadge: 'D63–64',
+    section: 'Scheduled Modules',
+    description: 'Merchant checkout UX executing real Gateway + Fraud-ML calls via TanStack Query.',
+  },
+  {
+    id: 'mlops',
+    label: 'MLOps & Drift Loop',
+    shortBadge: 'D65–70',
+    section: 'Scheduled Modules',
+    description: 'Airflow retraining DAGs, MLflow Registry promotions & Evidently AI drift alerts.',
+  },
+  {
+    id: 'vdom-probe',
+    label: 'Virtual DOM & Tabs Lab',
+    shortBadge: 'LAB',
+    section: 'Engineering Labs',
+    description: 'Interactive UI = f(state) reconciliation probe paired with Shadcn Radix UI Tabs.',
+  },
+  {
+    id: 'blueprint',
+    label: 'Theme & Proxy Spec',
+    shortBadge: 'SPEC',
+    section: 'Engineering Labs',
+    description: 'Tailwind v4 @theme inline tokens, dark/light polarity & same-origin proxy map.',
+  },
+]);
+
+/**
+ * Curriculum-aligned capability cards (`Zero Mock Data` enforced cleanly).
  */
 export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object.freeze([
   {
     id: 'core-shell',
-    dayLabel: 'DAY 57 • LIVE NOW',
-    title: 'React 19 + Vite TS Shell',
+    route: 'canvas',
+    dayLabel: 'DAY 57 • VERIFIED',
+    title: 'React 19 + Vite TS Core',
     stack: 'React 19 • TypeScript 7 • Vite 8',
     summary:
-      'Strict-typed Virtual DOM root, modular tokens, HMR fast refresh, and Vitest verification harness online.',
+      'Strict TypeScript workspace, Virtual DOM root, reverse proxy routes, and 5/5 JSDOM checks.',
     status: 'ACTIVE',
   },
   {
     id: 'ui-foundation',
-    dayLabel: 'DAY 58 • NEXT',
-    title: 'Design System & Navigation',
-    stack: 'TailwindCSS • Shadcn UI',
+    route: 'blueprint',
+    dayLabel: 'DAY 58 • LIVE NOW',
+    title: 'TailwindCSS + Shadcn UI Shell',
+    stack: 'Tailwind v4 • Radix UI • Dual Theme',
     summary:
-      'Composable banking design primitives, responsive sidebar rail, and dark/high-contrast operator theming.',
-    status: 'NEXT_DAY_58',
+      'Composable Shadcn primitives, persistent sidebar navigation, mobile drawer, & dark/light theming.',
+    status: 'ACTIVE',
   },
   {
     id: 'ws-stream',
-    dayLabel: 'DAY 59',
+    route: 'telemetry',
+    dayLabel: 'DAY 59 • NEXT',
     title: 'Full-Duplex WebSocket Stream',
     stack: 'Native WebSocket • Go WS Hub',
     summary:
-      'Zero-polling bi-directional event push streaming live settled & flagged payments directly to the browser.',
-    status: 'SCHEDULED',
+      'Zero-polling bi-directional event push streaming live settled & flagged payments directly to Chrome.',
+    status: 'NEXT_DAY_59',
   },
   {
     id: 'echarts-ops',
+    route: 'telemetry',
     dayLabel: 'DAY 60',
     title: 'Ops Throughput & Latency Deck',
     stack: 'Apache ECharts • Live Ring Buffer',
     summary:
-      'Interactive canvas charts visualizing real-time TPS and sub-12ms P50/P95/P99 Fraud-ML inference latency.',
+      'High-FPS HTML5 canvas charts tracking live TPS and sub-12ms P50/P95/P99 Fraud-ML latency.',
     status: 'SCHEDULED',
   },
   {
     id: 'shap-triage',
+    route: 'triage',
     dayLabel: 'DAY 61',
     title: 'Analyst Triage & SHAP Workbench',
     stack: 'TreeSHAP Attribution • 30-70 Queue',
     summary:
-      'Human-in-the-loop review workbench displaying ranked SHAP risk drivers to emit confirmed ground-truth labels.',
+      'Human-in-the-loop queue rendering ranked SHAP drivers to persist confirmed fraud_reviews labels.',
     status: 'SCHEDULED',
   },
   {
     id: 'checkout-wire',
+    route: 'checkout',
     dayLabel: 'DAYS 63–64',
     title: 'Merchant Checkout Simulator',
     stack: 'TanStack Query • Zero Mock Data',
     summary:
-      'Live checkout demo firing authenticated payments through Go Gateway + ONNX scoring into the ops feed.',
+      'Live checkout UX firing authenticated payments through Go Gateway + ONNX scoring into live feeds.',
     status: 'SCHEDULED',
   },
 ]);

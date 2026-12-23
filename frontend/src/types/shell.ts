@@ -1,45 +1,61 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/src/types/shell.ts
-// PURPOSE: Strict Immutable Domain Types for Day 57 Blank Shell & Phase 5 Slots
-// ==============================================================================
-//
-// 📚 WHY STRICT TYPESCRIPT UNION TYPES MATTER FOR FINANCIAL UIs:
-//    In JavaScript, passing `"day57"` vs `"Day_57"` or confusing millisecond vs
-//    second values silently slips into production as `NaN` or `undefined`.
-//    TypeScript's discriminated unions and `readonly` fields enforce valid UI
-//    states AT COMPILE TIME (`0` runtime CPU overhead — types erase cleanly).
+// PURPOSE: Strict Immutable Domain Types for Shell Layout, Nav Routes & Themes
 // ==============================================================================
 
 /**
- * Active focus mode inside the Day 57 Operations Blank Shell.
- * Controls which workspace surface is mounted cleanly inside the React tree.
+ * Primary navigation routes across the Day 58 layout & upcoming Phase 5 modules.
+ * Preserves Day 57's `canvas`, `vdom-probe`, and `blueprint` routes while adding
+ * explicit UI placeholders for Days 59–70 features before wiring live data.
  */
-export type ShellViewMode = 'canvas' | 'vdom-probe' | 'blueprint';
+export type ShellViewMode =
+  | 'canvas'
+  | 'telemetry'
+  | 'triage'
+  | 'checkout'
+  | 'mlops'
+  | 'vdom-probe'
+  | 'blueprint';
 
 /**
- * Layout density preset toggling operator information spacing without layout shift.
+ * Layout density preset toggling operator spacing cleanly without layout shift.
  */
 export type ShellDensity = 'comfortable' | 'compact';
 
 /**
- * Explicit roadmap phase-5 activation status for each planned UI slot.
- * Zero mock financial data is rendered on Day 57; future modules display
- * their exact scheduled rollout day cleanly.
+ * Dual banking UI color themes (`dark` obsidian command center vs `light` daylight).
  */
-export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_58' | 'SCHEDULED';
+export type ShellThemeMode = 'dark' | 'light';
+
+/**
+ * Explicit roadmap phase-5 activation status for each UI route & module card.
+ */
+export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_59' | 'SCHEDULED';
 
 /**
  * Metadata descriptor for each Week 9 / Week 10 Phase 5 capability slot.
  */
 export interface Phase5ModuleDescriptor {
   readonly id: string;
+  readonly route: ShellViewMode;
   readonly dayLabel: string;
   readonly title: string;
   readonly stack: string;
   readonly summary: string;
   readonly status: ModuleSlotStatus;
+}
+
+/**
+ * Navigation rail item descriptor driving both desktop sidebar & mobile drawer.
+ */
+export interface ShellNavItem {
+  readonly id: ShellViewMode;
+  readonly label: string;
+  readonly shortBadge: string;
+  readonly section: 'Workspace' | 'Scheduled Modules' | 'Engineering Labs';
+  readonly description: string;
 }
 
 /**
@@ -56,8 +72,7 @@ export interface ShellEnvironmentConfig {
 }
 
 /**
- * Reactive state stored inside the Day 57 Virtual DOM Reconciliation Probe,
- * demonstrating `State Change -> Virtual Render -> Minimal DOM Commit`.
+ * Reactive state stored inside the Virtual DOM Reconciliation Probe.
  */
 export interface VirtualDomProbeState {
   readonly renderCycle: number;
