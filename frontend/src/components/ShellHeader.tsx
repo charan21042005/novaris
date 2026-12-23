@@ -1,61 +1,76 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/src/components/ShellHeader.tsx
-// PURPOSE: Persistent Glassmorphic Header With Brand Shield, Mode Tabs & Density
-// ==============================================================================
-//
-// 📚 REACT & ACCESSIBILITY ARCHITECTURE FOR BEGINNERS:
-//    1. Module-Hoisted Constant Arrays (`VIEW_TABS`):
-//       Defining `VIEW_TABS` OUTSIDE the component function means JavaScript allocates
-//       it ONCE at module load instead of creating a brand-new array in memory on
-//       every single re-render.
-//
-//    2. Inline Brand SVG vs External PNG/SVG Network Fetch:
-//       Embedding our compact 2-path SVG shield directly in TSX eliminates an extra
-//       HTTP round-trip (`zero` render-blocking image flash) and lets stroke colors
-//       align cleanly with `--nv-accent-cyan` & `--nv-accent-emerald`.
-//
-//    3. Semantic ARIA Roles (`role="tablist"`, `role="tab"`, `aria-selected`):
-//       Screen readers & Playwright/Testing Library locate interactive tabs purely
-//       by accessible semantic role rather than fragile CSS class names.
+// PURPOSE: Sticky Tailwind + Shadcn Command Header With Mobile Drawer & Theme Toggle
 // ==============================================================================
 
-import type { ShellDensity, ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
+import { Menu, Moon, Sun } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type {
+  ShellDensity,
+  ShellEnvironmentConfig,
+  ShellThemeMode,
+  ShellViewMode,
+} from '@/types/shell';
 
 interface ShellHeaderProps {
   readonly env: ShellEnvironmentConfig;
   readonly activeView: ShellViewMode;
   readonly density: ShellDensity;
+  readonly theme: ShellThemeMode;
+  readonly mobileNavOpen: boolean;
   readonly onSelectView: (view: ShellViewMode) => void;
   readonly onToggleDensity: () => void;
+  readonly onToggleTheme: () => void;
+  readonly onOpenMobileNav: () => void;
 }
 
-// Hoisted static view descriptor array preventing unnecessary per-render allocations:
-const VIEW_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
+const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },
   { id: 'blueprint', label: 'Proxy & Architecture' },
 ];
 
 /**
- * Top command bar anchored above the blank workspace. Because its JSX props stay
- * stable when child state inside `<VirtualDomProbe />` mutates, React's Virtual
- * DOM diff leaves `<header>` untouched in the live browser DOM.
+ * Sticky top command bar powered cleanly by Tailwind v4 backdrop glass utilities
+ * and Shadcn UI Button/Badge primitives.
  */
 export function ShellHeader({
   env,
   activeView,
   density,
+  theme,
+  mobileNavOpen,
   onSelectView,
   onToggleDensity,
+  onToggleTheme,
+  onOpenMobileNav,
 }: ShellHeaderProps) {
   return (
-    <header className="nv-header" data-testid="novaris-shell-header">
-      <div className="nv-header-inner">
-        <div className="nv-brand">
-          {/* Decorative logo mark hidden from assistive screen readers cleanly */}
-          <div className="nv-brand-mark" aria-hidden="true">
+    <header
+      className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg"
+      data-testid="novaris-shell-header"
+    >
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            className="lg:hidden"
+            onClick={onOpenMobileNav}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            data-testid="mobile-nav-trigger"
+          >
+            <Menu />
+          </Button>
+
+          <div
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/35 bg-gradient-to-br from-cyan-400/20 to-emerald-400/15 shadow-sm"
+            aria-hidden="true"
+          >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <path
                 d="M12 2.5L20 6v5.8c0 5.1-3.4 9.3-8 10.9-4.6-1.6-8-5.8-8-10.9V6l8-3.5z"
@@ -72,47 +87,72 @@ export function ShellHeader({
               />
             </svg>
           </div>
+
           <div>
-            <div className="nv-brand-title-row">
-              <h1 className="nv-brand-name">NOVARIS</h1>
-              <span className="nv-phase-pill">{env.buildPhase}</span>
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 text-base font-bold tracking-[0.08em] text-foreground">NOVARIS</h1>
+              <Badge variant="cyan">{env.buildPhase}</Badge>
             </div>
-            <p className="nv-brand-subtitle">
+            <p className="m-0 hidden text-xs text-muted-foreground sm:block">
               Real-Time Settlement &amp; Adaptive Fraud Operations Console
             </p>
           </div>
         </div>
 
-        <div className="nv-header-controls">
-          <nav className="nv-tablist" role="tablist" aria-label="Shell workspace views">
-            {VIEW_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                // Always specify `type="button"` so buttons never accidentally act as form submits:
-                type="button"
-                role="tab"
-                className="nv-tab-btn"
-                aria-selected={activeView === tab.id}
-                onClick={() => onSelectView(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Quick workspace switcher preserving direct keyboard/ARIA access */}
+          <nav
+            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-border bg-muted/70 p-1"
+            role="tablist"
+            aria-label="Shell workspace views"
+          >
+            {QUICK_TABS.map((tab) => {
+              const selected = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => onSelectView(tab.id)}
+                  className={
+                    selected
+                      ? 'rounded-lg bg-primary/18 px-3 py-1.5 text-xs font-semibold text-foreground ring-1 ring-primary/40 transition-all cursor-pointer'
+                      : 'rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer'
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </nav>
 
-          <button
-            type="button"
-            className="nv-density-btn"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={onToggleDensity}
             aria-label={`Switch layout density (current: ${density})`}
+            className="font-mono text-xs"
           >
             Density: {density}
-          </button>
+          </Button>
 
-          <span className="nv-live-pill" data-testid="shell-live-indicator">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleTheme}
+            aria-label={`Switch color theme (current: ${theme})`}
+            data-testid="theme-toggle-btn"
+            className="font-mono text-xs"
+          >
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-sky-600" />}
+            <span>{theme === 'dark' ? 'Theme: dark' : 'Theme: light'}</span>
+          </Button>
+
+          <Badge variant="emerald" data-testid="shell-live-indicator" className="py-1 px-3">
             <span className="nv-live-dot" aria-hidden="true" />
             SHELL LIVE • REACT {env.reactVersion}
-          </span>
+          </Badge>
         </div>
       </div>
     </header>
