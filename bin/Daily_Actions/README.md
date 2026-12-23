@@ -12,7 +12,8 @@
   <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Streaming_Core)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_4_Progress-Day_55_CERTIFIED_(Sub--12ms_P99_Achieved)-00C853?style=flat-square&logo=k6&logoColor=white" alt="Phase 4 Progress" />
+  <img src="https://img.shields.io/badge/Phase_4_Capstone-COMPLETED_(Fraud_AI_Engine_%7C_k6_9.54ms)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_5_Next-Days_57--70_(Frontend_%2B_MLOps)-FFB300?style=flat-square&logo=react&logoColor=white" alt="Phase 5 Ready" />
   <img src="https://img.shields.io/badge/Progress-Day_1_to_84-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Progress" />
   <img src="https://img.shields.io/badge/Target-Zero_to_Production-00C853?style=flat-square&logo=target&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Architecture-Modular_Phase_Vaults-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Architecture" />
@@ -116,8 +117,10 @@ bin/Daily_Actions/
 │   ├── Day_54_Action_Log.md                    # Day 54: Model Tuning & Blueprint `0-30/30-70/70-100` Thresholds (`PR-AUC=0.8452`, `verifyday54` `5/5`)
 │   ├── Day_55_Action_Log.md                    # Day 55: Load & Latency Testing (`k6` HTTP P99 `9.24ms`, Go TCP `5.83ms`, `66/66` Pytest)
 │   └── Day_56_Action_Log.md                    # Day 56: Phase 4 Capstone Sign-Off (`Fraud AI engine complete.`, `k6 9.54ms`, `71/71`, `13/13` NBs)
-├── Phase_5_Observability/                      # 📊 Phase 5: Weeks 9-10 (Days 57–70) — [UPCOMING]
-└── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
+├── Phase_5_Frontend_MLOps/                     # 🎨🔄 Phase 5: Weeks 9-10 (Days 57–70) — [SCAFFOLDED & READY FOR DAY 57]
+│   ├── README.md                               # Phase 5 master index, React 19/WS/ECharts/TanStack + Airflow/MLflow/Evidently roadmap
+│   └── COMMANDS_RUNBOOK.md                     # Living Phase 5 verification & operations runbook (Days 57–70)
+├── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
 ```
 
 ---
@@ -182,6 +185,7 @@ bin/Daily_Actions/
 | **Phase 4** | **Day 54** | **Model Tuning & Threshold Calibration (`0-30/30-70/70-100` Spec, `PR-AUC=0.8452`, `62/62` Pytest, `verifyday54` `5/5`)** | [Day_54_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_54_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 55** | **Load & Latency Testing (`k6` HTTP P99 `9.24ms`, Go TCP `5.83ms`, Pure ASGI+`gc.freeze()`, `66/66` Pytest)** | [Day_55_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_55_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 4** | **Day 56** | **Phase 4 Capstone Sign-Off (`Fraud AI engine complete.`, `k6 9.54ms`, Go `6.88ms`, `ADR-0018`, `71/71`, `13/13` NBs)** | [Day_56_Action_Log.md](./Phase_4_Fraud_AI_Engine/Day_56_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Days 57–70** | **Frontend + MLOps (`React 19`, `WebSockets`, `ECharts`, `SHAP Triage UI`, `TanStack Query`, `Airflow`, `MLflow`, `Evidently AI`)** | [Phase 5 Vault](./Phase_5_Frontend_MLOps/README.md) • [Runbook](./Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) | 📅 *READY (Day 57 Next)* |
 
 ---
 
