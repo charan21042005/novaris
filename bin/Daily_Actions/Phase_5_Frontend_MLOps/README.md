@@ -1,0 +1,136 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🎨🔄 Phase 5: Frontend Operations Dashboard & Self-Improving MLOps
+### Master Engineering Action Logs • Days 57 through 70 (Weeks 9–10)
+#### Making NOVARIS Observable & Self-Improving: React 19 + TypeScript + Vite + TailwindCSS/Shadcn UI + Full-Duplex WebSockets + Apache ECharts + TreeSHAP Analyst Triage + TanStack Query + Airflow Nightly Retraining DAGs + MLflow Registry + Evidently AI Drift Monitoring
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_1_Capstone-COMPLETED_(100%25_Verified)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phase 1 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(100%25_Verified)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
+  <img src="https://img.shields.io/badge/Phase_4_Capstone-COMPLETED_(Fraud_AI_Engine_%7C_k6_9.54ms)-00E676?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Capstone" />
+  <img src="https://img.shields.io/badge/Phase-5_of_6:_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Phase 5" />
+  <img src="https://img.shields.io/badge/Milestones-Days_57_to_70_(Weeks_9--10)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
+  <img src="https://img.shields.io/badge/Target-Real--Time_Bi--Directional_Push_Verified_E2E-00C853?style=flat-square&logo=socketdotio&logoColor=white" alt="Milestone Target" />
+  <img src="https://img.shields.io/badge/Status-SCAFFOLDED_&_READY_(Starting_Day_57)-FFB300?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Tech_Stack-React_19_%7C_TypeScript_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Tech Stack" />
+</p>
+
+---
+
+</div>
+
+## 📌 Phase 5 Overview: Making the System Observable & Self-Improving
+
+Across **Phases 1–4 (`Days 01–56`)**, NOVARIS engineered and certified its complete high-integrity backend & AI brain: a double-entry PostgreSQL core ledger, 5-layer cryptographic Go API Gateway, Apache Kafka KRaft + Outbox streaming spine, 5-node Redlock + OCC concurrency hardening, and a sub-`12 ms` (`9.5443 ms` live Grafana `k6` P99) FastAPI + C++ ONNX + Lundberg TreeSHAP + Canonical Feast `0.67.0` + `CircuitBreaker` Fraud AI Engine ([`Phase 4 Vault`](../Phase_4_Fraud_AI_Engine/README.md), [`ADR-0018`](../../../docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md)).
+
+In **Phase 5 (Weeks 9 & 10, Days 57–70)**, NOVARIS builds two transformative layers:
+1. **The Live Operations & Analyst Triage Dashboard (`Week 9`, Days 57–64):** A modern **React 19 + TypeScript + Vite + TailwindCSS + Shadcn UI** portal powered by persistent **full-duplex WebSockets**, **Apache ECharts**, interactive **TreeSHAP visual attribution breakdowns**, a **Merchant Checkout Simulator**, and zero-mock **TanStack Query** live wiring so human operators and fraud analysts see transactions stream and intervene live without refreshing.
+2. **Closed-Loop Self-Improving MLOps (`Week 10`, Days 65–70):** Automated **Apache Airflow** nightly retraining DAGs pulling newly verified fraud analyst labels from PostgreSQL (`fraud_reviews`), versioned experiment tracking & promotion gates via **MLflow Model Registry**, and continuous feature/prediction drift surveillance via **Evidently AI**—closing the loop cleanly back into `services/fraud-ml`!
+
+```mermaid
+flowchart LR
+    subgraph WEEK9["Week 9: Real-Time React 19 Ops Dashboard & SHAP Analyst Triage (Days 57–64)"]
+        D57["Day 57: React 19\n+ TS + Vite Setup"]
+        D58["Day 58: TailwindCSS\n+ Shadcn UI Shell"]
+        D59["Day 59: WebSocket\nFull-Duplex Live Stream"]
+        D60["Day 60: ECharts\nTPS & Latency Graphs"]
+        D61["Day 61: Analyst Triage\n+ SHAP Factors UI"]
+        D62["Day 62: Buffer & Review\n(Week 9 Functional)"]
+        D63["Day 63: Merchant\nCheckout Simulator"]
+        D64["Day 64: TanStack Query\nFull Live Wiring"]
+        D57 --> D58 --> D59 --> D60 --> D61 --> D62 --> D63 --> D64
+    end
+
+    subgraph WEEK10["Week 10: Autonomous Retraining, Versioning & Drift Surveillance (Days 65–70)"]
+        D65["Day 65: Airflow\nSetup & First DAG"]
+        D66["Day 66: Nightly Fraud\nRetraining DAG"]
+        D67["Day 67: MLflow\nModel Registry"]
+        D68["Day 68: Evidently AI\nDrift Monitoring"]
+        D69["Day 69: Full Retrain\n-> Deploy E2E Loop"]
+        D70["Day 70: Phase 5 Sign-Off\n(Weeks 11-12 Plan)"]
+        D65 --> D66 --> D67 --> D68 --> D69 --> D70
+    end
+
+    WEEK9 ==> WEEK10
+```
+
+### Mandatory Phase 5 Capstone Deliverables (`PROJECT — Phase 5: Ops Dashboard & Self-Improving Models`)
+1. **React 19 Live Operations Dashboard:** Real-time WebSocket transaction feed paired with interactive Apache ECharts throughput and `<12ms` latency panels.
+2. **Explainable Analyst Triage Queue:** Interactive human-review workflow rendering calibrated `[30, 70)` flagged payments alongside live **TreeSHAP** positive/negative risk driver attributions.
+3. **End-to-End Merchant Checkout Simulator:** Live merchant UX demonstrating payment submission $\to$ Go Gateway $\to$ Fraud AI scoring $\to$ Kafka $\to$ WebSocket ops push cleanly.
+4. **Automated Nightly Airflow Retraining DAG:** Scheduled pipeline ingesting analyst-verified labels (`fraud_reviews`) cleanly into reproducible XGBoost $\to$ ONNX retraining runs.
+5. **MLflow Registry + Evidently AI Drift Detection:** Formal staging/production model versioning combined with automated statistical distribution & model-drift reporting.
+
+> 🏁 **Official Phase 5 Milestone Target (Day 70):** **`Real-time bi-directional push verified end-to-end.`** (`Frontend + MLOps complete`)
+
+---
+
+## ⚡ Phase 5 Testing & CLI Verification Runbook
+
+Copy-pasteable `npm`/`vite` dev commands, WebSocket live event probes, React/Playwright/Vitest checks, Airflow DAG triggers, MLflow UI/registry checks, and Evidently AI drift CLI commands will be maintained progressively day-by-day in:  
+📖 **[`./COMMANDS_RUNBOOK.md`](./COMMANDS_RUNBOOK.md)** *(scaffolded and ready to expand as Days 57–70 are built)*
+
+---
+
+## 🗺️ Phase 5 Daily Action Logs Index (Days 57–70)
+
+*(Curriculum-aligned scaffold per `Novaris_84Day_Roadmap_Elaborated.docx` (`Pages 25–30`) and [`ADR-0018`](../../../docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md). Each Action Log will be authored upon day completion and verification.)*
+
+| Day | Milestone Focus | Objective, Core Tech Stack & Outcome Target | Action Log Document | Status |
+| :---: | :--- | :--- | :---: | :---: |
+| **Day 57** | **React Project Setup** | Scaffold dashboard with `React 19`, `TypeScript`, `Vite` (`Virtual DOM` diffing); confirm dev server running & shell live | *Pending (`Day_57_Action_Log.md`)* | 📅 *Upcoming (Next)* |
+| **Day 58** | **UI Foundation** | Build styled, responsive layout, navigation & dark-mode/banking theme using `TailwindCSS` & `Shadcn UI` cleanly before wiring live data | *Pending (`Day_58_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 59** | **WebSocket Basics** | Establish persistent full-duplex `WebSocket` channel (`ws://`) pushing backend payment events live without page refresh | *Pending (`Day_59_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 60** | **Ops Dashboard** | Visualize real-time throughput (`req/s`) and P50/P95/P99 latency curves using **Apache ECharts** fed by live telemetry streams | *Pending (`Day_60_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 61** | **Analyst Triage UI** | Build flagged `REVIEW` (`30–70`) inspection queue rendering live per-case **TreeSHAP** risk drivers via ECharts (`+ Spaced Recall: Days 50–51`) | *Pending (`Day_61_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 62** | **Buffer & Review (Week 9)** | Catch up & practice Week 9 (`React state re-renders on WS arrival`, `Kafka -> Analyst screen flow`, live refresh check -> *Frontend core functional*) | *Pending (`Day_62_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 63** | **Checkout Simulator** | Build interactive merchant checkout UX demonstrating payment authorization & fraud triage flow end-to-end visually | *Pending (`Day_63_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 64** | **Full Wiring (`TanStack Query`)** | Connect all views cleanly to Go Gateway / Fraud-ML HTTP & WebSocket endpoints with zero remaining mock data | *Pending (`Day_64_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 65** | **Airflow Setup** | Install Apache Airflow locally and execute first scheduled Directed Acyclic Graph (`DAG`) | *Pending (`Day_65_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 66** | **Retraining DAG** | Build automated nightly orchestration DAG pulling newly verified analyst labels (`fraud_reviews`) to retrain model candidates | *Pending (`Day_66_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 67** | **MLflow Registry** | Stand up `MLflow` tracking server logging runs, params, PR-AUC/ROC-AUC metrics, & `staging -> production` version transitions | *Pending (`Day_67_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 68** | **Drift Monitoring (`Evidently AI`)** | Configure **Evidently AI** to detect feature covariates (`PSI`/`KS`) and model drift automatically (`+ Spaced Recall: Days 57–59`) | *Pending (`Day_68_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 69** | **MLOps Integration** | Verify complete `Evidently / Scheduled Label Trigger -> Airflow Retrain -> MLflow Promote -> Live Scoring Service` loop E2E | *Pending (`Day_69_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 70** | **Phase 5 Review & Sign-Off** | Certify **`Real-time bi-directional push verified end-to-end`** (`retrain-to-deploy` re-run) & plan **Weeks 11–12 (`Phase 6: Cloud & SRE`)** | *Pending (`Day_70_Action_Log.md`)* | 📅 *Upcoming* |
+
+---
+
+## 🧠 Foundational Phase 5 Engineering Concepts Preview
+
+```mermaid
+flowchart TB
+    Shopper["Day 63 Checkout Simulator\n(React 19 UI)"] -->|"HTTP POST /v1/payments"| GW["Go Gateway + Fraud-ML ONNX\n(< 12ms Scoring + TreeSHAP)"]
+    GW -->|"Full-Duplex WebSocket Push"| Ops["Days 59–61 Live Ops & Triage UI\n(ECharts + SHAP Attribution Bars)"]
+    Ops -->|"Analyst Confirm / Override"| PG[("PostgreSQL fraud_reviews\nVerified Ground-Truth Labels")]
+    PG -->|"Day 66 Nightly Airflow DAG"| Train["XGBoost + ONNX Export\n(Logged to Day 67 MLflow)"]
+    Train --> Ev["Day 68 Evidently AI\nData & Concept Drift Audit"]
+    Ev -->|"Promote Model Version"| GW
+```
+
+### Core Architectural Principles Governing Weeks 9–10:
+1. **Event-Driven UI Without Polling (`Virtual DOM + WebSockets`):** Instead of burning Gateway threads with 1-second HTTP polling timers, React subscribes cleanly to one full-duplex WebSocket stream and diffs only changed Virtual DOM nodes (`0` full-page reloads).
+2. **Closed-Loop Human-in-the-Loop Feedback:** Every analyst triage click in **Week 9** becomes clean verified label signal inside `fraud_reviews`, solving fraud label delay (`chargebacks take weeks; analyst verdicts arrive same-day!`) for **Week 10** retraining DAGs!
+3. **Zero Silent Model Rot (`MLflow + Evidently`):** Data distributions evolve constantly as attackers adapt (`concept drift`) or shopper patterns shift (`covariate drift`). Versioning artifacts cleanly via MLflow + automated Evidently statistical checks eliminates undocumented notebook overwrites permanently.
+
+> 🔗 **Related Phase Contracts:** [`Phase 4 Fraud AI Vault`](../Phase_4_Fraud_AI_Engine/README.md) • [`ADR-0018`](../../../docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md) • [`services/fraud-ml/README.md`](../../../services/fraud-ml/README.md) • [`services/gateway/README.md`](../../../services/gateway/README.md)
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Logs • Phase 5 Vault (Frontend + MLOps) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>
