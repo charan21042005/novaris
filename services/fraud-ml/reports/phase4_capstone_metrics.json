@@ -1,0 +1,181 @@
+{
+  "day": 56,
+  "milestone": "Phase 4 Capstone Review & Sign-Off (Weeks 7-8 Fraud AI Engine Complete)",
+  "generated_utc": "2026-12-23T09:27:53.422352+00:00",
+  "service_version": "0.3.0-day56",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "sla_budget_ms": 12.0,
+  "total_gates": 6,
+  "passed_gates": 6,
+  "all_passed": true,
+  "outcome_certified": "Fraud AI engine complete.",
+  "gates": [
+    {
+      "gate_id": "P4-CAP-01",
+      "pillar_title": "Trained XGBoost -> Deterministic ONNX Export & PR Calibration",
+      "days_covered": "Days 44, 46, 47, 54",
+      "passed": true,
+      "summary": "PR-AUC=0.8452 | ROC-AUC=0.9825 | MaxProbDiff=3.58e-07 | Flips@30/70=0/0",
+      "details": {
+        "holdout_rows": 85118,
+        "holdout_frauds": 142,
+        "onnx_pr_auc": 0.845239,
+        "onnx_roc_auc": 0.982496,
+        "brier_score": 0.00037337,
+        "max_abs_prob_diff": 3.5762786865234375e-07,
+        "flips_at_30": 0,
+        "flips_at_70": 0,
+        "three_band_recall": 0.830986
+      }
+    },
+    {
+      "gate_id": "P4-CAP-02",
+      "pillar_title": "FastAPI Serving With Synchronous Lundberg TreeSHAP Per Score",
+      "days_covered": "Days 43, 48, 50",
+      "passed": true,
+      "summary": "/ready onnx+shap=True | Decisions=['CLEARED', 'REVIEW', 'DECLINED'] | MaxSHAPAdditivityErr=1.51e-14 | Explain37D=True",
+      "details": {
+        "ready_status": 200,
+        "onnx_loaded": true,
+        "shap_loaded": true,
+        "decisions": [
+          "CLEARED",
+          "REVIEW",
+          "DECLINED"
+        ],
+        "max_shap_additivity_error": 1.51e-14,
+        "explain_37d_verified": true
+      }
+    },
+    {
+      "gate_id": "P4-CAP-03",
+      "pillar_title": "Feast Feature Store Zero Training-Serving Skew Guarantee",
+      "days_covered": "Days 45, 51",
+      "passed": true,
+      "summary": "Feast=0.67.0 | 37D_Skew=0.00e+00 | PIT_AntiLeakage=True | LookupP99=2.493ms",
+      "details": {
+        "feast_version": "0.67.0",
+        "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+        "audited_transactions": 30,
+        "max_skew_37d": 0.0,
+        "max_model_prob_drift": 0.0,
+        "online_lookup_p99_ms": 2.4931,
+        "pit_anti_leakage": true
+      }
+    },
+    {
+      "gate_id": "P4-CAP-04",
+      "pillar_title": "Kafka Pipeline Routing, Fault Circuit-Breaker Drill & 0-30/70/100 Bands",
+      "days_covered": "Days 52, 53, 54",
+      "passed": true,
+      "summary": "Blueprint0-30/70/100=True | KafkaTopic=novaris.tx.declined | Fault503Drill->Heal=True",
+      "details": {
+        "blueprint_spec_matched": true,
+        "kafka_status": 200,
+        "kafka_target_topic": "novaris.tx.declined",
+        "kafka_partition": 0,
+        "fault_drill_503_and_recover": true
+      }
+    },
+    {
+      "gate_id": "P4-CAP-05",
+      "pillar_title": "Zero-Trainer AST Isolation Across Live Production Runtime",
+      "days_covered": "Days 48, 49, 55",
+      "passed": true,
+      "summary": "AST parsed 6 production modules cleanly: 0 leaks",
+      "details": {
+        "checked_modules": [
+          "main.py",
+          "onnx_serving.py",
+          "shap_explainer.py",
+          "kafka_bridge.py",
+          "rule_fallback.py",
+          "score_bands.py"
+        ],
+        "violations": []
+      }
+    },
+    {
+      "gate_id": "P4-CAP-06",
+      "pillar_title": "Sub-12ms P99 Inference Latency Verified Under Load (Milestone Target)",
+      "days_covered": "Days 55, 56",
+      "passed": true,
+      "summary": "k6 Reqs=2538 HTTP_P99=9.5443ms | Sweep c=1..16 MaxASGI_P99=3.7388ms | Errors=0",
+      "details": {
+        "k6_captured_at_utc": "2026-12-23T09:25:18.578Z",
+        "k6_total_requests": 2538,
+        "k6_rps": 110.3402,
+        "k6_ort_p99_ms": 0.49,
+        "k6_asgi_p99_ms": 4.5217,
+        "k6_http_p99_ms": 9.5443,
+        "k6_within_12ms_rate": 0.996454,
+        "live_sweep_max_asgi_p99_ms": 3.7388,
+        "live_sweep_max_ort_p99_ms": 0.4333,
+        "sweep_levels": [
+          {
+            "concurrency": 1,
+            "requests_sent": 120,
+            "success_200_count": 120,
+            "error_count": 0,
+            "wall_duration_s": 0.3193,
+            "throughput_rps": 375.81,
+            "ort_compute_p50_ms": 0.0915,
+            "ort_compute_p99_ms": 0.3662,
+            "asgi_process_p50_ms": 0.9125,
+            "asgi_process_p99_ms": 3.1709,
+            "client_e2e_p50_ms": 1.9336,
+            "client_e2e_p95_ms": 5.852,
+            "client_e2e_p99_ms": 6.8313,
+            "within_12ms_sla_rate": 1.0,
+            "cleared_count": 90,
+            "review_count": 18,
+            "declined_count": 12
+          },
+          {
+            "concurrency": 8,
+            "requests_sent": 120,
+            "success_200_count": 120,
+            "error_count": 0,
+            "wall_duration_s": 0.3963,
+            "throughput_rps": 302.78,
+            "ort_compute_p50_ms": 0.1174,
+            "ort_compute_p99_ms": 0.3238,
+            "asgi_process_p50_ms": 1.0755,
+            "asgi_process_p99_ms": 3.2586,
+            "client_e2e_p50_ms": 2.2425,
+            "client_e2e_p95_ms": 5.8031,
+            "client_e2e_p99_ms": 6.7655,
+            "within_12ms_sla_rate": 1.0,
+            "cleared_count": 90,
+            "review_count": 18,
+            "declined_count": 12
+          },
+          {
+            "concurrency": 16,
+            "requests_sent": 120,
+            "success_200_count": 120,
+            "error_count": 0,
+            "wall_duration_s": 0.4433,
+            "throughput_rps": 270.7,
+            "ort_compute_p50_ms": 0.1331,
+            "ort_compute_p99_ms": 0.4333,
+            "asgi_process_p50_ms": 1.4,
+            "asgi_process_p99_ms": 3.7388,
+            "client_e2e_p50_ms": 2.9322,
+            "client_e2e_p95_ms": 7.2698,
+            "client_e2e_p99_ms": 8.3964,
+            "within_12ms_sla_rate": 1.0,
+            "cleared_count": 90,
+            "review_count": 18,
+            "declined_count": 12
+          }
+        ]
+      }
+    }
+  ],
+  "curriculum_retro_notes": {
+    "from_memory_shap": "For one prediction, a SHAP value phi_j measures the exact log-odds contribution of feature j relative to the baseline expected model output E[f(X)]: base_value + sum_j(phi_j) == model raw log-odds margin before sigmoid.",
+    "explain_lower_approval_threshold": "Lowering the fraud approval cutoff (e.g., 30 -> 15) shrinks the CLEARED auto-approve zone, raising fraud sensitivity/recall and shifting borderline payments into REVIEW/DECLINED, at the direct business cost of more analyst queues and higher false-decline customer friction.",
+    "do_load_test_verification": "Verified sub-12ms P99 continues to hold cleanly: k6 Reqs=2538 HTTP_P99=9.5443ms | Sweep c=1..16 MaxASGI_P99=3.7388ms | Errors=0."
+  }
+}

@@ -1,6 +1,6 @@
 """NOVARIS Fraud Intelligence Service (`services/fraud-ml/app`).
 
-Phase 4 — Fraud AI Engine (Days 43–54: FastAPI + EDA + Features + XGBoost + ONNX + TreeSHAP + Feast + Kafka + CircuitBreaker + Model Tuning).
+Phase 4 — Fraud AI Engine Complete (Days 43–56 Capstone: FastAPI + EDA + Features + XGBoost + ONNX + TreeSHAP + Feast + Kafka + CircuitBreaker + Model Tuning + Grafana k6 Sub-12ms Benchmark + Phase 4 Capstone Audit).
 Exposes the FastAPI ASGI service housing health probes, configuration,
 Pydantic request/response contracts aligned with the Go API Gateway's
 Circuit Breaker (`internal/resilience/fraud_scorer.go` + `fallback_rules.go`)
@@ -11,4 +11,4 @@ attribution, Feast zero-skew online/offline serving, and controlled fault
 injection (`healthy` / `error_503` / `latency_timeout`).
 """
 
-__version__ = "0.2.8-day55"
+__version__ = "0.3.0-day56"

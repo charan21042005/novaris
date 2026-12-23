@@ -61,7 +61,7 @@ class Settings(BaseSettings):
         description="Canonical microservice identifier reported in health and telemetry payloads.",
     )
     service_version: str = Field(
-        default="0.2.8-day55",
+        default="0.3.0-day56",
         description="Semantic build tag tracking current Phase 4 implementation milestone.",
     )
     environment: str = Field(
