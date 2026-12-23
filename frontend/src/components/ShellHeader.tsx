@@ -4,6 +4,22 @@
 // FILE: frontend/src/components/ShellHeader.tsx
 // PURPOSE: Persistent Glassmorphic Header With Brand Shield, Mode Tabs & Density
 // ==============================================================================
+//
+// 📚 REACT & ACCESSIBILITY ARCHITECTURE FOR BEGINNERS:
+//    1. Module-Hoisted Constant Arrays (`VIEW_TABS`):
+//       Defining `VIEW_TABS` OUTSIDE the component function means JavaScript allocates
+//       it ONCE at module load instead of creating a brand-new array in memory on
+//       every single re-render.
+//
+//    2. Inline Brand SVG vs External PNG/SVG Network Fetch:
+//       Embedding our compact 2-path SVG shield directly in TSX eliminates an extra
+//       HTTP round-trip (`zero` render-blocking image flash) and lets stroke colors
+//       align cleanly with `--nv-accent-cyan` & `--nv-accent-emerald`.
+//
+//    3. Semantic ARIA Roles (`role="tablist"`, `role="tab"`, `aria-selected`):
+//       Screen readers & Playwright/Testing Library locate interactive tabs purely
+//       by accessible semantic role rather than fragile CSS class names.
+// ==============================================================================
 
 import type { ShellDensity, ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
 
@@ -15,6 +31,7 @@ interface ShellHeaderProps {
   readonly onToggleDensity: () => void;
 }
 
+// Hoisted static view descriptor array preventing unnecessary per-render allocations:
 const VIEW_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },
@@ -37,6 +54,7 @@ export function ShellHeader({
     <header className="nv-header" data-testid="novaris-shell-header">
       <div className="nv-header-inner">
         <div className="nv-brand">
+          {/* Decorative logo mark hidden from assistive screen readers cleanly */}
           <div className="nv-brand-mark" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <path
@@ -70,6 +88,7 @@ export function ShellHeader({
             {VIEW_TABS.map((tab) => (
               <button
                 key={tab.id}
+                // Always specify `type="button"` so buttons never accidentally act as form submits:
                 type="button"
                 role="tab"
                 className="nv-tab-btn"

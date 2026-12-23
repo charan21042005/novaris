@@ -4,6 +4,18 @@
 // FILE: frontend/src/components/BlankWorkspaceCanvas.tsx
 // PURPOSE: Day 57 Certified Blank Operations Shell & Week 9 Capability Slots
 // ==============================================================================
+//
+// 📚 WHY REACT FRAGMENTS (`<>...</>`) + STABLE LIST KEYS (`key={slot.id}`)?
+//    1. React Fragments (`<>...</>`):
+//       Every component must return one root JSX node. Wrapping two sibling
+//       `<section>` tags inside `<>...</>` satisfies React's single-root rule
+//       WITHOUT inserting a useless wrapper `<div>` into the live HTML tree!
+//
+//    2. Stable `key={slot.id}` in `.map(...)`:
+//       React's $O(n)$ Fiber reconciler uses `key` to match items between renders.
+//       Never use array index (`idx`) for dynamic financial queues—when live WebSocket
+//       rows prepend at index `0`, immutable IDs prevent DOM row mis-attribution!
+// ==============================================================================
 
 import { PHASE5_CAPABILITY_SLOTS } from '@/config/environment';
 import type { ShellEnvironmentConfig } from '@/types/shell';
@@ -34,6 +46,7 @@ export function BlankWorkspaceCanvas({ env }: BlankWorkspaceCanvasProps) {
           </p>
         </div>
 
+        {/* Live runtime specification summary read straight from Vite + React runtime */}
         <div className="nv-telemetry-grid" aria-label="Frontend runtime specification">
           <div className="nv-stat-tile">
             <span className="nv-stat-label">UI Engine</span>

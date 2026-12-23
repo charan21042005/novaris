@@ -4,6 +4,13 @@
 // FILE: frontend/src/components/ArchitectureBlueprintPane.tsx
 // PURPOSE: Inspectable Vite Proxy & Polyglot Backend Contract Summary
 // ==============================================================================
+//
+// 📚 SAME-ORIGIN POLICY & KUBERNETES INGRESS SYMMETRY:
+//    Using relative API bases (`/api/gateway`, `/api/fraud`, `/ws`) lets Vite
+//    act as a local dev reverse proxy on :5173 so React components NEVER bake
+//    hardcoded ports (`localhost:8080`) into TypeScript code—matching Phase 6
+//    Kubernetes Nginx/Envoy Ingress rules identically!
+// ==============================================================================
 
 import type { ShellEnvironmentConfig } from '@/types/shell';
 
@@ -46,8 +53,8 @@ export function ArchitectureBlueprintPane({ env }: ArchitectureBlueprintPaneProp
         <p className="nv-hero-copy" style={{ marginTop: '0.5rem' }}>
           Every component enters strict TypeScript verification (<code>strict: true</code>,{' '}
           <code>noUncheckedIndexedAccess</code>, <code>verbatimModuleSyntax</code>), Vite bundle
-          splitting (<code>react-vendor</code>), and deterministic Vitest + Testing Library DOM assertions
-          before Day 58 installs TailwindCSS and Shadcn UI primitives.
+          splitting (<code>react-vendor</code>), and deterministic Vitest + Testing Library DOM
+          assertions before Day 58 installs TailwindCSS and Shadcn UI primitives.
         </p>
 
         <pre className="nv-code-strip">

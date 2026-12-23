@@ -4,14 +4,36 @@
 // FILE: frontend/src/config/environment.ts
 // PURPOSE: Single Source of Truth for Shell Config & Week 9-10 Module Metadata
 // ==============================================================================
+//
+// 📚 ARCHITECTURAL LESSON — SINGLE FROZEN CONFIGURATION + ZERO-MOCK HONESTY:
+//    1. Why avoid scattering `import.meta.env.VITE_*` across React components?
+//       If 15 components independently read env strings with slightly different
+//       fallback defaults (`:8080` vs `/api/gateway`), half the UI breaks when
+//       deployed behind Kubernetes Ingress (`Phase 6`). Centralizing configuration
+//       here guarantees ONE consistent contract across the entire app.
+//
+//    2. Why `Object.freeze(...)`?
+//       In JavaScript, objects are mutable by default (`cfg.gatewayBaseUrl = ...`).
+//       Freezing runtime config + module descriptors enforces true immutability
+//       at runtime as well as TypeScript compile time (`readonly` fields).
+//
+//    3. Why keep zero fake transaction rows on Day 57?
+//       Days 59 (`WebSocket`) & 64 (`TanStack Query`) connect live telemetry.
+//       Displaying explicit capability slots keeps the shell strictly truthful.
+// ==============================================================================
 
+// React exposes its exact compiled library version string (e.g. "19.3.1") so our
+// header telemetry badge displays the true live runtime version automatically:
 import { version as reactRuntimeVersion } from 'react';
 import type { Phase5ModuleDescriptor, ShellEnvironmentConfig } from '@/types/shell';
 
 /**
  * Builds the frozen shell environment descriptor from Vite's `import.meta.env`.
- * Uses same-origin dev proxy paths (`/api/gateway`, `/api/fraud`, `/ws`) by
- * default so later WebSocket & TanStack Query wiring stays CORS-free.
+ *
+ * Proxy Path Alignment:
+ *   - `/api/gateway` -> proxied by Vite (`vite.config.ts`) to `http://127.0.0.1:8080`
+ *   - `/api/fraud`   -> proxied by Vite (`vite.config.ts`) to `http://127.0.0.1:8090`
+ *   - `/ws`          -> upgraded by Vite (`ws: true`) to Go's Day 59 WebSocket Hub
  */
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
@@ -21,6 +43,8 @@ export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
     webSocketUrl: import.meta.env.VITE_WS_URL?.trim() || '/ws',
+    // Vite automatically injects `import.meta.env.DEV === true` during `vite dev`
+    // and `false` inside static production builds (`vite build`):
     isStrictDevMode: Boolean(import.meta.env.DEV),
   });
 }

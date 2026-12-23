@@ -12,6 +12,16 @@
 //     a state change and only updates the real page where something actually
 //     changed."
 //    Key idea: State changes -> React re-renders -> only the diff touches the real page.
+//
+// 🛠️ ENGINEERING RULES DEMONSTRATED IN THIS FILE:
+//    1. Derived State Instead of Redundant State:
+//       We do NOT store `activeBand` in a second `useState('CLEARED')` variable,
+//       because keeping two states in sync manually invites `score=89, band='CLEARED'`
+//       bugs! Instead we compute `bandForScore(probe.simulatedRiskScore)` cleanly
+//       during render (`UI = f(state)`).
+//    2. Functional State Updater `setProbe(prev => ...)`:
+//       Guarantees `prev.renderCycle + 1` never loses clicks under React 19's
+//       automatic batching even when updates fire back-to-back in < 1ms.
 // ==============================================================================
 
 import { useState } from 'react';
@@ -41,12 +51,13 @@ function bandForScore(score: number): 'CLEARED' | 'REVIEW' | 'DECLINED' {
 /**
  * Interactive component illustrating declarative React 19 state updates (`UI = f(state)`).
  * Clicking any probe button triggers a lightweight Virtual DOM tree comparison so only
- * the changed `<dd>` / `<span className="nv-probe-val">` text nodes commit to the DOM.
+ * the changed `<span>` text nodes commit to the DOM while sibling layout nodes stay untouched.
  */
 export function VirtualDomProbe() {
   const [probe, setProbe] = useState<VirtualDomProbeState>(INITIAL_PROBE_STATE);
 
   function triggerMutation(kind: string, nextScore: number): void {
+    // Pass updater callback `prev => ...` so rapid sequential clicks read exact latest state:
     setProbe((prev) => ({
       renderCycle: prev.renderCycle + 1,
       lastMutationKind: kind,
@@ -55,6 +66,7 @@ export function VirtualDomProbe() {
     }));
   }
 
+  // Derived deterministically during render—impossible to desync from `simulatedRiskScore`:
   const activeBand = bandForScore(probe.simulatedRiskScore);
 
   return (
@@ -104,6 +116,7 @@ export function VirtualDomProbe() {
         </div>
       </div>
 
+      {/* Live commit readout: React diffs strictly these five text children per click */}
       <div className="nv-probe-log" data-testid="vdom-probe-telemetry">
         <div className="nv-probe-kv">
           <span className="nv-probe-key">reconciliation_cycle</span>
