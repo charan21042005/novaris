@@ -1,46 +1,31 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
 // FILE: frontend/vite.config.ts
-// PURPOSE: Unified Vite 8 Dev/Build Configuration + Vitest JSDOM Harness
+// PURPOSE: Unified Vite 8 + TailwindCSS v4 Rust Plugin + Proxy + Vitest Config
 // ==============================================================================
 //
-// 📚 COMPUTER SCIENCE PRIMER — WHY VITE INSTEAD OF LEGACY BUNDLERS (WEBPACK)?
-//
-// 1. COLD-START ARCHITECTURE (`Bundleless Native ESM`):
-//    Traditional bundlers (Webpack 4/5) crawl EVERY file in your dependency graph
-//    and bundle them into one monolithic JS file BEFORE serving the first byte
-//    on `localhost`. In large dashboards, dev startup degrades to 15–45 seconds.
-//    Vite flips this completely:
-//      - Dependencies (`react`, `react-dom`) are pre-bundled once via native-speed
-//        Bundlers (Rolldown/esbuild) into `.vite/deps/` cache.
-//      - Application source (`src/App.tsx`) is served on-demand over native browser
-//        ES Modules (`<script type="module" src="/src/main.tsx">`). Only files the
-//        active route imports get compiled — giving sub-second cold boot!
-//
-// 2. HOT MODULE REPLACEMENT (`HMR`):
-//    When you edit a TSX component or CSS token, Vite invalidates only that graph
-//    edge over its internal WebSocket channel and hot-swaps the component module
-//    without discarding live React state in sibling components.
-//
-// 3. ORIGIN PROXYING (`server.proxy` — Eliminating Dev CORS Friction):
-//    Browsers enforce Same-Origin Policy (`:5173 != :8080 != :8090`). Configuring
-//    `/api/gateway`, `/api/fraud`, and `/ws` proxies here keeps Day 59–64 backend
-//    wiring identical to production Ingress routing (`/api/*`) cleanly.
+// 📚 DAY 58 EVOLUTION — ZERO-POSTCSS RUST OXIDE TAILWIND PIPELINE:
+//    In Tailwind v3, Vite invoked PostCSS (`postcss.config.js`) + slow JS AST parsing.
+//    With `@tailwindcss/vite` (Tailwind v4), CSS tokenization & utility tree-shaking
+//    compile inside Vite's plugin hook natively—scanning ONLY classes used across TSX
+//    files and outputting a razor-small static CSS stylesheet with instant HMR!
 // ==============================================================================
 
 import { fileURLToPath, URL } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [
-    // Enables React 19 JSX automatic runtime (`react/jsx-runtime`) + Fast Refresh HMR:
+    // Official TailwindCSS v4 Vite compiler (replaces legacy postcss.config.js):
+    tailwindcss(),
+    // React 19 automatic JSX runtime + Fast Refresh HMR:
     react(),
   ],
   resolve: {
-    // Clean `@/` path alias matching `tsconfig.app.json` (`@/components/...`) so imports
-    // never rot into `../../../../components/...` spaghetti across nested routes:
+    // Clean `@/` path alias matching `tsconfig.app.json`:
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
@@ -75,12 +60,14 @@ export default defineConfig({
   build: {
     target: 'es2023',
     sourcemap: true,
-    // Split stable React framework vendor chunk from fast-changing app code for browser caching:
     rolldownOptions: {
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
             return 'react-vendor';
+          }
+          if (id.includes('node_modules/@radix-ui') || id.includes('node_modules/lucide-react')) {
+            return 'ui-vendor';
           }
           return undefined;
         },
@@ -88,8 +75,6 @@ export default defineConfig({
     },
   },
   test: {
-    // JSDOM simulates a browser Window/Document/DOM tree cleanly inside Node.js so
-    // React 19 Virtual DOM reconciliation & accessibility queries run in CI without Chrome:
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
