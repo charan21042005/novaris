@@ -31,6 +31,8 @@ eggs/
 lib/
 !loadtests/lib/
 !loadtests/lib/**
+!frontend/src/lib/
+!frontend/src/lib/**
 lib64/
 parts/
 sdist/
