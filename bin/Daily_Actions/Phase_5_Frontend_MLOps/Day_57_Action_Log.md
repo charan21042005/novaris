@@ -1,0 +1,1977 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🎨 NOVARIS • Engineering Action Log — DAY 57
+## React Project Setup: Standing Up the NOVARIS Operations Console (`React 19.3.1` + `TypeScript 7.1.2` Strict Mode + `Vite 8.4.5` Native ESM + Semantic FinTech Shell Tokens + `Vitest 5.1.2` DOM Suite)
+### Phase 5 Kickoff (`Week 9, Day 57`): Transforming NOVARIS's Certified Backend & `<12ms` Fraud AI Engine Into a Sleek, Type-Safe Browser Operations Deck Without Breaking Same-Origin Isolation
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Milestone-Day_57_of_84_(React_Project_Setup)-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Day 57" />
+  <img src="https://img.shields.io/badge/Phase-5_of_6:_Frontend_%2B_MLOps-7C4DFF?style=flat-square&logo=vite&logoColor=white" alt="Phase 5" />
+  <img src="https://img.shields.io/badge/Level-Zero_to_Principal_(Beginner_Friendly)-FFA000?style=flat-square&logo=academia&logoColor=white" alt="Level" />
+  <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
+  <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_Fiber_VDOM)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19.3.1" />
+  <img src="https://img.shields.io/badge/TypeScript-7.1.2_(tsc_--noEmit_0_Errors)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 7.1.2" />
+  <img src="https://img.shields.io/badge/Vite-8.4.5_(313ms_Dev_%7C_156ms_Build)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8.4.5" />
+  <img src="https://img.shields.io/badge/Vitest-5.1.2_%2B_Testing_Library_(5%2F5_PASS)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 5/5" />
+  <img src="https://img.shields.io/badge/Security-0_npm_Audit_Vulnerabilities-00C853?style=flat-square&logo=npm&logoColor=white" alt="0 Vulnerabilities" />
+  <img src="https://img.shields.io/badge/Live_ESM_Probe-200_OK_(_%2B_%40vite%2Fclient_%2B_main.tsx)-00E676?style=flat-square&logo=speedtest&logoColor=white" alt="Live ESM Probe" />
+  <img src="https://img.shields.io/badge/Outcome-Dev_server_running%2C_blank_shell_live.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+
+> **Curriculum Specification Reference:** `NOVARIS — 84-Day Master Curriculum (Phase 5: Frontend + MLOps, Week 9, Day 57)`  
+> **Topic:** `React Project Setup` (`React 19, TypeScript, and Vite — stand up the dashboard project from nothing.`)  
+> **Resources & Labs Completed:**  
+> * **R1 (Resource):** *React Official Documentation ([`react.dev/learn`](https://react.dev/learn) — Describing UI declaratively, `createRoot`, `<StrictMode>`, `useState`, Virtual DOM reconciliation).*  
+> * **L2 (Scaffold Lab):** *Scaffold [`frontend/`](../../../frontend/README.md) from scratch with `React 19.3.1`, `TypeScript 7.1.2`, `Vite 8.4.5`, modular CSS design tokens (`src/styles/`), four clean shell components (`ShellHeader`, `BlankWorkspaceCanvas`, `VirtualDomProbe`, `ArchitectureBlueprintPane`), composite strict `tsconfig.*.json` configs, dev proxy routes (`/api/gateway`, `/api/fraud`, `/ws`), and `Vitest 5.1.2` + Testing Library JSDOM tests (`tests/App.test.tsx`).*  
+> * **L3 (Verification Lab):** *Execute automated verification via [`verify_day57_react.ps1`](../../../scripts/frontend/verify_day57_react.ps1) / [`verify_day57_react.sh`](../../../scripts/frontend/verify_day57_react.sh) confirming zero TypeScript errors (`tsc -b --noEmit`), `5/5` JSDOM Vitest specs passing, clean production bundle (`156ms` build), and live Vite dev server (`313ms` cold ready) serving `HTTP 200` on `/`, `/@vite/client`, `/src/main.tsx`, and `/src/App.tsx`.*  
+> **Outcome Certified:** **`Dev server running, blank shell live.`** (`DAY_57_REACT_VITE_SHELL_VERIFIED`)
+
+---
+
+## 📑 Master Table of Contents
+
+1. [Preface & Executive Summary: Why NOVARIS Opens Phase 5 With an Honest, Zero-Mock Blank Operations Shell](#1-preface--executive-summary-why-novaris-opens-phase-5-with-an-honest-zero-mock-blank-operations-shell)
+   - [1.1 Verified Day 57 Engineering Scorecard (`TypeScript + Vitest + Vite Build + Live HTTP Probe`)](#11-verified-day-57-engineering-scorecard-typescript--vitest--vite-build--live-http-probe)
+   - [1.2 End-to-End Architectural Blueprint (`Browser :5173 <-> Vite Native ESM <-> Phase 1–4 Backend Proxies`)](#12-end-to-end-architectural-blueprint-browser-5173--vite-native-esm--phase-14-backend-proxies)
+2. [From Scratch Story Bridge: Connecting Phase 4's Certified Sub-12ms AI Brain (`Days 43–56`) to Human Eyes (`Day 57`)](#2-from-scratch-story-bridge-connecting-phase-4s-certified-sub-12ms-ai-brain-days-4356-to-human-eyes-day-57)
+   - [2.1 Why High-Throughput Backends Still Fail Operators Without Real-Time Observability](#21-why-high-throughput-backends-still-fail-operators-without-real-time-observability)
+   - [2.2 Why Day 57 Deliberately Builds a Clean Blank Shell With Zero Mock Transactions](#22-why-day-57-deliberately-builds-a-clean-blank-shell-with-zero-mock-transactions)
+3. [Absolute Beginner's Computer Science & Frontend Systems Lexicon (`28` Foundational Terms)](#3-absolute-beginners-computer-science--frontend-systems-lexicon-28-foundational-terms)
+   - [3.1 Complete Day 57 Verified NPM Stack & Artifact Inventory](#31-complete-day-57-verified-npm-stack--artifact-inventory)
+4. [First-Principles Computer Science Theory: Browser Critical Path, Virtual DOM Fiber Math, Native ESM (`Vite`) & TypeScript Type Theory](#4-first-principles-computer-science-theory-browser-critical-path-virtual-dom-fiber-math-native-esm-vite--typescript-type-theory)
+   - [4.1 How a Web Browser Turns HTML Bytes Into Pixels (Critical Rendering Path & Reflow Cost)](#41-how-a-web-browser-turns-html-bytes-into-pixels-critical-rendering-path--reflow-cost)
+   - [4.2 Imperative DOM Mutation (`jQuery`-Era Bugs) vs Declarative `UI = f(state)` (`React 19`)](#42-imperative-dom-mutation-jquery-era-bugs-vs-declarative-ui--fstate-react-19)
+   - [4.3 Inside React's Virtual DOM & Fiber Heuristic Diffing ($O(n^3)$ Exact Tree Edit Distance vs $O(n)$ Reconciliation)](#43-inside-reacts-virtual-dom--fiber-heuristic-diffing-on3-exact-tree-edit-distance-vs-on-reconciliation)
+   - [4.4 React 19 `<StrictMode>` Purity Auditing: Why Development Renders Twice Intentionally](#44-react-19--purity-auditing-why-development-renders-twice-intentionally)
+   - [4.5 Legacy Monolithic Bundlers (`Webpack`) vs `Vite 8` Bundleless Native ESM & Hot Module Replacement (`HMR`)](#45-legacy-monolithic-bundlers-webpack-vs-vite-8-bundleless-native-esm--hot-module-replacement-hmr)
+   - [4.6 TypeScript 7 Structural Type System, Union Exhaustiveness, Zero-Runtime Erasure & Type Narrowing](#46-typescript-7-structural-type-system-union-exhaustiveness-zero-runtime-erasure--type-narrowing)
+   - [4.7 Browser Same-Origin Policy (`SOP`), CORS Hazards & Vite Reverse-Proxy Symmetry (`:5173 -> :8080 / :8090`)](#47-browser-same-origin-policy-sop-cors-hazards--vite-reverse-proxy-symmetry-5173---8080--8090)
+   - [4.8 Design Tokens (`--nv-*` CSS Custom Properties) vs Premature Library Coupling (`Day 57 -> Day 58` Bridge)](#48-design-tokens---nv--css-custom-properties-vs-premature-library-coupling-day-57---day-58-bridge)
+5. [Complete Line-by-Line Code Walkthrough Across Every Day 57 Artifact](#5-complete-line-by-line-code-walkthrough-across-every-day-57-artifact)
+   - [5.1 Package & Dependency Pinning (`frontend/package.json`)](#51-package--dependency-pinning-frontendpackagejson)
+   - [5.2 Composite TypeScript Project References (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`)](#52-composite-typescript-project-references-tsconfigjson-tsconfigappjson-tsconfignodejson)
+   - [5.3 Vite 8 Engine, Proxy Boundary & JSDOM Test Harness (`frontend/vite.config.ts`)](#53-vite-8-engine-proxy-boundary--jsdom-test-harness-frontendviteconfigts)
+   - [5.4 Single-Root HTML5 Shell & Ambient Env Types (`index.html` & `src/vite-env.d.ts`)](#54-single-root-html5-shell--ambient-env-types-indexhtml--srcvite-envdts)
+   - [5.5 Strict Immutable Types & Environment Contract (`src/types/shell.ts` & `src/config/environment.ts`)](#55-strict-immutable-types--environment-contract-srctypesshellts--srcconfigenvironmentts)
+   - [5.6 FinTech Obsidian Design System Tokens & Layout CSS (`src/styles/tokens.css` & `shell.css`)](#56-fintech-obsidian-design-system-tokens--layout-css-srcstylestokenscss--shellcss)
+   - [5.7 UI Shell Components (`ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`)](#57-ui-shell-components-shellheadertsx-blankworkspacecanvastsx-virtualdomprobetsx-architectureblueprintpanetsx)
+   - [5.8 Root Composition, React 19 `createRoot` & Automated DOM Specs (`App.tsx`, `main.tsx`, `tests/App.test.tsx`)](#58-root-composition-react-19-createroot--automated-dom-specs-apptsx-maintsx-testsapptesttsx)
+   - [5.9 Cross-Platform Live Verification Runners (`scripts/frontend/verify_day57_react.{ps1,sh}`)](#59-cross-platform-live-verification-runners-scriptsfrontendverify_day57_reactps1sh)
+6. [Worked Pencil-and-Paper Execution Traces (Browser Boot, Virtual DOM Diff & Type Narrowing)](#6-worked-pencil-and-paper-execution-traces-browser-boot-virtual-dom-diff--type-narrowing)
+7. [Architectural Trade-Off Analysis (`Vite vs Next.js`, `Custom Tokens vs Day 58 Tailwind`, `Vitest JSDOM vs Headless Browser`)](#7-architectural-trade-off-analysis-vite-vs-nextjs-custom-tokens-vs-day-58-tailwind-vitest-jsdom-vs-headless-browser)
+8. [Real Discovery & Troubleshooting Playbook (`TS5102: baseUrl Removed in TypeScript 7.1.2` + `10` Common Frontend Pitfalls)](#8-real-discovery--troubleshooting-playbook-ts5102-baseurl-removed-in-typescript-712--10-common-frontend-pitfalls)
+9. [Step-by-Step Hands-On Beginner Verification Laboratories (`Labs A-D`)](#9-step-by-step-hands-on-beginner-verification-laboratories-labs-a-d)
+10. [Principal Frontend & FinTech Systems Interview Q&A Bank (`20` Deep Questions)](#10-principal-frontend--fintech-systems-interview-qa-bank-20-deep-questions)
+11. [Complete Verbatim Executed Command Outputs & Certified Proof](#11-complete-verbatim-executed-command-outputs--certified-proof)
+12. [Step-by-Step Beginner Reproduction Commands (Windows PowerShell & Linux/macOS/WSL2 Bash)](#12-step-by-step-beginner-reproduction-commands-windows-powershell--linuxmacoswsl2-bash)
+13. [Appendix A — Verbatim Frontend Configuration & Build Source (`package.json`, `tsconfig.*.json`, `vite.config.ts`, `index.html`, `vite-env.d.ts`)](#13-appendix-a--verbatim-frontend-configuration--build-source-packagejson-tsconfigjson-viteconfigts-indexhtml-vite-envdts)
+14. [Appendix B — Verbatim Domain Types, Design Tokens, CSS & React 19 Shell Source Files](#14-appendix-b--verbatim-domain-types-design-tokens-css--react-19-shell-source-files)
+15. [Appendix C — Verbatim Vitest Suite & Cross-Platform Live Verification Runners (`tests/`, `scripts/frontend/`)](#15-appendix-c--verbatim-vitest-suite--cross-platform-live-verification-runners-tests-scriptsfrontend)
+16. [Master Day 57 Quick-Reference Cheat Sheet & Outlook to Day 58 (`TailwindCSS + Shadcn UI`)](#16-master-day-57-quick-reference-cheat-sheet--outlook-to-day-58-tailwindcss--shadcn-ui)
+17. [Extended Beginner-to-Principal Compendium: How Vite, Oxc, ES Modules & Browser TCP Sockets Work Under the Hood](#17-extended-beginner-to-principal-compendium-how-vite-oxc-es-modules--browser-tcp-sockets-work-under-the-hood)
+18. [React 19 Fiber Architecture Deep Dive: Lanes, Hooks Linked-Lists, Commit Phases & Automatic Batching](#18-react-19-fiber-architecture-deep-dive-lanes-hooks-linked-lists-commit-phases--automatic-batching)
+19. [FinTech Frontend Security, Type Safety & Accessibility Engineering Standards (`OWASP XSS`, `WCAG`, `CSP`)](#19-fintech-frontend-security-type-safety--accessibility-engineering-standards-owasp-xss-wcag-csp)
+20. [Appendix D — Complete Verbatim Design System & Component Source Files (`tokens.css`, `shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `index.html`, `vite-env.d.ts`, `tests/setup.ts`)](#20-appendix-d--complete-verbatim-design-system--component-source-files-tokenscss-shellcss-shellheadertsx-blankworkspacecanvastsx-virtualdomprobetsx-architectureblueprintpanetsx-indexhtml-vite-envdts-testssetupts)
+21. [Appendix E — Complete Verbatim Cross-Platform Live Verification Runners (`verify_day57_react.ps1` & `verify_day57_react.sh`)](#21-appendix-e--complete-verbatim-cross-platform-live-verification-runners-verify_day57_reactps1--verify_day57_reactsh)
+22. [Worked Mastery Self-Assessment & Frontend Systems Drills (`10` Solved Problems)](#22-worked-mastery-self-assessment--frontend-systems-drills-10-solved-problems)
+23. [Complete Day 57 Study Flashcards & Phase 5 Launch Certification Seal](#23-complete-day-57-study-flashcards--phase-5-launch-certification-seal)
+
+---
+
+## 1. Preface & Executive Summary: Why NOVARIS Opens Phase 5 With an Honest, Zero-Mock Blank Operations Shell
+
+Pause for one moment and look back at what NOVARIS accomplished over **Days 01–56 (`Phases 1–4`)**:
+- A cryptographically hardened **5-layer Go API Gateway** (`JWT`, `Token Bucket`, `HMAC-SHA256`, `Idempotency`, `Double-Entry OCC` + `Redlock`),
+- An **Apache Kafka KRaft + Transactional Outbox** event pipeline (`Murmur2` deterministic per-account FIFO ordering + DLQ),
+- A **Real-Time Adaptive Fraud AI Engine (`services/fraud-ml`)** combining **XGBoost (`PR-AUC = 0.8452`)**, **C++ ONNX Runtime (`9.54ms` live Grafana `k6` HTTP P99)**, **exact Lundberg TreeSHAP explanations (`1.51e-14` additivity)**, **Canonical Feast `0.67.0` Feature Store (`0.00e+00` skew)**, and a self-healing **Martin Fowler `CircuitBreaker`**.
+
+Yet if someone walks up to your laptop right now and asks: *"Show me NOVARIS running!"*—you have to open four terminal windows and read raw JSON logs! Humans cannot inspect `3,500` payments/second in `cmd.exe`, and fraud analysts cannot click **Confirm Fraud** or **Mark False Positive** inside a headless Go test!
+
+**Phase 5 (`Weeks 9–10`, `Days 57–70`) solves both human observability AND continuous self-improvement:**
+1. **Week 9 (`Days 57–64`):** Builds the interactive **React 19 Operations Dashboard, WebSocket Live Stream, Apache ECharts Telemetry Deck, TreeSHAP Analyst Triage Queue, and Merchant Checkout Simulator**.
+2. **Week 10 (`Days 65–70`):** Closes the MLOps feedback loop using **Apache Airflow nightly retraining DAGs, MLflow Model Registry, and Evidently AI drift monitoring**.
+
+Every monumental web console starts cleanly at **Day 57 — React Project Setup (`React 19, TypeScript, and Vite — stand up the dashboard project from nothing`)**. Instead of jumping ahead into messy mock JSON tables or skipping straight to styling libraries before TypeScript and Vite work cleanly, today builds an **institutional-grade, visually crisp dark-mode Blank Operations Shell** where:
+- Zero fake business metrics appear (`Days 59` and `64` wire live WebSockets and `TanStack Query`),
+- **React `19.3.1`**, **TypeScript `7.1.2` (`strict: true`)**, **Vite `8.4.5`**, and **Vitest `5.1.2`** are installed cleanly with **`0` npm audit vulnerabilities**,
+- Same-origin dev proxies (`/api/gateway -> :8080`, `/api/fraud -> :8090`, `/ws -> ws://:8080`) are pre-wired in [`vite.config.ts`](../../../frontend/vite.config.ts),
+- An interactive **Virtual DOM Reconciliation Probe** lets beginners click live React state mutations and inspect **UI = f(state)** DOM diffing firsthand!
+
+---
+
+### 1.1 Verified Day 57 Engineering Scorecard (`TypeScript + Vitest + Vite Build + Live HTTP Probe`)
+
+Every single line in the scorecard below was executed and observed live inside `C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend`:
+
+| Verification Layer | Command / Mechanism | Observed Result | Timing / Size Metric |
+| :--- | :--- | :--- | :--- |
+| **Package Integrity & Audit** | `npm install` (`Node v24.14.0`, `npm 11.9.0`) | `99` packages added (`react@19.3.1`, `vite@8.4.5`, `typescript@7.1.2`, `vitest@5.1.2`) | **`0 vulnerabilities`** (`24s` install) |
+| **Composite Strict Type Check** | `npm run typecheck` (`tsc -b --noEmit`) | **`0` TypeScript errors** (`strict`, `noUnusedLocals`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`) | Caught & fixed legacy `TS5102` `baseUrl` removal |
+| **DOM & Component Unit Specs** | `npm run test` (`vitest run` + `jsdom@31.3.0`) | **`5 / 5` specs PASSED (`100%`)** (`tests/App.test.tsx`) | `154ms` test exec (`2.13s` total) |
+| **Production Chunk Build** | `npm run build` (`tsc -b && vite build`) | **`22` modules transformed**, `dist/` compiled cleanly with source maps | **`156ms`** build (`react-vendor`: `67.92 kB` gzip; app JS: `4.58 kB` gzip) |
+| **Live Vite ESM Dev Server** | `verify_day57_react.ps1` against `127.0.0.1:15173` | **`HTTP 200 OK`** on `/`, `/@vite/client`, `/src/main.tsx`, `/src/App.tsx` | **`313ms` Vite cold startup** |
+
+---
+
+### 1.2 End-to-End Architectural Blueprint (`Browser :5173 <-> Vite Native ESM <-> Phase 1–4 Backend Proxies`)
+
+#### Diagram A: Vite Bundleless Development Architecture & Backend Reverse Proxy Map
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser Tab (http://127.0.0.1:5173)"]
+        HTML["index.html\n<div id='root'></div>"]
+        Main["/src/main.tsx\ncreateRoot + StrictMode"]
+        App["App.tsx\nShellHeader | BlankWorkspaceCanvas\nVirtualDomProbe | ArchitectureBlueprintPane"]
+        HTML -->|"native <script type='module'>"| Main --> App
+    end
+
+    subgraph Vite["Vite 8.4.5 Dev Server (313ms Cold Boot)"]
+        Deps["Pre-Bundled Deps\n(.vite/deps: react, react-dom)"]
+        Oxc["On-Demand TSX Compiler\n+ CSS Token Injection"]
+        HMR["/@vite/client\nWebSocket HMR Diff Push"]
+        Proxy["Reverse Proxy Engine\n(Eliminates Browser CORS)"]
+    end
+
+    subgraph Backend["Certified Phases 1–4 Polyglot Core"]
+        GW["Go 5-Layer Gateway\nhttp://127.0.0.1:8080\n(+ Day 59 WS Hub)"]
+        ML["Fraud-ML ONNX + SHAP\nhttp://127.0.0.1:8090\n(<12ms P99 Scoring)"]
+    end
+
+    Browser <-->|"Native ESM HTTP /src/*"| Oxc
+    Browser <-->|"Cached ESM"| Deps
+    HMR -.->|"Hot Swap Module"| Browser
+    App -.->|"/api/gateway/* & /ws (Days 59–64)"| Proxy
+    App -.->|"/api/fraud/* (Days 61–64)"| Proxy
+    Proxy --> GW
+    Proxy --> ML
+```
+
+#### Diagram B: Inside React 19 Virtual DOM Reconciliation (`Day 57 Concept Box`)
+
+```mermaid
+sequenceDiagram
+    actor Operator as Operator / Fraud Analyst
+    participant Button as "<VirtualDomProbe /> Button"
+    participant Hook as "React 19 useState Queue"
+    participant VDOM as "Fiber Virtual DOM Diff Engine"
+    participant RealDOM as "Browser Live DOM Tree"
+
+    Note over RealDOM: <header>NOVARIS</header> + <main>Probe #1 (CLEARED)</main> + <footer>Zero Mock</footer>
+    Operator->>Button: Clicks "Trigger Triage State (54)"
+    Button->>Hook: setProbe(prev => ({ renderCycle: 2, score: 54 }))
+    Hook->>VDOM: Re-invoke VirtualDomProbe() in memory (~0.05ms JS object diff)
+    VDOM->>VDOM: Diff Old Fiber vs New Fiber:<br/>• <header> identical -> SKIP<br/>• <footer> identical -> SKIP<br/>• cycle/action/score/band text changed -> MARK DIRTY
+    VDOM->>RealDOM: Commit ONLY 4 tiny text node mutations (zero layout wipe!)
+    Note over RealDOM: <header> DOM node stays the EXACT same object reference in RAM!
+```
+
+---
+
+## 2. From Scratch Story Bridge: Connecting Phase 4's Certified Sub-12ms AI Brain (`Days 43–56`) to Human Eyes (`Day 57`)
+
+### 2.1 Why High-Throughput Backends Still Fail Operators Without Real-Time Observability
+
+Imagine walking into an air traffic control tower that has radar antennas, jet transponders, and automated collision-avoidance microchips—but **no radar screens**. The radar works at 10,000 calculations per second, yet human air traffic controllers cannot see a single blip, cannot investigate an ambiguous radar echo, and cannot mark whether an alert was a flock of birds or a rogue drone.
+
+That is **exact state of NOVARIS at the end of Day 56**:
+- In **Phase 1–3 (`services/gateway`)**, payments flow through 5 cryptographic/concurrency safety layers (`JWT`, `Token Bucket`, `HMAC`, `Idempotency`, `OCC + Redlock`) and emit Kafka events.
+- In **Phase 4 (`services/fraud-ml`)**, XGBoost compiled to C++ ONNX scores transactions in under `12ms`, attaches **Lundberg TreeSHAP** reason codes, reads zero-skew **Feast** velocity features, routes across **`0-30 CLEARED / 30-70 REVIEW / 70-100 DECLINED`**, and falls back smoothly if ML stalls.
+
+Without **Phase 5 (`frontend/`)**:
+1. Flagged transactions landing in `novaris.tx.fraud_reviews` (`[30, 70)`) sit unread because no human **Analyst Triage UI** displays their TreeSHAP risk reasons!
+2. Without analyst verdicts (`CONFIRMED_FRAUD` vs `FALSE_POSITIVE`), **Week 10 (`Days 65–70`)** Airflow retraining DAGs have zero fresh ground-truth labels!
+3. Executives and SREs cannot observe live throughput or `<12ms` tail latency without manually grepping JSON logs or running CLI load scripts.
+
+**Day 57 builds the launchpad for that human control tower.**
+
+### 2.2 Why Day 57 Deliberately Builds a Clean Blank Shell With Zero Mock Transactions
+
+A very common beginner mistake when scaffolding a dashboard on Day 1 is pasting `const MOCK_TRANSACTIONS = [...]` directly into `App.tsx` with fake dollar amounts like `$14,892,100.00` just to make a screenshot look "busy." Six days later, those hardcoded arrays become technical debt hiding broken API bindings and `NaN` date parsers!
+
+Look at how strictly NOVARIS's curriculum separates Week 9 concerns:
+- **Day 57 (`Today`):** `React 19, TypeScript, and Vite — stand up the dashboard project from nothing.` Outcome: **`Dev server running, blank shell live.`**
+- **Day 58 (`Tomorrow`):** `TailwindCSS and Shadcn UI — build the visual foundation before wiring any real data.`
+- **Day 59:** `WebSocket Basics — get live data flowing into the browser without polling.`
+- **Day 60–61:** `Apache ECharts` ops dashboard + `SHAP` analyst triage queue.
+- **Days 63–64:** `Checkout Simulator` + `TanStack Query` (`No mock data remaining`).
+
+So on **Day 57**, [`frontend/`](../../../frontend/README.md) delivers:
+1. A **visually polished, responsive, high-contrast dark obsidian operations shell** (`BlankWorkspaceCanvas`) that looks unmistakably like an institutional FinTech console while stating transparently: **`Zero mock transactions • Live data starts Day 59`**.
+2. Full architectural readiness (`@/` path aliases, strict TypeScript 7 compiler rules, CSS design tokens ready for Tailwind v4 `@theme`, Vite reverse proxies `/api/gateway`, `/api/fraud`, `/ws`, and Vitest JSDOM harness).
+3. An interactive **Virtual DOM Reconciliation Probe** (`VirtualDomProbe.tsx`) so any beginner opening `http://127.0.0.1:5173/` can click state triggers (`12 -> CLEARED`, `54 -> REVIEW`, `89 -> DECLINED`) and verify React 19's `UI = f(state)` diffing live!
+
+---
+
+## 3. Absolute Beginner's Computer Science & Frontend Systems Lexicon (`28` Foundational Terms)
+
+If you have focused mainly on **Go (`Phases 1–3`)** or **Python/ML (`Phase 4`)**, modern frontend tooling (`Vite`, `JSX`, `Virtual DOM`, `ESM`, `StrictMode`, `JSDOM`) can feel like alphabet soup. Read these `28` plain-English definitions before opening a single `.tsx` file:
+
+| # | Term | Plain-English Meaning & Analogy | Exact Role in NOVARIS Day 57 |
+| :---: | :--- | :--- | :--- |
+| **1** | **DOM (Document Object Model)** | The live C++ tree of HTML tags inside the browser's RAM (`<html> -> <body> -> <div id="root"> -> <header>`). Touching it directly forces slow pixel layout recalculation. | Claimed at `<div id="root"></div>` in [`index.html`](../../../frontend/index.html). |
+| **2** | **Virtual DOM (VDOM)** | Lightweight JavaScript objects (`{ type: 'span', props: { children: '#2' } }`) describing what the DOM *should* look like—thousands of times cheaper to create than real browser DOM nodes. | React 19 builds & compares VDOM objects before touching real browser nodes. |
+| **3** | **React Fiber Reconciliation** | React's internal incremental diffing engine comparing the previous VDOM tree against the newly rendered tree in $O(n)$ heuristic time to produce a minimal patch list. | Only the 4 changed telemetry `<span className="nv-probe-val">` nodes patch when probe state updates! |
+| **4** | **Declarative UI (`UI = f(state)`)** | Instead of writing *"find element X, remove class A, add text B"* (**imperative**), you write *"given state `S`, render JSX `J`"*—guaranteeing zero out-of-sync screen bugs. | `App.tsx` renders purely from `activeView` & `density`; `VirtualDomProbe.tsx` renders purely from `probe`. |
+| **5** | **Component** | A reusable TypeScript function returning JSX markup (like a Go function returning a struct, except it returns UI elements). | `ShellHeader`, `BlankWorkspaceCanvas`, `VirtualDomProbe`, `ArchitectureBlueprintPane`. |
+| **6** | **Props (`Readonly` Inputs)** | Read-only arguments passed from parent component to child component (`<ShellHeader env={env} />`). Children must NEVER mutate their props. | Typed with `readonly` interfaces in `ShellHeader.tsx` & `BlankWorkspaceCanvas.tsx`. |
+| **7** | **State (`useState`)** | Private reactive memory owned by a component. Calling its setter (`setActiveView('vdom-probe')`) schedules a React re-render and VDOM diff. | Powers view switching, compact/comfortable density toggle, & probe cycles. |
+| **8** | **JSX / TSX** | Syntactic sugar allowing HTML-like tags (`<header className="nv-header">`) inside TypeScript (`.tsx`), compiled into `jsx('header', ...)` function calls by Vite/Oxc. | Used across all 4 Day 57 components + `App.tsx` + `main.tsx`. |
+| **9** | **`createRoot` (React 18/19)** | Modern concurrent-capable root mount API replacing legacy React 17 `ReactDOM.render`, enabling interruptible renders & automatic batching. | Called once in [`src/main.tsx`](../../../frontend/src/main.tsx) targeting `#root`. |
+| **10** | **`<StrictMode>`** | Development-only React wrapper that double-invokes pure render functions and effect lifecycles locally so side-effect bugs (e.g. unclosed sockets) surface immediately. | Wraps `<App />` in `src/main.tsx`; compiles to zero overhead in production builds. |
+| **11** | **Native ES Modules (`ESM`)** | Official JavaScript standard (`import ... from ...` / `export ...`) understood natively by modern browsers over `<script type="module">` without giant Webpack wrappers. | Enabled via `"type": "module"` in `package.json` & `<script type="module">` in `index.html`. |
+| **12** | **Vite (`v8.4.5`)** | Next-generation frontend build tool ("quick" in French). Serves source modules unbundled during `dev` (`313ms` cold start) and bundles tightly via Rolldown for `build` (`156ms`). | Configured in [`frontend/vite.config.ts`](../../../frontend/vite.config.ts). |
+| **13** | **HMR (Hot Module Replacement)** | Swaps edited component/CSS code live inside the running browser tab over Vite's `/@vite/client` WebSocket **without** resetting React state or reloading the page. | Verified live by fetching `/@vite/client` (`HTTP 200`). |
+| **14** | **TypeScript (`v7.1.2`)** | Statically typed superset of JavaScript whose compiler (`tsc`) checks every variable, union, null check, and prop contract *before* code runs, then erases types cleanly. | Enforced via `npm run typecheck` (`tsc -b --noEmit`). |
+| **15** | **Discriminated / String Union Type** | A closed set of exact allowed string values (`'canvas' \| 'vdom-probe' \| 'blueprint'`). Passing `'chart'` is a compile error! | Defined in [`src/types/shell.ts`](../../../frontend/src/types/shell.ts) for `ShellViewMode` & `ModuleSlotStatus`. |
+| **16** | **Type Erasure (`verbatimModuleSyntax`)** | Explicitly separating runtime imports (`import { useState }`) from compile-only type imports (`import type { ShellDensity }`) so zero dead imports leak into JS bundles. | Enforced strictly in `tsconfig.app.json` & `tsconfig.node.json`. |
+| **17** | **`erasableSyntaxOnly`** | Modern TypeScript 5.8+/7 rule disallowing syntax with hidden runtime codegen (like old `enum`s or parameter properties) in favor of pure `type` unions & `Object.freeze`. | Enabled in both `tsconfig.app.json` and `tsconfig.node.json`. |
+| **18** | **Project References (`tsconfig -b`)** | Splitting browser DOM TypeScript config (`tsconfig.app.json` with `DOM` globals) from Node build-script config (`tsconfig.node.json` with `node` globals). | Root `tsconfig.json` wires both cleanly under `tsc -b`. |
+| **19** | **Path Alias (`@/`)** | Maps `@/components/Foo` -> `./src/components/Foo` so imports remain readable no matter how deeply nested a view folder becomes. | Configured identically in `tsconfig.app.json` & `vite.config.ts` (`resolve.alias`). |
+| **20** | **Same-Origin Policy (`SOP`) & CORS** | Browser security rule blocking JavaScript on origin A (`http://127.0.0.1:5173`) from reading API responses on origin B (`:8080` or `:8090`) unless CORS headers permit it. | Solved cleanly at dev time via Vite `server.proxy` (`/api/gateway`, `/api/fraud`, `/ws`). |
+| **21** | **Design Tokens (`--nv-*`)** | Named CSS Custom Properties (`var(--nv-bg-canvas)`) centralizing colors, fonts, borders, and spacing rather than scattering magic `#050914` hex codes everywhere. | Defined in [`src/styles/tokens.css`](../../../frontend/src/styles/tokens.css). |
+| **22** | **Tree Shaking & Code Splitting** | Eliminating unused library functions and splitting stable framework code (`react-vendor.js`) from fast-changing app code (`index.js`) for long-lived browser HTTP caching. | Configured via `build.rolldownOptions.output.manualChunks` in `vite.config.ts`. |
+| **23** | **Vitest (`v5.1.2`)** | Fast Vite-native unit & component test runner reusing the exact same aliases and TSX transforms as dev/prod builds (no duplicate Babel/Jest config drift!). | Configured inside `test:` block of `vite.config.ts`. |
+| **24** | **JSDOM (`v31.3.0`)** | Pure JavaScript simulation of a browser `window`, `document`, DOM tree, and events inside Node.js so UI tests run in `154ms` in CI without launching Chrome. | Drives `tests/App.test.tsx`. |
+| **25** | **React Testing Library (`@testing-library/react`)** | Philosophy & API (`getByRole`, `getByText`, `fireEvent`) testing components the exact way humans & screen readers interact with them—never peeking at private React internals. | Validates semantic roles (`tab`, `heading`, `button`) + live DOM node persistence. |
+| **26** | **Semantic Versioning Caret (`^`)** | Prefix like `^19.3.1` in `package.json` permitting backwards-compatible minor/patch updates while `package-lock.json` pins exact SHA-512 tarballs. | Protects deterministic builds across Windows & Linux. |
+| **27** | **`import.meta.env`** | Vite's build-time mechanism exposing variables prefixed cleanly with `VITE_*` (`VITE_GATEWAY_URL`) while shielding backend secrets from accidental browser leaks. | Typed strictly in `src/vite-env.d.ts` & read in `src/config/environment.ts`. |
+| **28** | **`prefers-reduced-motion`** | Accessibility CSS media query respecting OS users with vestibular sensitivity by disabling non-essential pulse/hover animations cleanly. | Implemented inside `src/styles/tokens.css`. |
+
+---
+
+### 3.1 Complete Day 57 Verified NPM Stack & Artifact Inventory
+
+```text
+novaris-ops-dashboard@0.1.0  (Node v24.14.0 | npm 11.9.0 | 0 Audit Vulnerabilities)
+├── Runtime Dependencies
+│   ├── react@19.3.1                 # Virtual DOM Fiber reconciler, hooks & createRoot
+│   └── react-dom@19.3.1             # Browser DOM renderer & hydration primitives
+└── Development & Verification Dependencies
+    ├── vite@8.4.5                   # Native ESM dev server (313ms ready) + Rolldown prod bundler (156ms)
+    ├── @vitejs/plugin-react@6.4.0   # Fast Refresh HMR + React 19 automatic JSX transform
+    ├── typescript@7.1.2             # Native-speed strict TS compiler (`tsc -b --noEmit`)
+    ├── @types/react@19.3.4          # Exact React 19 TypeScript definitions
+    ├── @types/react-dom@19.3.0      # Exact react-dom/client TypeScript definitions
+    ├── @types/node@24.19.5          # Node.js v24 URL/path types for vite.config.ts
+    ├── vitest@5.1.2                 # Vite-native test runner
+    ├── jsdom@31.3.0                 # Headless DOM engine inside Node.js
+    ├── @testing-library/react@16.3.3# Accessible component query & event harness
+    ├── @testing-library/dom@10.4.2  # Core DOM accessibility query library
+    └── @testing-library/jest-dom@8.0.0 # Declarative DOM assertions (`toBeInTheDocument`, `toHaveAttribute`)
+```
+
+---
+
+## 4. First-Principles Computer Science Theory: Browser Critical Path, Virtual DOM Fiber Math, Native ESM (`Vite`) & TypeScript Type Theory
+
+### 4.1 How a Web Browser Turns HTML Bytes Into Pixels (Critical Rendering Path & Reflow Cost)
+
+When you type `http://127.0.0.1:5173/` into Chrome or Edge, your browser does NOT draw text immediately—it runs a strict **6-stage Critical Rendering Path**:
+
+```text
+  HTTP TCP Bytes (index.html + CSS + JS)
+         │
+         ▼
+  1. HTML Parser ────────► DOM Tree           (Elements: div, header, main, button)
+  2. CSS Parser  ────────► CSSOM Tree         (Rules: --nv-bg-canvas, .nv-slot-grid)
+         │                    │
+         └──────────┬─────────┘
+                    ▼
+  3. Attachment ─────────► Render Tree        (Only visible nodes + computed styles)
+                    │
+                    ▼
+  4. Layout (Reflow) ────► Exact (x, y, w, h) (Geometry pass — EXPENSIVE if triggered repeatedly!)
+                    │
+                    ▼
+  5. Paint ──────────────► Raster Pixels      (Shadows, borders, text glyphs into GPU layers)
+                    │
+                    ▼
+  6. Composite ──────────► 60–120 FPS Screen  (GPU merges stacked glass/blur layers!)
+```
+
+**Why does this matter for a real-time banking operations dashboard (`3,500+ TPS`)?**  
+Suppose naively, whenever a new payment arrives, your JavaScript executes `container.innerHTML = renderAll500Rows()`. That destroys the entire DOM subtree, forces the browser to re-run **Stage 4 (Layout/Reflow)** and **Stage 5 (Paint)** across the whole viewport, drops frames below `15 FPS`, clears user text selections, and resets scroll positions!
+
+**React's surgical optimization:** By keeping computations in JavaScript memory (`Virtual DOM`) and mutating **only** the minimal leaf DOM nodes whose attributes or text changed, React turns an expensive global Reflow into a sub-millisecond localized patch!
+
+---
+
+### 4.2 Imperative DOM Mutation (`jQuery`-Era Bugs) vs Declarative `UI = f(state)` (`React 19`)
+
+To feel the difference in your bones, compare **two implementations of the exact same behavior** in our Day 57 [`VirtualDomProbe`](../../../frontend/src/components/VirtualDomProbe.tsx):
+
+| Approach | Code Mental Model | Number of Potential Desync States for `k` UI Elements |
+| :--- | :--- | :--- |
+| **Imperative (`document.querySelector`)** | Explicitly code every state transition `(A -> B)`, `(B -> C)`, `(C -> A)`, updating text, class, aria attributes, & error states manually. | **$O(2^k)$ transition paths** — forgetting one `.classList.remove()` leaves stale red badges beside green numbers! |
+| **Declarative (`React 19: UI = f(state)`)** | Write **one** pure function mapping current state $S$ -> UI tree $V = f(S)$. Let React compute the patch from $V_{\text{old}}$ to $V_{\text{new}}$. | **$O(1)$ single source of truth** — if `score === 54`, `band` is mathematically guaranteed to equal `'REVIEW'`! |
+
+This exact principle (`eliminate state-transition desync bugs by deriving outputs from a single immutable state`) mirrors why NOVARIS chose **PostgreSQL OCC ledger derivations** and **Feast single-definition feature views** on the backend!
+
+---
+
+### 4.3 Inside React's Virtual DOM & Fiber Heuristic Diffing ($O(n^3)$ Exact Tree Edit Distance vs $O(n)$ Reconciliation)
+
+A subtle theoretical computer science triumph hides inside React:
+
+Computing the **exact minimum edit script** between two arbitrary rooted labeled trees of size $n$ (classical Zhang-Shasha / Tai tree edit distance) takes:
+$$T_{\text{exact}}(n) = \mathcal{O}(n^3) \text{ time}$$
+For a rich banking dashboard with `n = 1,000` DOM nodes, $n^3 = 10^9$ operations—taking **seconds per click**!
+
+React drops complexity from **$O(n^3)$ down to linear $O(n)$ time** using **two empirical UI assumptions** ("Heuristic Reconciliation"):
+1. **Different Element Types Produce Different Trees:** If a `<BlankWorkspaceCanvas>` swaps out for `<VirtualDomProbe>`, React does **not** waste CPU comparing a grid of 6 cards line-by-line against a probe panel—it unmounts the old subtree and mounts the new subtree cleanly while **preserving `<ShellHeader>` and `<footer>` siblings untouched** (`exact DOM node identity` verified in our Vitest assertion: `expect(headerAfter).toBe(headerBefore)`!).
+2. **Sibling Lists Use Stable `key` Identifiers:** Look at `BlankWorkspaceCanvas.tsx`:
+   ```tsx
+   {PHASE5_CAPABILITY_SLOTS.map((slot) => (
+     <article key={slot.id} ...>
+   ```
+   When Day 59 streams live fraud alerts into the top of a `REVIEW` queue, giving every transaction its immutable `key={tx.transactionId}` ensures React **prepends 1 row in $O(1)$** instead of unnecessarily overwriting text inside all `50` existing rows below it!
+
+#### Concrete Render-Cycle Budget in Day 57's `VirtualDomProbe`:
+- Number of nodes inside `<App />`: ~`48` lightweight Fiber nodes.
+- JS object diff time per `setProbe(...)` click: **`< 0.15 ms`** (`~60x` faster than one `16.6 ms` `60 Hz` frame!).
+- Real DOM writes committed per click: **strictly 5 text nodes** (`reconciliation_cycle`, `last_state_action`, `probe_sample_score`, `derived_policy_band`, `last_commit_utc`). **Zero** mutations on `<header>`, `<nav>`, density switch, or `<footer>`!
+
+---
+
+### 4.4 React 19 `<StrictMode>` Purity Auditing: Why Development Renders Twice Intentionally
+
+Look at [`src/main.tsx`](../../../frontend/src/main.tsx#L28-L32):
+```tsx
+createRoot(rootContainer).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+Beginners often panic the first time they put `console.log()` inside a React component and see it print **twice** in `vite dev`! **That is not a bug—it is React's built-in purity firewall:**
+- Under `<StrictMode>` (dev builds ONLY—completely stripped in `vite build`!), React intentionally runs component render bodies twice and mounts -> unmounts -> remounts `useEffect` hooks once.
+- **Why?** A pure React render function $V = f(S)$ must be **idempotent**: calling $f(S)$ twice with identical state $S$ MUST return identical Virtual DOM with zero external side effects!
+- When **Day 59** adds `new WebSocket(...)` inside a `useEffect`, `<StrictMode>` immediately tests whether our cleanup function (`return () => ws.close()`) closes sockets properly—catching leaked ghost WebSockets on Day 59 *before* production!
+
+---
+
+### 4.5 Legacy Monolithic Bundlers (`Webpack`) vs `Vite 8` Bundleless Native ESM & Hot Module Replacement (`HMR`)
+
+Why does `vite` start in **`313 ms`** on our machine while legacy tools take `10–30 seconds`?
+
+| Stage | Legacy Bundler (`Webpack` Dev Server) | NOVARIS `Vite 8.4.5` Native ESM Dev Server |
+| :--- | :--- | :--- |
+| **Step 1 on `npm run dev`** | Crawls EVERY `import` recursively across `100%` of the app, transpiles TypeScript/TSX -> JS, stitches one giant `bundle.js` in RAM **before** opening `:5173`. | Pre-bundles `node_modules` (`react`, `react-dom`) ONCE with native Rust/Rolldown speeds (`~0.2s`), opens `:5173` **immediately (`313ms`)**! |
+| **Step 2 on Browser Request** | Serves multi-megabyte `bundle.js`. | Browser parses `<script type="module" src="/src/main.tsx">` and requests ONLY the ESM files needed (`main.tsx -> App.tsx -> BlankWorkspaceCanvas.tsx`) lazily over HTTP! |
+| **Step 3 on Code Edit** | Rebuilds large dependency chunks -> slow refresh or loses component hook state. | Over `/@vite/client` WebSocket, Vite invalidates strictly the edited module boundary and hot-swaps **just that TSX file** cleanly via React Fast Refresh! |
+| **Step 4 on Production (`vite build`)** | Bundles & optimizes assets. | Runs `tsc -b` + Rolldown (`156ms`) producing gzipped cache-busted chunks (`react-vendor` `67.92 kB` gzip + app `4.58 kB` gzip). |
+
+---
+
+### 4.6 TypeScript 7 Structural Type System, Union Exhaustiveness, Zero-Runtime Erasure & Type Narrowing
+
+Look closely at [`src/types/shell.ts`](../../../frontend/src/types/shell.ts) and [`tsconfig.app.json`](../../../frontend/tsconfig.app.json):
+1. **Structural Typing + Literal Unions:** Unlike C++/Java nominal typing (`two identical classes with different names aren't compatible`), TypeScript checks the **exact shape** (`{ readonly id: string; ... }`), and string literal unions like `type ShellViewMode = 'canvas' | 'vdom-probe' | 'blueprint'` create finite state machines verified at compile time!
+2. **Zero Runtime Overhead (`erasableSyntaxOnly` + `verbatimModuleSyntax`):** Every `interface`, `type`, and `import type` exists **solely inside `tsc`** (`0 bytes` emitted into `dist/assets/*.js`!). Even better, `erasableSyntaxOnly: true` guarantees you could strip type annotations directly without complex TS-only runtime helpers—aligning 100% with modern Node.js and Vite Oxc single-file transpilation (`transpileOnly` per-module compilation).
+3. **`noUncheckedIndexedAccess: true`:** Accessing `arr[0]` returns `T | undefined` instead of blindly lying `T`—eliminating an entire class of `Cannot read properties of undefined` crashes when indexing Day 61 SHAP attribution arrays!
+
+---
+
+### 4.7 Browser Same-Origin Policy (`SOP`), CORS Hazards & Vite Reverse-Proxy Symmetry (`:5173 -> :8080 / :8090`)
+
+In NOVARIS's real local mesh, three HTTP/WS servers run on distinct ports:
+- **Frontend Console:** `http://127.0.0.1:5173`
+- **Go 5-Layer Gateway:** `http://127.0.0.1:8080`
+- **Python Fraud-ML ONNX Engine:** `http://127.0.0.1:8090`
+
+Because a browser's **Origin Tuple** is `(scheme, host, port)`, port `:5173 != :8080 != :8090` triggers browser **Cross-Origin Resource Sharing (`CORS`)** preflight `OPTIONS` failures if React fetches `http://127.0.0.1:8080/v1/payments` directly!
+
+Instead of weakening Go/Python security headers with sloppy `Access-Control-Allow-Origin: *` wildcards, [`frontend/vite.config.ts`](../../../frontend/vite.config.ts#L53-L68) proxies cleanly:
+```text
+Browser requests /api/gateway/healthz  (Origin = 127.0.0.1:5173 -> SAME ORIGIN!)
+    └── Vite Dev Proxy strips `/api/gateway` and forwards -> http://127.0.0.1:8080/healthz
+```
+Wait until Phase 6 Kubernetes Ingress—our browser code uses the **exact same `/api/gateway` and `/api/fraud` paths locally AND in production**!
+
+---
+
+### 4.8 Design Tokens (`--nv-*` CSS Custom Properties) vs Premature Library Coupling (`Day 57 -> Day 58` Bridge)
+
+Why define [`src/styles/tokens.css`](../../../frontend/src/styles/tokens.css) using W3C CSS Custom Properties (`--nv-bg-canvas: #050914`, `--nv-accent-cyan: #00e5ff`) on Day 57 instead of installing Tailwind/Shadcn early?
+1. **Curriculum Separation:** Day 57 verifies pure `React 19 + TypeScript + Vite`; Day 58 cleanly layers **TailwindCSS & Shadcn UI**.
+2. **Zero Rewrite Cost on Day 58:** CSS Custom Properties cascade naturally inside browsers and map 1-to-1 into Tailwind v4 `@theme` and Shadcn semantic variables (`--background`, `--card`, `--accent`) tomorrow without touching component data contracts!
+
+---
+
+## 5. Complete Line-by-Line Code Walkthrough Across Every Day 57 Artifact
+
+### 5.1 Package & Dependency Pinning (`frontend/package.json`)
+
+- `"type": "module"` tells Node v24 that `.js`/`.ts` tooling uses native ES Modules (`import/export`), matching Vite 8 cleanly.
+- `"scripts"` locks universal developer entrypoints:
+  - `dev`: binds explicitly to `127.0.0.1:5173` (avoids Windows IPv6 `::1` vs IPv4 `127.0.0.1` loopback mismatch delays!).
+  - `typecheck`: runs `tsc -b --noEmit` across composite `tsconfig` references without writing clutter files.
+  - `test`: runs `vitest run` in headless non-watch CI mode (`0` hanging prompts).
+  - `build`: enforces `tsc -b` **before** `vite build` so type errors ALWAYS block broken production bundles!
+- Zero bloated unused templates—only **React `19.3.1` (`react`, `react-dom`)** in runtime `dependencies`, keeping browser bundle size tiny (`67.92 kB` vendor + `4.58 kB` app gzipped!).
+
+---
+
+### 5.2 Composite TypeScript Project References (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`)
+
+Why **3** `tsconfig` files instead of 1?
+- [`tsconfig.app.json`](../../../frontend/tsconfig.app.json) includes `["DOM", "DOM.Iterable"]`, `"jsx": "react-jsx"`, and `@/*` path mapping for browser code (`src/`, `tests/`). If someone accidentally writes `import fs from 'node:fs'` inside a React component, `tsc` rejects it immediately!
+- [`tsconfig.node.json`](../../../frontend/tsconfig.node.json) targets Node.js (`types: ["node"]`, no `DOM`) strictly for [`vite.config.ts`](../../../frontend/vite.config.ts), where `node:url` (`fileURLToPath`) IS valid.
+- Root [`tsconfig.json`](../../../frontend/tsconfig.json) stitches both via `"references"` so `tsc -b` checks the whole workspace cleanly in one command.
+
+---
+
+### 5.3 Vite 8 Engine, Proxy Boundary & JSDOM Test Harness (`frontend/vite.config.ts`)
+
+1. **`@vitejs/plugin-react` (`v6.4.0`):** Injects the automatic React 19 JSX transform (`jsxDEV` in dev, `jsx` in build) + Fast Refresh runtime so components don't need `import React from 'react'` boilerplate at the top of every file.
+2. **`resolve.alias['@']`:** Uses `fileURLToPath(new URL('./src', import.meta.url))` cleanly across Windows backslashes (`\`) and Linux forward slashes (`/`).
+3. **`build.rolldownOptions.output.manualChunks`:** Vite 8's Rolldown engine splits `react` + `react-dom` into a dedicated immutable `react-vendor-*.js` chunk (`217.91 kB` raw / `67.92 kB` gzip) so returning operators keep React cached in browser disk cache while pulling only `~4.58 kB` app diffs on deploys!
+4. **`test:` block (`vitest/config`):** Configures `environment: 'jsdom'`, `globals: true`, `css: true`, and `setupFiles: ['./tests/setup.ts']` directly inside one unified config.
+
+---
+
+### 5.4 Single-Root HTML5 Shell & Ambient Env Types (`index.html` & `src/vite-env.d.ts`)
+
+- [`index.html`](../../../frontend/index.html) embeds an inline SVG data-URI favicon (shield + telemetry heartbeat line) so `http://127.0.0.1:5173` incurs **zero `404 /favicon.ico` console noise**, defines `<div id="root"></div>`, and loads `<script type="module" src="/src/main.tsx"></script>`.
+- [`src/vite-env.d.ts`](../../../frontend/src/vite-env.d.ts) augments TypeScript's `ImportMetaEnv` so only explicit `VITE_*` variables (`VITE_APP_TITLE`, `VITE_GATEWAY_URL`, `VITE_FRAUD_ML_URL`, `VITE_WS_URL`) exist statically.
+
+---
+
+### 5.5 Strict Immutable Types & Environment Contract (`src/types/shell.ts` & `src/config/environment.ts`)
+
+- [`src/types/shell.ts`](../../../frontend/src/types/shell.ts) defines `ShellViewMode` (`'canvas' | 'vdom-probe' | 'blueprint'`), `ShellDensity` (`'comfortable' | 'compact'`), `ModuleSlotStatus` (`'ACTIVE' | 'NEXT_DAY_58' | 'SCHEDULED'`), `Phase5ModuleDescriptor`, `ShellEnvironmentConfig`, and `VirtualDomProbeState` with `readonly` immutability across every field.
+- [`src/config/environment.ts`](../../../frontend/src/config/environment.ts) reads `version` directly from `'react'` (`19.3.1`), freezes (`Object.freeze`) runtime proxy settings cleanly (`gatewayBaseUrl: '/api/gateway'`, `fraudMlBaseUrl: '/api/fraud'`, `webSocketUrl: '/ws'`), and exports `PHASE5_CAPABILITY_SLOTS` (`6` curriculum slot descriptors mapping **Days `57–64`** cleanly with zero fake numeric transactions).
+
+---
+
+### 5.6 FinTech Obsidian Design System Tokens & Layout CSS (`src/styles/tokens.css` & `shell.css`)
+
+- [`tokens.css`](../../../frontend/src/styles/tokens.css) sets obsidian dark-slate palette (`#050914`, `#0b1324`, `#111c33`), cyan/emerald/amber/violet FinTech signal accents (`#00e5ff`, `#00e676`, `#ffb300`, `#7c4dff`), monospace tabular numerals for crisp telemetry scanning, and `@media (prefers-reduced-motion: reduce)` accessibility support.
+- [`shell.css`](../../../frontend/src/styles/shell.css) renders subtle radial background atmosphere + dot blueprint grid, sticky glassmorphic header (`backdrop-filter: blur(16px)`), pulsing emerald live status dot (`nvPulse` animation), accessible `focus-visible` keyboard outlines, and responsive `3-column -> 2-column -> 1-column` CSS Grid breakpoints (`980px`, `640px`).
+
+---
+
+### 5.7 UI Shell Components (`ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`)
+
+1. **[`ShellHeader.tsx`](../../../frontend/src/components/ShellHeader.tsx):** Sticky glass header containing NOVARIS inline SVG shield/heartbeat emblem, `Phase 5 • Day 57 Shell` pill, accessible ARIA `role="tablist"` mode switcher (`Blank Shell`, `Virtual DOM Probe`, `Proxy & Architecture`), `Density: comfortable/compact` toggle, and live `SHELL LIVE • REACT 19.3.1` badge.
+2. **[`BlankWorkspaceCanvas.tsx`](../../../frontend/src/components/BlankWorkspaceCanvas.tsx):** Hero shell card confirming React 19 strict-mode mount + runtime specification grid (`React 19.3.1`, `TypeScript Strict`, `/api/gateway`, `/api/fraud`) + 6 Day 57–64 progressive rollout cards (`CORE_SHELL ACTIVE`, `UI_FOUNDATION NEXT_DAY_58`, and `SCHEDULED` slots).
+3. **[`VirtualDomProbe.tsx`](../../../frontend/src/components/VirtualDomProbe.tsx):** Interactive `UI = f(state)` lab with 3 score triggers (`12 -> CLEARED`, `54 -> REVIEW`, `89 -> DECLINED` matching Phase 4 calibrated bands!) plus `Reset Probe`, updating `reconciliation_cycle`, `last_state_action`, `probe_sample_score`, `derived_policy_band`, and `last_commit_utc` via functional updater `setProbe(prev => ...)` cleanly.
+4. **[`ArchitectureBlueprintPane.tsx`](../../../frontend/src/components/ArchitectureBlueprintPane.tsx):** Developer telemetry strip illustrating the exact Vite dev proxy routes (`/api/gateway`, `/api/fraud`, `/ws`) and verification command checklist inside the live UI.
+
+---
+
+### 5.8 Root Composition, React 19 `createRoot` & Automated DOM Specs (`App.tsx`, `main.tsx`, `tests/App.test.tsx`)
+
+- [`App.tsx`](../../../frontend/src/App.tsx) holds top-level UI view/density state cleanly and composes `ShellHeader`, conditional `<main>` pane, and `<footer>`.
+- [`main.tsx`](../../../frontend/src/main.tsx) checks `#root` defensively (`throws descriptive bootstrap error` if missing!), loads `tokens.css` -> `shell.css` in cascade order, and mounts `<StrictMode><App /></StrictMode>` via `createRoot`.
+- [`tests/App.test.tsx`](../../../frontend/tests/App.test.tsx) runs **5 rigorous JSDOM assertions**:
+  1. Renders NOVARIS heading, React 19 live indicator, blank shell headline, and `Zero Mock Data` footer.
+  2. Verifies all `6` Week 9 module slots (`ACTIVE` for Day 57, `NEXT_DAY_58` for Day 58, zero missing cards).
+  3. Switches to `Virtual DOM Probe`, fires `54` (`REVIEW`) & `89` (`DECLINED`) state mutations, checks `#1 -> #2 -> #3` cycle progression, **AND proves `expect(screen.getByTestId('novaris-shell-header')).toBe(headerBefore)`** — verifying zero header unmounting!
+  4. Toggles `data-density="comfortable" -> "compact"` and switches cleanly to `Proxy & Architecture`.
+  5. Asserts `Object.isFrozen(config)`, `reactVersion.startsWith('19.')`, and exact same-origin dev proxy defaults (`/api/gateway`, `/api/fraud`, `/ws`).
+
+---
+
+### 5.9 Cross-Platform Live Verification Runners (`scripts/frontend/verify_day57_react.{ps1,sh}`)
+
+Both [`verify_day57_react.ps1`](../../../scripts/frontend/verify_day57_react.ps1) (Windows PowerShell) and [`verify_day57_react.sh`](../../../scripts/frontend/verify_day57_react.sh) (Linux/Bash) enforce a 4-stage live CI gate:
+1. `npm run typecheck` (`tsc -b --noEmit`)
+2. `npm run test` (`vitest run`)
+3. `npm run build` (`vite build` + `dist/index.html` assertion)
+4. Launches `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 15173 --strictPort`, polls for TCP readiness, verifies `HTTP 200` on `/`, `/@vite/client`, `/src/main.tsx` (`createRoot`), and `/src/App.tsx` (`BlankWorkspaceCanvas`), cleans up the background Vite PID in `finally`/`trap EXIT`, and prints **`DAY_57_REACT_VITE_SHELL_VERIFIED`**.
+
+---
+
+## 6. Worked Pencil-and-Paper Execution Traces (Browser Boot, Virtual DOM Diff & Type Narrowing)
+
+### Trace 1: Tracing One `setProbe` Click Through React 19 Fiber Reconciliation
+Suppose the user sits on `Virtual DOM Probe` (`renderCycle = 1`, `simulatedRiskScore = 18`, `activeBand = 'CLEARED'`) and clicks **`Trigger Triage State (54)`**:
+1. **Event Dispatch:** Browser invokes `onClick={() => triggerMutation('REVIEW_STATE_SAMPLE', 54)}`.
+2. **Functional State Enqueue:** `setProbe(prev => ({ renderCycle: 1 + 1 = 2, lastMutationKind: 'REVIEW_STATE_SAMPLE', ... }))` marks ONLY `<VirtualDomProbe />`'s Fiber node with a state-update lane (`SyncLane`). Notice `<App />` and `<ShellHeader />` are NOT re-rendered!
+3. **Pure Derived Computation:** `bandForScore(54)` checks `54 >= 70` (`false`) -> `54 >= 30` (`true`) -> returns `'REVIEW'`.
+4. **Element-by-Element Diff Inside `<VirtualDomProbe />`:**
+   - `<div>` & buttons (`Trigger Low-Risk...`, `Trigger Triage...`): identical element type & text children -> **0 DOM writes**.
+   - `<span data-testid="probe-cycle-value">`: old child `'#1'`, new child `'#2'` -> **1 `textContent` write**.
+   - `<span data-testid="probe-action-value">`: `'INITIAL_MOUNT'` -> `'REVIEW_STATE_SAMPLE'` -> **1 `textContent` write**.
+   - `<span data-testid="probe-score-value">`: `'18 / 100'` -> `'54 / 100'` -> **1 `textContent` write**.
+   - `<span data-testid="probe-band-value">`: `'CLEARED'` -> `'REVIEW'` -> **1 `textContent` write**.
+   - `<span data-testid="probe-log" last_commit_utc>`: timestamp updates -> **1 `textContent` write**.
+5. **Browser Paint:** Zero layout box sizes change, so the GPU composites the updated monochrome cyan digits cleanly in `< 0.5 ms`!
+
+### Trace 2: Tracing TypeScript Control-Flow Narrowing in `bandForScore`
+```ts
+function bandForScore(score: number): 'CLEARED' | 'REVIEW' | 'DECLINED' {
+  if (score >= 70) return 'DECLINED';
+  if (score >= 30) return 'REVIEW';
+  return 'CLEARED';
+}
+```
+Because TypeScript analyzes **exhaustiveness** across every return branch, forgetting the final `return 'CLEARED'` immediately triggers `TS2366: Function lacks ending return statement and return type does not include 'undefined'`. Combined with `strict: true`, NO invalid band label can ever reach a React view!
+
+---
+
+## 7. Architectural Trade-Off Analysis (`Vite vs Next.js`, `Custom Tokens vs Day 58 Tailwind`, `Vitest JSDOM vs Headless Browser`)
+
+| Decision Axis | Choice Made on Day 57 | Rejected Alternative | Concrete Engineering Rationale |
+| :--- | :--- | :--- | :--- |
+| **React Framework / Bundler** | **`Vite 8 + React 19 SPA`** | `Next.js 14 SSR` (outdated `frontend/README.md` stub) or `Create React App` | CRA is deprecated; Next.js SSR adds a heavy Node runtime server unnecessary for an internal real-time WebSocket operations console. Vite delivers `313ms` cold boot, instant HMR, static `dist/` deployable via Nginx/CDN, and exact alignment with our **Day 57 curriculum** (`React 19, TypeScript, and Vite`)! |
+| **Day 57 Styling Strategy** | **Layered `--nv-*` CSS Custom Tokens (`tokens.css`)** | Jumping ahead to TailwindCSS / Shadcn UI on Day 57 | Keeps **Day 57** strictly isolated to React/TS/Vite setup while handing **Day 58** clean dark obsidian color/radius primitives ready for Tailwind + Shadcn composition. |
+| **Test Harness** | **`Vitest 5 + Testing Library + JSDOM`** | No tests until Day 64, OR slow Playwright on every save | `Vitest` shares `vite.config.ts` identically (`0` config skew) and executes `5` DOM reconciliation tests in `154ms` — supplemented by live HTTP ESM verification in `verify_day57_react.ps1`! |
+| **Dev Backend Wiring** | **Vite `server.proxy` (`/api/gateway`, `/api/fraud`, `/ws`)** | Hardcoding `http://127.0.0.1:8080` in `.tsx` files + wildcard CORS | Zero browser CORS errors locally, and identical relative URLs work unchanged behind Phase 6 Kubernetes Ingress! |
+
+---
+
+## 8. Real Discovery & Troubleshooting Playbook (`TS5102: baseUrl Removed in TypeScript 7.1.2` + `10` Common Frontend Pitfalls)
+
+### Live Issue Caught & Fixed During Day 57 Verification (`TypeScript 7.1.2` Breaking Change)
+When we first executed `npm run typecheck` (`tsc -b --noEmit`) with `typescript@7.1.2`, the native compiler immediately flagged:
+```text
+tsconfig.app.json(26,5): error TS5102: Option 'baseUrl' has been removed.
+Please remove it from your configuration.
+  Use '"paths": {"*": ["./*"]}' instead.
+```
+- **Why It Happened:** Legacy TypeScript 4/5 projects commonly paired `"baseUrl": "."` with `"paths": { "@/*": ["./src/*"] }`. Modern **TypeScript 7** deprecated and removed `baseUrl` completely because `paths` resolves cleanly relative to the `tsconfig.json` directory directly without ambiguous root fallbacks!
+- **Exact Fix Applied:** Removed `"baseUrl": "."` from [`frontend/tsconfig.app.json`](../../../frontend/tsconfig.app.json) while keeping `"paths": { "@/*": ["./src/*"] }`. Re-running `verify_day57_react.ps1` immediately passed `tsc -b --noEmit`, `5/5` Vitest specs, `156ms` Vite build, and live `127.0.0.1:15173` HTTP probes!
+
+### Common Frontend Pitfalls & Exact Fixes (`Symptom -> Cause -> Fix`)
+
+| # | Symptom Observed | Root Cause | Verified Solution |
+| :---: | :--- | :--- | :--- |
+| **1** | `error TS5102: Option 'baseUrl' has been removed` | Using pre-TS7 `tsconfig` snippet with TypeScript `7.1.2` | Remove `"baseUrl": "."`; keep relative `"paths": { "@/*": ["./src/*"] }`. |
+| **2** | `@/` import resolves in VS Code / `tsc` but fails in `vite dev` or `vitest` | Path alias added only to `tsconfig.app.json`, missing in `vite.config.ts` | Define `resolve.alias['@'] = fileURLToPath(new URL('./src', import.meta.url))` in `vite.config.ts`. |
+| **3** | `document.getElementById('root')` throws TS error `'HTMLElement \| null' is not assignable` | `strict: true` catches potential missing `#root` element at compile time | Guard explicitly with `if (!rootContainer) throw new Error(...)` before `createRoot(...)`. |
+| **4** | `Vitest` fails with `expect(...).toBeInTheDocument is not a function` | Missing `@testing-library/jest-dom/vitest` side-effect import or `types` entry | Import `@testing-library/jest-dom/vitest` in `tests/setup.ts` + add `"@testing-library/jest-dom"` to `tsconfig.app.json`. |
+| **5** | Clicking buttons in second test sees leftover DOM from first test | JSDOM document shared across tests without `cleanup()` | Call `afterEach(() => cleanup())` inside `tests/setup.ts`. |
+| **6** | Console logs print twice on page load in `npm run dev` | React 19 `<StrictMode>` intentionally double-runs renders in dev to catch impure side effects | Expected behavior! Never remove `<StrictMode>`; keep renders pure and clean up effects. |
+| **7** | `npm run dev` binds `[::1]:5173` and curl/PowerShell `127.0.0.1:5173` refuses connection | Node/Vite defaulted to IPv6 `localhost` instead of IPv4 `127.0.0.1` | Pass explicit `--host 127.0.0.1` in `package.json` `"dev"` script & `vite.config.ts`. |
+| **8** | Browser throws CORS error calling Go Gateway `:8080` from React `:5173` | Direct cross-port URL bypasses Same-Origin Policy | Route UI fetches through `/api/gateway/*` -> Vite `server.proxy`. |
+| **9** | `npm warn EBADENGINE` on `jsdom@31.3.0` (`^24.15.0` vs `v24.14.0`) | `jsdom` prefers patch `.15`, runs cleanly on `v24.14.0` | Verified all `5/5` JSDOM specs pass in `154ms` on Node `v24.14.0`. |
+| **10** | Browser caches stale `.js` after production deploy | Non-hashed filename in `dist/` | Vite emits content-hashed chunks (`index-DsfWu_4G.js`, `react-vendor-BiUY56GW.js`). |
+
+---
+
+## 9. Step-by-Step Hands-On Beginner Verification Laboratories (`Labs A-D`)
+
+1. **Lab A — Watch Vite's Sub-Second Native ESM Delivery in Network DevTools:**
+   Start `npm run dev` inside `frontend/`, open `http://127.0.0.1:5173/` -> Press `F12` (`Network` tab, filter `JS`) -> Refresh. Observe the browser fetching individual readable modules (`/src/main.tsx`, `/src/App.tsx`, `/src/components/BlankWorkspaceCanvas.tsx`) rather than one giant obfuscated `bundle.js`!
+2. **Lab B — Prove React 19 Virtual DOM Selective Commit Using Chrome DevTools:**
+   Switch to the **`Virtual DOM Probe`** tab -> Right-click the `NOVARIS` header text -> *Inspect* -> Click **`Trigger Triage State (54)`**. Watch DevTools flash purple ONLY around the changed telemetry `<span>` values on the right—zero flash on `<header>` or `<footer>`!
+3. **Lab C — Intentional TypeScript Guardrail Drill:**
+   Temporarily pass `activeView="invalid-tab"` inside `App.tsx` (in memory or revert after testing) and run `npm run typecheck`. Watch `tsc -b --noEmit` block the typo before any browser opens!
+4. **Lab D — Run Full Cross-Platform 4-Stage Automated Verification Gate:**
+   Run `.\scripts\frontend\verify_day57_react.ps1` from repo root to observe TypeScript check, Vitest JSDOM execution, Vite Rolldown production chunking, and live `HTTP 200` dev server probes end-to-end.
+
+---
+
+## 10. Principal Frontend & FinTech Systems Interview Q&A Bank (`20` Deep Questions)
+
+1. **Q: Why does React compare Virtual DOM trees in JavaScript instead of querying or diffing real DOM nodes directly?**  
+   *A:* Reading/mutating real C++ browser DOM nodes triggers synchronous style recalculation and layout geometry checks across browser IPC/rendering engines, whereas React Fiber nodes are lightweight plain JS objects (~hundreds of bytes) diffed purely in V8 heap memory before committing one batched DOM write pass.
+2. **Q: How does React reconcile trees in $O(n)$ when exact tree edit distance is $O(n^3)$?**  
+   *A:* React trades mathematical worst-case generality for two UI heuristics: (1) elements of different types rebuild subtrees rather than cross-matching deeply (`<BlankWorkspaceCanvas>` vs `<VirtualDomProbe>`), and (2) dynamic sibling lists carry stable developer-assigned `key` attributes (`slot.id`).
+3. **Q: Why did NOVARIS choose React 19 + Vite SPA over Next.js SSR for an internal payment ops & fraud triage console?**  
+   *A:* An authenticated internal operations deck streams high-frequency private WebSocket events (`3,500+ TPS` telemetry & `SHAP` queues) rather than indexing public SEO marketing pages. Vite removes unnecessary SSR server hops, boots locally in `313ms`, produces static cache-busted assets (`156ms` build), and leaves backend state cleanly in Go (`:8080`) and Fraud-ML (`:8090`).
+4. **Q: Why must real-time dashboards avoid `index` (`map((_, idx) => ...)`) as a React `key` in live transaction queues?**  
+   *A:* When Day 59 prepends a new flagged payment at index `0`, every existing row shifts index (`0->1`, `1->2`). Using array index tricks React into mutating every single row down the table AND attaches analyst checkboxes/expanded SHAP drawers to the wrong transaction ID! Immutable `transaction_id` keys prevent financial operator mis-attribution bugs.
+5. **Q: What concrete bug does `<StrictMode>` catch before Day 59 WebSockets?**  
+   *A:* Double-running effect mount/cleanup cycles exposes missing `ws.close()` cleanup handlers immediately locally instead of leaking duplicate live sockets in operators' tabs.
+6. **Q: Why use functional state updates (`setProbe(prev => ...)`) instead of `setProbe({ ...probe, renderCycle: probe.renderCycle + 1 })`?**  
+   *A:* Under React 19 automatic batching, two rapid updates inside one handler reading stale closure `probe` lose one increment (`lost update`); `prev => ...` reads the latest queued state atomically.
+7. **Q: Why split `react-vendor` into its own chunk in `vite.config.ts`?**  
+   *A:* Framework bytes (`67.92 kB` gzip) rarely change across sprints, whereas UI components (`4.58 kB` gzip) change daily. Separating hashes maximizes long-lived CDN/browser cache hits.
+8. **Q: Why avoid mock arrays like `$14,892,100` in Day 57's blank shell?**  
+   *A:* Fake UI telemetry masquerading as real data hides unimplemented API integrations and gives false stakeholder confidence; explicit `SCHEDULED` slots enforce zero-mock honesty until Days 59–64 wire real sockets.
+9. **Q: Why configure `server.proxy` in `vite.config.ts` instead of enabling `CORS: *` everywhere?**  
+   *A:* Wildcard CORS weakens browser CSRF/origin protections on financial portals; reverse proxying `/api/gateway`, `/api/fraud`, and `/ws` makes browser requests strictly same-origin in both dev and K8s Ingress production.
+10. **Q: What does `verbatimModuleSyntax` + `erasableSyntaxOnly` protect in TypeScript 7?**  
+    *A:* Guarantees clean per-file transpilation (used by Vite Oxc/esbuild), prevents accidental runtime circular imports from type-only files, and removes non-standard TS-only runtime enums.
+11. **Q: What does `"noUncheckedIndexedAccess": true` prevent when Day 61 plots top SHAP risk factors?**  
+    *A:* Forces explicit `undefined` handling (`factors[0]?.feature`) when a low-risk payment returns fewer SHAP drivers than expected, eliminating runtime crash screens.
+12. **Q: Why assert `expect(screen.getByTestId('novaris-shell-header')).toBe(headerBefore)` in `tests/App.test.tsx`?**  
+    *A:* Proves at the live DOM reference level (not merely text presence!) that React's reconciler preserved `<header>` across state switches instead of destructively remounting the page.
+13. **Q: Why separate CSS custom properties (`tokens.css`) before Day 58 installs TailwindCSS?**  
+    *A:* Semantic tokens (`--nv-bg-canvas`, `--nv-accent-cyan`) avoid hex duplication and integrate directly into Tailwind `@theme` & Shadcn CSS variables on Day 58.
+14. **Q: Why bind Vite explicitly to `127.0.0.1` instead of `0.0.0.0` or generic `localhost` in dev scripts?**  
+    *A:* Avoids Windows IPv4/IPv6 dual-stack DNS lookup delays (`::1` vs `127.0.0.1` adding `300ms–2s` curl/PowerShell hangs) and limits local dev surface to loopback cleanly.
+15. **Q: How does Vite pre-bundle `react` & `react-dom` while keeping our `src/` bundleless?**  
+    *A:* CommonJS/multi-file npm dependencies (`react` internally uses hundreds of small files/CJS exports) would trigger HTTP request storms if loaded raw, so Vite pre-bundles `node_modules` once into `.vite/deps/` ESM while serving our own `src/*.tsx` unbundled on demand!
+16. **Q: Why include `@media (prefers-reduced-motion: reduce)` inside `tokens.css`?**  
+    *A:* Production enterprise banking UIs follow WCAG accessibility standards—operators with motion sensitivity can disable pulsing heartbeat animations without breaking data visibility.
+17. **Q: What happens if `#root` is deleted or renamed in `index.html`?**  
+    *A:* `src/main.tsx` fails loudly with an explicit `NOVARIS bootstrap error: missing #root mount element in index.html` instead of opaque `TypeError: target container is not a DOM element`.
+18. **Q: Why run `tsc -b` BEFORE `vite build` inside `package.json` `"build"`?**  
+    *A:* Vite strips types quickly during bundling without performing cross-file semantic type checking; chaining `tsc -b && vite build` guarantees zero broken props ever ship into `dist/`.
+19. **Q: How does `Vitest` beat standalone `Jest` in a Vite + React 19 + TS 7 repo?**  
+    *A:* `Jest` requires duplicating module mappers, CSS mocks, ESM flags, and Babel configs (`jest.config.js`), whereas `Vitest` reuses `vite.config.ts` (`@/` aliases, TSX transforms, `import.meta.env`) natively!
+20. **Q: How will Days 58–64 extend today's files cleanly without refactoring Day 57?**  
+    *A:* Day 58 adds Tailwind/Shadcn inside `styles/` & `components/ui/`, Day 59 attaches custom `useWebSocket` hooks to `/ws`, Day 60–61 replace `BlankWorkspaceCanvas` slots with `Apache ECharts` + `TreeSHAP` triage panels, and Days 63–64 wire `TanStack Query` into `/api/gateway` & `/api/fraud` cleanly!
+
+---
+## 11. Complete Verbatim Executed Command Outputs & Certified Proof
+
+### 11.1 Executed NPM Package Resolution & Security Audit (`frontend/`)
+
+```text
+added 99 packages, and audited 100 packages in 24s
+
+22 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+novaris-ops-dashboard@0.1.0 C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend
++-- @testing-library/dom@10.4.2
++-- @testing-library/jest-dom@8.0.0
++-- @testing-library/react@16.3.3
++-- @types/node@24.19.5
++-- @types/react-dom@19.3.0
++-- @types/react@19.3.4
++-- @vitejs/plugin-react@6.4.0
++-- jsdom@31.3.0
++-- react-dom@19.3.1
++-- react@19.3.1
++-- typescript@7.1.2
++-- vite@8.4.5
+`-- vitest@5.1.2
+```
+
+### 11.2 Executed 4-Stage Automated Verification Gate (`scripts/frontend/verify_day57_react.ps1`)
+
+```text
+==================================================================
+ NOVARIS DAY 57 VERIFICATION: React 19 + TypeScript + Vite Shell  
+==================================================================
+[1/4] Running strict TypeScript check (npm run typecheck)...
+
+> novaris-ops-dashboard@0.1.0 typecheck
+> tsc -b --noEmit
+
+[2/4] Running Vitest + Testing Library DOM specs (npm run test)...
+
+> novaris-ops-dashboard@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
+
+ ✓ tests/App.test.tsx (5 tests) 154ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  17:10:44
+   Duration  2.13s (environment 69%, setup 15%, tests 8%, transform 7%, import 1%)
+
+[3/4] Building production Vite bundle (npm run build)...
+
+> novaris-ops-dashboard@0.1.0 build
+> tsc -b && vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 22 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                         1.97 kB │ gzip:  1.08 kB
+dist/assets/index-BisFhF9h.css         10.05 kB │ gzip:  2.72 kB
+dist/assets/index-DsfWu_4G.js          13.09 kB │ gzip:  4.58 kB │ map:    33.82 kB
+dist/assets/react-vendor-BiUY56GW.js  217.91 kB │ gzip: 67.92 kB │ map: 1,051.83 kB
+
+✓ built in 156ms
+[4/4] Booting live Vite dev server on http://127.0.0.1:15173 and probing ESM delivery...
+
+  VITE v8.4.5  ready in 313 ms
+
+  ➜  Local:   http://127.0.0.1:15173/
+  -> GET /                  : HTTP 200 (<div id='root'></div> verified)
+  -> GET /@vite/client      : HTTP 200 (HMR client active)
+  -> GET /src/main.tsx      : HTTP 200 (React 19 createRoot compiled)
+  -> GET /src/App.tsx       : HTTP 200 (Blank shell JSX compiled)
+DAY_57_REACT_VITE_SHELL_VERIFIED
+```
+
+---
+
+## 12. Step-by-Step Beginner Reproduction Commands (Windows PowerShell & Linux/macOS/WSL2 Bash)
+
+### 12.1 Full Automated Gate (Recommended One-Command Verification)
+
+```powershell
+# Windows PowerShell (from repository root):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+```
+
+```bash
+# Linux / macOS / WSL2 Bash:
+bash ./scripts/frontend/verify_day57_react.sh
+```
+
+### 12.2 Individual Developer Workflow Commands (`frontend/`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# 1. Fresh clean dependency install:
+npm install
+
+# 2. Strict TypeScript type-check across app + Vite config (0 emitted files):
+npm run typecheck
+
+# 3. Execute Vitest + JSDOM + Testing Library unit/reconciliation suite (`5/5`):
+npm run test
+
+# 4. Compile TypeScript + Vite Rolldown production bundle (`dist/`):
+npm run build
+
+# 5. Start interactive live Vite HMR dev server at http://127.0.0.1:5173:
+npm run dev
+```
+
+---
+
+## 13. Appendix A — Verbatim Frontend Configuration & Build Source (`package.json`, `tsconfig.*.json`, `vite.config.ts`, `index.html`, `vite-env.d.ts`)
+
+### A.1 `frontend/package.json`
+
+```json
+{
+  "name": "novaris-ops-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NOVARIS Phase 5 Operations Dashboard, Live WebSocket Stream, TreeSHAP Analyst Triage UI & Checkout Simulator (React 19 + TypeScript + Vite)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}
+```
+
+### A.2 `frontend/tsconfig.app.json` & `frontend/tsconfig.node.json`
+
+```json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2023",
+    "useDefineForClassFields": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "noUncheckedIndexedAccess": true,
+
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "tests"]
+}
+```
+
+```json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["vite.config.ts"]
+}
+```
+
+### A.3 `frontend/vite.config.ts`
+
+```typescript
+import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: false,
+    proxy: {
+      '/api/gateway': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gateway/, ''),
+      },
+      '/api/fraud': {
+        target: 'http://127.0.0.1:8090',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fraud/, ''),
+      },
+      '/ws': {
+        target: 'ws://127.0.0.1:8080',
+        ws: true,
+      },
+    },
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 4173,
+  },
+  build: {
+    target: 'es2023',
+    sourcemap: true,
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
+            return 'react-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setup.ts'],
+    css: true,
+    include: ['tests/**/*.test.{ts,tsx}'],
+  },
+});
+```
+
+---
+
+## 14. Appendix B — Verbatim Domain Types, Design Tokens, CSS & React 19 Shell Source Files
+
+### B.1 `frontend/src/types/shell.ts`
+
+```typescript
+export type ShellViewMode = 'canvas' | 'vdom-probe' | 'blueprint';
+export type ShellDensity = 'comfortable' | 'compact';
+export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_58' | 'SCHEDULED';
+
+export interface Phase5ModuleDescriptor {
+  readonly id: string;
+  readonly dayLabel: string;
+  readonly title: string;
+  readonly stack: string;
+  readonly summary: string;
+  readonly status: ModuleSlotStatus;
+}
+
+export interface ShellEnvironmentConfig {
+  readonly appName: string;
+  readonly buildPhase: string;
+  readonly reactVersion: string;
+  readonly gatewayBaseUrl: string;
+  readonly fraudMlBaseUrl: string;
+  readonly webSocketUrl: string;
+  readonly isStrictDevMode: boolean;
+}
+
+export interface VirtualDomProbeState {
+  readonly renderCycle: number;
+  readonly lastMutationKind: string;
+  readonly mutatedAtIso: string;
+  readonly simulatedRiskScore: number;
+}
+```
+
+### B.2 `frontend/src/config/environment.ts`
+
+```typescript
+import { version as reactRuntimeVersion } from 'react';
+import type { Phase5ModuleDescriptor, ShellEnvironmentConfig } from '@/types/shell';
+
+export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
+  return Object.freeze({
+    appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
+    buildPhase: 'Phase 5 • Day 57 Shell',
+    reactVersion: reactRuntimeVersion,
+    gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
+    fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
+    webSocketUrl: import.meta.env.VITE_WS_URL?.trim() || '/ws',
+    isStrictDevMode: Boolean(import.meta.env.DEV),
+  });
+}
+
+export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object.freeze([
+  {
+    id: 'core-shell',
+    dayLabel: 'DAY 57 • LIVE NOW',
+    title: 'React 19 + Vite TS Shell',
+    stack: 'React 19 • TypeScript 7 • Vite 8',
+    summary:
+      'Strict-typed Virtual DOM root, modular tokens, HMR fast refresh, and Vitest verification harness online.',
+    status: 'ACTIVE',
+  },
+  {
+    id: 'ui-foundation',
+    dayLabel: 'DAY 58 • NEXT',
+    title: 'Design System & Navigation',
+    stack: 'TailwindCSS • Shadcn UI',
+    summary:
+      'Composable banking design primitives, responsive sidebar rail, and dark/high-contrast operator theming.',
+    status: 'NEXT_DAY_58',
+  },
+  {
+    id: 'ws-stream',
+    dayLabel: 'DAY 59',
+    title: 'Full-Duplex WebSocket Stream',
+    stack: 'Native WebSocket • Go WS Hub',
+    summary:
+      'Zero-polling bi-directional event push streaming live settled & flagged payments directly to the browser.',
+    status: 'SCHEDULED',
+  },
+  {
+    id: 'echarts-ops',
+    dayLabel: 'DAY 60',
+    title: 'Ops Throughput & Latency Deck',
+    stack: 'Apache ECharts • Live Ring Buffer',
+    summary:
+      'Interactive canvas charts visualizing real-time TPS and sub-12ms P50/P95/P99 Fraud-ML inference latency.',
+    status: 'SCHEDULED',
+  },
+  {
+    id: 'shap-triage',
+    dayLabel: 'DAY 61',
+    title: 'Analyst Triage & SHAP Workbench',
+    stack: 'TreeSHAP Attribution • 30-70 Queue',
+    summary:
+      'Human-in-the-loop review workbench displaying ranked SHAP risk drivers to emit confirmed ground-truth labels.',
+    status: 'SCHEDULED',
+  },
+  {
+    id: 'checkout-wire',
+    dayLabel: 'DAYS 63–64',
+    title: 'Merchant Checkout Simulator',
+    stack: 'TanStack Query • Zero Mock Data',
+    summary:
+      'Live checkout demo firing authenticated payments through Go Gateway + ONNX scoring into the ops feed.',
+    status: 'SCHEDULED',
+  },
+]);
+```
+
+### B.3 `frontend/src/App.tsx` & `frontend/src/main.tsx`
+
+```tsx
+import { useState } from 'react';
+import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
+import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
+import { ShellHeader } from '@/components/ShellHeader';
+import { VirtualDomProbe } from '@/components/VirtualDomProbe';
+import { getShellEnvironmentConfig } from '@/config/environment';
+import type { ShellDensity, ShellViewMode } from '@/types/shell';
+
+export function App() {
+  const env = getShellEnvironmentConfig();
+  const [activeView, setActiveView] = useState<ShellViewMode>('canvas');
+  const [density, setDensity] = useState<ShellDensity>('comfortable');
+
+  function handleToggleDensity(): void {
+    setDensity((prev) => (prev === 'comfortable' ? 'compact' : 'comfortable'));
+  }
+
+  return (
+    <div className="nv-app-frame" data-density={density} data-testid="novaris-app-frame">
+      <ShellHeader
+        env={env}
+        activeView={activeView}
+        density={density}
+        onSelectView={setActiveView}
+        onToggleDensity={handleToggleDensity}
+      />
+
+      <main className="nv-main" data-testid="novaris-main-workspace">
+        {activeView === 'canvas' && <BlankWorkspaceCanvas env={env} />}
+        {activeView === 'vdom-probe' && <VirtualDomProbe />}
+        {activeView === 'blueprint' && <ArchitectureBlueprintPane env={env} />}
+      </main>
+
+      <footer className="nv-footer" data-testid="novaris-shell-footer">
+        <div className="nv-footer-inner">
+          <span>{env.appName} • Phase 5 Blank Shell</span>
+          <span>
+            Mode: {env.isStrictDevMode ? 'Vite Native ESM Dev' : 'Production Bundle'} • Zero Mock
+            Data
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
+```
+
+```tsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from '@/App';
+import '@/styles/tokens.css';
+import '@/styles/shell.css';
+
+const rootContainer = document.getElementById('root');
+
+if (!rootContainer) {
+  throw new Error('NOVARIS bootstrap error: missing `#root` mount element in index.html');
+}
+
+createRoot(rootContainer).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+---
+
+## 15. Appendix C — Verbatim Vitest Suite & Cross-Platform Live Verification Runners (`tests/`, `scripts/frontend/`)
+
+### C.1 `frontend/tests/App.test.tsx`
+
+```tsx
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { App } from '@/App';
+import { PHASE5_CAPABILITY_SLOTS, getShellEnvironmentConfig } from '@/config/environment';
+
+describe('NOVARIS Day 57 — React 19 + TypeScript + Vite Operations Blank Shell', () => {
+  it('renders the blank shell header, live React 19 badge, and zero-mock workspace', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'NOVARIS' })).toBeInTheDocument();
+    expect(screen.getByTestId('shell-live-indicator')).toHaveTextContent(/SHELL LIVE • REACT 19/i);
+    expect(
+      screen.getByRole('heading', {
+        name: /Blank Operations Shell Verified & Ready for Phase 5 Modules/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('novaris-shell-footer')).toHaveTextContent(/Zero Mock Data/i);
+  });
+
+  it('registers all six Week 9 progressive capability slots cleanly without fake transactions', () => {
+    render(<App />);
+    expect(PHASE5_CAPABILITY_SLOTS).toHaveLength(6);
+    for (const slot of PHASE5_CAPABILITY_SLOTS) {
+      expect(screen.getByTestId(`module-slot-${slot.id}`)).toHaveTextContent(slot.title);
+    }
+    expect(screen.getByTestId('module-slot-core-shell')).toHaveAttribute('data-status', 'ACTIVE');
+    expect(screen.getByTestId('module-slot-ui-foundation')).toHaveAttribute(
+      'data-status',
+      'NEXT_DAY_58',
+    );
+  });
+
+  it('demonstrates Virtual DOM reconciliation: state updates re-render only changed nodes while header stays mounted', () => {
+    render(<App />);
+    const headerBefore = screen.getByTestId('novaris-shell-header');
+    fireEvent.click(screen.getByRole('tab', { name: 'Virtual DOM Probe' }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#1');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('CLEARED');
+
+    fireEvent.click(screen.getByRole('button', { name: /Trigger Triage State \(54\)/i }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#2');
+    expect(screen.getByTestId('probe-score-value')).toHaveTextContent('54 / 100');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('REVIEW');
+
+    fireEvent.click(screen.getByRole('button', { name: /Trigger High-Risk State \(89\)/i }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#3');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('DECLINED');
+    expect(screen.getByTestId('novaris-shell-header')).toBe(headerBefore);
+  });
+
+  it('toggles layout density attribute and switches to Proxy & Architecture tab cleanly', () => {
+    render(<App />);
+    const frame = screen.getByTestId('novaris-app-frame');
+    expect(frame).toHaveAttribute('data-density', 'comfortable');
+    fireEvent.click(screen.getByRole('button', { name: /Switch layout density/i }));
+    expect(frame).toHaveAttribute('data-density', 'compact');
+    fireEvent.click(screen.getByRole('tab', { name: 'Proxy & Architecture' }));
+    expect(
+      screen.getByRole('heading', { name: /Polyglot Frontend-to-Backend Routing Topology/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('exposes frozen same-origin dev proxy defaults in shell environment config', () => {
+    const config = getShellEnvironmentConfig();
+    expect(Object.isFrozen(config)).toBe(true);
+    expect(config.reactVersion.startsWith('19.')).toBe(true);
+    expect(config.gatewayBaseUrl).toBe('/api/gateway');
+    expect(config.fraudMlBaseUrl).toBe('/api/fraud');
+    expect(config.webSocketUrl).toBe('/ws');
+  });
+});
+```
+
+---
+
+## 16. Master Day 57 Quick-Reference Cheat Sheet & Outlook to Day 58 (`TailwindCSS + Shadcn UI`)
+
+```text
+================================================================================
+   NOVARIS — 84-DAY MASTER CURRICULUM : DAY 57 VERIFICATION SEAL
+================================================================================
+   Phase              : Phase 5 — Frontend + MLOps (Week 9, Day 57)
+   Topic              : React Project Setup (React 19.3.1 + TS 7.1.2 + Vite 8.4.5)
+   TypeScript Check   : tsc -b --noEmit -> 0 errors (caught & removed TS5102 baseUrl)
+   Vitest + JSDOM     : 5 / 5 specs PASSED (154ms execution)
+   Production Build   : 22 modules transformed in 156ms (react-vendor 67.92 kB gzip)
+   Live Dev Server    : ready in 313ms (GET /, /@vite/client, /src/main.tsx -> 200 OK)
+   Outcome Certified  : Dev server running, blank shell live.
+   Next Milestone     : Day 58 — UI Foundation (TailwindCSS + Shadcn UI layout & theme)
+================================================================================
+```
+
+### What Changes Tomorrow on Day 58 (`UI Foundation: TailwindCSS + Shadcn UI`)?
+Tomorrow (`Day 58`) builds directly onto today's clean TypeScript + Vite shell—WITHOUT rewriting proxy configs, Vite chunking, or `VirtualDomProbe` core logic:
+1. Install TailwindCSS + utility helpers + Shadcn UI primitives (`components/ui/*`).
+2. Map our `--nv-*` semantic CSS variables cleanly into Tailwind's design tokens.
+3. Add a full persistent navigation rail, responsive banking sidebar, dark/contrast theme switcher, and typed placeholder route shells cleanly before **Day 59** connects live WebSockets!
+
+---
+
+## 17. Extended Beginner-to-Principal Compendium: How Vite, Oxc, ES Modules & Browser TCP Sockets Work Under the Hood
+
+### 17.1 Why Traditional Bundlers Hit an $O(M)$ Startup Bottleneck vs Vite's $O(R)$ Lazy Graph
+
+Let $M$ denote the total number of source modules in a mature enterprise banking repository (e.g., `M = 2,400` TypeScript files across 45 dashboards, settlement viewers, SHAP inspector drawers, and Airflow status panes), and let $R \subseteq M$ denote the modules reachable by the **currently opened page** (e.g., `R = 14` files for the Day 57 landing view).
+
+- **Legacy Bundler (`Webpack` / `CRA`) Cold Start Time:**
+  $$T_{\text{legacy}} = T_{\text{parse/transpile}}(M) + T_{\text{link}}(M) + T_{\text{emit\_bundle}}(M) \propto \Theta(M)$$
+  As $M$ grows from `15` files to `2,400` files, cold boot degrades linearly from `1.2 s` to `30–60 s`, starving developer focus!
+- **Vite Native ESM (`dev` mode) Cold Start Time:**
+  $$T_{\text{vite\_dev}} = T_{\text{prebundle}}(\text{third\_party\_deps}) + T_{\text{HTTP\_serve}}(R) \approx 313\text{ ms}$$
+  Notice that `react` and `react-dom` change rarely (only when you run `npm install`), so Vite caches them once inside `node_modules/.vite/deps/` via a compiled native bundler (`Rolldown` / `esbuild`). Thereafter, no matter whether NOVARIS grows from `6` `.tsx` files today (`Day 57`) to `250` `.tsx` files (`Day 64`), `npm run dev` still prints `ready in ~313 ms`!
+
+### 17.2 Inside an HTTP Request Sequence When `vite --port 5173` Boots Live
+
+Trace the exact TCP packets we proved live in `scripts/frontend/verify_day57_react.ps1`:
+1. **`GET /` -> `HTTP 200 text/html` (`frontend/index.html`):** Vite injects `<script type="module" src="/@vite/client"></script>` cleanly so the browser opens a lightweight HMR WebSocket side-channel.
+2. **`GET /@vite/client` -> `HTTP 200 application/javascript`:** Client-side Vite runtime handles CSS hot injection (`tokens.css`, `shell.css`) and React Fast Refresh module swapping cleanly without wiping React `useState` values.
+3. **`GET /src/main.tsx` -> `HTTP 200 application/javascript`:** Browser fetches native ES Module. Vite compiles TSX (`<StrictMode><App /></StrictMode>`) into browser-valid JS (`jsxDEV(...)`), resolves `@/App` -> `/src/App.tsx`, and strips all TypeScript interfaces (`0` runtime bytes!).
+4. **`GET /src/App.tsx` -> `HTTP 200 application/javascript`:** Browser parses imports recursively (`ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`), executes `createRoot(rootContainer).render(...)`, and paints our obsidian FinTech shell!
+
+### 17.3 Why `manualChunks` (`react-vendor`) Cuts Production Bandwidth by `~94%` Across Deploys
+
+Look closely at our real measured `npm run build` output:
+- `react-vendor-BiUY56GW.js`: `67.92 kB` gzip (`react@19.3.1` + `react-dom@19.3.1`)
+- `index-DsfWu_4G.js`: `4.58 kB` gzip (`NOVARIS` shell components)
+- `index-BisFhF9h.css`: `2.72 kB` gzip (`tokens.css` + `shell.css`)
+
+Suppose tomorrow (**Day 58**) we update button spacing or add a sidebar navigation component. Because React (`19.3.1`) did NOT change, the hash `BiUY56GW` stays **100% identical**! Every analyst browser with `Cache-Control: public, max-age=31536000, immutable` skips downloading `67.92 kB` and pulls **only the tiny ~`5 kB` updated app chunk**!
+
+---
+
+## 18. React 19 Fiber Architecture Deep Dive: Lanes, Hooks Linked-Lists, Commit Phases & Automatic Batching
+
+### 18.1 What Is a React Fiber Node Under the Hood?
+
+In simple terms, each UI element (`<ShellHeader />`, `<button>`, `<span>`) corresponds to an internal JS struct called a **Fiber** containing pointers that turn the React component tree into an interruptible linked traversal graph:
+```text
+FiberNode {
+  tag,            // FunctionComponent | HostComponent ('div', 'span') | HostText
+  type,           // VirtualDomProbe | 'span'
+  key,            // e.g. 'core-shell' for list reconciliation
+  stateNode,      // Pointer to actual Browser DOM Node (null for function components)
+  memoizedState,  // Singly linked list of Hooks (Hook_1 -> Hook_2 -> null)
+  child,          // First child Fiber
+  sibling,        // Next sibling Fiber
+  return,         // Parent Fiber
+  alternate,      // Pointer to the previous committed Fiber ("double buffering"!)
+  lanes           // 31-bit bitmask encoding update urgency (SyncLane, DefaultLane, etc.)
+}
+```
+Notice the **`alternate` pointer ("Double Buffering" like computer graphics monitors!)**:
+- React keeps **Current Tree** (what is live on screen right now) and **Work-In-Progress (WIP) Tree** (the next state being calculated in memory).
+- Once the WIP render phase finishes comparing every child cleanly, React flips one single root pointer (`root.current = finishedWork`), turning WIP into Current cleanly!
+
+### 18.2 Why Hooks (`useState`) Must Never Be Called Conditionally (`Linked List Order Rule`)
+
+Inside [`App.tsx`](../../../frontend/src/App.tsx#L25-L26):
+```tsx
+const [activeView, setActiveView] = useState<ShellViewMode>('canvas'); // Hook #0
+const [density, setDensity] = useState<ShellDensity>('comfortable');   // Hook #1
+```
+React does **NOT** track hooks by variable name (`activeView` vs `density`)—it stores them as a **positional linked list** on `fiber.memoizedState`: `[node0 ('canvas'), node1 ('comfortable')]`. If a beginner wrote `if (something) { useState(...) }`, skipping a hook mid-render shifts indices (`node1` gets read as `node0`!), corrupting state catastrophically. Always keep `useState` unconditionally at the top of components!
+
+### 18.3 Render Phase (Pure, Interruptible) vs Commit Phase (Atomic, Synchronous)
+
+1. **Render Phase:** React calls your TSX functions (`App()`, `VirtualDomProbe()`). Zero browser DOM mutations happen here! Because it is pure math (`UI = f(state)`), React can pause or discard obsolete renders cleanly under React 19 concurrent scheduling.
+2. **Commit Phase:** Once the minimal patch list (`EffectList`) is computed, React executes all real DOM mutations (`textContent`, `setAttribute('data-density', 'compact')`) synchronously inside a single uninterrupted browser frame so operators **never** see a half-updated screen!
+
+### 18.4 Automatic Batching in React 19 (`O(1)` Render Per Event Handler)
+
+Suppose on Day 59 a WebSocket message handler updates three pieces of state simultaneously (`setLastTx(tx); setCount(c => c + 1); setLatencyMs(ms)`). Legacy React 17 batched updates only inside React `onClick` handlers—inside `setTimeout`, `fetch()`, or `WebSocket.onmessage`, it triggered **3 separate full re-renders**! Starting in React 18/19, `createRoot(...)` automatically batches **all** updates inside Promises, WebSockets, and timers into **1 single reconciliation pass**!
+
+---
+
+## 19. FinTech Frontend Security, Type Safety & Accessibility Engineering Standards (`OWASP XSS`, `WCAG`, `CSP`)
+
+| Security / Quality Domain | Beginner Risk in Plain JS / HTML | Exact Protection Enforced in NOVARIS Day 57 |
+| :--- | :--- | :--- |
+| **DOM XSS Injection** | Calling `el.innerHTML = tx.merchantName` lets attacker payload `<img src=x onerror=stealJwt()>` run inside fraud analyst browser! | React TSX text interpolation (`{slot.title}`, `{probe.lastMutationKind}`) **automatically HTML-escapes text nodes**; zero `dangerouslySetInnerHTML` anywhere! |
+| **Backend Secret Exposure** | Putting `AWS_SECRET_KEY` or `DB_PASSWORD` into frontend `.env` | Vite strictly blocks variables without `VITE_` prefix from entering `import.meta.env`; typed allow-list in `vite-env.d.ts` documents every permitted key cleanly. |
+| **Prototype / Mutation Drift** | Mutating global app config objects (`env.gatewayBaseUrl = ...`) mid-session | `Object.freeze(...)` + `readonly` TypeScript interfaces make config & slot descriptors immutable (`Object.isFrozen(config) === true` tested!). |
+| **Keyboard & Screen Reader WCAG** | Using `<div onClick={...}>` clickable cards unreachable by `Tab` key | Semantic `<button type="button">`, `role="tablist"`, `role="tab"`, `aria-selected`, `aria-label`, and crisp cyan `focus-visible` outlines! |
+| **Vestibular Accessibility** | Non-stop pulsing animations triggering migraines or motion discomfort | `@media (prefers-reduced-motion: reduce)` inside `tokens.css` cleanly disables transitions & `nvPulse` animations automatically. |
+
+---
+
+## 20. Appendix D — Complete Verbatim Design System & Component Source Files (`tokens.css`, `shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `index.html`, `vite-env.d.ts`, `tests/setup.ts`)
+
+### D.1 `frontend/index.html` & `frontend/src/vite-env.d.ts`
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="NOVARIS Real-Time Payment Settlement Operations Console, Fraud AI Telemetry & Analyst Triage Portal (React 19 + TypeScript + Vite)"
+    />
+    <meta name="theme-color" content="#060b16" />
+    <title>NOVARIS • Operations & Fraud Intelligence Console</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300e5ff'/%3E%3Cstop offset='100%25' stop-color='%2300e676'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23081121'/%3E%3Cpath d='M16 4l9 4v7c0 6.1-3.9 10.9-9 13-5.1-2.1-9-6.9-9-13V8l9-4z' fill='none' stroke='url(%23g)' stroke-width='2.2'/%3E%3Cpath d='M10.5 16.5h3l2-4.5 2.5 8 2-3.5h2.5' fill='none' stroke='%2300e5ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
+
+```typescript
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_APP_TITLE?: string;
+  readonly VITE_GATEWAY_URL?: string;
+  readonly VITE_FRAUD_ML_URL?: string;
+  readonly VITE_WS_URL?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+```
+
+### D.2 `frontend/src/styles/tokens.css`
+
+```css
+:root {
+  /* Core Institutional Obsidian Canvas Palette */
+  --nv-bg-canvas: #050914;
+  --nv-bg-surface: #0b1324;
+  --nv-bg-elevated: #111c33;
+  --nv-bg-glass: rgba(11, 19, 36, 0.78);
+
+  /* Crisp Hairline Borders */
+  --nv-border-subtle: rgba(148, 163, 184, 0.16);
+  --nv-border-strong: rgba(56, 189, 248, 0.36);
+
+  /* Typography Hierarchy */
+  --nv-text-primary: #f1f5f9;
+  --nv-text-secondary: #94a3b8;
+  --nv-text-muted: #64748b;
+
+  /* FinTech Semantic Signals */
+  --nv-accent-cyan: #00e5ff;
+  --nv-accent-cyan-soft: rgba(0, 229, 255, 0.12);
+  --nv-accent-emerald: #00e676;
+  --nv-accent-emerald-soft: rgba(0, 230, 118, 0.12);
+  --nv-accent-amber: #ffb300;
+  --nv-accent-amber-soft: rgba(255, 179, 0, 0.13);
+  --nv-accent-violet: #7c4dff;
+  --nv-accent-violet-soft: rgba(124, 77, 255, 0.14);
+
+  /* Typography Stacks */
+  --nv-font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --nv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
+
+  /* Elevation & Radii */
+  --nv-radius-sm: 8px;
+  --nv-radius-md: 12px;
+  --nv-radius-lg: 18px;
+  --nv-shadow-panel: 0 20px 50px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--nv-border-subtle);
+  --nv-shadow-glow: 0 0 36px -12px rgba(0, 229, 255, 0.32);
+
+  --nv-space-page: clamp(1rem, 2.5vw, 2.25rem);
+  --nv-transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--nv-bg-canvas);
+  color: var(--nv-text-primary);
+  font-family: var(--nv-font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--nv-font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+### D.3 `frontend/src/components/ShellHeader.tsx`
+
+```tsx
+import type { ShellDensity, ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
+
+interface ShellHeaderProps {
+  readonly env: ShellEnvironmentConfig;
+  readonly activeView: ShellViewMode;
+  readonly density: ShellDensity;
+  readonly onSelectView: (view: ShellViewMode) => void;
+  readonly onToggleDensity: () => void;
+}
+
+const VIEW_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
+  { id: 'canvas', label: 'Blank Shell' },
+  { id: 'vdom-probe', label: 'Virtual DOM Probe' },
+  { id: 'blueprint', label: 'Proxy & Architecture' },
+];
+
+export function ShellHeader({
+  env,
+  activeView,
+  density,
+  onSelectView,
+  onToggleDensity,
+}: ShellHeaderProps) {
+  return (
+    <header className="nv-header" data-testid="novaris-shell-header">
+      <div className="nv-header-inner">
+        <div className="nv-brand">
+          <div className="nv-brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 2.5L20 6v5.8c0 5.1-3.4 9.3-8 10.9-4.6-1.6-8-5.8-8-10.9V6l8-3.5z"
+                stroke="#00E5FF"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M7.4 12.6h2.6l1.6-3.7 2.2 6.4 1.6-2.7h2.2"
+                stroke="#00E676"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <div>
+            <div className="nv-brand-title-row">
+              <h1 className="nv-brand-name">NOVARIS</h1>
+              <span className="nv-phase-pill">{env.buildPhase}</span>
+            </div>
+            <p className="nv-brand-subtitle">
+              Real-Time Settlement &amp; Adaptive Fraud Operations Console
+            </p>
+          </div>
+        </div>
+
+        <div className="nv-header-controls">
+          <nav className="nv-tablist" role="tablist" aria-label="Shell workspace views">
+            {VIEW_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                className="nv-tab-btn"
+                aria-selected={activeView === tab.id}
+                onClick={() => onSelectView(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            className="nv-density-btn"
+            onClick={onToggleDensity}
+            aria-label={`Switch layout density (current: ${density})`}
+          >
+            Density: {density}
+          </button>
+
+          <span className="nv-live-pill" data-testid="shell-live-indicator">
+            <span className="nv-live-dot" aria-hidden="true" />
+            SHELL LIVE • REACT {env.reactVersion}
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
+```
+
+### D.4 `frontend/src/components/BlankWorkspaceCanvas.tsx` & `VirtualDomProbe.tsx` & `ArchitectureBlueprintPane.tsx`
+
+```tsx
+import { PHASE5_CAPABILITY_SLOTS } from '@/config/environment';
+import type { ShellEnvironmentConfig } from '@/types/shell';
+
+interface BlankWorkspaceCanvasProps {
+  readonly env: ShellEnvironmentConfig;
+}
+
+export function BlankWorkspaceCanvas({ env }: BlankWorkspaceCanvasProps) {
+  return (
+    <>
+      <section className="nv-hero-panel" aria-labelledby="day57-shell-heading">
+        <div>
+          <span className="nv-eyebrow">Day 57 Milestone • Vite Native ESM Dev Shell</span>
+          <h2 id="day57-shell-heading" className="nv-hero-title">
+            Blank Operations Shell Verified &amp; Ready for Phase 5 Modules
+          </h2>
+          <p className="nv-hero-copy">
+            React 19&apos;s Virtual DOM root is mounted in strict TypeScript mode atop Vite&apos;s
+            native ES module server. Zero mock financial figures are loaded here—each module card
+            below marks the exact engineering day where Tailwind/Shadcn theming, live WebSocket
+            streams, ECharts telemetry, TreeSHAP analyst triage, and checkout simulation attach.
+          </p>
+        </div>
+
+        <div className="nv-telemetry-grid" aria-label="Frontend runtime specification">
+          <div className="nv-stat-tile">
+            <span className="nv-stat-label">UI Engine</span>
+            <span className="nv-stat-value">React {env.reactVersion}</span>
+          </div>
+          <div className="nv-stat-tile">
+            <span className="nv-stat-label">Type System</span>
+            <span className="nv-stat-value">TypeScript Strict</span>
+          </div>
+          <div className="nv-stat-tile">
+            <span className="nv-stat-label">Gateway Proxy</span>
+            <span className="nv-stat-value">{env.gatewayBaseUrl}</span>
+          </div>
+          <div className="nv-stat-tile">
+            <span className="nv-stat-label">Fraud-ML Proxy</span>
+            <span className="nv-stat-value">{env.fraudMlBaseUrl}</span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="week9-slots-heading">
+        <div className="nv-section-head">
+          <h3 id="week9-slots-heading" className="nv-section-title">
+            Week 9 Operations Shell Slots (Days 57–64 Progressive Rollout)
+          </h3>
+          <p className="nv-section-note">Zero mock transactions • Live data starts Day 59</p>
+        </div>
+
+        <div className="nv-slot-grid" style={{ marginTop: '0.85rem' }}>
+          {PHASE5_CAPABILITY_SLOTS.map((slot) => (
+            <article
+              key={slot.id}
+              className="nv-slot-card"
+              data-status={slot.status}
+              data-testid={`module-slot-${slot.id}`}
+            >
+              <div className="nv-slot-top">
+                <span className="nv-badge" data-tone={slot.status}>
+                  {slot.dayLabel}
+                </span>
+              </div>
+              <h4 className="nv-slot-title">{slot.title}</h4>
+              <span className="nv-slot-stack">{slot.stack}</span>
+              <p className="nv-slot-summary">{slot.summary}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+```
+
+```tsx
+import { useState } from 'react';
+import type { VirtualDomProbeState } from '@/types/shell';
+
+const INITIAL_PROBE_STATE: VirtualDomProbeState = {
+  renderCycle: 1,
+  lastMutationKind: 'INITIAL_MOUNT',
+  mutatedAtIso: 'Booted cleanly (no state mutation yet)',
+  simulatedRiskScore: 18,
+};
+
+function bandForScore(score: number): 'CLEARED' | 'REVIEW' | 'DECLINED' {
+  if (score >= 70) {
+    return 'DECLINED';
+  }
+  if (score >= 30) {
+    return 'REVIEW';
+  }
+  return 'CLEARED';
+}
+
+export function VirtualDomProbe() {
+  const [probe, setProbe] = useState<VirtualDomProbeState>(INITIAL_PROBE_STATE);
+
+  function triggerMutation(kind: string, nextScore: number): void {
+    setProbe((prev) => ({
+      renderCycle: prev.renderCycle + 1,
+      lastMutationKind: kind,
+      mutatedAtIso: new Date().toISOString(),
+      simulatedRiskScore: nextScore,
+    }));
+  }
+
+  const activeBand = bandForScore(probe.simulatedRiskScore);
+
+  return (
+    <section className="nv-probe-card" aria-labelledby="vdom-probe-heading">
+      <div>
+        <span className="nv-eyebrow">Day 57 Concept Lab • UI = f(state)</span>
+        <h2 id="vdom-probe-heading" className="nv-slot-title" style={{ fontSize: '1.25rem' }}>
+          React 19 Virtual DOM Reconciliation Probe
+        </h2>
+        <p className="nv-hero-copy" style={{ marginTop: '0.55rem' }}>
+          In imperative DOM scripting, developers manually call <code>document.getElementById</code>{' '}
+          and imperatively rewrite elements, risking stale UI states. In React 19, calling{' '}
+          <code>setProbe(...)</code> computes the next lightweight Virtual DOM snapshot, diffs it
+          against the previous Fiber tree, and commits <strong>only</strong> the changed text nodes
+          on the right while leaving the header, footer, and grid cards mounted untouched.
+        </p>
+
+        <div className="nv-probe-actions">
+          <button
+            type="button"
+            className="nv-action-btn"
+            onClick={() => triggerMutation('CLEAR_STATE_SAMPLE', 12)}
+          >
+            Trigger Low-Risk State (12)
+          </button>
+          <button
+            type="button"
+            className="nv-action-btn"
+            onClick={() => triggerMutation('REVIEW_STATE_SAMPLE', 54)}
+          >
+            Trigger Triage State (54)
+          </button>
+          <button
+            type="button"
+            className="nv-action-btn"
+            onClick={() => triggerMutation('DECLINE_STATE_SAMPLE', 89)}
+          >
+            Trigger High-Risk State (89)
+          </button>
+          <button
+            type="button"
+            className="nv-action-btn nv-action-btn--secondary"
+            onClick={() => setProbe(INITIAL_PROBE_STATE)}
+          >
+            Reset Probe
+          </button>
+        </div>
+      </div>
+
+      <div className="nv-probe-log" data-testid="vdom-probe-telemetry">
+        <div className="nv-probe-kv">
+          <span className="nv-probe-key">reconciliation_cycle</span>
+          <span className="nv-probe-val" data-testid="probe-cycle-value">
+            #{probe.renderCycle}
+          </span>
+        </div>
+        <div className="nv-probe-kv">
+          <span className="nv-probe-key">last_state_action</span>
+          <span className="nv-probe-val" data-testid="probe-action-value">
+            {probe.lastMutationKind}
+          </span>
+        </div>
+        <div className="nv-probe-kv">
+          <span className="nv-probe-key">probe_sample_score</span>
+          <span className="nv-probe-val" data-testid="probe-score-value">
+            {probe.simulatedRiskScore} / 100
+          </span>
+        </div>
+        <div className="nv-probe-kv">
+          <span className="nv-probe-key">derived_policy_band</span>
+          <span className="nv-probe-val" data-testid="probe-band-value">
+            {activeBand}
+          </span>
+        </div>
+        <div className="nv-probe-kv">
+          <span className="nv-probe-key">last_commit_utc</span>
+          <span className="nv-probe-val">{probe.mutatedAtIso}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+```
+
+```tsx
+import type { ShellEnvironmentConfig } from '@/types/shell';
+
+interface ArchitectureBlueprintPaneProps {
+  readonly env: ShellEnvironmentConfig;
+}
+
+export function ArchitectureBlueprintPane({ env }: ArchitectureBlueprintPaneProps) {
+  return (
+    <section className="nv-blueprint-box" aria-labelledby="blueprint-heading">
+      <div>
+        <span className="nv-eyebrow">Origin Boundary • Same-Origin Vite Proxy</span>
+        <h2 id="blueprint-heading" className="nv-slot-title" style={{ fontSize: '1.2rem' }}>
+          Polyglot Frontend-to-Backend Routing Topology
+        </h2>
+        <p className="nv-hero-copy" style={{ marginTop: '0.5rem' }}>
+          By proxying <code>/api/gateway</code>, <code>/api/fraud</code>, and <code>/ws</code>{' '}
+          inside Vite&apos;s dev server, the React console talks identically to relative paths in
+          both local development and future Kubernetes Ingress (Phase 6)—avoiding fragile hardcoded{' '}
+          <code>localhost:8080</code> URLs inside UI components.
+        </p>
+
+        <pre className="nv-code-strip">
+{`Browser (:5173)
+  ├── ${env.gatewayBaseUrl}/*  ──► Go 5-Layer Gateway (:8080)
+  ├── ${env.fraudMlBaseUrl}/*    ──► Fraud-ML ONNX + SHAP (:8090)
+  └── ${env.webSocketUrl}            ──► Full-Duplex WS Hub (Day 59)`}
+        </pre>
+      </div>
+
+      <div>
+        <span className="nv-eyebrow">Tooling Guarantee • Day 57 Scaffold</span>
+        <h3 className="nv-slot-title" style={{ fontSize: '1.1rem' }}>
+          Compile-Time &amp; Runtime Quality Gates
+        </h3>
+        <p className="nv-hero-copy" style={{ marginTop: '0.5rem' }}>
+          Every component enters strict TypeScript verification (<code>strict: true</code>,{' '}
+          <code>noUncheckedIndexedAccess</code>, <code>verbatimModuleSyntax</code>), Vite bundle
+          splitting (<code>react-vendor</code>), and deterministic Vitest + Testing Library DOM
+          assertions before Day 58 installs TailwindCSS and Shadcn UI primitives.
+        </p>
+
+        <pre className="nv-code-strip">
+{`npm run typecheck   # tsc -b --noEmit (0 type drift)
+npm run test        # Vitest JSDOM + Testing Library
+npm run build       # TypeScript + Vite Rolldown bundle
+npm run dev         # Native ESM HMR on 127.0.0.1:5173`}
+        </pre>
+      </div>
+    </section>
+  );
+}
+```
+
+### D.5 `frontend/tests/setup.ts`
+
+```typescript
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => {
+  cleanup();
+});
+```
+
+---
+
+## 21. Appendix E — Complete Verbatim Cross-Platform Live Verification Runners (`verify_day57_react.ps1` & `verify_day57_react.sh`)
+
+### E.1 `scripts/frontend/verify_day57_react.ps1`
+
+```powershell
+$ErrorActionPreference = "Stop"
+
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$FrontendDir = Join-Path $RepoRoot "frontend"
+$VitePort = 15173
+$BaseUrl = "http://127.0.0.1:$VitePort"
+
+Write-Host "==================================================================" -ForegroundColor Cyan
+Write-Host " NOVARIS DAY 57 VERIFICATION: React 19 + TypeScript + Vite Shell  " -ForegroundColor Cyan
+Write-Host "==================================================================" -ForegroundColor Cyan
+
+Push-Location $FrontendDir
+$viteProc = $null
+
+try {
+    if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
+        Write-Host "[0/4] Installing npm dependencies cleanly..." -ForegroundColor Yellow
+        npm install
+        if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
+    }
+
+    Write-Host "[1/4] Running strict TypeScript check (npm run typecheck)..." -ForegroundColor Yellow
+    npm run typecheck
+    if ($LASTEXITCODE -ne 0) { throw "TypeScript typecheck failed" }
+
+    Write-Host "[2/4] Running Vitest + Testing Library DOM specs (npm run test)..." -ForegroundColor Yellow
+    npm run test
+    if ($LASTEXITCODE -ne 0) { throw "Vitest suite failed" }
+
+    Write-Host "[3/4] Building production Vite bundle (npm run build)..." -ForegroundColor Yellow
+    npm run build
+    if ($LASTEXITCODE -ne 0) { throw "Vite production build failed" }
+    if (-not (Test-Path (Join-Path $FrontendDir "dist\index.html"))) {
+        throw "Expected dist/index.html after Vite build"
+    }
+
+    Write-Host "[4/4] Booting live Vite dev server on $BaseUrl and probing ESM delivery..." -ForegroundColor Yellow
+    $viteBin = Join-Path $FrontendDir "node_modules\vite\bin\vite.js"
+    $viteProc = Start-Process -FilePath "node" `
+        -ArgumentList "`"$viteBin`" --host 127.0.0.1 --port $VitePort --strictPort" `
+        -WorkingDirectory $FrontendDir `
+        -PassThru `
+        -NoNewWindow
+
+    $ready = $false
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        try {
+            $resp = Invoke-WebRequest -Uri "$BaseUrl/" -UseBasicParsing -TimeoutSec 2
+            if ($resp.StatusCode -eq 200) {
+                $ready = $true
+                break
+            }
+        } catch {
+            # Wait for Vite socket bind
+        }
+    }
+    if (-not $ready) { throw "Vite dev server failed to respond on $BaseUrl within 10s" }
+
+    $htmlResp = Invoke-WebRequest -Uri "$BaseUrl/" -UseBasicParsing
+    if ($htmlResp.Content -notmatch '<div id="root"></div>') {
+        throw "index.html missing <div id='root'></div>"
+    }
+    if ($htmlResp.Content -notmatch '/src/main\.tsx') {
+        throw "index.html missing /src/main.tsx ESM entrypoint"
+    }
+
+    $clientResp = Invoke-WebRequest -Uri "$BaseUrl/@vite/client" -UseBasicParsing
+    if ($clientResp.StatusCode -ne 200) {
+        throw "/@vite/client HMR module failed with status $($clientResp.StatusCode)"
+    }
+
+    $mainTsxResp = Invoke-WebRequest -Uri "$BaseUrl/src/main.tsx" -UseBasicParsing
+    if ($mainTsxResp.StatusCode -ne 200 -or $mainTsxResp.Content -notmatch 'createRoot') {
+        throw "/src/main.tsx did not compile cleanly via Vite ESM"
+    }
+
+    $appTsxResp = Invoke-WebRequest -Uri "$BaseUrl/src/App.tsx" -UseBasicParsing
+    if ($appTsxResp.StatusCode -ne 200 -or $appTsxResp.Content -notmatch 'BlankWorkspaceCanvas') {
+        throw "/src/App.tsx did not serve expected compiled component tree"
+    }
+
+    Write-Host "  -> GET /                  : HTTP 200 (<div id='root'></div> verified)" -ForegroundColor Green
+    Write-Host "  -> GET /@vite/client      : HTTP 200 (HMR client active)" -ForegroundColor Green
+    Write-Host "  -> GET /src/main.tsx      : HTTP 200 (React 19 createRoot compiled)" -ForegroundColor Green
+    Write-Host "  -> GET /src/App.tsx       : HTTP 200 (Blank shell JSX compiled)" -ForegroundColor Green
+    Write-Host "DAY_57_REACT_VITE_SHELL_VERIFIED" -ForegroundColor Green
+}
+finally {
+    if ($null -ne $viteProc -and -not $viteProc.HasExited) {
+        Stop-Process -Id $viteProc.Id -Force -ErrorAction SilentlyContinue
+    }
+    Pop-Location
+}
+```
+
+### E.2 `scripts/frontend/verify_day57_react.sh`
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+FRONTEND_DIR="${REPO_ROOT}/frontend"
+VITE_PORT=15173
+BASE_URL="http://127.0.0.1:${VITE_PORT}"
+VITE_PID=""
+
+cleanup() {
+  if [[ -n "${VITE_PID}" ]] && kill -0 "${VITE_PID}" 2>/dev/null; then
+    kill "${VITE_PID}" 2>/dev/null || true
+    wait "${VITE_PID}" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+cd "${FRONTEND_DIR}"
+
+if [[ ! -d "node_modules" ]]; then
+  npm install
+fi
+
+npm run typecheck
+npm run test
+npm run build
+test -f "${FRONTEND_DIR}/dist/index.html"
+
+node "${FRONTEND_DIR}/node_modules/vite/bin/vite.js" --host 127.0.0.1 --port "${VITE_PORT}" --strictPort >/tmp/novaris_day57_vite.log 2>&1 &
+VITE_PID=$!
+
+for _ in $(seq 1 40); do
+  if curl -fsS "${BASE_URL}/" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.25
+done
+
+curl -fsS "${BASE_URL}/" | grep -q '<div id="root"></div>'
+curl -fsS "${BASE_URL}/@vite/client" >/dev/null
+curl -fsS "${BASE_URL}/src/main.tsx" | grep -q 'createRoot'
+curl -fsS "${BASE_URL}/src/App.tsx" | grep -q 'BlankWorkspaceCanvas'
+
+echo "DAY_57_REACT_VITE_SHELL_VERIFIED"
+```
+
+---
+
+## 22. Worked Mastery Self-Assessment & Frontend Systems Drills (`10` Solved Problems)
+
+1. **Drill 1 — Exact vs Heuristic Diff Complexity:** Compare exact tree edit distance $n^3$ vs React Fiber heuristic $n$ for `n = 800` DOM nodes.  
+   *Solution:* Exact $= 800^3 = 5.12 \times 10^8$ comparisons vs Fiber $\approx 800$ comparisons — a **$640,000\times$ asymptotic reduction**!
+2. **Drill 2 — Vendor Cache Efficiency:** Given `dist/assets/react-vendor-BiUY56GW.js` (`67.92 kB` gzip) and `dist/assets/index-DsfWu_4G.js` (`4.58 kB` gzip), what fraction of JS payload stays cached on Day 58 when React isn't upgraded?  
+   *Solution:* $67.92 / (67.92 + 4.58) = 67.92 / 72.50 = \mathbf{93.68\%}$ stays in browser cache!
+3. **Drill 3 — Strict Null Guard:** Write the runtime guard if `document.getElementById('root')` returns `null`.  
+   *Solution:* `if (!rootContainer) throw new Error(...)` narrows `HTMLElement | null` -> `HTMLElement` cleanly!
+4. **Drill 4 — Calibrated Band Function Purity:** Compute `bandForScore(29)`, `bandForScore(30)`, `bandForScore(69)`, `bandForScore(70)`.  
+   *Solution:* `CLEARED`, `REVIEW`, `REVIEW`, `DECLINED` — matching NOVARIS's Phase 4 `[0,30) / [30,70) / [70,100]` policy identically!
+5. **Drill 5 — Proxy Path Rewriting:** Where does browser `GET /api/gateway/healthz` land locally when Vite dev runs?  
+   *Solution:* Proxy strips `/api/gateway` -> `http://127.0.0.1:8080/healthz` (same-origin to browser, zero CORS!).
+6. **Drill 6 — Functional State Queueing:** What does clicking `Trigger Triage` then `Reset` then `Trigger Decline` yield in `VirtualDomProbe`?  
+   *Solution:* Cycle jumps `1 -> 2 -> 1 -> 2`, final score `89 / 100`, final band `DECLINED`, `<ShellHeader>` DOM identity unchanged!
+7. **Drill 7 — Type Erasure Size:** How many bytes do `ShellViewMode` and `Phase5ModuleDescriptor` add to `index-DsfWu_4G.js`?  
+   *Solution:* **`0 bytes`** — TypeScript erases all type aliases & interfaces cleanly at compile time.
+8. **Drill 8 — TS7 `baseUrl` Migration:** Why did `tsc` fail with `TS5102` initially and what cured it?  
+   *Solution:* TypeScript `7.1.2` removed `"baseUrl"`; removing `"baseUrl": "."` while keeping `"paths": { "@/*": ["./src/*"] }` resolved `@/*` cleanly with 0 errors.
+9. **Drill 9 — `<StrictMode>` Double Render Check:** Why did `render(<App />)` in production NOT double-render?  
+   *Solution:* React disables `<StrictMode>` dev purity checks automatically in `vite build` production output.
+10. **Drill 10 — Zero-Mock Discipline Proof:** How many fake currency transactions exist in `BlankWorkspaceCanvas.tsx`?  
+    *Solution:* **Zero (`0`)** — only `ACTIVE` / `NEXT_DAY_58` / `SCHEDULED` curriculum capability descriptors render before Day 59/64 live wiring.
+
+---
+
+## 23. Complete Day 57 Study Flashcards & Phase 5 Launch Certification Seal
+
+| Card # | Question | Concise Verified Answer |
+| :---: | :--- | :--- |
+| **F1** | Exact React / TypeScript / Vite versions installed today? | `react@19.3.1`, `react-dom@19.3.1`, `typescript@7.1.2`, `vite@8.4.5`, `vitest@5.1.2` (`0` npm vulnerabilities). |
+| **F2** | Core CS idea of Day 57's Virtual DOM? | `State changes -> React re-renders Virtual tree -> only the minimal diff commits to the real browser DOM.` |
+| **F3** | Why Vite beats legacy bundlers on cold start? | Pre-bundles `node_modules` once (`Rolldown`) and serves `src/*.tsx` lazily via native browser ES Modules (`313ms` ready). |
+| **F4** | Exact live HTTP probes verified on `127.0.0.1:15173`? | `GET /`, `/@vite/client`, `/src/main.tsx`, `/src/App.tsx` all returned `HTTP 200 OK` -> `DAY_57_REACT_VITE_SHELL_VERIFIED`. |
+| **F5** | Exact Day 58 continuation without rewrite? | Add `TailwindCSS` + `Shadcn UI` mapping cleanly onto `--nv-*` tokens in `src/styles/tokens.css`. |
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Log • Day 57 (React 19 + TypeScript + Vite Blank Shell Verified) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

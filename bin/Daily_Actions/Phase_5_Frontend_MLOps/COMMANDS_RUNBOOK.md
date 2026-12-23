@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-SCAFFOLDED_&_READY_(Day_57_Next)-FFB300?style=flat-square&logo=vite&logoColor=white" alt="Ready" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_57_Verified_%7C_Day_58_Next)-00E676?style=flat-square&logo=vite&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -49,7 +49,7 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
 ## 📑 Table of Contents
 
 0. [Pre-Phase 5 Readiness Check (Certified Phase 1–4 Baseline & Node/Python Toolchain)](#0-pre-phase-5-readiness-check-certified-phase-14-baseline--nodepython-toolchain)
-1. [Day 57 — React Project Setup (`React 19 + TypeScript + Vite`) `[Pending]`](#1-day-57--react-project-setup-react-19--typescript--vite-pending)
+1. [Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) `[Verified]`](#1-day-57--react-project-setup-react-1931--typescript-712--vite-845-verified)
 2. [Day 58 — UI Foundation (`TailwindCSS + Shadcn UI`) `[Pending]`](#2-day-58--ui-foundation-tailwindcss--shadcn-ui-pending)
 3. [Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`](#3-day-59--websocket-basics-live-real-time-push-with-zero-refresh-pending)
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
@@ -92,9 +92,43 @@ bash ./scripts/capstone/run_day56_phase4_capstone.sh
 
 ---
 
-## 1. Day 57 — React Project Setup (`React 19 + TypeScript + Vite`) `[Pending]`
+## 1. Day 57 — React Project Setup (`React 19.3.1 + TypeScript 7.1.2 + Vite 8.4.5`) `[Verified]`
 
-*Commands to scaffold the `React 19 + TypeScript + Vite` operations dashboard, start the dev server (`:5173`), run type-checking (`tsc --noEmit`) & lint/tests will be added here on Day 57.*
+### Full 4-Stage Automated Verification Gate (`tsc + Vitest 5/5 + Vite Build + Live Dev Server`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/frontend/verify_day57_react.sh
+```
+
+### Interactive Frontend Commands (`frontend/`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Install npm packages cleanly (`0` audit vulnerabilities):
+npm install
+
+# Run strict TypeScript 7 compiler check (`tsc -b --noEmit`):
+npm run typecheck
+
+# Execute Vitest + JSDOM + Testing Library specs (`5/5` passed in 154ms):
+npm run test
+
+# Compile production Vite bundle (`dist/index.html` + `react-vendor` chunk in 156ms):
+npm run build
+
+# Start live Vite HMR dev server at http://127.0.0.1:5173 (ready in 313ms):
+npm run dev
+```
+
+*Expected verification stamp:* **`DAY_57_REACT_VITE_SHELL_VERIFIED`** (`GET /`, `/@vite/client`, `/src/main.tsx`, `/src/App.tsx` -> `HTTP 200 OK`)
 
 ---
 
