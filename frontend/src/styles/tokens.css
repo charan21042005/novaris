@@ -1,34 +1,78 @@
 /* ============================================================================
  * NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
- * MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Day 57)
+ * MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
  * FILE: frontend/src/styles/tokens.css
- * PURPOSE: Semantic FinTech Design System Tokens (Zero-Runtime CSS Variables)
+ * PURPOSE: TailwindCSS v4 `@theme inline` + Shadcn Semantic Dual-Theme Tokens
  * ============================================================================
  *
- * 🎨 WHY DESIGN TOKENS BEFORE TAILWINDCSS (DAY 58)?
- *    Separating raw color/typography/spacing primitives into `--nv-*` CSS Custom
- *    Properties on Day 57 gives instant visual polish today AND plugs directly
- *    into Day 58's Tailwind CSS v4 `@theme` + Shadcn UI HSL variables cleanly
- *    with zero color rewrites or hardcoded hex duplication.
+ * 🎨 HOW DAY 57 DESIGN TOKENS TRANSFORMED INTO DAY 58 TAILWIND + SHADCN UI:
+ *    1. `@import "tailwindcss";` activates Tailwind CSS v4 utilities without any
+ *       legacy JS tailwind.config file.
+ *    2. `@custom-variant dark` binds Tailwind's `dark:*` utilities cleanly to BOTH
+ *       `.dark` class AND `[data-theme='dark']` so operators can flip smoothly
+ *       between Institutional Obsidian Dark and Daylight Slate modes in real time.
+ *    3. `@theme inline` wires Shadcn semantic color tokens (`bg-background`,
+ *       `text-foreground`, `bg-card`, `border-border`, `bg-primary`) directly to
+ *       CSS Custom Properties resolved live inside browser RAM!
+ *    4. Base element resets sit strictly inside `@layer base` so Tailwind spacing
+ *       utilities (`p-5`, `px-4`, `py-2`) ALWAYS win cleanly in cascade order!
  * ============================================================================ */
 
-:root {
-  /* Core Institutional Obsidian Canvas Palette */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--nv-font-sans);
+  --font-mono: var(--nv-font-mono);
+}
+
+/* ── Dark Obsidian Theme (Default Institutional FinTech Operations Deck) ─────── */
+:root,
+[data-theme='dark'] {
+  --background: #050914;
+  --foreground: #f1f5f9;
+  --card: #0b1324;
+  --card-foreground: #f1f5f9;
+  --primary: #00e5ff;
+  --primary-foreground: #04101d;
+  --secondary: #111c33;
+  --secondary-foreground: #e2e8f0;
+  --muted: #0f172a;
+  --muted-foreground: #94a3b8;
+  --accent: #16233f;
+  --accent-foreground: #f8fafc;
+  --destructive: #f43f5e;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.18);
+  --ring: #00e5ff;
+
+  /* Preserved Day 57 NOVARIS Design Tokens */
   --nv-bg-canvas: #050914;
   --nv-bg-surface: #0b1324;
   --nv-bg-elevated: #111c33;
-  --nv-bg-glass: rgba(11, 19, 36, 0.78);
-
-  /* Crisp Hairline Borders */
+  --nv-bg-glass: rgba(11, 19, 36, 0.8);
   --nv-border-subtle: rgba(148, 163, 184, 0.16);
   --nv-border-strong: rgba(56, 189, 248, 0.36);
-
-  /* Typography Hierarchy */
   --nv-text-primary: #f1f5f9;
   --nv-text-secondary: #94a3b8;
   --nv-text-muted: #64748b;
-
-  /* FinTech Semantic Signals (Cyan Pulse / Emerald Settled / Amber Next / Violet ML) */
   --nv-accent-cyan: #00e5ff;
   --nv-accent-cyan-soft: rgba(0, 229, 255, 0.12);
   --nv-accent-emerald: #00e676;
@@ -38,48 +82,73 @@
   --nv-accent-violet: #7c4dff;
   --nv-accent-violet-soft: rgba(124, 77, 255, 0.14);
 
-  /* Typography Stacks (Clean System Neo-Grotesque + Monospace Numerals) */
   --nv-font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --nv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
-
-  /* Elevation & Radii */
   --nv-radius-sm: 8px;
   --nv-radius-md: 12px;
   --nv-radius-lg: 18px;
   --nv-shadow-panel: 0 20px 50px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--nv-border-subtle);
   --nv-shadow-glow: 0 0 36px -12px rgba(0, 229, 255, 0.32);
-
-  /* Spacing Scale */
   --nv-space-page: clamp(1rem, 2.5vw, 2.25rem);
   --nv-transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* ── Crisp Institutional Daylight Theme (`data-theme="light"`) ──────────────── */
+[data-theme='light'] {
+  --background: #f4f7fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef7;
+  --secondary-foreground: #1e293b;
+  --muted: #eef3f9;
+  --muted-foreground: #475569;
+  --accent: #e0ecf8;
+  --accent-foreground: #0f172a;
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+  --border: rgba(15, 23, 42, 0.13);
+  --ring: #0284c7;
+
+  --nv-bg-canvas: #f4f7fb;
+  --nv-bg-surface: #ffffff;
+  --nv-bg-elevated: #f8fafc;
+  --nv-bg-glass: rgba(255, 255, 255, 0.86);
+  --nv-border-subtle: rgba(15, 23, 42, 0.12);
+  --nv-border-strong: rgba(2, 132, 199, 0.38);
+  --nv-text-primary: #0f172a;
+  --nv-text-secondary: #475569;
+  --nv-text-muted: #64748b;
+  --nv-shadow-panel: 0 14px 36px -22px rgba(15, 23, 42, 0.22), 0 0 0 1px var(--nv-border-subtle);
+  --nv-shadow-glow: 0 0 28px -12px rgba(2, 132, 199, 0.28);
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  background-color: var(--nv-bg-canvas);
-  color: var(--nv-text-primary);
-  font-family: var(--nv-font-sans);
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
 
-button {
-  font: inherit;
-  color: inherit;
-}
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--nv-font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-code {
-  font-family: var(--nv-font-mono);
+  code {
+    font-family: var(--nv-font-mono);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
