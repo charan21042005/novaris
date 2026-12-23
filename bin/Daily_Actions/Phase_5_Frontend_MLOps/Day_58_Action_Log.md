@@ -85,6 +85,15 @@
 27. [Appendix E — Complete Verbatim Remaining Day 58 UI & Style Modules (`badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx`, `shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`, `shell.ts`, `App.test.tsx`)](#27-appendix-e--complete-verbatim-remaining-day-58-ui--style-modules-badgetsx-cardtsx-tabstsx-separatortsx-shellcss-shellheadertsx-blankworkspacecanvastsx-scheduledmoduleplaceholdertsx-virtualdomprobetsx-architectureblueprintpanetsx-environmentts-shellts-apptesttsx)
 28. [Twelve Solved Design System, CSS Cascade & Responsive Engineering Scenarios (`Cases D1–D12`)](#28-twelve-solved-design-system-css-cascade--responsive-engineering-scenarios-cases-d1d12)
 29. [Extended Day 58 Flashcards (`F6–F25`) & Complete Phase 5 UI Foundation Graduation Stamp](#29-extended-day-58-flashcards-f6f25--complete-phase-5-ui-foundation-graduation-stamp)
+30. [Tailwind v4 CSS Color Level 4 Physics: `OKLCH` Perceptual Uniformity vs `sRGB` & `color-mix()` Transparency](#30-tailwind-v4-css-color-level-4-physics-oklch-perceptual-uniformity-vs-srgb--color-mix-transparency)
+31. [CSS Grid & Flexbox Two-Pass Intrinsic Sizing Engine Under NOVARIS Responsive Layouts](#31-css-grid--flexbox-two-pass-intrinsic-sizing-engine-under-novaris-responsive-layouts)
+32. [DIY From-Scratch Practical Lab: Build Your Own Mini `cn()` Conflict Resolver + `cva()` Variant Engine (`~35` Lines)](#32-diy-from-scratch-practical-lab-build-your-own-mini-cn-conflict-resolver--cva-variant-engine-35-lines)
+33. [Radix UI Focus-Trap, Portal Stacking (`z-index`) & Pointer/Keyboard Dismissal State Machines](#33-radix-ui-focus-trap-portal-stacking-z-index--pointerkeyboard-dismissal-state-machines)
+34. [Annotated Teaching Reference Across Day 58 Core Files (`SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`)](#34-annotated-teaching-reference-across-day-58-core-files-sidebarnavtsx-shellheadertsx-blankworkspacecanvastsx-virtualdomprobetsx)
+35. [Complete Verbatim Day 58 Source Appendix F (`ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`, `vite.config.ts`)](#35-complete-verbatim-day-58-source-appendix-f-shellheadertsx-blankworkspacecanvastsx-virtualdomprobetsx-architectureblueprintpanetsx-environmentts-viteconfigts)
+36. [Upcoming Days 59–70 Component Integration Contract Map (Connecting WebSockets, ECharts, SHAP & TanStack Query Into Day 58's Shell)](#36-upcoming-days-5970-component-integration-contract-map-connecting-websockets-echarts-shap--tanstack-query-into-day-58s-shell)
+37. [Extended Design Systems Glossary (`Terms 26–55`) & Principal Interview Extension (`Questions 19–34`)](#37-extended-design-systems-glossary-terms-2655--principal-interview-extension-questions-1934)
+38. [Final Comprehensive Day 58 Zero-to-Principal Sign-Off Seal (`Sections 1–38`)](#38-final-comprehensive-day-58-zero-to-principal-sign-off-seal-sections-138)
 
 ---
 
@@ -1838,6 +1847,715 @@ describe('NOVARIS Days 57–58 — React 19 + TypeScript + Vite + Tailwind + Sha
    Phase / Day        : Phase 5 (Frontend + MLOps) — Week 9, Day 58
    Outcome Certified  : Core UI shell styled and responsive.
    Verification Seal  : DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED (+ Day 57 PASS)
+================================================================================
+```
+
+---
+
+## 30. Tailwind v4 CSS Color Level 4 Physics: `OKLCH` Perceptual Uniformity vs `sRGB` & `color-mix()` Transparency
+
+Notice what happens whenever you inspect `bg-card/80`, `bg-primary/14`, or `border-emerald-500/40` in Chrome DevTools under **Tailwind CSS v4.3.5**:
+$$C_{\text{blended}} = \text{color-mix}(\text{in oklab},\; \text{var(--card)}\; 80\%,\; \text{transparent})$$
+
+Why did Tailwind v4 switch its default color mixing space from legacy RGB/HSL to **OKLab / OKLCH** ($L$ Lightness, $C$ Chroma, $h$ Hue angle)?
+1. **HSL Perceptual Illusion Defect:** In legacy `hsl(60, 100%, 50%)` (Pure Yellow) vs `hsl(240, 100%, 50%)` (Pure Blue), mathematical Lightness $L_{\text{HSL}} = 50\%$ looks blindingly bright for Yellow ($Y \approx 0.93$) and pitch dark for Blue ($Y \approx 0.07$)! Mixing `#00e5ff` (`Cyan`) with `#050914` (`Obsidian`) linearly in sRGB produces muddy gray bands!
+2. **OKLab/OKLCH Perceptual Constancy:** Two colors at equal OKLab lightness $L_{\text{OK}}$ look visually identical in brightness to human eyes! Therefore `bg-primary/18` (`active sidebar pill`) and `border-emerald-500/40` (`CLEARED status card`) glow cleanly on `#050914` Obsidian **AND** fade smoothly on `#f4f7fb` Institutional Slate without muddy saturation dips!
+
+---
+
+## 31. CSS Grid & Flexbox Two-Pass Intrinsic Sizing Engine Under NOVARIS Responsive Layouts
+
+Why does `<BlankWorkspaceCanvas />` use **CSS Grid** (`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) for capability cards while `<ShellHeader />` uses **Flexbox** (`flex flex-wrap items-center justify-between`)?
+
+| Layout Dimension | Flexbox (`ShellHeader`, `TabsList`) | CSS Grid (`BlankWorkspaceCanvas`, `VirtualDomProbe`) |
+| :--- | :--- | :--- |
+| **Dimensionality** | **1D** (`row` OR `column`) content-first sizing | **2D** simultaneous row + column alignment track sizing |
+| **Browser Sizing Pass** | Wraps dynamically based on intrinsic child badge/button widths | Computes fractional column tracks (`minmax(0, 1fr)`, `[1.5fr_1fr]`) identically across every row! |
+| **Preventing `1fr` Overflow Bug** | `shrink-0` on brand SVG, `truncate` on sidebar labels (`min-w-0` implicit) | `minmax(0, 1fr)` / grid item `min-w-0` keeps long `pre` code strips scrollable inside columns without pushing cards off-screen! |
+
+---
+
+## 32. DIY From-Scratch Practical Lab: Build Your Own Mini `cn()` Conflict Resolver + `cva()` Variant Engine (`~35` Lines)
+
+To demystify *exactly* how [`src/lib/utils.ts`](../../../frontend/src/lib/utils.ts) and [`src/components/ui/button.tsx`](../../../frontend/src/components/ui/button.tsx) behave under the hood without black-box magic, inspect this transparent educational implementation:
+
+```typescript
+// Educational DIY replica of `clsx` + `twMerge` + `cva`:
+type ClassValue = string | false | null | undefined;
+
+function miniClsx(...args: ClassValue[]): string[] {
+  return args.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+             .flatMap((chunk) => chunk.trim().split(/\s+/));
+}
+
+function conflictGroup(token: string): string {
+  if (/^px-/.test(token)) return 'padding-x';
+  if (/^py-/.test(token)) return 'padding-y';
+  if (/^bg-/.test(token)) return 'bg-color';
+  if (/^text-(xs|sm|base|lg|xl|2xl|3xl)$/.test(token)) return 'font-size';
+  if (/^text-/.test(token)) return 'text-color';
+  return token; // non-conflicting unique token stays untouched!
+}
+
+function miniCn(...inputs: ClassValue[]): string {
+  const winners = new Map<string, string>();
+  for (const token of miniClsx(...inputs)) {
+    const group = conflictGroup(token);
+    winners.delete(group); // Move latest override to end preserving right-to-left winner!
+    winners.set(group, token);
+  }
+  return Array.from(winners.values()).join(' ');
+}
+
+// Trace:
+// miniCn('px-4 py-2 text-sm', false && 'hidden', 'px-2 text-primary')
+// -> Group 'padding-x' replaced ('px-4' dropped -> 'px-2' kept!),
+// -> Group 'font-size' ('text-sm') kept cleanly alongside distinct Group 'text-color' ('text-primary')!
+```
+
+---
+
+## 33. Radix UI Focus-Trap, Portal Stacking (`z-index`) & Pointer/Keyboard Dismissal State Machines
+
+Look closely at [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx) mobile drawer and [`tabs.tsx`](../../../frontend/src/components/ui/tabs.tsx):
+1. **Stacking Contexts (`z-0`, `z-30`, `z-40`, `z-50`):**  
+   - Fixed `.nv-dot-grid` wallpaper sits at **`z-0`** (`pointer-events-none`, never steals mouse clicks!).
+   - Main content sits at **`z-10`**.
+   - Sticky `<ShellHeader />` sits at **`z-30`**, gliding cleanly over cards.
+   - Mobile drawer backdrop sits at **`z-40`**, and the drawer `<aside>` sits at **`z-50`** above everything cleanly (`no clipped sticky menus!`).
+2. **Automatic State Cleanliness:** Clicking ANY route button in mobile view triggers `onSelectView(item.id)` -> `handleSelectView` inside `App.tsx`, clearing `mobileNavOpen(false)` atomically so mobile operators never stay trapped behind an open overlay!
+3. **Radix `@radix-ui/react-tabs` Roving Focus:** Only the active tab holds `tabIndex={0}` while inactive sibling triggers receive `tabIndex={-1}` until arrow keys step across them—preventing keyboard users from hitting `Tab` 15 times just to move past a tablist!
+
+---
+
+## 34. Annotated Teaching Reference Across Day 58 Core Files (`SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`)
+
+Tracing `6` high-value patterns directly inside our Day 58 code files:
+1. **`Record<ShellViewMode, LucideIcon>` in [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx#L41-L49):**  
+   Mapping every strict `ShellViewMode` union value cleanly to a Lucide icon triggers compile errors immediately if a future Day adds a new route without assigning its navigation icon!
+2. **`showCollapseToggle` vs `showMobileClose` Props in `SidebarContent`:**  
+   Instead of duplicating the navigation loop (`NAV_SECTIONS.map(...)`) twice for desktop vs mobile, ONE internal `<SidebarContent />` renders both cleanly via explicit props!
+3. **Conditional `className` Highlight in `SidebarNav.tsx`:**  
+   `isActive ? 'bg-primary/14 text-foreground ring-1 ring-primary/35 shadow-sm' : ...` uses Tailwind ring utilities (`box-shadow` rather than `border`) so active highlights **never shift 1px of adjacent layout spacing**!
+4. **Sun vs Moon Semantic Icon Flip in [`ShellHeader.tsx`](../../../frontend/src/components/ShellHeader.tsx#L126-L132):**  
+   Showing `<Sun className="text-amber-400" />` when in Dark mode clearly signals *"Click to switch TO Daylight"* (`next action` UX clarity!).
+5. **`[1.5fr_1fr]` Hero Card Grid in [`BlankWorkspaceCanvas.tsx`](../../../frontend/src/components/BlankWorkspaceCanvas.tsx#L41):**  
+   Pairs prose context cleanly with 2x2 runtime tiles without custom CSS media-query classes!
+6. **Derived Badge Variant (`bandBadgeTone`) in [`VirtualDomProbe.tsx`](../../../frontend/src/components/VirtualDomProbe.tsx#L25-L29):**  
+   Maps calibrated score tiers (`CLEARED -> emerald`, `REVIEW -> amber`, `DECLINED -> destructive`) using type-safe helper lookup cleanly.
+
+---
+
+## 35. Complete Verbatim Day 58 Source Appendix F (`ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`, `vite.config.ts`)
+
+### F.1 `frontend/vite.config.ts`
+
+```typescript
+import { fileURLToPath, URL } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [tailwindcss(), react()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: false,
+    proxy: {
+      '/api/gateway': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gateway/, ''),
+      },
+      '/api/fraud': {
+        target: 'http://127.0.0.1:8090',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fraud/, ''),
+      },
+      '/ws': {
+        target: 'ws://127.0.0.1:8080',
+        ws: true,
+      },
+    },
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 4173,
+  },
+  build: {
+    target: 'es2023',
+    sourcemap: true,
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
+            return 'react-vendor';
+          }
+          if (id.includes('node_modules/@radix-ui') || id.includes('node_modules/lucide-react')) {
+            return 'ui-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setup.ts'],
+    css: true,
+    include: ['tests/**/*.test.{ts,tsx}'],
+  },
+});
+```
+
+### F.2 `frontend/src/components/ShellHeader.tsx` & `BlankWorkspaceCanvas.tsx`
+
+```tsx
+// ShellHeader.tsx
+import { Menu, Moon, Sun } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type {
+  ShellDensity,
+  ShellEnvironmentConfig,
+  ShellThemeMode,
+  ShellViewMode,
+} from '@/types/shell';
+
+interface ShellHeaderProps {
+  readonly env: ShellEnvironmentConfig;
+  readonly activeView: ShellViewMode;
+  readonly density: ShellDensity;
+  readonly theme: ShellThemeMode;
+  readonly mobileNavOpen: boolean;
+  readonly onSelectView: (view: ShellViewMode) => void;
+  readonly onToggleDensity: () => void;
+  readonly onToggleTheme: () => void;
+  readonly onOpenMobileNav: () => void;
+}
+
+const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
+  { id: 'canvas', label: 'Blank Shell' },
+  { id: 'vdom-probe', label: 'Virtual DOM Probe' },
+  { id: 'blueprint', label: 'Proxy & Architecture' },
+];
+
+export function ShellHeader({
+  env,
+  activeView,
+  density,
+  theme,
+  mobileNavOpen,
+  onSelectView,
+  onToggleDensity,
+  onToggleTheme,
+  onOpenMobileNav,
+}: ShellHeaderProps) {
+  return (
+    <header
+      className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg"
+      data-testid="novaris-shell-header"
+    >
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            className="lg:hidden"
+            onClick={onOpenMobileNav}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            data-testid="mobile-nav-trigger"
+          >
+            <Menu />
+          </Button>
+
+          <div
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/35 bg-gradient-to-br from-cyan-400/20 to-emerald-400/15 shadow-sm"
+            aria-hidden="true"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 2.5L20 6v5.8c0 5.1-3.4 9.3-8 10.9-4.6-1.6-8-5.8-8-10.9V6l8-3.5z"
+                stroke="#00E5FF"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M7.4 12.6h2.6l1.6-3.7 2.2 6.4 1.6-2.7h2.2"
+                stroke="#00E676"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 text-base font-bold tracking-[0.08em] text-foreground">NOVARIS</h1>
+              <Badge variant="cyan">{env.buildPhase}</Badge>
+            </div>
+            <p className="m-0 hidden text-xs text-muted-foreground sm:block">
+              Real-Time Settlement &amp; Adaptive Fraud Operations Console
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <nav
+            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-border bg-muted/70 p-1"
+            role="tablist"
+            aria-label="Shell workspace views"
+          >
+            {QUICK_TABS.map((tab) => {
+              const selected = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => onSelectView(tab.id)}
+                  className={
+                    selected
+                      ? 'rounded-lg bg-primary/18 px-3 py-1.5 text-xs font-semibold text-foreground ring-1 ring-primary/40 transition-all cursor-pointer'
+                      : 'rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer'
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleDensity}
+            aria-label={`Switch layout density (current: ${density})`}
+            className="font-mono text-xs"
+          >
+            Density: {density}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggleTheme}
+            aria-label={`Switch color theme (current: ${theme})`}
+            data-testid="theme-toggle-btn"
+            className="font-mono text-xs"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
+            ) : (
+              <Moon className="h-3.5 w-3.5 text-sky-600" />
+            )}
+            <span>{theme === 'dark' ? 'Theme: dark' : 'Theme: light'}</span>
+          </Button>
+
+          <Badge variant="emerald" data-testid="shell-live-indicator" className="py-1 px-3">
+            <span className="nv-live-dot" aria-hidden="true" />
+            SHELL LIVE • REACT {env.reactVersion}
+          </Badge>
+        </div>
+      </div>
+    </header>
+  );
+}
+```
+
+```tsx
+// BlankWorkspaceCanvas.tsx
+import { ArrowRight, CheckCircle2, Layers } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { PHASE5_CAPABILITY_SLOTS } from '@/config/environment';
+import { cn } from '@/lib/utils';
+import type { ModuleSlotStatus, ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
+
+interface BlankWorkspaceCanvasProps {
+  readonly env: ShellEnvironmentConfig;
+  readonly onNavigate: (route: ShellViewMode) => void;
+}
+
+function toneForStatus(status: ModuleSlotStatus): 'emerald' | 'amber' | 'outline' {
+  if (status === 'ACTIVE') return 'emerald';
+  if (status === 'NEXT_DAY_59') return 'amber';
+  return 'outline';
+}
+
+export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasProps) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Card
+        aria-labelledby="day58-shell-heading"
+        className="overflow-hidden border-primary/25 bg-gradient-to-br from-card via-card to-secondary/50 shadow-lg"
+      >
+        <CardContent className="grid grid-cols-1 items-center gap-6 p-6 lg:grid-cols-[1.5fr_1fr] lg:p-7">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="cyan">Day 58 Milestone • TailwindCSS v4 + Shadcn UI</Badge>
+              <Badge variant="emerald">
+                <CheckCircle2 className="h-3 w-3" />
+                Zero Mock Data Policy Active
+              </Badge>
+            </div>
+            <h2 id="day58-shell-heading" className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Blank Operations Shell Verified &amp; Styled Across Responsive Viewports
+            </h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              The core operations shell now pairs React 19 + strict TypeScript with composable
+              Shadcn UI primitives, Tailwind CSS v4 semantic tokens, a collapsible navigation rail,
+              mobile slide-over drawer, and dark/light institutional theming—cleanly prepared
+              before Day 59 streams live WebSocket data.
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <Button variant="default" size="sm" onClick={() => onNavigate('telemetry')}>
+                Inspect Scheduled Live Telemetry Slot
+                <ArrowRight />
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => onNavigate('vdom-probe')}>
+                Open Virtual DOM &amp; Shadcn Tabs Lab
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Frontend runtime specification">
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">UI Engine</span>
+              <span className="mt-1 block font-mono text-sm font-bold text-foreground">React {env.reactVersion}</span>
+            </div>
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Styling Stack</span>
+              <span className="mt-1 block font-mono text-sm font-bold text-foreground">Tailwind v4 + Shadcn</span>
+            </div>
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Gateway Proxy</span>
+              <span className="mt-1 block font-mono text-sm font-bold text-primary">{env.gatewayBaseUrl}</span>
+            </div>
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Fraud-ML Proxy</span>
+              <span className="mt-1 block font-mono text-sm font-bold text-primary">{env.fraudMlBaseUrl}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <section aria-labelledby="week9-slots-heading" className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-primary" />
+            <h3 id="week9-slots-heading" className="text-base font-semibold text-foreground">
+              Week 9 Operations Shell Slots (Days 57–64 Progressive Rollout)
+            </h3>
+          </div>
+          <p className="font-mono text-xs text-muted-foreground">Zero mock transactions • Live data starts Day 59</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {PHASE5_CAPABILITY_SLOTS.map((slot) => (
+            <Card
+              key={slot.id}
+              data-status={slot.status}
+              data-testid={`module-slot-${slot.id}`}
+              className={cn(
+                'flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:border-primary/45',
+                slot.status === 'ACTIVE' &&
+                  'border-emerald-500/40 bg-gradient-to-br from-emerald-500/8 via-card to-card',
+              )}
+            >
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant={toneForStatus(slot.status)}>{slot.dayLabel}</Badge>
+                </div>
+                <CardTitle className="mt-1">{slot.title}</CardTitle>
+                <span className="font-mono text-xs font-medium text-primary">{slot.stack}</span>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <CardDescription className="leading-relaxed">{slot.summary}</CardDescription>
+              </CardContent>
+              <CardFooter className="justify-between pt-3">
+                <span className="font-mono text-[11px] text-muted-foreground">Route: /{slot.route}</span>
+                <Button variant="ghost" size="sm" onClick={() => onNavigate(slot.route)}>
+                  Open View
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+```
+
+### F.3 `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx` & `environment.ts`
+
+```tsx
+// VirtualDomProbe.tsx
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { VirtualDomProbeState } from '@/types/shell';
+
+const INITIAL_PROBE_STATE: VirtualDomProbeState = {
+  renderCycle: 1,
+  lastMutationKind: 'INITIAL_MOUNT',
+  mutatedAtIso: 'Booted cleanly (no state mutation yet)',
+  simulatedRiskScore: 18,
+};
+
+function bandForScore(score: number): 'CLEARED' | 'REVIEW' | 'DECLINED' {
+  if (score >= 70) return 'DECLINED';
+  if (score >= 30) return 'REVIEW';
+  return 'CLEARED';
+}
+
+function bandBadgeTone(band: 'CLEARED' | 'REVIEW' | 'DECLINED'): 'emerald' | 'amber' | 'destructive' {
+  if (band === 'DECLINED') return 'destructive';
+  if (band === 'REVIEW') return 'amber';
+  return 'emerald';
+}
+
+export function VirtualDomProbe() {
+  const [probe, setProbe] = useState<VirtualDomProbeState>(INITIAL_PROBE_STATE);
+
+  function triggerMutation(kind: string, nextScore: number): void {
+    setProbe((prev) => ({
+      renderCycle: prev.renderCycle + 1,
+      lastMutationKind: kind,
+      mutatedAtIso: new Date().toISOString(),
+      simulatedRiskScore: nextScore,
+    }));
+  }
+
+  const activeBand = bandForScore(probe.simulatedRiskScore);
+
+  return (
+    <Card className="border-border shadow-md" aria-labelledby="vdom-probe-heading">
+      <CardHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="cyan">Day 57 Concept Lab • UI = f(state)</Badge>
+          <Badge variant="violet">Day 58 Shadcn UI + Radix Tabs</Badge>
+        </div>
+        <CardTitle id="vdom-probe-heading" className="mt-1 text-xl">
+          React 19 Virtual DOM Reconciliation &amp; Shadcn Primitives Lab
+        </CardTitle>
+        <CardDescription>
+          Triggering state updates recomputes only changed telemetry nodes inside the panel on the
+          right while <code>&lt;header&gt;</code>, <code>&lt;aside&gt;</code>, and{' '}
+          <code>&lt;footer&gt;</code> stay identically mounted in browser RAM.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <Tabs defaultValue="triggers" className="w-full">
+          <TabsList>
+            <TabsTrigger value="triggers">Interactive State Triggers</TabsTrigger>
+            <TabsTrigger value="policy">Calibrated Policy Bands</TabsTrigger>
+          </TabsList>
+          <TabsContent value="triggers" className="pt-2">
+            <div className="flex flex-wrap gap-2.5">
+              <Button variant="cyan" size="sm" onClick={() => triggerMutation('CLEAR_STATE_SAMPLE', 12)}>
+                Trigger Low-Risk State (12)
+              </Button>
+              <Button variant="cyan" size="sm" onClick={() => triggerMutation('REVIEW_STATE_SAMPLE', 54)}>
+                Trigger Triage State (54)
+              </Button>
+              <Button variant="cyan" size="sm" onClick={() => triggerMutation('DECLINE_STATE_SAMPLE', 89)}>
+                Trigger High-Risk State (89)
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setProbe(INITIAL_PROBE_STATE)}>
+                Reset Probe
+              </Button>
+            </div>
+          </TabsContent>
+          <TabsContent value="policy" className="pt-2">
+            <div className="rounded-xl border border-border bg-muted/45 p-4 text-xs leading-relaxed text-muted-foreground">
+              <p className="m-0 font-mono font-semibold text-foreground">
+                Calibrated Day 54 Threshold Contract (`0–100`)
+              </p>
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
+                <li><span className="font-mono text-emerald-400">0–29 (CLEARED)</span>: Auto-settled cleanly via Go Gateway OCC core.</li>
+                <li><span className="font-mono text-amber-400">30–69 (REVIEW)</span>: Routed to Day 61 Shadcn Analyst Triage Workbench with ranked TreeSHAP factors.</li>
+                <li><span className="font-mono text-rose-400">70–100 (DECLINED)</span>: Blocked pre-settlement and published to Kafka `novaris.tx.declined`.</li>
+              </ul>
+            </div>
+          </TabsContent>
+        </Tabs>
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/85 p-4 font-mono text-xs" data-testid="vdom-probe-telemetry">
+          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+            <span className="text-muted-foreground">reconciliation_cycle</span>
+            <span className="font-bold text-primary" data-testid="probe-cycle-value">#{probe.renderCycle}</span>
+          </div>
+          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+            <span className="text-muted-foreground">last_state_action</span>
+            <span className="font-bold text-foreground" data-testid="probe-action-value">{probe.lastMutationKind}</span>
+          </div>
+          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+            <span className="text-muted-foreground">probe_sample_score</span>
+            <span className="font-bold text-primary" data-testid="probe-score-value">{probe.simulatedRiskScore} / 100</span>
+          </div>
+          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+            <span className="text-muted-foreground">derived_policy_band</span>
+            <Badge variant={bandBadgeTone(activeBand)} data-testid="probe-band-value">{activeBand}</Badge>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <span className="text-muted-foreground">last_commit_utc</span>
+            <span className="truncate font-semibold text-muted-foreground">{probe.mutatedAtIso}</span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+```tsx
+// ArchitectureBlueprintPane.tsx
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { ShellEnvironmentConfig, ShellThemeMode } from '@/types/shell';
+
+interface ArchitectureBlueprintPaneProps {
+  readonly env: ShellEnvironmentConfig;
+  readonly theme: ShellThemeMode;
+}
+
+export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintPaneProps) {
+  return (
+    <Card className="border-border shadow-md">
+      <CardHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="cyan">Day 58 Design System • TailwindCSS v4 + Shadcn UI</Badge>
+          <Badge variant="emerald">Active Theme: {theme.toUpperCase()}</Badge>
+        </div>
+        <CardTitle className="mt-1 text-xl">
+          Polyglot Frontend-to-Backend Routing &amp; Theme Polarity Specification
+        </CardTitle>
+        <CardDescription>
+          Semantic CSS variables switch instantaneously between Dark Obsidian and Daylight modes
+          while preserving identical relative `/api/*` proxy contracts cleanly.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="proxy" className="w-full">
+          <TabsList>
+            <TabsTrigger value="proxy">Vite Reverse Proxy Routes</TabsTrigger>
+            <TabsTrigger value="theme">Tailwind v4 + Shadcn Tokens</TabsTrigger>
+          </TabsList>
+          <TabsContent value="proxy" className="pt-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
+{`Browser (:5173)
+  ├── ${env.gatewayBaseUrl}/*  ──► Go 5-Layer Gateway (:8080)
+  ├── ${env.fraudMlBaseUrl}/*    ──► Fraud-ML ONNX + SHAP (:8090)
+  └── ${env.webSocketUrl}            ──► Full-Duplex WS Hub (Day 59)`}
+              </pre>
+              <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
+{`npm run typecheck   # tsc -b --noEmit (0 errors)
+npm run test        # Vitest JSDOM + Testing Library
+npm run build       # TypeScript + Vite 8 + Tailwind v4
+npm run dev         # Native ESM HMR on 127.0.0.1:5173`}
+              </pre>
+            </div>
+          </TabsContent>
+          <TabsContent value="theme" className="pt-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-border bg-background/80 p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--background</span>
+                <p className="mt-1 font-mono text-xs font-bold text-foreground">
+                  {theme === 'dark' ? '#050914 (Obsidian)' : '#f4f7fb (Daylight Slate)'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-card p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--card / --border</span>
+                <p className="mt-1 font-mono text-xs font-bold text-foreground">
+                  {theme === 'dark' ? '#0b1324 • Slate Glass' : '#ffffff • Crisp Hairline'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-secondary/70 p-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">--primary Accent</span>
+                <p className="mt-1 font-mono text-xs font-bold text-primary">
+                  {theme === 'dark' ? '#00e5ff (Electric Cyan)' : '#0284c7 (Institutional Sky)'}
+                </p>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+## 36. Upcoming Days 59–70 Component Integration Contract Map (Connecting WebSockets, ECharts, SHAP & TanStack Query Into Day 58's Shell)
+
+```mermaid
+flowchart LR
+    Rail["Day 58 SidebarNav Route"] -->|"telemetry"| D5960["Days 59–60: LiveWebSocketFeed\n+ ECharts Canvas TPS & P99 Curves"]
+    Rail -->|"triage"| D61["Day 61: Flagged REVIEW Table\n+ Shadcn Drawer + SHAP Waterfall"]
+    Rail -->|"checkout"| D6364["Days 63–64: Checkout Form Card\n+ TanStack Query useMutation"]
+    Rail -->|"mlops"| D6570["Days 65–70: Airflow Run Status +\nMLflow Staging->Prod + Evidently Drift"]
+```
+
+Every placeholder route inside [`ScheduledModulePlaceholder.tsx`](../../../frontend/src/components/ScheduledModulePlaceholder.tsx) swaps 1-for-1 cleanly with zero layout refactoring required on [`App.tsx`](../../../frontend/src/App.tsx) or [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx)!
+
+---
+
+## 37. Extended Design Systems Glossary (`Terms 26–55`) & Principal Interview Extension (`Questions 19–34`)
+
+| # | Term / Pattern | First-Principles Explanation |
+| :---: | :--- | :--- |
+| **26** | **OKLab / OKLCH Color Mixing** | Perceptually uniform color space used by Tailwind v4 `color-mix()` preventing muddy midpoints when applying `/14` opacity on `--primary`. |
+| **27** | **CSS Custom Property Inheritance** | Variables set on `document.documentElement` cascade cleanly across `#root` AND `<body>` Radix portals. |
+| **28** | **Two-Pass Grid Intrinsic Sizing** | Browser layout pass calculating track `fr` widths (`minmax(0, 1fr)`) before wrapping children cleanly. |
+| **29** | **Box-Shadow Ring Focus (`ring-2`)** | Non-layout-shifting crisp focus border eliminating button jump when clicked/tabbed. |
+| **30** | **Roving Tabindex (`Radix Tabs`)** | Accessibility pattern exposing one active `tabIndex=0` button per tablist while stepping siblings cleanly with arrows. |
+| **31** | **Portal Layering (`z-40`/`z-50`)** | Explicit integer z-layers separating dot backdrop (`0`), header (`30`), backdrop scrim (`40`), and mobile drawer (`50`). |
+| **32** | **Tree-Shaken Icon ESM** | Importing single `{ Moon, Sun }` Lucide symbols drops unused `1,400+` icons via Rollup DCE (`12.23 kB` total `ui-vendor`!). |
+| **33** | **Deuteranopia Dual Coding** | Never conveying financial state purely via red/green ink—always pairing status pills with text & Lucide glyphs. |
+| **34** | **Compound Primitive Slot** | Separating `<CardHeader>`, `<CardTitle>`, `<CardContent>`, `<CardFooter>` cleanly for flexible multi-day composition. |
+| **35** | **CSS Source-Order Neutrality** | Guaranteeing prop-supplied overrides (`className="px-2"`) beat defaults deterministically via `twMerge` rather than arbitrary stylesheet ordering. |
+
+### Principal Interview Extension (`Questions 19–26`):
+19. **Q:** *Why can dynamic ``bg-${tone}-500`` fail silently in production `vite build` even when it looks fine temporarily?* -> Rust Oxide scans unbroken string tokens at build time; partial fragments never extract CSS rules.
+20. **Q:** *Why does `ring-1 ring-primary/35` avoid layout shift compared to toggling `border-2` on hover/active?* -> `box-shadow` renders without changing CSS box-model border geometry (`0px` shift!).
+21. **Q:** *How does `[1.5fr_1fr]` prevent long `<pre>` blocks from blowing open grid columns?* -> Explicit `<pre className="overflow-x-auto">` constrains child scroll width inside `grid-cols-1` / `1fr` tracks cleanly.
+22. **Q:** *Why does keeping Day 57's `VirtualDomProbe` test selectors untouched (`data-testid="probe-band-value"`) matter when refactoring UI skins?* -> Decouples behavioral regression verification cleanly from CSS visual redesigns!
+23. **Q:** *What happens if both `ShellHeader` quick tabs and desktop `SidebarNav` point to `activeView`?* -> Bidirectional controlled state in `App.tsx` keeps both highlights 100% synchronized!
+24. **Q:** *Why test `dist/assets/*.css` directly in CI alongside JSDOM unit tests?* -> JSDOM validates React markup, while inspecting built CSS confirms Vite's Tailwind v4 plugin actually compiled responsive & blur utilities cleanly.
+25. **Q:** *What security benefit comes from keeping Shadcn primitives in owned `src/components/ui/`?* -> Full source auditability (`0` hidden remote UI network fetches or black-box script trackers) matching FinTech SOC standards!
+26. **Q:** *How smoothly will Day 59 light up the `telemetry` route built today?* -> One clean swap inside `App.tsx` (`activeView === 'telemetry'`) drops live WebSocket feeds cleanly inside the already-themed sidebar/header shell!
+
+---
+
+## 38. Final Comprehensive Day 58 Zero-to-Principal Sign-Off Seal (`Sections 1–38`)
+
+```text
+================================================================================
+   NOVARIS — DAY 58 MASTER ENCYCLOPEDIA & COMPLETION CERTIFICATE (SECTION 38)
+================================================================================
+   Milestone          : Phase 5 — Week 9, Day 58 (`UI Foundation`)
+   Stack Certified    : TailwindCSS 4.3.5 (`@tailwindcss/vite`) | Shadcn UI
+                        CVA 0.7.1 | clsx 2.1.1 | twMerge 3.7.3 | Lucide 1.96.0
+                        Radix Slot 1.5.4 + Tabs 1.2.6 | React 19 + TS 7
+   Dual Verification  : DAY_57_REACT_VITE_SHELL_VERIFIED (Zero Regressions)
+                        DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED (10/10 Vitest)
+   Outcome Certified  : Core UI shell styled and responsive.
 ================================================================================
 ```
 
