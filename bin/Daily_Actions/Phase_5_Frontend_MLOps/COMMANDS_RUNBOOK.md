@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_57_Verified_%7C_Day_58_Next)-00E676?style=flat-square&logo=vite&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_58_Verified_%7C_Day_59_Next)-00E676?style=flat-square&logo=tailwindcss&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -58,7 +58,14 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
    - 1.6 Full 4-Stage Automated Day 57 Certification Harness (`verify_day57_react.ps1` / `.sh`)
    - 1.7 Interactive Live Vite HMR Dev Server (`:5173`) & Manual HTTP/ESM Probes
    - 1.8 Day 57 Troubleshooting, Clean Rebuild & Port Recovery Commands
-2. [Day 58 — UI Foundation (`TailwindCSS + Shadcn UI`) `[Pending]`](#2-day-58--ui-foundation-tailwindcss--shadcn-ui-pending)
+2. [Day 58 — UI Foundation (`TailwindCSS v4.3.5 + Shadcn UI + Radix`, Nav & Dual Themes) ✅](#2-day-58--ui-foundation-tailwindcss-v435--shadcn-ui--radix-nav--dual-themes-)
+   - 2.1 TailwindCSS v4 + Shadcn Dependencies & `components.json` Validation
+   - 2.2 Strict TypeScript + Combined Vitest Specs (`10/10 PASSED`: `App.test.tsx` + `ui.test.tsx`)
+   - 2.3 Tailwind v4 Production CSS Audit & `ui-vendor` Chunk Verification (`dist/assets/`)
+   - 2.4 Full 5-Stage Automated Day 58 Certification Harness (`verify_day58_ui.ps1` / `.sh`)
+   - 2.5 Cumulative Day 57 + Day 58 Regression Gate
+   - 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Inspection
+   - 2.7 Troubleshooting Day 58 Tailwind Cascade & Radix UI Issues
 3. [Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`](#3-day-59--websocket-basics-live-real-time-push-with-zero-refresh-pending)
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
 5. [Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`](#5-day-61--analyst-triage-ui-flagged-review-queue--shap-display-pending)
@@ -249,9 +256,105 @@ npm run build
 
 ---
 
-## 2. Day 58 — UI Foundation (`TailwindCSS + Shadcn UI`) `[Pending]`
+## 2. Day 58 — UI Foundation (`TailwindCSS v4.3.5 + Shadcn UI + Radix`, Nav & Dual Themes) ✅
 
-*Tailwind CSS theme configuration, responsive shell, navigation layout, and Shadcn UI component generation commands will be added here on Day 58.*
+### 2.1 TailwindCSS v4 + Shadcn Dependencies & `components.json` Validation
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Confirm Tailwind v4, CVA, tailwind-merge, lucide-react & Radix primitives (`0 vulnerabilities`):
+npm ls --depth=0
+npm audit
+Get-Content components.json
+```
+
+---
+
+### 2.2 Strict TypeScript + Combined Vitest Specs (`10/10 PASSED`: `App.test.tsx` + `ui.test.tsx`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Check all TypeScript definitions cleanly (`0` errors):
+npm run typecheck
+
+# Run full JSDOM UI suite (`App.test.tsx` 5/5 + `ui.test.tsx` 5/5 = 10/10 PASSED):
+npx vitest run --reporter=verbose
+
+# Run targeted Day 58 UI & theme specs only:
+npx vitest run tests/ui.test.tsx
+```
+
+---
+
+### 2.3 Tailwind v4 Production CSS Audit & `ui-vendor` Chunk Verification (`dist/assets/`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+# Compile TypeScript + Vite 8 + Tailwind v4 Rust Oxide bundle (`754ms`):
+npm run build
+
+# Verify utility classes (`grid-cols-1`, `backdrop-blur`) emitted into CSS & `ui-vendor` chunk created:
+Get-ChildItem dist\assets | Select-Object Name, Length
+Select-String -Path dist\assets\*.css -Pattern "grid-cols-1|backdrop-blur|data-theme"
+```
+
+---
+
+### 2.4 Full 5-Stage Automated Day 58 Certification Harness (`verify_day58_ui.ps1` / `.sh`)
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/frontend/verify_day58_ui.sh
+```
+
+*Expected verification stamp:* **`DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED`**
+
+---
+
+### 2.5 Cumulative Day 57 + Day 58 Regression Gate
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+```
+
+---
+
+### 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Inspection
+
+```powershell
+# Terminal 1 — Launch responsive Tailwind + Shadcn UI dev server (`http://127.0.0.1:5173`):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+```
+
+```powershell
+# Terminal 2 — Probe live ESM compilation of theme CSS, Shadcn Button & SidebarNav:
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/styles/tokens.css" -UseBasicParsing).Content | Select-String -Pattern "data-theme"
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/components/ui/button.tsx" -UseBasicParsing).StatusCode
+(Invoke-WebRequest -Uri "http://127.0.0.1:5173/src/components/SidebarNav.tsx" -UseBasicParsing).StatusCode
+```
+
+---
+
+### 2.7 Troubleshooting Day 58 Tailwind Cascade & Radix UI Issues
+
+```powershell
+# If Vite caches pre-Day-58 deps cleanly flush optimizer cache & re-verify:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue .\node_modules\.vite, .\dist
+npm run build
+```
 
 ---
 

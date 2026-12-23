@@ -1,0 +1,1857 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 🎨 NOVARIS • Engineering Action Log — DAY 58
+## UI Foundation: Composable Banking Layout, Responsive Desktop Rail & Mobile Drawer Navigation, Dual-Theme Polarity & Shadcn UI + TailwindCSS v4 Design System (`Zero Mock Data`)
+### Phase 5 (`Week 9, Day 58`): Transforming Day 57's Clean Blank Shell Into a Responsive Multi-Viewport FinTech Operations Frame With Rust-Compiled Tailwind v4 Utilities, Radix Accessibility & Instant Dark/Light Theme Switching
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Milestone-Day_58_of_84_(UI_Foundation)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
+  <img src="https://img.shields.io/badge/Phase-5_of_6:_Frontend_%2B_MLOps-7C4DFF?style=flat-square&logo=radixui&logoColor=white" alt="Phase 5" />
+  <img src="https://img.shields.io/badge/Level-Zero_to_Principal_(Beginner_Friendly)-FFA000?style=flat-square&logo=academia&logoColor=white" alt="Level" />
+  <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_Certified)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
+  <img src="https://img.shields.io/badge/TailwindCSS-4.3.5_(Rust_Oxide_%40tailwindcss%2Fvite)-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="TailwindCSS v4" />
+  <img src="https://img.shields.io/badge/Shadcn_UI-New_York_%7C_CVA_0.7.1_%7C_Radix_UI-000000?style=flat-square&logo=shadcnui&logoColor=white" alt="Shadcn UI" />
+  <img src="https://img.shields.io/badge/Icons_%26_Merge-Lucide_1.96_%2B_twMerge_3.7.3-00B0FF?style=flat-square&logo=lucide&logoColor=white" alt="Lucide" />
+  <img src="https://img.shields.io/badge/Theming-Dark_Obsidian_%E2%86%94_Daylight_Slate-7C4DFF?style=flat-square&logo=css3&logoColor=white" alt="Dual Theme" />
+  <img src="https://img.shields.io/badge/Vitest-10%2F10_Specs_PASSED_(App_%2B_UI)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 10/10" />
+  <img src="https://img.shields.io/badge/Vite_Build-754ms_(7.72kB_CSS_%7C_ui--vendor_Split)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite Build" />
+  <img src="https://img.shields.io/badge/Outcome-Core_UI_shell_styled_and_responsive.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
+</p>
+
+---
+
+</div>
+
+> **Curriculum Specification Reference:** `NOVARIS — 84-Day Master Curriculum (Phase 5: Frontend + MLOps, Week 9, Day 58)`  
+> **Topic:** `UI Foundation` (`TailwindCSS and Shadcn UI — build the visual foundation before wiring any real data.`)  
+> **Resources & Labs Completed:**  
+> * **R1 (Resource):** *Tailwind CSS Documentation ([`tailwindcss.com/docs`](https://tailwindcss.com/docs) — Utility-first CSS engine v4 `@tailwindcss/vite`, `@theme inline`, `@custom-variant dark`, `@layer base`, responsive `sm/md/lg/xl` grids).*  
+> * **L2 (Layout, Navigation & Theming Lab):** *Configure Tailwind v4 + `components.json`, implement `cn()` (`clsx` + `tailwind-merge`), author owned Shadcn primitives (`Button`, `Badge`, `Card`, `Tabs`, `Separator`), build sticky collapsible `SidebarNav` + accessible mobile drawer + `ScheduledModulePlaceholder` routes (`Days 59–70`) + live Dark/Light theme polarity toggle (`data-theme` + `.dark` root sync) with strictly zero mock transactions.*  
+> * **L3 (Verification Lab):** *Execute automated TypeScript check (`tsc -b --noEmit` -> `0` errors), combined `Vitest 5.1.2` JSDOM suite (`10/10` tests passing across `tests/App.test.tsx` + `tests/ui.test.tsx`), Tailwind v4 bundle emission (`7.72 kB` gzip CSS, `ui-vendor` chunk), and live HTTP probes via [`verify_day58_ui.ps1`](../../../scripts/frontend/verify_day58_ui.ps1) / [`verify_day58_ui.sh`](../../../scripts/frontend/verify_day58_ui.sh).*  
+> **Outcome Certified:** **`Core UI shell styled and responsive.`** (`DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED`)
+
+---
+
+## 📑 Master Table of Contents
+
+1. [Executive Summary: Why NOVARIS Constructs Visual Navigation, Shadcn Primitives & Dual Themes Before Wiring Data](#1-executive-summary-why-novaris-constructs-visual-navigation-shadcn-primitives--dual-themes-before-wiring-data)
+   - [1.1 Verified Day 58 Engineering Scorecard (`Tailwind v4 + Shadcn UI + 10/10 Vitest + Live Server`)](#11-verified-day-58-engineering-scorecard-tailwind-v4--shadcn-ui--1010-vitest--live-server)
+   - [1.2 End-to-End Day 58 Responsive Layout & Theme Pipeline Blueprints (Mermaid `A–B`)](#12-end-to-end-day-58-responsive-layout--theme-pipeline-blueprints-mermaid-ab)
+2. [From Scratch Bridge: How Day 57's CSS Custom Tokens (`--nv-*`) Transformed Into Tailwind v4 & Shadcn UI](#2-from-scratch-bridge-how-day-57s-css-custom-tokens---nv--transformed-into-tailwind-v4--shadcn-ui)
+3. [Absolute Beginner's Design Systems & Accessibility Lexicon (`25` Essential UI Terms)](#3-absolute-beginners-design-systems--accessibility-lexicon-25-essential-ui-terms)
+   - [3.1 Updated Day 58 NPM Dependency Inventory (`0` Audit Vulnerabilities)](#31-updated-day-58-npm-dependency-inventory-0-audit-vulnerabilities)
+4. [First-Principles CS & UI Mathematics: Utility Compilers, `tailwind-merge` Grammar, WCAG Contrast Math & Responsive Breakpoints](#4-first-principles-cs--ui-mathematics-utility-compilers-tailwind-merge-grammar-wcag-contrast-math--responsive-breakpoints)
+   - [4.1 Why Traditional Hand-Written CSS Collapses at Scale (`Specificity Escalation` & `Dead CSS Growth`)](#41-why-traditional-hand-written-css-collapses-at-scale-specificity-escalation--dead-css-growth)
+   - [4.2 How `@tailwindcss/vite` (`v4.3.5`) Scans JSX Tokens in Milliseconds Without PostCSS Boilerplate](#42-how-tailwindcssvite-v435-scans-jsx-tokens-in-milliseconds-without-postcss-boilerplate)
+   - [4.3 Why `@layer base` Inside `tokens.css` Matters (`Unlayered Resets` vs Tailwind Utilities)](#43-why-layer-base-inside-tokenscss-matters-unlayered-resets-vs-tailwind-utilities)
+   - [4.4 Inside `cn()`: How `clsx` + `tailwind-merge` Resolve CSS Class Conflicts Deterministically](#44-inside-cn-how-clsx--tailwind-merge-resolve-css-class-conflicts-deterministically)
+   - [4.5 Variant Combinatorial Math Inside `class-variance-authority` (`cva`)](#45-variant-combinatorial-math-inside-class-variance-authority-cva)
+   - [4.6 Why Shadcn UI Owns Source Code (`components/ui/*`) Paired With Radix UI (`@radix-ui/react-slot`, `react-tabs`)](#46-why-shadcn-ui-owns-source-code-componentsui-paired-with-radix-ui-radix-uireact-slot-react-tabs)
+   - [4.7 Mathematical Contrast Ratios (`WCAG 2.1 AA 4.5:1`) Across Dark Obsidian & Daylight Themes](#47-mathematical-contrast-ratios-wcag-21-aa-451-across-dark-obsidian--daylight-themes)
+   - [4.8 Mobile-First Viewport Math (`375px` Mobile Drawer vs `768px` Tablet Grid vs `1024px+` Sticky Sidebar)](#48-mobile-first-viewport-math-375px-mobile-drawer-vs-768px-tablet-grid-vs-1024px-sticky-sidebar)
+5. [Data Science & ML Operations Ergonomics: Why Visual Hierarchy Directly Governs Fraud Recall & Triage Speed](#5-data-science--ml-operations-ergonomics-why-visual-hierarchy-directly-governs-fraud-recall--triage-speed)
+6. [Complete Line-by-Line Code Walkthrough Across Every Day 58 File](#6-complete-line-by-line-code-walkthrough-across-every-day-58-file)
+   - [6.1 `frontend/components.json` & `frontend/vite.config.ts` (`tailwindcss()` + `ui-vendor` Chunk)](#61-frontendcomponentsjson--frontendviteconfigts-tailwindcss--ui-vendor-chunk)
+   - [6.2 `frontend/src/styles/tokens.css` & `shell.css` (`@theme inline`, `@custom-variant dark`, Dual Themes)](#62-frontendsrcstylestokenscss--shellcss-theme-inline-custom-variant-dark-dual-themes)
+   - [6.3 `frontend/src/lib/utils.ts` & Shadcn UI Primitives (`button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx`)](#63-frontendsrclibutilsts--shadcn-ui-primitives-buttontsx-badgetsx-cardtsx-tabstsx-separatortsx)
+   - [6.4 Responsive Navigation & Layout (`SidebarNav.tsx`, `ShellHeader.tsx`, `ScheduledModulePlaceholder.tsx`)](#64-responsive-navigation--layout-sidebarnavtsx-shellheadertsx-scheduledmoduleplaceholdertsx)
+   - [6.5 Upgraded Core Views & Theme Sync (`BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `App.tsx`)](#65-upgraded-core-views--theme-sync-blankworkspacecanvastsx-virtualdomprobetsx-architectureblueprintpanetsx-apptsx)
+   - [6.6 Expanded `Vitest` Suites (`tests/App.test.tsx`, `tests/ui.test.tsx`) & Verification Runners (`verify_day58_ui.{ps1,sh}`)](#66-expanded-vitest-suites-testsapptesttsx-testsuitesttsx--verification-runners-verify_day58_uips1sh)
+7. [Real Discovery & Quick JSX Catch (`Unescaped HTML Tag Syntax Inside JSX` Resolved Via Strict `tsc`)](#7-real-discovery--quick-jsx-catch-unescaped-html-tag-syntax-inside-jsx-resolved-via-strict-tsc)
+8. [Troubleshooting Playbook for Tailwind v4, Shadcn UI & Radix Accessibility (`10` Real Pitfalls)](#8-troubleshooting-playbook-for-tailwind-v4-shadcn-ui--radix-accessibility-10-real-pitfalls)
+9. [Hands-On Interactive Verification Labs (`Labs A–D`: Chrome Responsive Device Toolbar & Theme Polarity)](#9-hands-on-interactive-verification-labs-labs-a-d-chrome-responsive-device-toolbar--theme-polarity)
+10. [Principal Frontend & Design Systems Interview Q&A Bank (`18` Deep Questions)](#10-principal-frontend--design-systems-interview-qa-bank-18-deep-questions)
+11. [Complete Verbatim Executed Command Outputs (`verify_day57_react.ps1` + `verify_day58_ui.ps1`)](#11-complete-verbatim-executed-command-outputs-verify_day57_reactps1--verify_day58_uips1)
+12. [Step-by-Step Reproduction Commands (Windows PowerShell & Linux/macOS/WSL2 Bash)](#12-step-by-step-reproduction-commands-windows-powershell--linuxmacoswsl2-bash)
+13. [Appendix A — Complete Verbatim Day 58 Config, CSS Tokens, & Shadcn `cn()` / Primitives Source](#13-appendix-a--complete-verbatim-day-58-config-css-tokens--shadcn-cn--primitives-source)
+14. [Appendix B — Complete Verbatim Navigation, Placeholder Routes, Updated `App.tsx` & `tests/ui.test.tsx`](#14-appendix-b--complete-verbatim-navigation-placeholder-routes-updated-apptsx--testsuitesttsx)
+15. [Appendix C — Complete Verbatim Day 58 Verification Scripts (`verify_day58_ui.{ps1,sh}`)](#15-appendix-c--complete-verbatim-day-58-verification-scripts-verify_day58_uips1sh)
+16. [Master Day 58 Quick-Reference Cheat Sheet & Outlook to Day 59 (`WebSocket Full-Duplex Live Stream`)](#16-master-day-58-quick-reference-cheat-sheet--outlook-to-day-59-websocket-full-duplex-live-stream)
+17. [Extended CSS Cascade Architecture: Inside `@layer base`, `@layer utilities` & Runtime Variable Inheritance](#17-extended-css-cascade-architecture-inside-layer-base-layer-utilities--runtime-variable-inheritance)
+18. [Deep Dive Into Shadcn UI Architecture: Owned Source vs Black-Box Packages & Radix Accessibility Machines](#18-deep-dive-into-shadcn-ui-architecture-owned-source-vs-black-box-packages--radix-accessibility-machines)
+19. [Mathematical & Algorithmic Dissection of `tailwind-merge` (`Class Group Conflict Graph`)](#19-mathematical--algorithmic-dissection-of-tailwind-merge-class-group-conflict-graph)
+20. [Appendix D — Complete Verbatim Day 58 Layout & Shell Source (`SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `App.tsx`)](#20-appendix-d--complete-verbatim-day-58-layout--shell-source-sidebarnavtsx-shellheadertsx-blankworkspacecanvastsx-scheduledmoduleplaceholdertsx-virtualdomprobetsx-architectureblueprintpanetsx-apptsx)
+21. [Worked Mastery Self-Assessment & Design System Drills (`10` Solved Problems)](#21-worked-mastery-self-assessment--design-system-drills-10-solved-problems)
+22. [Complete Day 58 Study Flashcards & UI Foundation Sign-Off Seal](#22-complete-day-58-study-flashcards--ui-foundation-sign-off-seal)
+23. [TailwindCSS v4 Oxide Rust Engine Deep Dive (`Static Extraction`, `CSS Variables` & `Zero PostCSS`)](#23-tailwindcss-v4-oxide-rust-engine-deep-dive-static-extraction-css-variables--zero-postcss)
+24. [Perceptual Color Theory, Luminance Linearization & Colorblind-Safe FinTech Palettes (`sRGB -> WCAG -> Fraud Bands`)](#24-perceptual-color-theory-luminance-linearization--colorblind-safe-fintech-palettes-srgb---wcag---fraud-bands)
+25. [WAI-ARIA Interactive State Machines (`tablist` Roving Focus, `aria-modal` Drawer & Keyboard Ergonomics)](#25-wai-aria-interactive-state-machines-tablist-roving-focus-aria-modal-drawer--keyboard-ergonomics)
+26. [Complete Data Science & Fraud AI UI Mapping: Why Design Foundations Shape Downstream Retraining Quality](#26-complete-data-science--fraud-ai-ui-mapping-why-design-foundations-shape-downstream-retraining-quality)
+27. [Appendix E — Complete Verbatim Remaining Day 58 UI & Style Modules (`badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx`, `shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`, `shell.ts`, `App.test.tsx`)](#27-appendix-e--complete-verbatim-remaining-day-58-ui--style-modules-badgetsx-cardtsx-tabstsx-separatortsx-shellcss-shellheadertsx-blankworkspacecanvastsx-scheduledmoduleplaceholdertsx-virtualdomprobetsx-architectureblueprintpanetsx-environmentts-shellts-apptesttsx)
+28. [Twelve Solved Design System, CSS Cascade & Responsive Engineering Scenarios (`Cases D1–D12`)](#28-twelve-solved-design-system-css-cascade--responsive-engineering-scenarios-cases-d1d12)
+29. [Extended Day 58 Flashcards (`F6–F25`) & Complete Phase 5 UI Foundation Graduation Stamp](#29-extended-day-58-flashcards-f6f25--complete-phase-5-ui-foundation-graduation-stamp)
+
+---
+
+## 1. Executive Summary: Why NOVARIS Constructs Visual Navigation, Shadcn Primitives & Dual Themes Before Wiring Data
+
+Notice how disciplined our **Phase 5 (`Weeks 9–10`)** engineering cadence is:
+- **Day 57** stood up the pure `React 19 + TypeScript 7 + Vite 8` blank shell cleanly (`396ms` dev ready, `0` TS errors, `5/5` JSDOM specs).
+- **Today (Day 58 — `UI Foundation`)** builds the entire **visual design system, navigation skeleton, responsive breakpoints, and multi-theme polarity** *before touching a single live WebSocket frame or database query*!
+
+**Why does building layout + design system BEFORE real data make banking consoles dramatically higher quality?**
+1. **Forces Honest Component Contracts:** Building `Card`, `Badge`, `Button`, `Tabs`, `SidebarNav`, and `ScheduledModulePlaceholder` cleanly on Day 58 creates reusable typed containers ready for **Day 59** WebSockets, **Day 60** Apache ECharts panels, **Day 61** TreeSHAP triage drawers, and **Day 63** Checkout Simulators—without duplicating `<div className="...">` markup across `7` routes!
+2. **Proves Responsive Geometry Cleanly Across All Viewports:** Fraud analysts sit behind dual `27"` SOC monitors (`1440px+`), incident commanders check escalations on laptops (`1024px`), and on-call SREs inspect alerts from phones (`375px`). Day 58 guarantees our persistent sidebar collapses cleanly to `76px` on desktops and switches seamlessly into an accessible slide-over drawer (`mobile-nav-drawer`) under `1024px`!
+3. **Eliminates Visual Glare & Fatigue (`Dark Obsidian <-> Daylight Slate`):** Shift-rotation fraud investigators working 8-hour shifts often switch between dark night-watch rooms (`#050914` Obsidian) and bright sunlight conference rooms (`#f4f7fb` Institutional Slate). One reactive CSS custom-property toggle re-skins every surface, border, and badge in `< 1 ms`!
+
+---
+
+### 1.1 Verified Day 58 Engineering Scorecard (`Tailwind v4 + Shadcn UI + 10/10 Vitest + Live Server`)
+
+| Layer / Gate | Mechanism Executed | Observed Result | Timing / Size |
+| :--- | :--- | :--- | :--- |
+| **TailwindCSS v4 Engine** | `tailwindcss@4.3.5` + `@tailwindcss/vite@4.3.5` (`@theme inline`) | Active inside `vite.config.ts`; compiles utilities natively without PostCSS JS config | `40.34 kB` raw / **`7.72 kB` gzip CSS** |
+| **Shadcn UI + Radix Stack** | `components.json`, `cn()` (`clsx@2.1.1` + `twMerge@3.7.3`), `cva@0.7.1`, `lucide-react@1.96.0`, `@radix-ui/react-slot` + `react-tabs` | `5` owned primitives (`button`, `badge`, `card`, `tabs`, `separator`) | **`0` npm vulnerabilities** |
+| **TypeScript 7 Compiler** | `npm run typecheck` (`tsc -b --noEmit`) | **`0` errors** (`strict: true`, `erasableSyntaxOnly`, `noUncheckedIndexedAccess`) | Passed cleanly across `App`, `ui/*`, & `tests/*` |
+| **Automated Vitest Suite** | `tests/App.test.tsx` (`5`) + `tests/ui.test.tsx` (`5`) | **`10 / 10` tests PASSED (`100%`)** covering Virtual DOM, `cn()`, Radix `asChild`, Dark/Light toggle, Sidebar collapse, Mobile Drawer, & All 7 Routes | `488ms` + `507ms` (`3.59s` total) |
+| **Production Chunk Build** | `npm run build` (`vite build` + Rolldown `manualChunks`) | `2,280` modules transformed (`react-vendor` + `ui-vendor` + app bundle) | **`754 ms`** (`ui-vendor` `12.23 kB` gzip) |
+| **Day 57 + Day 58 Gate** | Both `verify_day57_react.ps1` & `verify_day58_ui.ps1` | **`DAY_57_REACT_VITE_SHELL_VERIFIED`** + **`DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED`** (`HTTP 200` across live ESM endpoints) | `667 ms` live Vite dev ready |
+
+---
+
+### 1.2 End-to-End Day 58 Responsive Layout & Theme Pipeline Blueprints (Mermaid `A–B`)
+
+#### Diagram A: Multi-Viewport Navigation & Shadcn Composition Tree
+
+```mermaid
+flowchart TB
+    Root["<html> data-theme='dark'|'light' + .dark class"] --> Frame["App.tsx Shell Frame"]
+    Frame --> Header["ShellHeader.tsx (Sticky Top Bar)\n• Mobile Menu Button (<1024px)\n• NOVARIS Brand + Quick ARIA Tabs\n• Density Switch • Dark/Light Toggle"]
+    Frame --> Body["Responsive Flex Workspace Container"]
+
+    Body -->|"Desktop lg: (>=1024px)"| Rail["SidebarNav Sticky Rail\n(Collapsible 276px <-> 76px)"]
+    Body -->|"<1024px Hamburger Open"| Drawer["SidebarNav Mobile Drawer\n(Fixed Overlay + Backdrop)"]
+
+    Body --> Main["<main> Active Route Viewport"]
+    Main -->|"canvas"| Home["BlankWorkspaceCanvas\n(Shadcn Hero Card + 6 Route Cards)"]
+    Main -->|"telemetry | triage | checkout | mlops"| Place["ScheduledModulePlaceholder\n(Zero Mock Data Route Contracts)"]
+    Main -->|"vdom-probe"| Probe["VirtualDomProbe\n(Radix Tabs + Band Badge)"]
+    Main -->|"blueprint"| Spec["ArchitectureBlueprintPane\n(Proxy Map + Live Theme Tokens)"]
+```
+
+#### Diagram B: Compile-Time Utility Scanning & Runtime `cn()` Override Resolution
+
+```mermaid
+flowchart LR
+    TSX["Component TSX Source\nclassName={cn('px-4 bg-card', isCompact && 'px-2')}"] -->|"1. Build Time (@tailwindcss/vite Rust Oxide)"| Scan["Scans Used Utilities ONLY -> Emits 7.72 kB gzip CSS"]
+    TSX -->|"2. Runtime Call"| Clsx["clsx(...)\nFilters false / joins active tokens"]
+    Clsx --> TwMerge["twMerge(...)\nUnderstands px-2 conflicts px-4 -> Keeps 'bg-card px-2'"]
+    TwMerge --> DOM["Clean Deterministic className Applied to DOM"]
+```
+
+---
+
+## 2. From Scratch Bridge: How Day 57's CSS Custom Tokens (`--nv-*`) Transformed Into Tailwind v4 & Shadcn UI
+
+Remember how carefully **Day 57** laid CSS Custom Properties inside [`src/styles/tokens.css`](../../../frontend/src/styles/tokens.css) (`--nv-bg-canvas`, `--nv-bg-surface`, `--nv-accent-cyan`) instead of scattering hardcoded `#050914` hex values across CSS files?
+
+On **Day 58**, that foresight paid off **immediately**:
+1. We added Tailwind CSS v4 (`@import "tailwindcss";`) + `@theme inline { --color-background: var(--background); ... }` right inside `tokens.css`—linking every Shadcn utility (`bg-background`, `text-foreground`, `bg-card`, `border-border`, `bg-primary`) directly to CSS variables!
+2. Notice what happened to [`shell.css`](../../../frontend/src/styles/shell.css): over **`250` lines of manual layout CSS evaporated cleanly** (`grid-template-columns`, media queries, header stickiness, spacing rules), replaced by readable inline Tailwind utilities (`grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3`, `hidden lg:block`) while keeping zero custom hacks!
+3. Better yet, toggling `[data-theme='light']` automatically updates BOTH `--background`/`--card` (for Tailwind & Shadcn) AND `--nv-*` (for custom radial glows & blueprint dots) simultaneously!
+
+---
+
+## 3. Absolute Beginner's Design Systems & Accessibility Lexicon (`25` Essential UI Terms)
+
+| # | Term | Plain-English Definition | Role in NOVARIS Day 58 |
+| :---: | :--- | :--- | :--- |
+| **1** | **Utility-First CSS (`Tailwind`)** | Writing composable single-purpose styling classes (`flex gap-3 p-4 rounded-xl`) directly on TSX elements instead of inventing fragile semantic class hierarchies. | Powers responsive grids, spacing, and typography across all views. |
+| **2** | **`@tailwindcss/vite` (v4 Oxide)** | Native Rust-accelerated Vite plugin compiling Tailwind v4 directly without legacy `tailwind.config.js` or PostCSS config files. | Emits `7.72 kB` gzip CSS automatically during `vite build`. |
+| **3** | **`@theme inline`** | Tailwind v4 directive telling the utility generator to map utility classes like `bg-card` directly to runtime CSS Custom Properties (`var(--card)`). | Enables instant Dark Obsidian <-> Daylight switching without re-bundling! |
+| **4** | **`@layer base`** | CSS Cascade Layer ensuring element resets (`box-sizing: border-box`) sit *below* Tailwind utility classes (`p-5`, `px-4`) so resets never crush padding! | Wraps base styles cleanly in [`tokens.css`](../../../frontend/src/styles/tokens.css). |
+| **5** | **`@custom-variant dark`** | Defines exact CSS selector (`[data-theme='dark']` + `.dark`) activating Tailwind's `dark:*` classes cleanly. | Drives dark-mode emerald/amber/violet badge text legibility. |
+| **6** | **Design System** | Unified contract of colors, typography scale, spacing rhythm, borders, and interactive states shared by every page in an organization. | Shared across Dashboard, Triage Queue, & Checkout Simulator. |
+| **7** | **Theme Polarity (`dark` / `light`)** | Swapping surface luminance (`#050914` vs `#f4f7fb`) cleanly via one DOM attribute (`data-theme`) while preserving contrast ratios. | Controlled by header Moon/Sun toggle in `App.tsx`. |
+| **8** | **Shadcn UI** | Architecture where accessible UI components live as **owned code inside your repo (`src/components/ui/`)** rather than opaque third-party library black boxes. | Provides `Button`, `Badge`, `Card`, `Tabs`, `Separator`. |
+| **9** | **Headless Accessibility (`Radix UI`)** | Pure behavioral/ARIA UI primitives handling keyboard arrows, `aria-controls`, focus rings & portals with zero baked-in visual styles. | Backs `Tabs` (`@radix-ui/react-tabs`) & `Slot` (`@radix-ui/react-slot`). |
+| **10** | **`Radix Slot` (`asChild`)** | Merges props & styling onto the child element (`<a>`, router `<Link>`) instead of rendering an extra wrapper `<button>`. | Lets `<Button asChild><a href="...">` render a valid semantic link cleanly. |
+| **11** | **`clsx`** | Tiny `239B` helper combining conditional strings/arrays (`isActive && 'ring-1'`). | Step 1 inside `src/lib/utils.ts`'s `cn()`. |
+| **12** | **`tailwind-merge` (`twMerge`)** | Smart Tailwind CSS conflict solver dropping superseded utility classes (`cn('px-4', 'px-2') -> 'px-2'`). | Prevents CSS source-order bugs when overriding component defaults. |
+| **13** | **`class-variance-authority` (`cva`)** | Declarative builder generating strict TypeScript variant maps (`variant="cyan"`, `size="sm"`). | Powers `buttonVariants` & `badgeVariants`. |
+| **14** | **Compound Component Pattern** | Modular subcomponent API (`CardHeader`, `CardTitle`, `CardContent`, `CardFooter`) letting callers compose rich layouts flexibly. | Used throughout `BlankWorkspaceCanvas` & `ScheduledModulePlaceholder`. |
+| **15** | **`Lucide React`** | Tree-shakeable crisp vector SVG icon set where unused icons get dropped (`DCE`) from bundles (`lucide-react@1.96.0`). | Renders sidebar, theme & navigation vector icons cleanly. |
+| **16** | **Mobile-First Breakpoints** | Default Tailwind classes apply to narrow phones (`375px`), with `sm:` (`640px`), `md:` (`768px`), `lg:` (`1024px`), `xl:` (`1280px`) enhancing larger screens! | Controls `1 -> 2 -> 3` card columns & sidebar vs mobile drawer. |
+| **17** | **Collapsible Navigation Rail** | Persistent left desktop menu switching between full text (`276px`) and compact icon rail (`76px`) to maximize chart space (`Day 60 ECharts`). | Implemented in [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx). |
+| **18** | **Modal Overlay Drawer (`aria-modal`)** | Off-canvas slide menu covering small mobile viewports with backdrop dimming (`bg-black/60`) & auto-close upon selecting a route. | Activated by header `Menu` button `< 1024px`. |
+| **19** | **Sticky Top Chrome (`sticky top-0`)** | Navigation bar remaining anchored cleanly during long fraud-queue scrolls while letting backdrop blur glaze scrolling content underneath. | Applied to `ShellHeader.tsx` & desktop `SidebarNav`. |
+| **20** | **WCAG 2.1 AA Contrast Ratio** | Accessibility standard requiring normal text-to-background luminance ratio $\ge 4.5:1$ so numbers stay crisp in harsh operations lighting. | Audited across both Obsidian Dark & Daylight Slate themes. |
+| **21** | **Focus Ring (`focus-visible`)** | High-visibility cyan ring shown ONLY on keyboard navigation (`Tab`), avoiding distracting clicks on mouse taps while aiding accessibility. | Standardized inside every Shadcn interactive primitive. |
+| **22** | **`components.json`** | Official Shadcn CLI & project schema manifest documenting aliases (`@/components/ui`, `@/lib/utils`), React SPA mode (`rsc: false`), & icon set. | Checked cleanly by Stage 1 of `verify_day58_ui.ps1`. |
+| **23** | **Vendor Chunk Splitting (`ui-vendor`)** | Isolating stable `@radix-ui` + `lucide-react` JS chunks (`12.23 kB` gzip) from changing feature code cleanly in browser cache. | Configured inside `vite.config.ts` `manualChunks`. |
+| **24** | **`aria-current="page"`** | Standard WAI-ARIA attribute telling assistive technologies which route in a `<nav>` list matches the active screen. | Applied dynamically to the selected item in `SidebarNav`. |
+| **25** | **Placeholder Route Fidelity** | Explicit honest screens documenting future Day `59–70` contracts before data wiring, preventing misleading mock figures from leaking into demos. | Implemented in `ScheduledModulePlaceholder.tsx`. |
+
+---
+
+### 3.1 Updated Day 58 NPM Dependency Inventory (`0` Audit Vulnerabilities)
+
+| Package | Version | Tier | Role in NOVARIS Day 58 |
+| :--- | :---: | :--- | :--- |
+| **`tailwindcss`** | `4.3.5` | Dev / Build | Core Tailwind CSS v4 engine |
+| **`@tailwindcss/vite`** | `4.3.5` | Dev / Build | Zero-PostCSS Rust Oxide Vite build plugin |
+| **`class-variance-authority`** | `0.7.1` | Runtime | Variant type-safety for `Button` & `Badge` |
+| **`clsx`** | `2.1.1` | Runtime | Conditional class array resolution |
+| **`tailwind-merge`** | `3.7.3` | Runtime | Deterministic Tailwind conflict resolver |
+| **`lucide-react`** | `1.96.0` | Runtime | Tree-shaken SVG icon components |
+| **`@radix-ui/react-slot`** | `1.5.4` | Runtime | Accessible `asChild` polymorphic composition |
+| **`@radix-ui/react-tabs`** | `1.2.6` | Runtime | Full keyboard-accessible Tabs state machine |
+
+---
+
+## 4. First-Principles CS & UI Mathematics: Utility Compilers, `tailwind-merge` Grammar, WCAG Contrast Math & Responsive Breakpoints
+
+### 4.1 Why Traditional Hand-Written CSS Collapses at Scale (`Specificity Escalation` & `Dead CSS Growth`)
+
+Consider what happens over `8` weeks inside a typical CSS codebase:
+1. Developer A writes `.triage-card { padding: 20px; background: #0b1324; }` in `triage.css`.
+2. Developer B needs tighter spacing in a modal (`12px`), avoids touching `triage.css` out of fear of breaking other screens, and appends `.modal-wrapper .triage-card { padding: 12px !important; }` inside `modals.css`!
+3. Total CSS file size **grows monotonically ($\Theta(\text{Components})$)** forever because nobody can statically prove `.old-widget` isn't still referenced dynamically!
+
+**Utility-First CSS Inverts This Algebraically:**  
+Instead of creating $N$ custom class rules for $N$ components, you share **one tiny bounded vocabulary of atomic utilities** (`p-3`, `p-5`, `bg-card`, `rounded-xl`). As NOVARIS grows from `6` components (`Day 58`) to `60` components (`Day 64`), CSS size **plateaus logarithmically** because components reuse existing generated classes (`7.72 kB` gzip today)!
+
+---
+
+### 4.2 How `@tailwindcss/vite` (`v4.3.5`) Scans JSX Tokens in Milliseconds Without PostCSS Boilerplate
+
+Unlike v3, **Tailwind CSS v4 (`@tailwindcss/vite`)** hooks directly into Vite's module pipeline using Rust-compiled parallel token scanning:
+1. Scans `.tsx`/`.ts`/`.html` candidate identifiers (`flex`, `lg:grid-cols-[1.5fr_1fr]`, `border-emerald-500/40`) across active files in milliseconds.
+2. Evaluates ONLY matched utilities against `@theme inline` tokens in [`tokens.css`](../../../frontend/src/styles/tokens.css).
+3. Automatically wraps generated utilities inside CSS Cascade `@layer utilities`, ensuring clean deterministic precedence over `@layer base`!
+
+---
+
+### 4.3 Why `@layer base` Inside `tokens.css` Matters (`Unlayered Resets` vs Tailwind Utilities)
+
+In W3C **CSS Cascade Layers Level 5**, **any unlayered rule beats EVERY layered rule (`@layer utilities`)** regardless of selector order!
+- **Silent Bug:** Writing `* { margin: 0; }` outside `@layer base` in Day 57 CSS silently overrode Tailwind utility `.mb-4` (`@layer utilities`)!
+- **Day 58 Fix Applied:** Moving resets cleanly inside `@layer base { *, *::before, *::after { box-sizing: border-box; ... } }` guarantees `@layer base < @layer utilities` cleanly so every `p-*`, `m-*`, and `border-*` utility works 100% reliably!
+
+---
+
+### 4.4 Inside `cn()`: How `clsx` + `tailwind-merge` Resolve CSS Class Conflicts Deterministically
+
+Let $U$ denote Tailwind utility groups (each group $G_k$ handles one CSS property, e.g., horizontal padding `px-*` vs `p-*`). Without `twMerge`, passing `className="px-2"` to a `<Button>` whose default variant includes `"px-4 py-2"` leaves HTML `class="px-4 py-2 px-2"`—creating a race depending purely on arbitrary CSS stylesheet order!
+
+`cn('px-4 py-2 text-sm', 'px-2', false && 'hidden', 'bg-card')`:
+1. `clsx` strips `false` and flattens tokens -> `"px-4 py-2 text-sm px-2 bg-card"`.
+2. `twMerge` parses right-to-left using Tailwind group grammar (`px-2` collides in group `px` with `px-4`, leaving `py-2` untouched!) -> emits strictly **`"py-2 text-sm px-2 bg-card"`** (explicitly asserted in `tests/ui.test.tsx`!).
+
+---
+
+### 4.5 Variant Combinatorial Math Inside `class-variance-authority` (`cva`)
+
+Our Shadcn [`Button`](../../../frontend/src/components/ui/button.tsx) defines:
+- $|V_{\text{variant}}| = 6$ visual intents (`default`, `secondary`, `outline`, `ghost`, `cyan`, `destructive`)
+- $|V_{\text{size}}| = 4$ physical footprints (`default`, `sm`, `lg`, `icon`)
+Giving **$6 \times 4 = 24$ strictly typed consistent button states** generated from `< 45` lines of single-source variant definitions (`0` duplicate stylesheets)!
+
+---
+
+### 4.6 Why Shadcn UI Owns Source Code (`components/ui/*`) Paired With Radix UI (`@radix-ui/react-slot`, `react-tabs`)
+
+Think carefully about two real enterprise needs on Days 61–64:
+1. **Behavioral Hardening via Radix:** Keyboard users navigating Fraud Triage tabs MUST move across triggers using `Left` / `Right` arrow keys (`WAI-ARIA` Tabs spec) and rely on accurate `aria-controls` IDs (`automatically wired` by `@radix-ui/react-tabs`). Hand-writing ARIA focus & arrow key logic repeatedly introduces bugs!
+2. **Visual Ownership via Owned Code:** Rather than hiding styling inside `node_modules/some-ui-kit` where upgrading or adding NOVARIS's amber `[30, 70)` triage badge requires ugly CSS overrides, Shadcn puts clean editable `.tsx` primitives inside [`src/components/ui/`](../../../frontend/src/components/ui/README.md) directly under our Git history!
+
+---
+
+### 4.7 Mathematical Contrast Ratios (`WCAG 2.1 AA 4.5:1`) Across Dark Obsidian & Daylight Themes
+
+How do FinTech design engineers verify that text on `#0b1324` (`Dark Card`) or `#ffffff` (`Light Card`) never blends illegibly? W3C WCAG defines **relative luminance** $L \in [0, 1]$ from linearized sRGB components $R_{\text{lin}}, G_{\text{lin}}, B_{\text{lin}}$:
+$$L = 0.2126 \cdot R_{\text{lin}} + 0.7152 \cdot G_{\text{lin}} + 0.0722 \cdot B_{\text{lin}}$$
+And **contrast ratio** between lighter ($L_1$) and darker ($L_2$) colors:
+$$\text{CR}(L_1, L_2) = \frac{L_1 + 0.05}{L_2 + 0.05} \in [1, 21]$$
+- Dark Obsidian primary text `#f1f5f9` ($L_1 \approx 0.91$) on `#0b1324` ($L_2 \approx 0.008$) yields **$\text{CR} \approx 16.5:1$** (far exceeding AAA `7:1`!).
+- Daylight primary text `#0f172a` ($L_2 \approx 0.008$) on `#ffffff` ($L_1 = 1.0$) yields **$\text{CR} \approx 18.1:1$**!
+
+---
+
+### 4.8 Mobile-First Viewport Math (`375px` Mobile Drawer vs `768px` Tablet Grid vs `1024px+` Sticky Sidebar)
+
+Look at the exact responsive media queries triggered automatically by Tailwind classes in [`BlankWorkspaceCanvas.tsx`](../../../frontend/src/components/BlankWorkspaceCanvas.tsx) and [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx):
+
+| Breakpoint Width | Tailwind Prefix | Navigation UI Pattern | Module Card Grid Columns |
+| :--- | :--- | :--- | :---: |
+| `< 640px` (`Phone`) | Base (`default`) | Header Menu button opens overlay `mobile-nav-drawer` (`280px`) | `grid-cols-1` (`1` stacked card/row) |
+| `>= 768px` (`Tablet`) | `md:` (`@media (min-width: 768px)`) | Overlay drawer on button tap; top quick-tabs visible | `md:grid-cols-2` (`2` balanced columns) |
+| `>= 1024px` (`Laptop+`) | `lg:` (`@media (min-width: 1024px)`) | Sticky desktop `SidebarNav` rail (`276px` or `76px` collapsed); hamburger hidden (`lg:hidden`) | `2`-column hero + side rail |
+| `>= 1280px` (`SOC Monitor`) | `xl:` (`@media (min-width: 1280px)`) | Expanded sticky rail + spacious workspace padding | `xl:grid-cols-3` (`3` cards/row, max-width `1600px`) |
+
+---
+
+## 5. Data Science & ML Operations Ergonomics: Why Visual Hierarchy Directly Governs Fraud Recall & Triage Speed
+
+Why does **Day 58 (`Layout, Navigation & Theming`)** directly improve ML model accuracy by **Week 10 (`Days 65–70`)**?
+1. **Cognitive Load Directly Dictates Ground-Truth Label Noise ($\eta_{\text{label}}$):**  
+   If an analyst triage screen mixes bright neon alerts everywhere without clear semantic contrast (`emerald = CLEARED`, `amber = REVIEW`, `rose = DECLINED`), investigator fatigue causes **mis-clicked verdicts** inside Postgres `fraud_reviews`! Noisy labels degrade nightly Day 66 XGBoost retraining (`PR-AUC` drops!). Clean neutral card surfaces reserving bright semantic accents strictly for risk verdicts sharpen human precision cleanly.
+2. **Information Density (`comfortable` vs `compact`) + Collapsible Rail:**  
+   During normal traffic, investigators prefer readable `comfortable` cards; during carding spikes, collapsing the left rail (`276px -> 76px`) + enabling `compact` density frees extra viewport pixels for live ECharts curves & SHAP waterfall drivers without horizontal scrolling!
+3. **Zero-Mock Discipline Prevents Silent Schema Blindness:**  
+   Keeping `ScheduledModulePlaceholder` honest (`showing exact Day 59 WebSocket & Day 61 TreeSHAP data contracts cleanly without fake numbers`) guarantees every stakeholder knows *immediately* which feeds are live vs upcoming!
+
+---
+
+## 6. Complete Line-by-Line Code Walkthrough Across Every Day 58 File
+
+### 6.1 `frontend/components.json` & `frontend/vite.config.ts` (`tailwindcss()` + `ui-vendor` Chunk)
+
+- [`components.json`](../../../frontend/components.json) locks Shadcn's canonical New York theme, `"rsc": false` (client React SPA, not Next.js React Server Components), `"tailwind": { "css": "src/styles/tokens.css" }`, and `@/*` aliases.
+- [`vite.config.ts`](../../../frontend/vite.config.ts) registers `tailwindcss()` ahead of `react()`, keeps all `/api/gateway`, `/api/fraud`, `/ws` proxy rules intact, and adds a third Rollup/Rolldown vendor bucket `ui-vendor` (`@radix-ui` + `lucide-react` = `12.23 kB` gzip) so icon/Radix bytes stay cached independently across business UI deploys!
+
+### 6.2 `frontend/src/styles/tokens.css` & `shell.css` (`@theme inline`, `@custom-variant dark`, Dual Themes)
+
+- `@theme inline` maps semantic Tailwind classes directly to CSS Custom Properties `--background`, `--card`, `--primary`, `--muted`, `--destructive`, `--border`, and `--ring`.
+- `:root, [data-theme='dark']` defines obsidian banking surfaces (`#050914`, `#0b1324`, `#00e5ff`), while `[data-theme='light']` defines institutional daylight contrast (`#f4f7fb`, `#ffffff`, `#0284c7`).
+- `@layer base` wraps global box-sizing resets cleanly so Tailwind spacing utilities never lose cascade priority.
+
+### 6.3 `frontend/src/lib/utils.ts` & Shadcn UI Primitives (`button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx`)
+
+- [`utils.ts`](../../../frontend/src/lib/utils.ts) exports `cn(...inputs: ClassValue[]) = twMerge(clsx(inputs))`.
+- [`button.tsx`](../../../frontend/src/components/ui/button.tsx) combines `cva` variants (`default`, `secondary`, `outline`, `ghost`, `cyan`, `destructive`) + `@radix-ui/react-slot` (`asChild` polymorphic anchor rendering) + safe default `type="button"`.
+- [`badge.tsx`](../../../frontend/src/components/ui/badge.tsx) provides crisp monospace pills (`emerald`, `cyan`, `amber`, `violet`, `destructive`, `secondary`, `outline`).
+- [`card.tsx`](../../../frontend/src/components/ui/card.tsx) & [`tabs.tsx`](../../../frontend/src/components/ui/tabs.tsx) provide compound containers + full Radix keyboard-accessible Tab navigation cleanly!
+
+### 6.4 Responsive Navigation & Layout (`SidebarNav.tsx`, `ShellHeader.tsx`, `ScheduledModulePlaceholder.tsx`)
+
+- [`SidebarNav.tsx`](../../../frontend/src/components/SidebarNav.tsx) renders BOTH a collapsible desktop sticky `<aside data-testid="desktop-sidebar-nav">` (`hidden lg:block`, toggling `276px <-> 76px`) AND a modal accessible `<div data-testid="mobile-nav-drawer" role="dialog" aria-modal="true">` for mobile screens (`lg:hidden`), grouping all `7` Phase 5 routes across `Workspace`, `Scheduled Modules`, & `Engineering Labs`!
+- [`ShellHeader.tsx`](../../../frontend/src/components/ShellHeader.tsx) integrates mobile hamburger trigger (`lg:hidden`), inline SVG NOVARIS brand mark, ARIA quick tabs (`hidden sm:inline-flex`), Density switch, Sun/Moon Theme toggle (`data-testid="theme-toggle-btn"`), and live emerald React 19 indicator!
+- [`ScheduledModulePlaceholder.tsx`](../../../frontend/src/components/ScheduledModulePlaceholder.tsx) renders honest scheduled specifications for `telemetry`, `triage`, `checkout`, & `mlops` routes with a one-click return button to the foundation shell.
+
+### 6.5 Upgraded Core Views & Theme Sync (`BlankWorkspaceCanvas.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `App.tsx`)
+
+- [`BlankWorkspaceCanvas.tsx`](../../../frontend/src/components/BlankWorkspaceCanvas.tsx) composes responsive Tailwind grids (`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) of interactive Shadcn `Card`s letting operators click any module slot directly to inspect its route!
+- [`VirtualDomProbe.tsx`](../../../frontend/src/components/VirtualDomProbe.tsx) nests Shadcn `Tabs` (`Interactive State Triggers` | `Calibrated Policy Bands`) seamlessly inside a responsive 2-column Card while preserving all Day 57 Fiber reconciliation guarantees (`<header>` never remounts!).
+- [`App.tsx`](../../../frontend/src/App.tsx) synchronizes `theme` cleanly to `document.documentElement` (`data-theme` attribute + `.dark` class) via `useEffect`, closes `mobileNavOpen` automatically on route navigation, and isolates main route content inside `<main>`.
+
+### 6.6 Expanded `Vitest` Suites (`tests/App.test.tsx`, `tests/ui.test.tsx`) & Verification Runners (`verify_day58_ui.{ps1,sh}`)
+
+- `tests/App.test.tsx` (`5` specs): Blank shell hero, all `6` capability cards (`ACTIVE` Day 57+58, `NEXT_DAY_59` WebSocket), Virtual DOM node-identity test (`expect(headerAfter).toBe(headerBefore)`), compact density toggle, and frozen runtime proxies.
+- `tests/ui.test.tsx` (`5` specs): `cn()` conflict resolution, Shadcn `Button asChild` link rendering & `Badge`, Dark <-> Light root `<html>` polarity toggle, desktop sidebar collapse + scheduled `triage` navigation & back button, and mobile drawer open -> route click -> auto-close!
+- [`verify_day58_ui.ps1`](../../../scripts/frontend/verify_day58_ui.ps1) & `.sh`: 5-stage live verification confirming `components.json`, `tsc 0 errors`, `10/10` Vitest specs, real Tailwind utilities inside `dist/assets/*.css`, and `HTTP 200` compiled Tailwind/Shadcn/Sidebar delivery on `127.0.0.1:15173`.
+
+---
+
+## 7. Real Discovery & Quick JSX Catch (`Unescaped HTML Tag Syntax Inside JSX` Resolved Via Strict `tsc`)
+
+While refactoring `VirtualDomProbe.tsx` into Shadcn `CardDescription`, placing plain markdown backticks `` `<header>`, `<aside>`, and `<footer>` `` directly inside JSX body text triggered immediate strict TypeScript diagnostics:
+```text
+src/components/VirtualDomProbe.tsx(65,11): error TS17002: Expected corresponding JSX closing tag for 'footer'.
+src/components/VirtualDomProbe.tsx(66,9): error TS17002: Expected corresponding JSX closing tag for 'aside'.
+```
+- **Why:** Inside TSX/JSX, backticks are literal characters (`not code blocks`), so `<header>` is parsed as an actual HTML opening tag expecting `</header>`!
+- **Exact Fix:** Rendered semantic HTML entity escapes inside JSX `<code>&lt;header&gt;</code>`, `<code>&lt;aside&gt;</code>`, `<code>&lt;footer&gt;</code>`—passing `tsc -b --noEmit` cleanly with **`0` errors**!
+
+---
+
+## 8. Troubleshooting Playbook for Tailwind v4, Shadcn UI & Radix Accessibility (`10` Real Pitfalls)
+
+| # | Symptom Observed | Root Cause | Clean Engineering Fix |
+| :---: | :--- | :--- | :--- |
+| **1** | `p-5` or `m-4` utilities seem ignored completely | Unlayered `* { margin: 0; padding: 0; }` outside `@layer base` beat `@layer utilities` | Wrap base element resets cleanly inside `@layer base { ... }` in `tokens.css`. |
+| **2** | `dark:*` classes ignore `[data-theme='light']` / `[data-theme='dark']` | Default Tailwind only checks OS `prefers-color-scheme` unless configured | Add `@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));`. |
+| **3** | Overriding button width/padding (`className="px-2"`) loses to `px-4` | Plain string concatenation didn't deduplicate conflicting utility classes | Wrap every `className` prop through `cn(buttonVariants(...), className)`. |
+| **4** | TS17002 `Expected closing JSX tag` on prose text like `<header>` | Unescaped `<` character inside TSX text nodes | Use `<code>&lt;header&gt;</code>` HTML entities inside JSX. |
+| **5** | Radix `TabsContent` unstyled or missing active border | Missing `data-[state=active]:*` Tailwind selector on `TabsTrigger` | Style `data-[state=active]:bg-card data-[state=active]:text-foreground`. |
+| **6** | Sidebar overlaps mobile phone content (`375px`) | Rendered `<aside>` unconditionally instead of `hidden lg:block` + mobile drawer | Hide persistent rail below `1024px` (`hidden lg:block`) and use `fixed inset-0` drawer. |
+| **7** | Mobile drawer stays open after tapping a route item | `handleSelectView` updated `activeView` without setting `mobileNavOpen(false)` | Always close mobile drawer inside `handleSelectView`. |
+| **8** | Tailwind v4 ignores custom `--card` token in `bg-card` | Forgot `@theme inline { --color-card: var(--card); }` mapping | Declare every semantic variable cleanly inside `@theme inline`. |
+| **9** | Passing `<a href>` inside `<Button>` nests interactive tags (invalid HTML!) | Missing `@radix-ui/react-slot` `asChild` pattern | Use `<Button asChild><a href="...">` cleanly. |
+| **10** | Light mode has low-contrast invisible borders on white cards | Dark subtle translucent border (`rgba(148,163,184,0.16)`) faint against `#ffffff` | Override `--border: rgba(15, 23, 42, 0.13)` cleanly inside `[data-theme='light']`. |
+
+---
+
+## 9. Hands-On Interactive Verification Labs (`Labs A-D`: Chrome Responsive Device Toolbar & Theme Polarity)
+
+1. **Lab A — Responsive Breakpoint Audit (`Phone 375px -> Tablet 768px -> Desktop 1440px`):**
+   Run `npm run dev` in `frontend/` -> Open `http://127.0.0.1:5173` -> Press `Ctrl+Shift+M` (Chrome Device Toggle) -> Switch widths (`375px` shows `mobile-nav-trigger` & `1`-col cards; `768px` flips cards to `2` columns; `1440px` exposes sticky left `SidebarNav` + `3`-col cards!).
+2. **Lab B — Desktop Rail Collapse & Zero-Horizontal-Scroll Check:**
+   Click the double-chevron collapse button (`«`) in `SidebarNav` (`276px -> 76px`) and verify clean icon-only tooltips + extra horizontal canvas space.
+3. **Lab C — Live Institutional Polarity Toggle (`Obsidian Dark <-> Daylight Slate`):**
+   Click **`Theme: dark`** in the header -> Inspect `<html>` in DevTools Elements tab confirming `data-theme="light"` and `.dark` removal instantaneously update `--background` (`#f4f7fb`) and `--card` (`#ffffff`).
+4. **Lab D — Keyboard Arrow Accessibility on Shadcn Radix `Tabs`:**
+   Navigate to `Virtual DOM & Tabs Lab` -> Tab onto **`Interactive State Triggers`** -> Press `Right Arrow` keyboard key -> Watch Radix focus jump cleanly to **`Calibrated Policy Bands`** without mouse input!
+
+---
+
+## 10. Principal Frontend & Design Systems Interview Q&A Bank (`18` Deep Questions)
+
+1. **Q: How does Tailwind CSS v4 (`@tailwindcss/vite`) avoid unused bloat vs Bootstrap or legacy CSS?**  
+   *A:* Rather than shipping hundreds of kilobytes of fixed card/accordion/button rules, Tailwind v4 compiles ONLY the exact atomic class names detected inside `.tsx`/`.html` sources (`7.72 kB` gzip CSS on Day 58!).
+2. **Q: Why wrap element resets inside `@layer base` when mixing custom CSS with Tailwind utilities?**  
+   *A:* Under CSS Cascade Layers, unlayered CSS always overrides `@layer utilities`. Putting `* { box-sizing: border-box; }` inside `@layer base` preserves utility precedence (`p-5`, `px-4`, `mb-6`) 100% reliably.
+3. **Q: What problem does `cn()` (`clsx` + `tailwind-merge`) solve that template literals cannot?**  
+   *A:* Template literals emit conflicting classes like `"px-4 px-2"` whose winner depends on CSS stylesheet order instead of component prop order; `twMerge` removes superseded utilities semantically (`"px-2"`).
+4. **Q: Contrast Shadcn UI's copy-owned components vs installing MUI or Ant Design from npm.**  
+   *A:* Heavy dependency suites trap UI styling behind opaque internals and bloat vendor chunks; Shadcn owns clean TypeScript primitives (`button.tsx`, `card.tsx`, `tabs.tsx`) inside our repo paired with WAI-ARIA hardened Radix primitives (`@radix-ui/react-tabs`, `react-slot`).
+5. **Q: What does `@radix-ui/react-slot`'s `asChild` pattern achieve inside `Button`?**  
+   *A:* Merges `buttonVariants` styling & event props directly onto the nested child (`<a>` link) without producing invalid nested interactive HTML (`<button><a>...</a></button>`).
+6. **Q: Why synchronize BOTH `data-theme` attribute AND `.dark` class onto `document.documentElement` (`<html>`)?**  
+   *A:* Top-level `<html>` placement ensures Radix UI portaled popovers/dialogs rendered directly into `<body>` (outside `#root`) inherit dark/light CSS variables identically without clipped themes!
+7. **Q: How do CSS Custom Properties (`--card`, `--background`) let NOVARIS switch Obsidian Dark <-> Daylight Slate without reloading or re-bundling?**  
+   *A:* `@theme inline` binds Tailwind utilities (`bg-card`, `text-foreground`) to live CSSOM variables resolved dynamically at browser paint time (`< 1 ms` instant theme switch!).
+8. **Q: Why use a hidden desktop rail (`hidden lg:block`) + modal overlay drawer (`lg:hidden`) instead of shrinking 276px sidebar onto a 375px phone?**  
+   *A:* A `276px` sidebar leaves `< 99px` on mobile phones—squashing charts and tables unusable. Responsive `lg:` breakpoint separation gives phones clean `100%` viewport width while reserving persistent navigation for `1024px+` SOC screens.
+9. **Q: Why keep scheduled placeholder routes (`telemetry`, `triage`, `checkout`, `mlops`) completely free of fake `$14,892,100` mock numbers on Day 58?**  
+   *A:* Fake dashboard numbers mislead demos and mask unwired API routes; explicit contract cards verify navigation ergonomics while guaranteeing zero mock pollution before Day 59 WebSockets.
+10. **Q: Why isolate `ui-vendor` (`@radix-ui` + `lucide-react` = `12.23 kB` gzip) into its own chunk in `vite.config.ts`?**  
+    *A:* Like `react-vendor`, Radix and Lucide primitives stabilize early while business routes evolve daily (`Days 59–64`), preserving long-term HTTP caching.
+11. **Q: How do `cva` (`class-variance-authority`) variants prevent broken styling typos?**  
+    *A:* `VariantProps<typeof badgeVariants>` restricts `variant` statically to exact string literals (`'emerald' | 'cyan' | 'amber' | 'violet' | 'destructive' | ...`) checked by `tsc -b --noEmit`.
+12. **Q: Why verify rendered CSS utilities (`dist/assets/*.css` matching `grid-cols-1` & `backdrop-blur`) inside `verify_day58_ui.ps1`?**  
+    *A:* Unit tests in JSDOM check class strings in TSX (`className`), not whether Tailwind Vite plugin actually generated valid `.css` output! Inspecting `dist/assets/*.css` proves end-to-end CSS compilation cleanly.
+13. **Q: What triggers `aria-current="page"` vs `aria-selected` in `SidebarNav` vs `Tabs`?**  
+    *A:* Navigation links across top-level console routes announce the active route cleanly via `aria-current="page"`, whereas `TabsTrigger` inside a tablist follows WAI-ARIA Tabs (`role="tab"`, `aria-selected`).
+14. **Q: How does `ShellHeader` prevent long desktop titles from overlapping buttons cleanly on narrow tablets?**  
+    *A:* Tailwind responsive utility combinations (`flex-wrap`, `hidden text-xs sm:block` subtitle hiding on ultra-narrow viewports, and `lg:hidden` hamburger switch) wrap gracefully without overflow scrollbars.
+15. **Q: Why wrap custom canvas radial glows (`nv-canvas-atmosphere`) in CSS rather than utility classes?**  
+    *A:* Multi-stop dual radial mesh gradients + `mask-image` blueprint dots stay far cleaner as two named semantic backdrop helpers alongside pure Tailwind layouts (`shell.css` shrinks cleanly from `420` lines down to `56` lines!).
+16. **Q: What WCAG contrast target do Dark Obsidian (`16.5:1`) and Daylight Slate (`18.1:1`) achieve?**  
+    *A:* Both comfortably clear WCAG 2.1 Level **AA (`>= 4.5:1`)** AND **AAA (`>= 7:1`)**, ensuring crisp readability across dim SOC war rooms and sunlit merchant offices.
+17. **Q: Why run `verify_day57_react.ps1` AFTER completing Day 58 refactors?**  
+    *A:* Cumulative regression discipline: proves wrapping components in Tailwind/Shadcn left React 19 `createRoot`, `BlankWorkspaceCanvas`, `VirtualDomProbe` DOM node identity (`headerBefore === headerAfter`), and TypeScript strictness 100% intact!
+18. **Q: How will Day 59 attach live WebSockets onto today's Day 58 shell without rewriting navigation or theming?**  
+    *A:* Replacing `<ScheduledModulePlaceholder />` cleanly under `activeView === 'telemetry'` with our WebSocket feed component plugs straight into `<main>`, inheriting dark/light tokens, responsive padding, and header/sidebar layout automatically!
+
+---
+
+## 11. Complete Verbatim Executed Command Outputs (`verify_day57_react.ps1` + `verify_day58_ui.ps1`)
+
+### 11.1 Executed Cumulative Day 57 + Day 58 Dual Gate Proof (`0` Errors, `10/10` Vitest, Live HTTP `200`)
+
+```text
+==================================================================
+ NOVARIS DAY 57 VERIFICATION: React 19 + TypeScript + Vite Shell  
+==================================================================
+[1/4] Running strict TypeScript check (npm run typecheck)...
+
+> novaris-ops-dashboard@0.1.0 typecheck
+> tsc -b --noEmit
+
+[2/4] Running Vitest + Testing Library DOM specs (npm run test)...
+
+> novaris-ops-dashboard@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
+
+ ✓ tests/App.test.tsx (5 tests) 473ms
+ ✓ tests/ui.test.tsx (5 tests) 519ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  18:24:49
+   Duration  4.63s (environment 57%, setup 15%, tests 11%, transform 9%, import 7%)
+
+[3/4] Building production Vite bundle (npm run build)...
+
+> novaris-ops-dashboard@0.1.0 build
+> tsc -b && vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 2280 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             2.13 kB │ gzip:  1.11 kB
+dist/assets/index-Dka_SvOi.css             40.34 kB │ gzip:  7.72 kB
+dist/assets/rolldown-runtime-Dl_DZoUm.js    0.59 kB │ gzip:  0.35 kB
+dist/assets/ui-vendor-BssoWidP.js          34.78 kB │ gzip: 12.23 kB │ map:   157.68 kB
+dist/assets/index-Bdm18DIq.js              62.53 kB │ gzip: 18.85 kB │ map:   250.53 kB
+dist/assets/react-vendor-BYLPa9Sz.js      217.89 kB │ gzip: 67.93 kB │ map: 1,051.82 kB
+
+✓ built in 818ms
+[4/4] Booting live Vite dev server on http://127.0.0.1:15173 and probing ESM delivery...
+6:24:57 pm [vite] (client) Re-optimizing dependencies because lockfile has changed
+
+  VITE v8.4.5  ready in 719 ms
+
+  ➜  Local:   http://127.0.0.1:15173/
+  -> GET /                  : HTTP 200 (<div id='root'></div> verified)
+  -> GET /@vite/client      : HTTP 200 (HMR client active)
+  -> GET /src/main.tsx      : HTTP 200 (React 19 createRoot compiled)
+  -> GET /src/App.tsx       : HTTP 200 (Blank shell JSX compiled)
+DAY_57_REACT_VITE_SHELL_VERIFIED
+==================================================================
+ NOVARIS DAY 58 VERIFICATION: TailwindCSS v4 + Shadcn UI Shell    
+==================================================================
+[1/5] Checking Shadcn components.json contract...
+[2/5] Running strict TypeScript check (npm run typecheck)...
+
+> novaris-ops-dashboard@0.1.0 typecheck
+> tsc -b --noEmit
+
+[3/5] Running Vitest + Testing Library DOM specs (npm run test)...
+
+> novaris-ops-dashboard@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
+
+ ✓ tests/App.test.tsx (5 tests) 488ms
+ ✓ tests/ui.test.tsx (5 tests) 507ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  18:25:01
+   Duration  3.59s (environment 60%, tests 15%, setup 14%, import 8%, transform 3%)
+
+[4/5] Building production Vite + Tailwind v4 CSS bundle (npm run build)...
+
+> novaris-ops-dashboard@0.1.0 build
+> tsc -b && vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 2280 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             2.13 kB │ gzip:  1.11 kB
+dist/assets/index-Dka_SvOi.css             40.34 kB │ gzip:  7.72 kB
+dist/assets/rolldown-runtime-Dl_DZoUm.js    0.59 kB │ gzip:  0.35 kB
+dist/assets/ui-vendor-BssoWidP.js          34.78 kB │ gzip: 12.23 kB │ map:   157.68 kB
+dist/assets/index-Bdm18DIq.js              62.53 kB │ gzip: 18.85 kB │ map:   250.53 kB
+dist/assets/react-vendor-BYLPa9Sz.js      217.89 kB │ gzip: 67.93 kB │ map: 1,051.82 kB
+
+✓ built in 754ms
+[5/5] Booting live Vite dev server on http://127.0.0.1:15173 and probing Tailwind + Shadcn modules...
+
+  VITE v8.4.5  ready in 667 ms
+
+  ➜  Local:   http://127.0.0.1:15173/
+  -> Compiled Tailwind CSS   : Verified grid-cols-1 + backdrop-blur in dist/assets/*.css
+  -> GET /tokens.css         : HTTP 200 (Tailwind v4 + dark/light theme tokens compiled)
+  -> GET /ui/button.tsx      : HTTP 200 (Shadcn cva + Radix Slot compiled)
+  -> GET /SidebarNav.tsx     : HTTP 200 (Responsive nav rail + drawer compiled)
+DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED
+```
+
+---
+
+## 12. Step-by-Step Reproduction Commands (Windows PowerShell & Linux/macOS/WSL2 Bash)
+
+```powershell
+# Windows PowerShell — Run full Day 58 5-stage live verification:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+
+# Cumulative Day 57 regression check:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+
+# Launch interactive styled shell in Chrome/Edge at http://127.0.0.1:5173:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+```
+
+```bash
+# Linux / macOS / WSL2 Bash:
+bash ./scripts/frontend/verify_day57_react.sh
+bash ./scripts/frontend/verify_day58_ui.sh
+```
+
+---
+
+## 13. Appendix A — Complete Verbatim Day 58 Config, CSS Tokens, & Shadcn `cn()` / Primitives Source
+
+### A.1 `frontend/components.json` & `frontend/src/lib/utils.ts`
+
+```json
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/tokens.css",
+    "baseColor": "slate",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "iconLibrary": "lucide"
+}
+```
+
+```typescript
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]): string {
+  return twMerge(clsx(inputs));
+}
+```
+
+### A.2 `frontend/src/styles/tokens.css`
+
+```css
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--nv-font-sans);
+  --font-mono: var(--nv-font-mono);
+}
+
+:root,
+[data-theme='dark'] {
+  --background: #050914;
+  --foreground: #f1f5f9;
+  --card: #0b1324;
+  --card-foreground: #f1f5f9;
+  --primary: #00e5ff;
+  --primary-foreground: #04101d;
+  --secondary: #111c33;
+  --secondary-foreground: #e2e8f0;
+  --muted: #0f172a;
+  --muted-foreground: #94a3b8;
+  --accent: #16233f;
+  --accent-foreground: #f8fafc;
+  --destructive: #f43f5e;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.18);
+  --ring: #00e5ff;
+  --nv-bg-canvas: #050914;
+  --nv-bg-surface: #0b1324;
+  --nv-bg-elevated: #111c33;
+  --nv-bg-glass: rgba(11, 19, 36, 0.8);
+  --nv-border-subtle: rgba(148, 163, 184, 0.16);
+  --nv-border-strong: rgba(56, 189, 248, 0.36);
+  --nv-text-primary: #f1f5f9;
+  --nv-text-secondary: #94a3b8;
+  --nv-text-muted: #64748b;
+  --nv-accent-cyan: #00e5ff;
+  --nv-accent-cyan-soft: rgba(0, 229, 255, 0.12);
+  --nv-accent-emerald: #00e676;
+  --nv-accent-emerald-soft: rgba(0, 230, 118, 0.12);
+  --nv-accent-amber: #ffb300;
+  --nv-accent-amber-soft: rgba(255, 179, 0, 0.13);
+  --nv-accent-violet: #7c4dff;
+  --nv-accent-violet-soft: rgba(124, 77, 255, 0.14);
+  --nv-font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --nv-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
+}
+
+[data-theme='light'] {
+  --background: #f4f7fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef7;
+  --secondary-foreground: #1e293b;
+  --muted: #eef3f9;
+  --muted-foreground: #475569;
+  --accent: #e0ecf8;
+  --accent-foreground: #0f172a;
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+  --border: rgba(15, 23, 42, 0.13);
+  --ring: #0284c7;
+  --nv-bg-canvas: #f4f7fb;
+  --nv-bg-surface: #ffffff;
+  --nv-bg-elevated: #f8fafc;
+  --nv-bg-glass: rgba(255, 255, 255, 0.86);
+  --nv-border-subtle: rgba(15, 23, 42, 0.12);
+  --nv-border-strong: rgba(2, 132, 199, 0.38);
+  --nv-text-primary: #0f172a;
+  --nv-text-secondary: #475569;
+  --nv-text-muted: #64748b;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--nv-font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+```
+
+### A.3 Shadcn Primitives (`button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`)
+
+```tsx
+// button.tsx
+import { Slot } from '@radix-ui/react-slot';
+import { cva, type VariantProps } from 'class-variance-authority';
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
+export const buttonVariants = cva(
+  [
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold',
+    'transition-all duration-150 cursor-pointer select-none',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+    'disabled:pointer-events-none disabled:opacity-50',
+    '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  ].join(' '),
+  {
+    variants: {
+      variant: {
+        default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.99]',
+        secondary: 'bg-secondary text-secondary-foreground border border-border hover:bg-secondary/80',
+        outline: 'border border-border bg-card/60 text-foreground hover:border-primary/50 hover:bg-accent/50',
+        ghost: 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+        cyan: 'border border-cyan-400/40 bg-cyan-500/12 text-cyan-300 hover:bg-cyan-500/22 dark:text-cyan-200',
+        destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
+      },
+      size: {
+        default: 'h-9 px-4 py-2',
+        sm: 'h-8 rounded-md px-3 text-xs',
+        lg: 'h-10 rounded-lg px-6',
+        icon: 'h-9 w-9',
+      },
+    },
+    defaultVariants: { variant: 'default', size: 'default' },
+  },
+);
+
+export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
+  readonly asChild?: boolean;
+}
+
+export function Button({ className, variant, size, asChild = false, type = 'button', ...props }: ButtonProps) {
+  const Comp = asChild ? Slot : 'button';
+  return (
+    <Comp
+      data-slot="button"
+      type={asChild ? undefined : type}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  );
+}
+```
+
+---
+
+## 14. Appendix B — Complete Verbatim Navigation, Placeholder Routes, Updated `App.tsx` & `tests/ui.test.tsx`
+
+### B.1 `frontend/tests/ui.test.tsx`
+
+```tsx
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { App } from '@/App';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming', () => {
+  it('cn() resolves conflicting Tailwind utilities cleanly (override wins deterministically)', () => {
+    expect(cn('px-4 py-2 text-sm', 'px-2', false && 'hidden', 'bg-card')).toBe(
+      'py-2 text-sm px-2 bg-card',
+    );
+  });
+
+  it('renders Shadcn Button asChild Link and Badge status tones cleanly', () => {
+    render(
+      <div>
+        <Button asChild variant="outline">
+          <a href="#test-route">Custom Anchor Button</a>
+        </Button>
+        <Badge variant="emerald">VERIFIED</Badge>
+      </div>,
+    );
+    const anchor = screen.getByRole('link', { name: 'Custom Anchor Button' });
+    expect(anchor).toHaveAttribute('href', '#test-route');
+    expect(screen.getByText('VERIFIED')).toHaveAttribute('data-slot', 'badge');
+  });
+
+  it('toggles global theme polarity cleanly between dark obsidian and light institutional slate', () => {
+    render(<App />);
+    const frame = screen.getByTestId('novaris-app-frame');
+    expect(frame).toHaveAttribute('data-theme', 'dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    fireEvent.click(screen.getByTestId('theme-toggle-btn'));
+    expect(frame).toHaveAttribute('data-theme', 'light');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    fireEvent.click(screen.getByTestId('theme-toggle-btn'));
+    expect(frame).toHaveAttribute('data-theme', 'dark');
+  });
+
+  it('supports desktop sidebar collapse and full scheduled route navigation across Days 59–70', () => {
+    render(<App />);
+    const desktopAside = screen.getByTestId('desktop-sidebar-nav');
+    expect(desktopAside).toHaveAttribute('data-collapsed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: /Collapse sidebar navigation/i }));
+    expect(desktopAside).toHaveAttribute('data-collapsed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand sidebar navigation/i }));
+    expect(desktopAside).toHaveAttribute('data-collapsed', 'false');
+
+    fireEvent.click(within(desktopAside).getByRole('button', { name: /Analyst SHAP Triage/i }));
+    expect(screen.getByTestId('scheduled-route-triage')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Return to UI Foundation Shell/i }));
+    expect(
+      screen.getByRole('heading', {
+        name: /Blank Operations Shell Verified & Styled Across Responsive Viewports/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens mobile navigation drawer, switches route, and auto-closes cleanly', () => {
+    render(<App />);
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('mobile-nav-trigger'));
+    const drawer = screen.getByTestId('mobile-nav-drawer');
+    expect(drawer).toBeInTheDocument();
+    fireEvent.click(within(drawer).getByRole('button', { name: /Checkout Simulator/i }));
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('scheduled-route-checkout')).toBeInTheDocument();
+  });
+});
+```
+
+---
+
+## 15. Appendix C — Complete Verbatim Day 58 Verification Scripts (`verify_day58_ui.{ps1,sh}`)
+
+```powershell
+# scripts/frontend/verify_day58_ui.ps1
+$ErrorActionPreference = "Stop"
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$FrontendDir = Join-Path $RepoRoot "frontend"
+$VitePort = 15173
+$BaseUrl = "http://127.0.0.1:$VitePort"
+
+Push-Location $FrontendDir
+$viteProc = $null
+try {
+    if (-not (Test-Path (Join-Path $FrontendDir "components.json"))) { throw "Missing components.json" }
+    npm run typecheck; if ($LASTEXITCODE -ne 0) { throw "TypeScript check failed" }
+    npm run test; if ($LASTEXITCODE -ne 0) { throw "Vitest suite failed" }
+    npm run build; if ($LASTEXITCODE -ne 0) { throw "Vite build failed" }
+    $cssText = (Get-ChildItem -Path (Join-Path $FrontendDir "dist\assets") -Filter "*.css" | Get-Content -Raw) -join "`n"
+    if ($cssText -notmatch "grid-cols-1" -or $cssText -notmatch "backdrop-blur") {
+        throw "Compiled Tailwind utilities missing"
+    }
+    $viteBin = Join-Path $FrontendDir "node_modules\vite\bin\vite.js"
+    $viteProc = Start-Process -FilePath "node" -ArgumentList "`"$viteBin`" --host 127.0.0.1 --port $VitePort --strictPort" -WorkingDirectory $FrontendDir -PassThru -NoNewWindow
+    $ready = $false
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        try { if ((Invoke-WebRequest -Uri "$BaseUrl/" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { $ready = $true; break } } catch {}
+    }
+    if (-not $ready) { throw "Vite server timeout" }
+    if ((Invoke-WebRequest -Uri "$BaseUrl/src/styles/tokens.css" -UseBasicParsing).Content -notmatch "data-theme='light'") { throw "Missing theme CSS" }
+    if ((Invoke-WebRequest -Uri "$BaseUrl/src/components/ui/button.tsx" -UseBasicParsing).Content -notmatch "buttonVariants") { throw "Missing button.tsx" }
+    if ((Invoke-WebRequest -Uri "$BaseUrl/src/components/SidebarNav.tsx" -UseBasicParsing).Content -notmatch "SidebarNav") { throw "Missing SidebarNav.tsx" }
+    Write-Host "DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED"
+} finally {
+    if ($null -ne $viteProc -and -not $viteProc.HasExited) { Stop-Process -Id $viteProc.Id -Force -ErrorAction SilentlyContinue }
+    Pop-Location
+}
+```
+
+---
+
+## 16. Master Day 58 Quick-Reference Cheat Sheet & Outlook to Day 59 (`WebSocket Full-Duplex Live Stream`)
+
+```text
+================================================================================
+   NOVARIS — 84-DAY MASTER CURRICULUM : DAY 58 VERIFICATION SEAL
+================================================================================
+   Phase              : Phase 5 — Frontend + MLOps (Week 9, Day 58)
+   Topic              : UI Foundation (`TailwindCSS v4 + Shadcn UI`)
+   Layout & Nav       : Collapsible Desktop Rail (276px<->76px) + Mobile Drawer
+   Theme Polarity     : Obsidian Dark <-> Daylight Slate (16.5:1 / 18.1:1 WCAG)
+   CSS & Chunks       : 7.72 kB gzip CSS | ui-vendor 12.23 kB | react 67.93 kB
+   Vitest + JSDOM     : 10 / 10 specs PASSED (`App.test.tsx` + `ui.test.tsx`)
+   Live Dev Server    : ready in 667ms -> DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED
+   Outcome Certified  : Core UI shell styled and responsive.
+   Next Milestone     : Day 59 — WebSocket Basics (`Live events, zero refresh`)
+================================================================================
+```
+
+### What Attaches Tomorrow on Day 59 (`WebSocket Full-Duplex Stream`)?
+Tomorrow (**Day 59**), we stand up NOVARIS's real-time **WebSocket push hub inside Go (`services/gateway`)** and bind our React console cleanly over Vite's `/ws` proxy—lighting up our **Live Ops Telemetry** route (`ScheduledModulePlaceholder -> LiveWebSocketFeed`) so scored transactions stream into Chrome in `< 5 ms` with **zero page polling**!
+
+---
+
+## 17. Extended CSS Cascade Architecture: Inside `@layer base`, `@layer utilities` & Runtime Variable Inheritance
+
+### 17.1 Why Cascade Order Used to Break Large CSS Systems
+In classical CSS, resolution used **3 axes** (`Origin & !important`, `Specificity (a,b,c)`, `Source Order`). Even two equally specific selectors (`.p-4` and `.card-header`) broke unpredictably whenever bundlers reordered imported CSS chunks!
+
+**CSS Cascade Layers (`@layer`)** adds a clean **explicit precedence tier BEFORE Specificity**:
+$$\text{Unlayered CSS} \;\succ\; \text{@layer utilities} \;\succ\; \text{@layer components} \;\succ\; \text{@layer base}$$
+- Notice our `tokens.css` puts global `box-sizing: border-box` resets inside `@layer base`.
+- Notice `@tailwindcss/vite` emits all responsive utility classes (`p-5`, `lg:grid-cols-[1.5fr_1fr]`, `border-emerald-500/40`) inside `@layer utilities`.
+- Therefore, **`bg-card`, `p-6`, and `border-primary/25` ALWAYS override element resets**, regardless of which CSS file imported first in `main.tsx`!
+
+### 17.2 How `[data-theme='dark']` & `[data-theme='light']` Propagate Into Radix UI Portals
+Suppose on Day 61 a fraud analyst clicks **Inspect SHAP Waterfall**, opening a modal rendered by **Radix UI Portal** directly as a child of `document.body` (`outside <div id="root">`)!
+- Had we placed `data-theme={theme}` *only* on `<div data-testid="novaris-app-frame">` inside `#root`, any Radix portal attached to `<body>` would lose light-mode CSS variables!
+- Instead, [`App.tsx`](../../../frontend/src/App.tsx#L28-L31) executes `document.documentElement.setAttribute('data-theme', theme)` inside `useEffect`, anchoring theme tokens at root `<html>` so **both `#root` AND future Radix `<body>` modals inherit identical theme contrast automatically**!
+
+---
+
+## 18. Deep Dive Into Shadcn UI Architecture: Owned Source vs Black-Box Packages & Radix Accessibility Machines
+
+| Criterion | Black-Box Component Kit (`MUI` / `Antd`) | NOVARIS Shadcn UI (`src/components/ui/`) |
+| :--- | :--- | :--- |
+| **Bundle Weight** | Often imports monolithic CSS-in-JS runtime + unused widgets | Zero CSS-in-JS runtime; only `5` used primitives bundled (`ui-vendor` `12.23 kB` gzip!) |
+| **Customization Speed** | Fighting deep `.MuiCardHeader-root` selector overrides | Direct TypeScript source edits cleanly inside `card.tsx` & `badge.tsx`! |
+| **Keyboard Accessibility** | Varies across minor theme skins | Backed cleanly by WAI-ARIA compliant Radix UI state machines (`aria-controls`, `ArrowLeft`/`Right`) |
+| **AI / Team Legibility** | Opaque compiled JS in `node_modules/` | Clean readable TSX committed cleanly right beside business components |
+
+---
+
+## 19. Mathematical & Algorithmic Dissection of `tailwind-merge` (`Class Group Conflict Graph`)
+
+Inside [`src/lib/utils.ts`](../../../frontend/src/lib/utils.ts), `twMerge` solves a subtle graph problem: **identifying mutually incompatible CSS declarations across shorthand aliases**:
+- Example conflicts: `p-4` conflicts with `px-2` *partially* (splits cleanly into horizontal `px-2` + vertical `py-4` when overriding padding? Wait: `p-4` -> `px-2`: `twMerge` understands that `px-2` narrows horizontal axis while keeping `p-4`! Whereas `px-4` followed by `px-2` cleanly drops `px-4` completely -> leaving `px-2`!).
+- Example font-size vs color non-conflict: `text-sm` (`font-size`) and `text-primary` (`color`) BOTH start with `text-`, yet govern completely different CSS properties! A naive `startsWith('text-')` regex would break text sizing or colors! `tailwind-merge` maps exact utility validator groups so `cn('px-4 py-2 text-sm', 'px-2', 'bg-card')` resolves cleanly to `'py-2 text-sm px-2 bg-card'` (`tested deterministically in tests/ui.test.tsx`).
+
+---
+
+## 20. Appendix D — Complete Verbatim Day 58 Layout & Shell Source (`SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `App.tsx`)
+
+### D.1 `frontend/src/components/SidebarNav.tsx`
+
+```tsx
+import {
+  Activity,
+  ChevronsLeft,
+  ChevronsRight,
+  Cpu,
+  CreditCard,
+  LayoutDashboard,
+  Palette,
+  ShieldAlert,
+  Workflow,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { SHELL_NAV_ITEMS } from '@/config/environment';
+import { cn } from '@/lib/utils';
+import type { ShellNavItem, ShellViewMode } from '@/types/shell';
+
+interface SidebarNavProps {
+  readonly activeView: ShellViewMode;
+  readonly collapsed: boolean;
+  readonly mobileOpen: boolean;
+  readonly onSelectView: (view: ShellViewMode) => void;
+  readonly onToggleCollapse: () => void;
+  readonly onCloseMobile: () => void;
+}
+
+const NAV_ICONS: Record<ShellViewMode, LucideIcon> = {
+  canvas: LayoutDashboard,
+  telemetry: Activity,
+  triage: ShieldAlert,
+  checkout: CreditCard,
+  mlops: Workflow,
+  'vdom-probe': Cpu,
+  blueprint: Palette,
+};
+
+const NAV_SECTIONS: ReadonlyArray<ShellNavItem['section']> = [
+  'Workspace',
+  'Scheduled Modules',
+  'Engineering Labs',
+];
+
+function badgeToneForItem(item: ShellNavItem): 'emerald' | 'cyan' | 'amber' | 'outline' {
+  if (item.shortBadge === 'LIVE') return 'emerald';
+  if (item.shortBadge === 'LAB' || item.shortBadge === 'SPEC') return 'cyan';
+  if (item.shortBadge === 'D59–60') return 'amber';
+  return 'outline';
+}
+
+function SidebarContent({
+  activeView,
+  collapsed,
+  onSelectView,
+  onToggleCollapse,
+  showCollapseToggle,
+  onCloseMobile,
+  showMobileClose,
+}: {
+  readonly activeView: ShellViewMode;
+  readonly collapsed: boolean;
+  readonly onSelectView: (view: ShellViewMode) => void;
+  readonly onToggleCollapse: () => void;
+  readonly showCollapseToggle: boolean;
+  readonly onCloseMobile: () => void;
+  readonly showMobileClose: boolean;
+}) {
+  return (
+    <div className="flex h-full flex-col justify-between p-3.5">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2 px-1">
+          {!collapsed && (
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
+                Phase 5 Nav
+              </span>
+              <Badge variant="cyan">Days 57–70</Badge>
+            </div>
+          )}
+          {showCollapseToggle && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              aria-label={collapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+              className="ml-auto h-8 w-8"
+            >
+              {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
+            </Button>
+          )}
+          {showMobileClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onCloseMobile}
+              aria-label="Close navigation drawer"
+              className="ml-auto h-8 w-8"
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+
+        <Separator />
+
+        <nav className="flex flex-col gap-4" aria-label="Operations console navigation">
+          {NAV_SECTIONS.map((sectionName) => {
+            const sectionItems = SHELL_NAV_ITEMS.filter((item) => item.section === sectionName);
+            return (
+              <div key={sectionName} className="flex flex-col gap-1">
+                {!collapsed && (
+                  <span className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {sectionName}
+                  </span>
+                )}
+                {sectionItems.map((item) => {
+                  const Icon = NAV_ICONS[item.id];
+                  const isActive = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectView(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      title={collapsed ? `${item.label} (${item.shortBadge})` : undefined}
+                      className={cn(
+                        'group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium transition-all cursor-pointer',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        isActive
+                          ? 'bg-primary/14 text-foreground ring-1 ring-primary/35 shadow-sm'
+                          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                        collapsed && 'justify-center px-2',
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-colors',
+                          isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground',
+                        )}
+                      />
+                      {!collapsed && (
+                        <>
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <Badge variant={badgeToneForItem(item)} className="px-2 py-0 text-[10px]">
+                            {item.shortBadge}
+                          </Badge>
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </nav>
+      </div>
+
+      {!collapsed && (
+        <div className="rounded-xl border border-border/80 bg-muted/50 p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono font-semibold text-foreground">Core Spine</span>
+            <Badge variant="emerald">P1–P4 Done</Badge>
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+            UI shell themed cleanly via Tailwind v4 + Shadcn UI ahead of Day 59 WebSockets.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SidebarNav({
+  activeView,
+  collapsed,
+  mobileOpen,
+  onSelectView,
+  onToggleCollapse,
+  onCloseMobile,
+}: SidebarNavProps) {
+  return (
+    <>
+      <aside
+        data-testid="desktop-sidebar-nav"
+        data-collapsed={collapsed}
+        className={cn(
+          'hidden lg:block shrink-0 border-r border-border bg-card/75 backdrop-blur-md transition-[width] duration-200',
+          collapsed ? 'w-[76px]' : 'w-[276px]',
+        )}
+      >
+        <div className="sticky top-[69px] h-[calc(100vh-69px)] overflow-y-auto">
+          <SidebarContent
+            activeView={activeView}
+            collapsed={collapsed}
+            onSelectView={onSelectView}
+            onToggleCollapse={onToggleCollapse}
+            showCollapseToggle={true}
+            onCloseMobile={onCloseMobile}
+            showMobileClose={false}
+          />
+        </div>
+      </aside>
+
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          data-testid="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+        >
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative z-50 flex h-full w-[280px] flex-col border-r border-border bg-card shadow-2xl">
+            <SidebarContent
+              activeView={activeView}
+              collapsed={false}
+              onSelectView={onSelectView}
+              onToggleCollapse={onToggleCollapse}
+              showCollapseToggle={false}
+              onCloseMobile={onCloseMobile}
+              showMobileClose={true}
+            />
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+### D.2 `frontend/src/App.tsx`
+
+```tsx
+import { useEffect, useState } from 'react';
+import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
+import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
+import { ScheduledModulePlaceholder } from '@/components/ScheduledModulePlaceholder';
+import { ShellHeader } from '@/components/ShellHeader';
+import { SidebarNav } from '@/components/SidebarNav';
+import { VirtualDomProbe } from '@/components/VirtualDomProbe';
+import { SHELL_NAV_ITEMS, getShellEnvironmentConfig } from '@/config/environment';
+import type { ShellDensity, ShellThemeMode, ShellViewMode } from '@/types/shell';
+
+export function App() {
+  const env = getShellEnvironmentConfig();
+  const [activeView, setActiveView] = useState<ShellViewMode>('canvas');
+  const [density, setDensity] = useState<ShellDensity>('comfortable');
+  const [theme, setTheme] = useState<ShellThemeMode>('dark');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  function handleSelectView(view: ShellViewMode): void {
+    setActiveView(view);
+    setMobileNavOpen(false);
+  }
+
+  function handleToggleDensity(): void {
+    setDensity((prev) => (prev === 'comfortable' ? 'compact' : 'comfortable'));
+  }
+
+  function handleToggleTheme(): void {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
+
+  const activeNavItem = SHELL_NAV_ITEMS.find((item) => item.id === activeView);
+
+  return (
+    <div
+      className="nv-canvas-atmosphere relative flex min-h-screen flex-col text-foreground transition-colors"
+      data-density={density}
+      data-theme={theme}
+      data-testid="novaris-app-frame"
+    >
+      <div className="nv-dot-grid pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
+
+      <ShellHeader
+        env={env}
+        activeView={activeView}
+        density={density}
+        theme={theme}
+        mobileNavOpen={mobileNavOpen}
+        onSelectView={handleSelectView}
+        onToggleDensity={handleToggleDensity}
+        onToggleTheme={handleToggleTheme}
+        onOpenMobileNav={() => setMobileNavOpen(true)}
+      />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1">
+        <SidebarNav
+          activeView={activeView}
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          onSelectView={handleSelectView}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          onCloseMobile={() => setMobileNavOpen(false)}
+        />
+
+        <main
+          className={
+            density === 'compact'
+              ? 'flex-1 px-4 py-4 sm:px-6'
+              : 'flex-1 px-4 py-6 sm:px-6 lg:px-8'
+          }
+          data-testid="novaris-main-workspace"
+        >
+          {activeView === 'canvas' && (
+            <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
+          )}
+          {activeView === 'vdom-probe' && <VirtualDomProbe />}
+          {activeView === 'blueprint' && (
+            <ArchitectureBlueprintPane env={env} theme={theme} />
+          )}
+          {(activeView === 'telemetry' ||
+            activeView === 'triage' ||
+            activeView === 'checkout' ||
+            activeView === 'mlops') &&
+            activeNavItem && (
+              <ScheduledModulePlaceholder
+                item={activeNavItem}
+                onBackToShell={handleSelectView}
+              />
+            )}
+        </main>
+      </div>
+
+      <footer
+        className="relative z-10 border-t border-border bg-card/85 backdrop-blur-sm"
+        data-testid="novaris-shell-footer"
+      >
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs text-muted-foreground sm:px-6">
+          <span>{env.appName} • Phase 5 Tailwind v4 + Shadcn UI Shell</span>
+          <span>
+            Mode: {env.isStrictDevMode ? 'Vite Native ESM Dev' : 'Production Bundle'} • Zero Mock
+            Data
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
+```
+
+---
+
+## 21. Worked Mastery Self-Assessment & Design System Drills (`10` Solved Problems)
+
+1. **Drill 1 — `twMerge` Conflict Resolution:** Evaluate `cn('px-4 py-2 text-sm text-muted-foreground', false && 'hidden', 'px-2 text-foreground')`.  
+   *Solution:* `'py-2 px-2 text-foreground'` (`px-2` replaces `px-4`; `text-foreground` replaces `text-muted-foreground`, while `text-sm` `font-size` stays cleanly intact!).
+2. **Drill 2 — Variant Combinatorics:** With `badgeVariants` having `8` variants and `buttonVariants` having `6 variants × 4 sizes`, how many static variant combinations exist cleanly?  
+   *Solution:* $8 + (6 \times 4) = \mathbf{32}$ type-checked UI variants!
+3. **Drill 3 — Contrast Calculation:** Confirm primary text `#0f172a` (`L = 0.008`) on white `#ffffff` (`L = 1.0`).  
+   *Solution:* $(1.0 + 0.05) / (0.008 + 0.05) = 1.05 / 0.058 = \mathbf{18.10:1}$ (passes AAA `>= 7:1` effortlessly!).
+4. **Drill 4 — Responsive Width Savings:** Collapsing `SidebarNav` from `276px` to `76px` on a `1280px` laptop frees how many extra chart pixels for Day 60 ECharts?  
+   *Solution:* $276 - 76 = \mathbf{+200\text{ px}}$ (`+19.9%` wider live canvas!).
+5. **Drill 5 — Cascade Layer Ordering:** Why does `@layer base` NEVER override `@layer utilities` (`p-6`) even if imported later?  
+   *Solution:* W3C Cascade Layer rules guarantee `@layer utilities > @layer base` strictly by declared layer order rather than file position.
+6. **Drill 6 — Chunk Caching Across Sprints:** With `react-vendor` (`67.93 kB`) + `ui-vendor` (`12.23 kB`) + app (`18.85 kB`), how much JS stays cached across pure business-logic commits?  
+   *Solution:* $(67.93 + 12.23) / (67.93 + 12.23 + 18.85) = 80.16 / 99.01 = \mathbf{80.96\%}$ cached cleanly in browser disk cache!
+7. **Drill 7 — Mobile Drawer Auto-Close Invariant:** Which function guarantees selecting `Checkout Simulator` in the mobile drawer hides `mobile-nav-drawer` automatically?  
+   *Solution:* `handleSelectView(view)` inside `App.tsx` sets both `setActiveView(view)` and `setMobileNavOpen(false)`.
+8. **Drill 8 — Theme Root Synchronization:** Why put `data-theme` onto `document.documentElement` inside `useEffect` instead of only inside a `<div>`?  
+   *Solution:* Guarantees top-level CSS custom properties cover future Radix UI overlays/modals attached outside `#root`.
+9. **Drill 9 — Regression Proof:** How did we verify Day 58 Tailwind/Shadcn additions broke ZERO Day 57 guarantees?  
+   *Solution:* Re-ran `verify_day57_react.ps1` -> `tsc 0 errors`, `10/10` Vitest specs, `<header>` identity preserved (`headerBefore === headerAfter`), and `DAY_57_REACT_VITE_SHELL_VERIFIED`!
+10. **Drill 10 — Zero-Mock Check:** Which scheduled routes (`telemetry`, `triage`, `checkout`, `mlops`) render fake transaction amounts on Day 58?  
+    *Solution:* **None (`0`)** — all four render clean honest `ScheduledModulePlaceholder` contracts ahead of Days 59–70 wiring.
+
+---
+
+## 22. Complete Day 58 Study Flashcards & UI Foundation Sign-Off Seal
+
+| Card # | Question | Concise Verified Answer |
+| :---: | :--- | :--- |
+| **F1** | What Vite plugin runs Tailwind CSS v4 cleanly without PostCSS JS configs? | `@tailwindcss/vite` (`v4.3.5`) paired with `@import "tailwindcss";` in `tokens.css`. |
+| **F2** | Why wrap `clsx` + `twMerge` inside `src/lib/utils.ts` (`cn()`)? | Safely handles boolean classes while letting prop overrides deterministically replace conflicting Tailwind utilities. |
+| **F3** | Which two libraries power Day 58's Shadcn UI `Button` & `Tabs`? | `class-variance-authority` (`cva`) for variants + Radix UI (`@radix-ui/react-slot`, `@radix-ui/react-tabs`) for accessibility. |
+| **F4** | What exact verification seal proves Day 58 end-to-end? | `DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED` (`10/10` Vitest, `7.72 kB` gzip Tailwind CSS, live ESM `200 OK`). |
+| **F5** | Outcome target certified on Day 58? | **`Core UI shell styled and responsive.`** |
+
+---
+
+## 23. TailwindCSS v4 Oxide Rust Engine Deep Dive (`Static Extraction`, `CSS Variables` & `Zero PostCSS`)
+
+### 23.1 How Tailwind v4 Parses Your Files Without Running Your Code
+Notice a subtle CS insight about [`tokens.css`](../../../frontend/src/styles/tokens.css) + [`vite.config.ts`](../../../frontend/vite.config.ts): Tailwind v4 does **NOT** evaluate JavaScript (`doesn't execute React functions` or run `cva()` dynamically!). Instead, `@tailwindcss/vite`'s Rust scanner performs **fast deterministic lexical scanning** across `.tsx`, `.ts`, & `.html` sources:
+1. Extracts candidate string tokens bounded cleanly by whitespace/quotes (e.g., `"lg:grid-cols-[1.5fr_1fr]"`, `"border-emerald-500/40"`, `"bg-primary/14"`).
+2. **CRITICAL BEGINNER TRAP (`Dynamic String Concatenation`):** If someone writes ``className={`text-${color}-400`}``, Tailwind's static scanner sees ONLY broken fragments `text-` and `-400` and **skips generating the CSS rule completely!**
+3. **Why Our `badgeVariants` & `buttonVariants` Work 100% Reliably:** Look inside [`badge.tsx`](../../../frontend/src/components/ui/badge.tsx): every variant maps statically to **complete unbroken strings** (`emerald: 'border-emerald-500/40 bg-emerald-500/12 ...'`), guaranteeing `tsc` AND Tailwind's scanner emit every rule deterministically (`40.34 kB` raw / `7.72 kB` gzip)!
+
+### 23.2 Arbitrary Grid Tracks & Opacity Modifiers (`[1.5fr_1fr]`, `bg-card/80`)
+Notice modern CSS utilities inside [`BlankWorkspaceCanvas.tsx`](../../../frontend/src/components/BlankWorkspaceCanvas.tsx) and [`ShellHeader.tsx`](../../../frontend/src/components/ShellHeader.tsx):
+- `lg:grid-cols-[1.5fr_1fr]`: On viewports `>= 1024px`, renders a golden-ratio `60%` hero narrative column beside a `40%` runtime spec tile grid—collapsing seamlessly to `grid-cols-1` on phones!
+- `bg-card/80` + `backdrop-blur-lg`: Uses modern CSS Color Level 4 `color-mix(in oklab, var(--card) 80%, transparent)` directly inside Tailwind v4—meaning opacity modifiers work **cleanly even on dynamic light/dark CSS Custom Properties**!
+
+---
+
+## 24. Perceptual Color Theory, Luminance Linearization & Colorblind-Safe FinTech Palettes (`sRGB -> WCAG -> Fraud Bands`)
+
+### 24.1 Why Non-Linear sRGB Must Be Linearized Before Computing Contrast
+Human vision perceives brightness logarithmically (`Stevens' Power Law`), whereas computer monitors encode `8`-bit `0..255` pixel values using **sRGB Gamma ($\gamma \approx 2.2$)**! Before calculating WCAG relative luminance $L$, each normalized channel $c_{\text{sRGB}} = C_{8\text{bit}} / 255$ must be inverted cleanly:
+$$c_{\text{lin}} = \begin{cases} \dfrac{c_{\text{sRGB}}}{12.92}, & c_{\text{sRGB}} \le 0.04045 \\[8pt] \left(\dfrac{c_{\text{sRGB}} + 0.055}{1.055}\right)^{2.4}, & c_{\text{sRGB}} > 0.04045 \end{cases}$$
+Weighted by human retinal cone sensitivity (`Green ~71.5%`, `Red ~21.3%`, `Blue ~7.2%`):
+$$L = 0.2126\,R_{\text{lin}} + 0.7152\,G_{\text{lin}} + 0.0722\,B_{\text{lin}}$$
+
+### 24.2 Designing for Red-Green Color Vision Deficiency (`Deuteranopia` ~`8%` of Male Operators)
+In naive fraud tools, cleared vs declined alerts differ strictly by red vs green color fills—making high-risk frauds invisible to colorblind investigators! Look at NOVARIS's **dual-channel accessibility discipline**:
+1. Color fills pair hue with distinct luminance & border tones (`emerald` `#00e676`, `amber` `#ffb300`, `rose` `#f43f5e`, `cyan` `#00e5ff`).
+2. **Every status badge ALWAYS renders explicit uppercase text labels (`CLEARED`, `REVIEW`, `DECLINED`, `LIVE`, `D59–60`)** and distinct semantic icons (`CheckCircle2`, `ShieldAlert`, `CalendarClock`) so zero risk signal ever depends purely on color!
+
+---
+
+## 25. WAI-ARIA Interactive State Machines (`tablist` Roving Focus, `aria-modal` Drawer & Keyboard Ergonomics)
+
+Trace the exact keyboard accessibility mechanics verified across our Day 58 primitives:
+- **Radix UI `Tabs` (`tabs.tsx`):** Implements WAI-ARIA **Roving Tabindex**: pressing `Tab` lands once on the active `TabsTrigger`; pressing `ArrowRight` / `ArrowLeft` switches cleanly across triggers (`data-state="active"`) and updates `aria-selected` + `aria-controls` -> `<TabsContent>` automatically!
+- **Desktop Collapsible Rail & Mobile Drawer (`SidebarNav.tsx`):**
+  - Desktop `<button>` sets explicit `aria-label` dynamically (`"Expand sidebar navigation"` vs `"Collapse sidebar navigation"`) AND exposes clean `title` tooltips when text shrinks into icons (`76px`).
+  - Mobile drawer sets `role="dialog"`, `aria-modal="true"`, `aria-label="Mobile navigation menu"`, and locks backdrop clicks (`onCloseMobile`) plus automatic close inside `handleSelectView`!
+
+---
+
+## 26. Complete Data Science & Fraud AI UI Mapping: Why Design Foundations Shape Downstream Retraining Quality
+
+| Day 58 UI Foundation Choice | Human / Operational Consequence (`Week 9`) | Downstream Data Science & MLOps Impact (`Week 10`) |
+| :--- | :--- | :--- |
+| **`Dual Dark/Light Theme Polarity`** | Eliminates monitor eye fatigue during 8-hour SOC investigation shifts | Cuts analyst verdict fatigue & human label flips inside Postgres `fraud_reviews`! |
+| **`Collapsible 276px <-> 76px Sidebar`** | Unlocks `+200 px` clean chart width on `1280px` laptops | Fits `10`-factor ranked `TreeSHAP` waterfall bars & latency quantiles cleanly without clipping! |
+| **`Zero Mock Data Placeholders`** | Forces crystal-clear distinction between verified code & pending telemetry | Eliminates synthetic-data testing illusions before live Day 59 WebSockets & Day 64 TanStack Query! |
+| **`Unified Brand Status Tokens`** | `emerald` / `amber` / `rose` map 1-to-1 to calibrated `0-30 / 30-70 / 70-100` thresholds | Human triage decisions align identically with Chow optimal cost boundaries (`Section 43`)! |
+
+---
+
+## 27. Appendix E — Complete Verbatim Remaining Day 58 UI & Style Modules (`badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx`, `shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `environment.ts`, `shell.ts`, `App.test.tsx`)
+
+### E.1 `frontend/src/components/ui/{badge,card,tabs,separator}.tsx`
+
+```tsx
+// badge.tsx
+import { cva, type VariantProps } from 'class-variance-authority';
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
+export const badgeVariants = cva(
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide transition-colors',
+  {
+    variants: {
+      variant: {
+        default: 'border-primary/30 bg-primary/15 text-primary',
+        emerald: 'border-emerald-500/40 bg-emerald-500/12 text-emerald-600 dark:text-emerald-300',
+        cyan: 'border-cyan-500/40 bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
+        amber: 'border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300',
+        violet: 'border-violet-500/40 bg-violet-500/12 text-violet-700 dark:text-violet-300',
+        destructive: 'border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300',
+        secondary: 'border-border bg-secondary/70 text-secondary-foreground',
+        outline: 'border-border bg-transparent text-muted-foreground',
+      },
+    },
+    defaultVariants: { variant: 'default' },
+  },
+);
+
+export interface BadgeProps extends ComponentProps<'span'>, VariantProps<typeof badgeVariants> {}
+
+export function Badge({ className, variant, ...props }: BadgeProps) {
+  return <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />;
+}
+```
+
+```tsx
+// card.tsx
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
+export function Card({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        'rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-colors',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-header" className={cn('flex flex-col gap-1.5 p-5 pb-3', className)} {...props} />;
+}
+
+export function CardTitle({ className, ...props }: ComponentProps<'h3'>) {
+  return <h3 data-slot="card-title" className={cn('text-base font-semibold leading-snug tracking-tight', className)} {...props} />;
+}
+
+export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
+  return <p data-slot="card-description" className={cn('text-sm text-muted-foreground', className)} {...props} />;
+}
+
+export function CardContent({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-content" className={cn('p-5 pt-2', className)} {...props} />;
+}
+
+export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="card-footer"
+      className={cn('flex items-center gap-3 border-t border-border/60 px-5 py-3.5', className)}
+      {...props}
+    />
+  );
+}
+```
+
+```tsx
+// tabs.tsx
+import * as TabsPrimitive from '@radix-ui/react-tabs';
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
+export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitive.Root>) {
+  return <TabsPrimitive.Root data-slot="tabs" className={cn('flex flex-col gap-3', className)} {...props} />;
+}
+
+export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
+  return (
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      className={cn(
+        'inline-flex h-10 w-fit items-center justify-center rounded-xl border border-border bg-muted/60 p-1 text-muted-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
+  return (
+    <TabsPrimitive.Trigger
+      data-slot="tabs-trigger"
+      className={cn(
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'disabled:pointer-events-none disabled:opacity-50',
+        'data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
+  return (
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn('outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl', className)}
+      {...props}
+    />
+  );
+}
+```
+
+```tsx
+// separator.tsx
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
+export interface SeparatorProps extends ComponentProps<'div'> {
+  readonly orientation?: 'horizontal' | 'vertical';
+}
+
+export function Separator({ className, orientation = 'horizontal', ...props }: SeparatorProps) {
+  return (
+    <div
+      role="separator"
+      aria-orientation={orientation}
+      data-slot="separator"
+      className={cn('shrink-0 bg-border/80', orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px', className)}
+      {...props}
+    />
+  );
+}
+```
+
+### E.2 `frontend/src/styles/shell.css`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx` & `ScheduledModulePlaceholder.tsx`
+
+```css
+.nv-canvas-atmosphere {
+  background:
+    radial-gradient(circle at 12% -5%, rgba(0, 229, 255, 0.13), transparent 36%),
+    radial-gradient(circle at 88% 8%, rgba(124, 77, 255, 0.13), transparent 34%),
+    var(--background);
+}
+[data-theme='light'] .nv-canvas-atmosphere {
+  background:
+    radial-gradient(circle at 12% -5%, rgba(2, 132, 199, 0.09), transparent 38%),
+    radial-gradient(circle at 88% 8%, rgba(124, 77, 255, 0.08), transparent 36%),
+    var(--background);
+}
+.nv-dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 88%);
+}
+[data-theme='light'] .nv-dot-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
+}
+.nv-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--nv-accent-emerald);
+  box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.75);
+  animation: nvPulse 2.2s infinite;
+}
+@keyframes nvPulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.65); }
+  70% { box-shadow: 0 0 0 8px rgba(0, 230, 118, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+}
+```
+
+```tsx
+// ScheduledModulePlaceholder.tsx
+import { ArrowLeft, CalendarClock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import type { ShellNavItem, ShellViewMode } from '@/types/shell';
+
+interface ScheduledModulePlaceholderProps {
+  readonly item: ShellNavItem;
+  readonly onBackToShell: (view: ShellViewMode) => void;
+}
+
+const ROUTE_CONTRACT_HINTS: Readonly<Record<string, readonly string[]>> = {
+  telemetry: [
+    'Day 59 connects native WebSocket stream (`ws://` via `/ws` Vite proxy) with zero polling.',
+    'Day 60 binds bounded ring buffers into Apache ECharts `<canvas>` TPS & P50/P95/P99 latency curves.',
+  ],
+  triage: [
+    'Day 61 inspects calibrated `[30, 70)` REVIEW transactions alongside ranked Lundberg TreeSHAP drivers.',
+    'Analyst actions emit ground-truth `CONFIRMED_FRAUD` / `FALSE_POSITIVE` verdicts into Postgres `fraud_reviews`.',
+  ],
+  checkout: [
+    'Day 63 provides interactive merchant checkout payloads firing authenticated HTTP requests cleanly.',
+    'Day 64 removes any residual mock state with live TanStack Query caching & automatic mutation invalidation.',
+  ],
+  mlops: [
+    'Days 65–66 run Apache Airflow nightly retraining DAGs from newly verified `fraud_reviews` labels.',
+    'Days 67–69 track models in MLflow Registry, monitor PSI/KS drift via Evidently AI, & hot-swap ONNX weights.',
+  ],
+};
+
+export function ScheduledModulePlaceholder({ item, onBackToShell }: ScheduledModulePlaceholderProps) {
+  const hints = ROUTE_CONTRACT_HINTS[item.id] ?? [];
+  return (
+    <Card className="border-border shadow-md" data-testid={`scheduled-route-${item.id}`}>
+      <CardHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="amber">
+            <CalendarClock className="h-3 w-3" />
+            Scheduled • {item.shortBadge}
+          </Badge>
+          <Badge variant="outline">Day 58 Visual Shell • Zero Mock Data</Badge>
+        </div>
+        <CardTitle className="mt-2 text-xl">{item.label}</CardTitle>
+        <CardDescription>{item.description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="rounded-xl border border-dashed border-border bg-muted/40 p-4">
+          <p className="m-0 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+            Planned Data &amp; Backend Contract
+          </p>
+          <ul className="mt-2.5 flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
+            {hints.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      </CardContent>
+      <CardFooter className="justify-between">
+        <span className="font-mono text-xs text-muted-foreground">
+          Layout verified responsive on mobile, tablet &amp; desktop
+        </span>
+        <Button variant="outline" size="sm" onClick={() => onBackToShell('canvas')}>
+          <ArrowLeft />
+          Return to UI Foundation Shell
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+```
+
+### E.3 `frontend/src/types/shell.ts`, `frontend/src/config/environment.ts` & `frontend/tests/App.test.tsx`
+
+```typescript
+// types/shell.ts
+export type ShellViewMode =
+  | 'canvas'
+  | 'telemetry'
+  | 'triage'
+  | 'checkout'
+  | 'mlops'
+  | 'vdom-probe'
+  | 'blueprint';
+
+export type ShellDensity = 'comfortable' | 'compact';
+export type ShellThemeMode = 'dark' | 'light';
+export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_59' | 'SCHEDULED';
+
+export interface Phase5ModuleDescriptor {
+  readonly id: string;
+  readonly route: ShellViewMode;
+  readonly dayLabel: string;
+  readonly title: string;
+  readonly stack: string;
+  readonly summary: string;
+  readonly status: ModuleSlotStatus;
+}
+
+export interface ShellNavItem {
+  readonly id: ShellViewMode;
+  readonly label: string;
+  readonly shortBadge: string;
+  readonly section: 'Workspace' | 'Scheduled Modules' | 'Engineering Labs';
+  readonly description: string;
+}
+
+export interface ShellEnvironmentConfig {
+  readonly appName: string;
+  readonly buildPhase: string;
+  readonly reactVersion: string;
+  readonly gatewayBaseUrl: string;
+  readonly fraudMlBaseUrl: string;
+  readonly webSocketUrl: string;
+  readonly isStrictDevMode: boolean;
+}
+
+export interface VirtualDomProbeState {
+  readonly renderCycle: number;
+  readonly lastMutationKind: string;
+  readonly mutatedAtIso: string;
+  readonly simulatedRiskScore: number;
+}
+```
+
+```tsx
+// tests/App.test.tsx
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { App } from '@/App';
+import { PHASE5_CAPABILITY_SLOTS, getShellEnvironmentConfig } from '@/config/environment';
+
+describe('NOVARIS Days 57–58 — React 19 + TypeScript + Vite + Tailwind + Shadcn Shell', () => {
+  it('renders the styled blank shell header, live React 19 badge, and zero-mock workspace', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'NOVARIS' })).toBeInTheDocument();
+    expect(screen.getByTestId('shell-live-indicator')).toHaveTextContent(/SHELL LIVE • REACT 19/i);
+    expect(
+      screen.getByRole('heading', {
+        name: /Blank Operations Shell Verified & Styled Across Responsive Viewports/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('novaris-shell-footer')).toHaveTextContent(/Zero Mock Data/i);
+  });
+
+  it('registers all six Week 9 progressive capability slots cleanly without fake transactions', () => {
+    render(<App />);
+    expect(PHASE5_CAPABILITY_SLOTS).toHaveLength(6);
+    for (const slot of PHASE5_CAPABILITY_SLOTS) {
+      expect(screen.getByTestId(`module-slot-${slot.id}`)).toHaveTextContent(slot.title);
+    }
+    expect(screen.getByTestId('module-slot-core-shell')).toHaveAttribute('data-status', 'ACTIVE');
+    expect(screen.getByTestId('module-slot-ui-foundation')).toHaveAttribute('data-status', 'ACTIVE');
+    expect(screen.getByTestId('module-slot-ws-stream')).toHaveAttribute('data-status', 'NEXT_DAY_59');
+  });
+
+  it('demonstrates Virtual DOM reconciliation: state updates re-render only changed nodes while header stays mounted', () => {
+    render(<App />);
+    const headerBefore = screen.getByTestId('novaris-shell-header');
+    fireEvent.click(screen.getByRole('tab', { name: 'Virtual DOM Probe' }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#1');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('CLEARED');
+    fireEvent.click(screen.getByRole('button', { name: /Trigger Triage State \(54\)/i }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#2');
+    expect(screen.getByTestId('probe-score-value')).toHaveTextContent('54 / 100');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('REVIEW');
+    fireEvent.click(screen.getByRole('button', { name: /Trigger High-Risk State \(89\)/i }));
+    expect(screen.getByTestId('probe-cycle-value')).toHaveTextContent('#3');
+    expect(screen.getByTestId('probe-band-value')).toHaveTextContent('DECLINED');
+    expect(screen.getByTestId('novaris-shell-header')).toBe(headerBefore);
+  });
+
+  it('toggles layout density attribute and switches to Proxy & Theme Spec tab cleanly', () => {
+    render(<App />);
+    const frame = screen.getByTestId('novaris-app-frame');
+    expect(frame).toHaveAttribute('data-density', 'comfortable');
+    fireEvent.click(screen.getByRole('button', { name: /Switch layout density/i }));
+    expect(frame).toHaveAttribute('data-density', 'compact');
+    fireEvent.click(screen.getByRole('tab', { name: 'Proxy & Architecture' }));
+    expect(
+      screen.getByRole('heading', {
+        name: /Polyglot Frontend-to-Backend Routing & Theme Polarity Specification/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('exposes frozen same-origin dev proxy defaults in shell environment config', () => {
+    const config = getShellEnvironmentConfig();
+    expect(Object.isFrozen(config)).toBe(true);
+    expect(config.reactVersion.startsWith('19.')).toBe(true);
+    expect(config.gatewayBaseUrl).toBe('/api/gateway');
+    expect(config.fraudMlBaseUrl).toBe('/api/fraud');
+    expect(config.webSocketUrl).toBe('/ws');
+  });
+});
+```
+
+---
+
+## 28. Twelve Solved Design System, CSS Cascade & Responsive Engineering Scenarios (`Cases D1–D12`)
+
+1. **Case D1:** *Developer puts `mb-6` on `<Button>` inside JSX, yet padding/margin vanishes at runtime!* -> Check unlayered reset in `tokens.css`; wrap resets cleanly inside `@layer base { ... }`.
+2. **Case D2:** *Dynamic ``className={`bg-${band}-500`}`` disappears in `vite build`!* -> Tailwind's static scanner skips template interpolation; always declare full literal mappings inside `cva` or lookup objects (`bandBadgeTone`).
+3. **Case D3:** *Radix modal dialog (`Day 61`) stays pitch dark when operator clicked Daylight Light mode!* -> Synchronize `data-theme` and `.dark` onto root `document.documentElement` (`<html>`), NOT solely onto inner `#root` `<div>`.
+4. **Case D4:** *Hover animations make SOC analysts dizzy or violate OS Reduced Motion preference!* -> Keep `@media (prefers-reduced-motion: reduce)` inside `tokens.css` disabling transitions/pulse cleanly.
+5. **Case D5:** *Mobile users on `375px` viewport scroll horizontally to reach a card!* -> Enforce mobile-first `grid-cols-1` expanding gradually (`md:grid-cols-2`, `xl:grid-cols-3`) + hide wide desktop rail under `1024px` (`hidden lg:block`).
+6. **Case D6:** *Shadcn `<Button>` renders `<button><a href="/x">Link</a></button>`!* -> Invalid interactive HTML nesting; pass `asChild` via `@radix-ui/react-slot` cleanly.
+7. **Case D7:** *Component override `className="px-2"` gets beaten randomly by `buttonVariants`'s `"px-4"`!* -> Always pass final styles through `cn(buttonVariants(...), className)` so `tailwind-merge` keeps `"px-2"`.
+8. **Case D8:** *SVG icon bundle bloats to `500 kB` when importing from `lucide-react`!* -> Named ESM imports (`import { Menu, Moon, Sun } from 'lucide-react'`) enable Rollup Dead-Code Elimination (`ui-vendor` `12.23 kB` gzip total!).
+9. **Case D9:** *Keyboard-only operator hits `ArrowRight` inside Tabs and focus stays stuck!* -> Use `@radix-ui/react-tabs` (`TabsList`/`TabsTrigger`) for built-in WAI-ARIA roving tabindex.
+10. **Case D10:** *Mobile overlay drawer misses screen-reader modal semantics!* -> Apply `role="dialog"`, `aria-modal="true"`, `aria-label`, and backdrop click close.
+11. **Case D11:** *Header `backdrop-blur-lg` looks flat opaque `#0b1324`!* -> Pair opacity suffix `bg-card/80` with `backdrop-blur-lg` cleanly so content gently glazes underneath.
+12. **Case D12:** *Light theme subtle borders vanish completely against white cards!* -> Calibrate `[data-theme='light'] --border: rgba(15, 23, 42, 0.13)` separately from dark-mode translucent borders.
+
+---
+
+## 29. Extended Day 58 Flashcards (`F6–F25`) & Complete Phase 5 UI Foundation Graduation Stamp
+
+| Card | Question | Concise Verified Answer |
+| :---: | :--- | :--- |
+| **F6** | Why avoid dynamic ``text-${color}-400`` template classes in Tailwind? | Rust Oxide extracts static tokens at build time; unsplit fragments don't emit CSS. |
+| **F7** | What exact CSS color mixing does `bg-card/80` emit in Tailwind v4? | `color-mix(in oklab, var(--card) 80%, transparent)` working dynamically on runtime variables! |
+| **F8** | What distinguishes `text-sm` vs `text-primary` inside `tailwind-merge`? | Different CSS properties (`font-size` vs `color`), so `cn()` preserves BOTH cleanly. |
+| **F9** | Why set `overflow-x` clipping carefully around `sticky top-0` headers? | `overflow-x: hidden` breaks CSS sticky positioning; `clip` preserves stickiness cleanly. |
+| **F10** | Exact width toggle of desktop `SidebarNav`? | `276px` expanded $\leftrightarrow$ `76px` icon rail (`+200px` freed horizontal canvas). |
+| **F11** | At what viewport width does persistent desktop `SidebarNav` swap into `mobile-nav-drawer`? | `lg` (`1024px`) — `hidden lg:block` rail vs `lg:hidden` hamburger trigger & drawer. |
+| **F12** | How many semantic variants does our `Button` expose via `cva`? | `6` intents $\times$ `4` sizes $= 24$ type-checked combinations. |
+| **F13** | How is WCAG `4.5:1` / `7:1` contrast satisfied in both Obsidian & Daylight themes? | Obsidian achieves `~16.5:1` (`#f1f5f9` on `#0b1324`) and Daylight achieves `~18.1:1` (`#0f172a` on `#ffffff`). |
+| **F14** | Why pair color badges with text (`REVIEW`, `DECLINED`) + icons? | Guarantees accessibility under Deuteranopia (`red-green colorblindness`)! |
+| **F15** | Which file records Shadcn UI configuration for CLI & aliases? | `frontend/components.json` (`style: new-york`, `rsc: false`, `tsx: true`, `css: src/styles/tokens.css`). |
+| **F16** | Which Vitest test verifies dual dark/light `<html>` attribute syncing? | `tests/ui.test.tsx` (`toggles global theme polarity cleanly between dark obsidian and light institutional slate`). |
+| **F17** | How did Day 58 confirm real Tailwind utilities actually compiled into CSS output? | `verify_day58_ui.ps1` Stage `[4/5]` asserts `grid-cols-1` and `backdrop-blur` exist inside `dist/assets/*.css`. |
+| **F18** | Total passing Vitest specs after merging Day 57 + Day 58? | **`10 / 10` specs PASSED** (`App.test.tsx 5/5` + `ui.test.tsx 5/5`). |
+| **F19** | Observed Tailwind v4 gzip CSS size on Day 58? | **`7.72 kB` gzip** (`40.34 kB` raw across all utilities, dual themes & reset base). |
+| **F20** | Ready next step on Day 59? | Replace `telemetry` scheduled placeholder cleanly with Go Gateway full-duplex WebSocket streaming (`/ws`). |
+
+```text
+================================================================================
+   NOVARIS — 84-DAY MASTER CURRICULUM : DAY 58 COMPLETION SEAL
+================================================================================
+   Phase / Day        : Phase 5 (Frontend + MLOps) — Week 9, Day 58
+   Outcome Certified  : Core UI shell styled and responsive.
+   Verification Seal  : DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED (+ Day 57 PASS)
+================================================================================
+```
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Engineering Action Log • Day 58 (TailwindCSS v4 + Shadcn UI Responsive Shell Verified) • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

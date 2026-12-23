@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Phase-5_of_6:_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Phase 5" />
   <img src="https://img.shields.io/badge/Milestones-Days_57_to_70_(Weeks_9--10)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Milestones" />
   <img src="https://img.shields.io/badge/Target-Real--Time_Bi--Directional_Push_Verified_E2E-00C853?style=flat-square&logo=socketdotio&logoColor=white" alt="Milestone Target" />
-  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(Day_57_React_Shell_VERIFIED)-00E676?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-IN_PROGRESS_(Day_58_Tailwind_%2B_Shadcn_VERIFIED)-00E676?style=flat-square&logo=gitbook&logoColor=white" alt="Status" />
   <img src="https://img.shields.io/badge/Tech_Stack-React_19_%7C_TypeScript_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Tech Stack" />
 </p>
 
@@ -85,8 +85,8 @@ Copy-pasteable `npm`/`vite` dev commands, WebSocket live event probes, React/Pla
 | Day | Milestone Focus | Objective, Core Tech Stack & Outcome Target | Action Log Document | Status |
 | :---: | :--- | :--- | :---: | :---: |
 | **Day 57** | **React Project Setup** | Scaffold dashboard with `React 19.3.1`, `TypeScript 7.1.2`, `Vite 8.4.5` (`313ms` ready, `5/5` Vitest, `tsc 0 errors`, live HTTP `200` probe -> *Dev server running, blank shell live*) | [**`Day_57_Action_Log.md`**](./Day_57_Action_Log.md) | ✅ *VERIFIED (Day 57)* |
-| **Day 58** | **UI Foundation** | Build styled, responsive layout, navigation & dark-mode/banking theme using `TailwindCSS` & `Shadcn UI` cleanly before wiring live data | *Pending (`Day_58_Action_Log.md`)* | 📅 *Upcoming (Next)* |
-| **Day 59** | **WebSocket Basics** | Establish persistent full-duplex `WebSocket` channel (`ws://`) pushing backend payment events live without page refresh | *Pending (`Day_59_Action_Log.md`)* | 📅 *Upcoming* |
+| **Day 58** | **UI Foundation** | Tailwind v4 `@theme inline` + Shadcn UI (`Button`, `Badge`, `Card`, `Tabs`, `Separator`), collapsible `SidebarNav` + mobile drawer, & Dark/Light toggle (`10/10` Vitest -> *Core UI shell styled and responsive*) | [**`Day_58_Action_Log.md`**](./Day_58_Action_Log.md) | ✅ *VERIFIED (Day 58)* |
+| **Day 59** | **WebSocket Basics** | Establish persistent full-duplex `WebSocket` channel (`ws://`) pushing backend payment events live without page refresh | *Pending (`Day_59_Action_Log.md`)* | 📅 *Upcoming (Next)* |
 | **Day 60** | **Ops Dashboard** | Visualize real-time throughput (`req/s`) and P50/P95/P99 latency curves using **Apache ECharts** fed by live telemetry streams | *Pending (`Day_60_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 61** | **Analyst Triage UI** | Build flagged `REVIEW` (`30–70`) inspection queue rendering live per-case **TreeSHAP** risk drivers via ECharts (`+ Spaced Recall: Days 50–51`) | *Pending (`Day_61_Action_Log.md`)* | 📅 *Upcoming* |
 | **Day 62** | **Buffer & Review (Week 9)** | Catch up & practice Week 9 (`React state re-renders on WS arrival`, `Kafka -> Analyst screen flow`, live refresh check -> *Frontend core functional*) | *Pending (`Day_62_Action_Log.md`)* | 📅 *Upcoming* |
