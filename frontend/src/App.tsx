@@ -20,15 +20,18 @@
 import { useEffect, useState } from 'react';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
+import { LiveOpsFeedPane } from '@/components/LiveOpsFeedPane';
 import { ScheduledModulePlaceholder } from '@/components/ScheduledModulePlaceholder';
 import { ShellHeader } from '@/components/ShellHeader';
 import { SidebarNav } from '@/components/SidebarNav';
 import { VirtualDomProbe } from '@/components/VirtualDomProbe';
 import { SHELL_NAV_ITEMS, getShellEnvironmentConfig } from '@/config/environment';
+import { useNovarisWebSocket } from '@/hooks/useNovarisWebSocket';
 import type { ShellDensity, ShellThemeMode, ShellViewMode } from '@/types/shell';
 
 export function App() {
   const env = getShellEnvironmentConfig();
+  const wsStream = useNovarisWebSocket(env.webSocketUrl);
   const [activeView, setActiveView] = useState<ShellViewMode>('canvas');
   const [density, setDensity] = useState<ShellDensity>('comfortable');
   const [theme, setTheme] = useState<ShellThemeMode>('dark');
@@ -74,6 +77,8 @@ export function App() {
         density={density}
         theme={theme}
         mobileNavOpen={mobileNavOpen}
+        wsConnectionState={wsStream.connectionState}
+        wsEventsCount={wsStream.totalEventsReceived}
         onSelectView={handleSelectView}
         onToggleDensity={handleToggleDensity}
         onToggleTheme={handleToggleTheme}
@@ -101,12 +106,12 @@ export function App() {
           {activeView === 'canvas' && (
             <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
           )}
+          {activeView === 'telemetry' && <LiveOpsFeedPane stream={wsStream} />}
           {activeView === 'vdom-probe' && <VirtualDomProbe />}
           {activeView === 'blueprint' && (
             <ArchitectureBlueprintPane env={env} theme={theme} />
           )}
-          {(activeView === 'telemetry' ||
-            activeView === 'triage' ||
+          {(activeView === 'triage' ||
             activeView === 'checkout' ||
             activeView === 'mlops') &&
             activeNavItem && (

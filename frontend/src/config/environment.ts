@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 58 UI Shell',
+    buildPhase: 'Phase 5 • Day 59 WebSocket Live',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -42,9 +42,9 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
   {
     id: 'telemetry',
     label: 'Live Ops Telemetry',
-    shortBadge: 'D59–60',
+    shortBadge: 'WS LIVE',
     section: 'Scheduled Modules',
-    description: 'Real-time WebSocket feed + Apache ECharts TPS & <12ms P99 latency curves.',
+    description: 'Day 59 full-duplex WebSocket live stream (zero refresh) + Day 60 Apache ECharts.',
   },
   {
     id: 'triage',
@@ -110,22 +110,22 @@ export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object
   {
     id: 'ws-stream',
     route: 'telemetry',
-    dayLabel: 'DAY 59 • NEXT',
+    dayLabel: 'DAY 59 • LIVE NOW',
     title: 'Full-Duplex WebSocket Stream',
     stack: 'Native WebSocket • Go WS Hub',
     summary:
       'Zero-polling bi-directional event push streaming live settled & flagged payments directly to Chrome.',
-    status: 'NEXT_DAY_59',
+    status: 'ACTIVE',
   },
   {
     id: 'echarts-ops',
     route: 'telemetry',
-    dayLabel: 'DAY 60',
+    dayLabel: 'DAY 60 • NEXT',
     title: 'Ops Throughput & Latency Deck',
     stack: 'Apache ECharts • Live Ring Buffer',
     summary:
       'High-FPS HTML5 canvas charts tracking live TPS and sub-12ms P50/P95/P99 Fraud-ML latency.',
-    status: 'SCHEDULED',
+    status: 'NEXT_DAY_60',
   },
   {
     id: 'shap-triage',

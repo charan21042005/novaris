@@ -9,10 +9,10 @@
 ### Declarative React 19 Functional Components With Zero-Mock Honesty & Interactive Virtual DOM Reconciliation (`Day 57+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_58_VERIFIED_(Shadcn_%2B_Layout)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_59_VERIFIED_(Shadcn_%2B_WS_Live)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 59" />
   <img src="https://img.shields.io/badge/React-19.3.1_Automatic_JSX-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/Accessibility-ARIA_Tablist_%2B_Radix_UI-00E676?style=flat-square&logo=accessibility&logoColor=white" alt="Accessibility" />
-  <img src="https://img.shields.io/badge/Vitest-10%2F10_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Vitest-15%2F15_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
 </p>
 
 ---
@@ -30,6 +30,7 @@
 | File | Component Export | Role in Operations Shell | Link |
 | :--- | :--- | :--- | :---: |
 | **`ui/`** | Owned Shadcn UI accessible component primitives | `button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx` | [`ui/README.md`](./ui/README.md) |
+| **`LiveOpsFeedPane.tsx`** | `LiveOpsFeedPane` | Day 59 zero-refresh WebSocket stream console rendering live `/v1/payments` & probe pushes, session RTT ping telemetry, decision pills, and clean empty state | [`LiveOpsFeedPane.tsx`](./LiveOpsFeedPane.tsx) |
 | **`SidebarNav.tsx`** | `SidebarNav` | Collapsible desktop sticky rail (`276px <-> 76px`) + accessible `<1024px` mobile drawer with active route highlighting | [`SidebarNav.tsx`](./SidebarNav.tsx) |
 | **`ScheduledModulePlaceholder.tsx`** | `ScheduledModulePlaceholder` | Clean Shadcn placeholder frame for scheduled Day `59–70` views (`telemetry`, `triage`, `checkout`, `mlops`) with zero mock data | [`ScheduledModulePlaceholder.tsx`](./ScheduledModulePlaceholder.tsx) |
 | **`ShellHeader.tsx`** | `ShellHeader` | Sticky backdrop-blur top command bar with mobile menu button, brand mark, ARIA quick tabs, Density toggle, Moon/Sun Theme switch & live indicator | [`ShellHeader.tsx`](./ShellHeader.tsx) |

@@ -27,7 +27,7 @@ interface BlankWorkspaceCanvasProps {
 
 function toneForStatus(status: ModuleSlotStatus): 'emerald' | 'amber' | 'outline' {
   if (status === 'ACTIVE') return 'emerald';
-  if (status === 'NEXT_DAY_59') return 'amber';
+  if (status === 'NEXT_DAY_59' || status === 'NEXT_DAY_60') return 'amber';
   return 'outline';
 }
 
@@ -45,7 +45,7 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
         <CardContent className="grid grid-cols-1 items-center gap-6 p-6 lg:grid-cols-[1.5fr_1fr] lg:p-7">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="cyan">Day 58 Milestone • TailwindCSS v4 + Shadcn UI</Badge>
+              <Badge variant="cyan">Day 59 Live • WebSocket + Tailwind v4 + Shadcn UI</Badge>
               <Badge variant="emerald">
                 <CheckCircle2 className="h-3 w-3" />
                 Zero Mock Data Policy Active
@@ -60,15 +60,14 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
             </h2>
 
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              The core operations shell now pairs React 19 + strict TypeScript with composable
-              Shadcn UI primitives, Tailwind CSS v4 semantic tokens, a collapsible navigation rail,
-              mobile slide-over drawer, and dark/light institutional theming—cleanly prepared
-              before Day 59 streams live WebSocket data.
+              The core operations shell pairs React 19 + strict TypeScript + Tailwind v4 + Shadcn
+              UI with Day 59&apos;s live RFC 6455 full-duplex WebSocket stream (`ws://.../ws`)—ready
+              for Apache ECharts and TreeSHAP analyst triage without mock fixtures.
             </p>
 
             <div className="mt-1 flex flex-wrap items-center gap-2.5">
               <Button variant="default" size="sm" onClick={() => onNavigate('telemetry')}>
-                Inspect Scheduled Live Telemetry Slot
+                Open Live WebSocket Stream
                 <ArrowRight />
               </Button>
               <Button variant="outline" size="sm" onClick={() => onNavigate('vdom-probe')}>
@@ -126,7 +125,7 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
             </h3>
           </div>
           <p className="font-mono text-xs text-muted-foreground">
-            Zero mock transactions • Live data starts Day 59
+            Zero mock transactions • Day 59 WebSocket Live
           </p>
         </div>
 

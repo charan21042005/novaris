@@ -58,9 +58,9 @@ const NAV_SECTIONS: ReadonlyArray<ShellNavItem['section']> = [
 ];
 
 function badgeToneForItem(item: ShellNavItem): 'emerald' | 'cyan' | 'amber' | 'outline' {
-  if (item.shortBadge === 'LIVE') return 'emerald';
+  if (item.shortBadge === 'LIVE' || item.shortBadge === 'WS LIVE') return 'emerald';
   if (item.shortBadge === 'LAB' || item.shortBadge === 'SPEC') return 'cyan';
-  if (item.shortBadge === 'D59–60') return 'amber';
+  if (item.shortBadge === 'D59–60' || item.shortBadge === 'D60') return 'amber';
   return 'outline';
 }
 

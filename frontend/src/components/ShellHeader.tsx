@@ -16,7 +16,7 @@
 //         action controls never clip horizontally.
 // ==============================================================================
 
-import { Menu, Moon, Sun } from 'lucide-react';
+import { Menu, Moon, Radio, Sun } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type {
@@ -25,6 +25,7 @@ import type {
   ShellThemeMode,
   ShellViewMode,
 } from '@/types/shell';
+import type { WsConnectionState } from '@/types/telemetry';
 
 interface ShellHeaderProps {
   readonly env: ShellEnvironmentConfig;
@@ -32,6 +33,8 @@ interface ShellHeaderProps {
   readonly density: ShellDensity;
   readonly theme: ShellThemeMode;
   readonly mobileNavOpen: boolean;
+  readonly wsConnectionState?: WsConnectionState;
+  readonly wsEventsCount?: number;
   readonly onSelectView: (view: ShellViewMode) => void;
   readonly onToggleDensity: () => void;
   readonly onToggleTheme: () => void;
@@ -41,9 +44,23 @@ interface ShellHeaderProps {
 // Hoisted static array avoiding per-render heap allocation across state toggles:
 const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
+  { id: 'telemetry', label: 'Live WS Stream' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },
   { id: 'blueprint', label: 'Proxy & Architecture' },
 ];
+
+function wsStatusBadgeTone(state?: WsConnectionState): 'emerald' | 'amber' | 'outline' {
+  if (state === 'connected') return 'emerald';
+  if (state === 'connecting' || state === 'reconnecting') return 'amber';
+  return 'outline';
+}
+
+function wsStatusShortText(state?: WsConnectionState, count = 0): string {
+  if (state === 'connected') return `WS LIVE • ${count}`;
+  if (state === 'connecting') return 'WS DIALING';
+  if (state === 'reconnecting') return 'WS RETRY';
+  return 'WS STANDBY';
+}
 
 /**
  * Sticky top command bar powered cleanly by Tailwind v4 backdrop glass utilities
@@ -55,6 +72,8 @@ export function ShellHeader({
   density,
   theme,
   mobileNavOpen,
+  wsConnectionState,
+  wsEventsCount = 0,
   onSelectView,
   onToggleDensity,
   onToggleTheme,
@@ -167,6 +186,19 @@ export function ShellHeader({
             )}
             <span>{theme === 'dark' ? 'Theme: dark' : 'Theme: light'}</span>
           </Button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('telemetry')}
+            className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            title="Open Day 59 Live WebSocket Telemetry Stream"
+            data-testid="header-ws-status-pill"
+          >
+            <Badge variant={wsStatusBadgeTone(wsConnectionState)} className="py-1 px-2.5">
+              <Radio className="h-3 w-3" />
+              {wsStatusShortText(wsConnectionState, wsEventsCount)}
+            </Badge>
+          </button>
 
           <Badge variant="emerald" data-testid="shell-live-indicator" className="py-1 px-3">
             <span className="nv-live-dot" aria-hidden="true" />

@@ -38,17 +38,17 @@ export default defineConfig({
     // and Python Fraud-ML (:8090) starting Days 59–64:
     proxy: {
       '/api/gateway': {
-        target: 'http://127.0.0.1:8080',
+        target: process.env.VITE_PROXY_GATEWAY_URL ?? 'http://127.0.0.1:8080',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/gateway/, ''),
       },
       '/api/fraud': {
-        target: 'http://127.0.0.1:8090',
+        target: process.env.VITE_PROXY_FRAUD_URL ?? 'http://127.0.0.1:8090',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/fraud/, ''),
       },
       '/ws': {
-        target: 'ws://127.0.0.1:8080',
+        target: process.env.VITE_PROXY_WS_URL ?? 'ws://127.0.0.1:8080',
         ws: true,
       },
     },
