@@ -199,6 +199,18 @@ Why did NOVARIS select **Apache ECharts (`CanvasRenderer`)** over plain SVG char
 
 Notice that **`1` `<canvas>` node** inside [`EChartCanvas.tsx`](../../../frontend/src/components/charts/EChartCanvas.tsx): even if a burst adds 30 bars, 90 spline vertices, and interactive hover tooltips simultaneously, Chrome's DOM element count changes by **`0` nodes**!
 
+### 3.1 Beginner Mental Model: Painting on Glass vs Gluing Paper Shapes
+
+Think of Chrome's UI engine like building a scoreboard:
+- **DOM / SVG Approach:** Every bar and dot is a real paper cutout glued onto the DOM tree (`<div>`, `<rect>`, `<circle>`). Adding 300 shapes forces Chrome to measure bounding boxes, cascade CSS rules (`border-radius`, `font-size`, `:hover`), compute hit regions, and run full Style + Layout passes every single WebSocket frame!
+- **HTML5 `<canvas>` (`Apache ECharts`) Approach:** Chrome creates **one empty glass sheet (`<canvas>`)** once on mount. Apache ECharts' `ZRender` engine draws crisp geometric bars, Bezier splines, and `12.0 ms` dashed red thresholds straight into GPU bitmap memory at `60 FPS` without ever poking Chrome's HTML DOM tree!
+
+```text
+WebSocket Burst Arrives (12 packets in 4ms)
+   ├── SVG Library: mutates 240 DOM attributes -> Style Recalc -> Layout -> Paint -> Composite
+   └── Apache ECharts Canvas: mutates 0 DOM nodes -> ZRender diffs Canvas scene -> 1 GPU Composite!
+```
+
 ---
 
 ## 4. Statistical Tail Latency Theory: Why Averages Lie and Exact Nearest-Rank Percentile Math
@@ -209,6 +221,13 @@ Consider 100 transactions processed inside one second on NOVARIS:
 - `95` normal ONNX checkouts finish smoothly in `1.0 – 3.5 ms`.
 - `5` cold-cache or GC outliers stall to `14.0 – 18.0 ms` (`> 12.0 ms` SLA budget!).
 - Arithmetic mean might print a calm `3.8 ms`, falsely comforting operators while **5% of live cardholders hit slow stalls**! Tail quantiles (`P95`, **`P99`**) expose tail deterioration immediately.
+
+**Worked Numerical Proof for Beginners (`100` Checkouts):**
+Suppose `95` card payments finish cleanly in `2.0 ms` (`95 * 2.0 = 190 ms`) and `5` cold-Redis outlier requests take `40.0 ms` (`5 * 40.0 = 200 ms`):
+1. **Mean (`Average`):** $\frac{190 + 200}{100} = \mathbf{3.90\text{ ms}}$ — falsely signals that NOVARIS is comfortably inside our `12.0 ms` SLA!
+2. **Median (`P50`):** $\mathbf{2.00\text{ ms}}$ — equally blind to the failing 5% tail!
+3. **`P95`:** $\lceil 0.95 \times 100 \rceil - 1 = 94 \implies \mathbf{2.00\text{ ms}}$ (`95`th checkout right before the cliff!).
+4. **`P99`:** $\lceil 0.99 \times 100 \rceil - 1 = 98 \implies \mathbf{40.00\text{ ms}}$ — **immediately triggers an unmistakable red spike above `12.0 ms`!**
 
 ### 4.2 Nearest-Rank Quantile Equation Shared Across Go and TypeScript
 
@@ -497,6 +516,16 @@ CLEARED: 272 ($49,787.89) | REVIEW: 44 ($9,386.28)
 DAY_60_TELEMETRY_NOTEBOOK_VERIFIED
 ```
 
+### 16.3 Sequential Full Go Monorepo Gate (`go test -p 1 -count=1 ./...`)
+
+After committing [`9aa0ebf`](../../../services/gateway/chaos_day36_test.go) (`TempDir` Windows handle wait) and [`97966c3`](../../../services/gateway/internal/ws/metrics.go) (`O(1)` ring buffer + zero-client WS fast-path), every package in `services/gateway` passed with exit code `0` (detailed log inside [Section 30.1](#301-complete-observed-post-fix-output-go-test--p-1--count1--servicesgateway)):
+
+```text
+ok  github.com/charan21042005/novaris/services/gateway          15.544s  (TestDay27 full-flow 11,217.22 msgs/sec!)
+ok  github.com/charan21042005/novaris/services/gateway/internal/ws  2.822s  (6/6 Quantile + RFC 6455 Hub specs)
+All 40+ cmd/* & internal/* subpackages: PASS (Exit Code 0, 3m26s)
+```
+
 ---
 
 ## 17. Step-by-Step Reproduction Commands (Windows PowerShell and Linux/macOS/WSL2 Bash)
@@ -652,6 +681,12 @@ func NewOpsMetricsTracker(slaBudgetMs float64, sampleCap int, windowSec int) *Op
 }
 
 // nearestRankPercentile returns exact p-quantile (`0 < p <= 1`) on a pre-sorted slice.
+// Formula: idx = clamp(ceil(p * N) - 1, 0, N-1).
+// Why Nearest-Rank instead of linear interpolation?
+//   1. It guarantees returned latency values are actual observed milliseconds from real
+//      transactions rather than artificial averaged midpoints.
+//   2. TypeScript's `opsMetrics.ts` uses this exact same equation, keeping browser UI
+//      charts 100% mathematically aligned with Go's `/v1/ops/metrics` endpoint.
 func nearestRankPercentile(sorted []float64, p float64) float64 {
 	n := len(sorted)
 	if n == 0 {
@@ -669,6 +704,7 @@ func nearestRankPercentile(sorted []float64, p float64) float64 {
 
 // Record ingests one live event timestamp, latency measurement (`ms`), verdict, and flags cleanly.
 func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision string, status string, isProbe bool, isFallback bool) {
+	// Convert nanoseconds/timestamp defensively so clock jitter never corrupts distributions:
 	if ts.IsZero() {
 		ts = time.Now().UTC()
 	}
@@ -676,6 +712,8 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 		latencyMs = 0
 	}
 
+	// Floor timestamps to exact UTC 1-second epochs so concurrent HTTP requests arriving within
+	// the same second accumulate into one aligned bar column (`series[0..29]`):
 	sec := ts.UTC().Unix()
 	verdict := strings.ToUpper(strings.TrimSpace(decision))
 	if verdict == "" {
@@ -693,6 +731,7 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 		m.fallbackCount++
 	}
 
+	// Partition lifetime verdict mix monotonically so Dashboard Donut matches Gateway volume:
 	switch verdict {
 	case "DECLINED":
 		m.declinedCount++
@@ -702,6 +741,9 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 		m.clearedCount++
 	}
 
+	// O(1) Modulo Circular Ring Write:
+	// Overwrite oldest sample slot in constant time instead of `copy(samples[1:])` so a
+	// 10,000+ req/sec spike never burns mutex-held `memmove` CPU cycles:
 	m.samples[m.sampleIdx] = latencyMs
 	m.sampleIdx = (m.sampleIdx + 1) % m.sampleCap
 	if m.sampleFilled < m.sampleCap {
@@ -722,6 +764,8 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 	default:
 		acc.cleared++
 	}
+	// Cap per-second sample storage cleanly at `maxPerSecondBucketSamples` (256) so sustained
+	// flash-sale spikes cannot trigger unbounded slice growth inside one second bucket:
 	if len(acc.latencies) < maxPerSecondBucketSamples {
 		acc.latencies = append(acc.latencies, latencyMs)
 	} else {
@@ -730,6 +774,7 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 	}
 
 	// Amortized eviction: only sweep stale seconds when map grows past active window + grace.
+	// Skipping linear map scans on every request keeps hot-path Record() sub-microsecond!
 	if len(m.buckets) > m.windowSec+10 {
 		cutoff := sec - int64(m.windowSec) - 5
 		for k := range m.buckets {
@@ -748,6 +793,9 @@ func (m *OpsMetricsTracker) Snapshot(now time.Time, activeClients int64) OpsMetr
 	endSec := now.UTC().Unix()
 	startSec := endSec - int64(m.windowSec) + 1
 
+	// Critical Section Copy-and-Release Pattern:
+	// Copy only the 256 active floats + read bucket counters under lock, then immediately call
+	// `m.mu.Unlock()` BEFORE sorting slices so `GET /v1/ops/metrics` never stalls `/v1/payments`:
 	m.mu.Lock()
 	sortedSamples := make([]float64, m.sampleFilled)
 	copy(sortedSamples, m.samples[:m.sampleFilled])
@@ -845,6 +893,16 @@ func (m *OpsMetricsTracker) Snapshot(now time.Time, activeClients int64) OpsMetr
 // MODULE 5: REAL-TIME OPS DASHBOARD TELEMETRY AGGREGATOR (Phase 5, Day 60)
 // FILE: services/gateway/internal/ws/metrics_test.go
 // PURPOSE: Exact Unit Proofs for P50/P95/P99 Nearest-Rank Quantiles, SLA % & TPS
+// ==============================================================================
+//
+// 📚 HOW THIS GOLDEN TEST CATCHES OFF-BY-ONE PERCENTILE ERRORS:
+//    We feed 100 exact latencies (`0.1..9.5 ms` for items 1..95 + `14.0..18.0 ms`
+//    for items 96..100). An average (`mean`) would falsely look fast (~4.8 ms),
+//    whereas exact Nearest-Rank (`ceil(p * 100) - 1`) proves:
+//      - `P50` (idx 49) = `5.0 ms`
+//      - `P95` (idx 94) = `9.5 ms`
+//      - `P99` (idx 98) = `17.0 ms` (exposing all SLA breaches above 12.0 ms!)
+//      - `SLA`          = `95.0%` (`95 / 100` compliant events)
 // ==============================================================================
 
 package ws
@@ -2118,6 +2176,8 @@ function formatUsdCompact(amountCents: number): string {
 export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   const { events } = stream;
 
+  // Anchor trailing 30s timeline onto max(wallClock, newestPacketTime) so replayed or burst
+  // timestamps appear cleanly inside the rightmost active bar column rather than clipping off:
   const anchorNowMs = useMemo(() => {
     const latest = events[0];
     if (!latest) return Date.now();
@@ -2125,11 +2185,15 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
     return Number.isNaN(parsed) ? Date.now() : Math.max(Date.now(), parsed);
   }, [events]);
 
+  // Structural Sharing (`useMemo`): percentile & histogram arrays recalculate ONLY when `events`
+  // mutates—toggling sidebar collapse or UI density never re-sorts latency rings!
   const metrics = useMemo(
     () => buildOpsDashboardMetrics(events, anchorNowMs, 30),
     [events, anchorNowMs],
   );
 
+  // Dual-Theme Canvas Palette Tokens: synchronized cleanly with Obsidian Dark (#050914) and
+  // Daylight Slate (#f4f7fb) Tailwind tokens so text, hairlines & tooltips stay WCAG AA/AAA:
   const palette = useMemo(
     () =>
       theme === 'dark'
@@ -2159,6 +2223,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 1. Live Throughput (`Events / Sec`) Chart Option:
+  // Stacked bars keep Total column height equal to `totalEvents` while splitting safe CLEARED
+  // volume from manual/blocked REVIEW+DECLINED flows; smooth Cyan area spline spotlights peaks.
   const throughputOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -2235,6 +2301,9 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 2. Live Sub-12ms P50 / P95 / P99 Latency Percentiles Chart Option:
+  // Plots 3 nearest-rank quantile series against a constant horizontal red `SLA 12ms` markLine.
+  // Y-axis clamp `Math.max(14, Math.ceil(val.max + 2))` ensures the 12ms red budget line never
+  // disappears off the top edge even when normal checkouts average a crisp ~2 ms!
   const latencyPercentileOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -2313,6 +2382,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 3. Sub-12ms SLA Latency Histogram Distribution Chart Option:
+  // Preattentive color split (`Cyan` <= 12ms vs `Rose` > 12ms SLA breach) makes tail bimodality
+  // and circuit-breaker rule fallback spikes (`0-2ms`) immediately obvious at a glance.
   const histogramOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -2356,6 +2427,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 4. Real-Time Fraud Decision Band Donut Chart Option:
+  // Ring radii ['48%', '74%'] preserve negative center space (lower glare on Obsidian consoles)
+  // while matching theme card background borders cleanly around rounded arc corners.
   const decisionDonutOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -3308,9 +3381,11 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
   });
 
   it('renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh', () => {
+    // Switch from landing shell tab to Day 59/60 Live WS Stream where OpsChartsDeck mounts:
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Live WS Stream' }));
 
+    // Assert every ECharts Canvas host renders cleanly with data-chart-engine="apache-echarts":
     expect(screen.getByTestId('ops-echarts-deck')).toBeInTheDocument();
     expect(screen.getByTestId('echart-throughput')).toHaveAttribute(
       'data-chart-engine',
@@ -3323,6 +3398,8 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
     const sock = MockEChartsWebSocket.instances[0];
     if (!sock) throw new Error('Expected live socket');
 
+    // Push two real-schema WebSocket messages synchronously into the open hook and confirm
+    // KPI tiles recalculate P99 (8.75ms), SLA % (100.0%), and USD volume ($4,500.00) live:
     const nowIso = new Date().toISOString();
     act(() => {
       sock.triggerOpen();
@@ -3362,6 +3439,7 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
   });
 
   it('dispatches client.emit_burst WebSocket command when operator clicks Burst Probe (12x)', () => {
+    // Verify full-duplex browser->Go command trigger wired to Burst Probe (12x) button:
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Live WS Stream' }));
     const sock = MockEChartsWebSocket.instances[0];
@@ -3382,11 +3460,24 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
 ### 20.2 `scripts/frontend/verify_day60_echarts.ps1`
 
 ```powershell
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: OPERATIONS DASHBOARD & APACHE ECHARTS TELEMETRY (Phase 5, Day 60)
 # FILE: scripts/frontend/verify_day60_echarts.ps1
 # PURPOSE: End-to-End Verification: Go /v1/ops/metrics + Burst WS -> ECharts UI
+# ==============================================================================
+#
+# 📚 5-STAGE ZERO-MOCK CERTIFICATION PIPELINE FOR DAY 60:
+#    Stage [1/5]: Run Go unit & gateway integration checks (`OpsMetricsTracker`,
+#                 `GET /v1/ops/metrics`, `POST /v1/ws/probe?scenario=burst`).
+#    Stage [2/5]: Run strict TypeScript check, 19/19 Vitest suite, and tree-shaken
+#                 Vite/Rolldown production build (`dist/assets/echarts-vendor-*.js`).
+#    Stage [3/5]: Boot ephemeral Go Gateway (:18080) & Vite Dev Proxy (:15173)
+#                 strictly inside `try/finally` so ports & binaries clean up.
+#    Stage [4/5]: Serve `OpsChartsDeck.tsx`, open live WS through Vite proxy, send
+#                 `{"action":"client.emit_burst","count":12}`, assert 12 live frames
+#                 + verify `GET /api/gateway/v1/ops/metrics` P50/P95/P99 & SLA %.
+#    Stage [5/5]: Emit official verification stamp `DAY_60_ECHARTS_DASHBOARD_VERIFIED`.
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"
@@ -3541,6 +3632,14 @@ finally {
 # FILE: scripts/frontend/verify_day60_echarts.sh
 # PURPOSE: End-to-End Verification: Go /v1/ops/metrics + Burst WS -> ECharts UI
 # ==============================================================================
+#
+# 📚 5-STAGE ZERO-MOCK CERTIFICATION PIPELINE (LINUX / MACOS / WSL2 BASH):
+#    [1/5] Verify Go OpsMetrics quantiles (`./internal/ws`) + Gateway /v1/ops/metrics.
+#    [2/5] Verify strict TS, 19/19 Vitest specs & tree-shaken Vite echarts-vendor.
+#    [3/5] Launch isolated Go Gateway (:18080) & Vite Dev Proxy (:15173) under trap.
+#    [4/5] Serve OpsChartsDeck.tsx, send `client.emit_burst` (12x) & assert live metrics.
+#    [5/5] Print official certificate `DAY_60_ECHARTS_DASHBOARD_VERIFIED`.
+# ==============================================================================
 
 set -euo pipefail
 
@@ -3622,7 +3721,6 @@ EOF
 
 echo "DAY_60_ECHARTS_DASHBOARD_VERIFIED"
 ```
-
 ---
 
 ## 21. Thirty Worked Numerical, Quantile, Canvas and SLA Math Drills (Problems 1-30)

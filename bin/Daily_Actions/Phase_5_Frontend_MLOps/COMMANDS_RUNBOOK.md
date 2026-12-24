@@ -639,6 +639,45 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 
 # Re-execute all 16 cells cleanly in place generating all 6 dark-themed PNG figures:
 python -m jupyter nbconvert --to notebook --execute --inplace services\fraud-ml\notebooks\day60_ops_telemetry_visualization.ipynb
+
+# Verify notebook metadata & PNG figure outputs programmatically:
+python -c "import json; nb=json.load(open(r'services\fraud-ml\notebooks\day60_ops_telemetry_visualization.ipynb',encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); print('Cells:', len(nb['cells']), 'PNGs:', pngs)"
+```
+
+---
+
+### 4.7 Full Go Monorepo Sequential Regression & Throughput SLA Check (`-p 1`)
+
+Running all `40+` `services/gateway` packages sequentially with `-p 1` avoids parallel package CPU starvation on throughput SLA tests (`>5,000 msgs/sec` in `TestDay27` & `cmd/phase2audit`):
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# Full monorepo zero-cache sequential suite (certifies O(1) OpsMetricsTracker + all 4 Phases):
+go test -p 1 -count=1 ./...
+
+# Quick isolated concurrency + latency throughput check (`internal/ws` + Day 27 + Day 59/60):
+go test -v -race -run "TestDay55|TestDay59|TestDay60" .
+```
+
+```bash
+cd services/gateway && go test -p 1 -count=1 ./...
+```
+
+---
+
+### 4.8 Direct Browser/Node Burst Probe, Dual-Theme Toggle Check & ECharts Troubleshooting Commands
+
+```powershell
+# 1. Inspect live tree-shaken ECharts bundle footprint vs unshaken limit (must stay < 600 kB raw / 200 kB gzip):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+Get-ChildItem dist\assets\echarts-vendor-*.js | ForEach-Object { "{0}: {1:N2} kB" -f $_.Name, ($_.Length / 1KB) }
+
+# 2. Dispatch Node.js live 12x WebSocket burst via Vite proxy & inspect Go /v1/ops/metrics immediately:
+node -e "const ws=new WebSocket('ws://127.0.0.1:5173/ws'); let rx=0; ws.onopen=()=>ws.send(JSON.stringify({action:'client.emit_burst',count:12})); ws.onmessage=async(e)=>{const m=JSON.parse(e.data); if(m.kind==='tx.event'){rx++; if(rx===12){const r=await fetch('http://127.0.0.1:8080/v1/ops/metrics'); console.log(await r.json()); ws.close(1000);}}};"
+
+# 3. Inspect port conflicts on 8080/5173/18080/15173 before launching E2E harness:
+Get-NetTCPConnection -LocalPort 8080,5173,18080,15173 -ErrorAction SilentlyContinue | Format-Table LocalPort, State, OwningProcess
 ```
 
 ---
