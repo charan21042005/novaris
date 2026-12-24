@@ -38,7 +38,11 @@ describe('NOVARIS Days 57–58 — React 19 + TypeScript + Vite + Tailwind + Sha
     );
     expect(screen.getByTestId('module-slot-ws-stream')).toHaveAttribute(
       'data-status',
-      'NEXT_DAY_59',
+      'ACTIVE',
+    );
+    expect(screen.getByTestId('module-slot-echarts-ops')).toHaveAttribute(
+      'data-status',
+      'NEXT_DAY_60',
     );
   });
 
