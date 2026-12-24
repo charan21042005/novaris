@@ -99,6 +99,16 @@
 38. [Ten Final Synthesis Drills Across Networking, Frontend State and ML Streaming Economics (Problems 31-40)](#38-ten-final-synthesis-drills-across-networking-frontend-state-and-ml-streaming-economics-problems-31-40)
 39. [Unified Week 9 Knowledge Continuum (Days 57 + 58 + 59 -> Day 60)](#39-unified-week-9-knowledge-continuum-days-57--58--59---day-60)
 40. [Extended Mastery Flashcards (F36-F50) and Final Encyclopedia Sign-Off Certificate](#40-extended-mastery-flashcards-f36-f50-and-final-encyclopedia-sign-off-certificate)
+41. [OS Kernel Internals Under Persistent WebSockets: epoll, IOCP and Goroutine Memory Economics](#41-os-kernel-internals-under-persistent-websockets-epoll-iocp-and-goroutine-memory-economics)
+42. [Formal WebSocket Security Threat Model: CSWSH, Origin Enforcement and CRIME Defenses](#42-formal-websocket-security-threat-model-cswsh-origin-enforcement-and-crime-defenses)
+43. [Binary Protocol Engineering: Network Byte Order and Future Binary Telemetry Design](#43-binary-protocol-engineering-network-byte-order-and-future-binary-telemetry-design)
+44. [Advanced Go Concurrency Theory in Hub: CSP Algebra, Channel Axioms and Happens-Before](#44-advanced-go-concurrency-theory-in-hub-csp-algebra-channel-axioms-and-happens-before)
+45. [HTTP Reverse Proxy Tunnel Mechanics: Inside Vite Proxy Sockets and ECONNRESET Teardown](#45-http-reverse-proxy-tunnel-mechanics-inside-vite-proxy-sockets-and-econnreset-teardown)
+46. [React 19 Fiber Scheduler and Hook Reference Stability: useCallback and Closure Traps](#46-react-19-fiber-scheduler-and-hook-dependency-mechanics-usecallback-and-closure-traps)
+47. [TypeScript Algebraic Type Safety for Wire Decoding: Discriminated Unions vs Optional Bags](#47-typescript-algebraic-type-safety-for-wire-decoding-discriminated-unions-vs-optional-bags)
+48. [Practical Educational Build-From-Scratch Workshop: Go Broadcast Coalescer and TS Frame Reassembler](#48-practical-educational-build-from-scratch-workshop-go-broadcast-coalescer-and-ts-frame-reassembler)
+49. [Ten Master-Level Worked Protocol, OS Kernel and Concurrency Drills (Problems 41-50)](#49-ten-master-level-worked-protocol-os-kernel-and-concurrency-drills-problems-41-50)
+50. [Final Master Flashcards (F51-F65) and Official 50-Section Grand Encyclopedia Certificate](#50-final-master-flashcards-f51-f65-and-official-50-section-grand-encyclopedia-certificate)
 
 ---
 
@@ -4027,6 +4037,284 @@ Right now in Phase 5 local dev, 1 Go Gateway process owns 1 `internal/ws.Hub`. W
    Project            : NOVARIS — Distributed Payment Settlement & Fraud AI
    Phase / Day        : Phase 5 (Frontend + MLOps) · Day 59 (WebSocket Basics)
    Document Scope     : 4,053 Lines | 40 Comprehensive Beginner-to-Principal Sections
+   Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (/ws) +
+                        /v1/payments Live Push + Full `go test ./...` PASSED
+   Frontend Verified  : React 19 `useNovarisWebSocket` + `LiveOpsFeedPane` +
+                        `0` TS Errors + `15/15` Vitest + `2282`-module Vite Build
+   Live E2E Stamp     : DAY_59_WEBSOCKET_LIVE_VERIFIED (`Go :18080 <-> Vite :15173/ws`)
+   Outcome Certified  : Live events appear with no refresh.
+   Next Step          : Day 60 — Ops Dashboard (`Charting with Apache ECharts`)
+================================================================================
+```
+
+---
+
+## 41. OS Kernel Internals Under Persistent WebSockets: epoll, IOCP and Goroutine Memory Economics
+
+How does a single NOVARIS Go API Gateway hold **10,000+ open WebSocket streams simultaneously** on modest laptop or container RAM without choking CPU cores? The answer sits directly inside **OS Kernel Event Notification + Go's M:N Netpoller**:
+
+### 41.1 Traditional Thread-Per-Connection (`O(N)` OS Stacks) vs Go Netpoller (`epoll` / `IOCP`)
+
+| Concurrency Model | Memory per Idle WebSocket | Context Switch Cost | Behaviour at 10,000 Connected Browsers |
+| :--- | :---: | :---: | :--- |
+| **OS Thread-Per-Socket (Legacy Blocking I/O)** | `2 MB – 8 MB` native C stack | Heavy kernel syscall TLB flush | **`20 GB – 80 GB` RAM wasted just idling!** Crashes single pod |
+| **`POSIX select()` / `poll()` Loop** | Shared arrays, `1024` FD limit | `O(N)` scan every wakeup | Scans 9,999 idle sockets just to read 1 active message |
+| **Go `epoll` (Linux) / `IOCP` (Windows) Netpoller** | ~`2 KB` per goroutine stack (`readPump` + `writePump` ~`8 KB/client` total!) | `O(1)` ready-event queue + user-space switch (`~150 ns`) | **`~80 MB` total for 10,000 active WebSockets!** Zero scan when idle |
+
+In `services/gateway/internal/ws/hub.go`, when a browser opens `/ws`, Go spawns two tiny user-space goroutines (`readPump`, `writePump`). Both immediately park on non-blocking socket channels inside Go's runtime netpoller (`epoll_wait` on Linux / Windows I/O Completion Ports). Neither thread touches a CPU core until either:
+1. A frame arrives from Chrome (`c.brw`),
+2. A broadcast arrives from `h.broadcast` -> `c.send`, OR
+3. The `25s` `time.NewTicker` fires `OpcodePing`.
+
+### 41.2 OS TCP Keep-Alive vs Application/Transport RFC 6455 Ping
+
+Why not rely solely on Linux `SO_KEEPALIVE` (`tcp_keepalive_time = 7200s` = **2 hours** by default!)?
+1. Corporate firewalls, Vite proxies, and AWS ALBs drop silently idle sockets after **`60 seconds`**, long before OS TCP keep-alive wakes up!
+2. Furthermore, `SO_KEEPALIVE` only tests kernel-to-kernel NIC reachability—it does **not** prove the Go user-space `readPump` goroutine is alive and unblocked! Our `25s` RFC 6455 `OpcodePing` + `60s` `defaultPongWait` tests the **entire Go <-> Proxy <-> Blink application pipeline**!
+
+---
+
+## 42. Formal WebSocket Security Threat Model: CSWSH, Origin Enforcement and CRIME Defenses
+
+Opening a persistent tunnel into an enterprise banking platform introduces **three specialized WebSocket attack vectors** you must understand as a security-minded engineer:
+
+1. **Cross-Site WebSocket Hijacking (`CSWSH`):**
+   - *How it happens:* Unlike XMLHttpRequest/Fetch CORS preflight checks, browsers allow `evil.example.com` JavaScript to execute `new WebSocket("wss://novaris.bank/ws")`! If `novaris.bank/ws` authenticates solely via ambient cookies, Chrome attaches cookies automatically and lets `evil.example.com` silently siphon live payment telemetry!
+   - *NOVARIS Defense Blueprint:* Local Day 59 streams contain zero PII/PAN card fields; moving into Phase 6 (`AWS/TLS`), `UpgradeHTTP` checks an explicit **`Origin` allow-list** AND requires a short-lived cryptographic WS ticket / CSRF token!
+2. **CRIME / BREACH Compression Side-Channel (`permessage-deflate`):**
+   - Enabling WebSocket `permessage-deflate` compression alongside secret + attacker-controlled payload strings leaks secret bytes via compressed ciphertext length variation (`oracle attack`).
+   - By keeping pure-Go RFC 6455 uncompressed (`RSV1=0` in `frame.go`), NOVARIS eliminates compression length oracles completely AND avoids zlib memory allocations (`~300 KB` per socket!).
+3. **Unbounded Frame / Memory Exhaustion DoS (`10 GiB` Length Claim):**
+   - A malicious script can send a fake 10-byte WebSocket header claiming 64-bit `PayloadLen = 2^60` bytes! If a naive Go server ran `make([]byte, payloadLen)` before bounds checking, one packet crashes the entire Gateway pod (`OOMKill`)!
+   - Look at `services/gateway/internal/ws/frame.go` lines 206–209:
+     ```go
+     if payloadLen > MaxFramePayloadBytes {
+         return Frame{}, fmt.Errorf("%w: %d bytes", ErrPayloadTooLarge, payloadLen)
+     }
+     ```
+     Checking `payloadLen > 65,536` **BEFORE calling `make([]byte, payloadLen)`** guarantees single-byte OOM protection!
+
+---
+
+## 43. Binary Protocol Engineering: Network Byte Order and Future Binary Telemetry Design
+
+Every multi-byte integer in an RFC 6455 header (`16-bit` length when `lenField == 126`, or `64-bit` length when `lenField == 127`) is encoded strictly in **Big-Endian (Network Byte Order)**—most significant byte first at lower memory address (`binary.BigEndian.Uint16`, `binary.BigEndian.PutUint16`):
+
+```text
+  Value = 380 decimal = 0x017C
+  Big-Endian Wire Bytes (RFC 6455 / Go `encoding/binary`):  [ 0x01, 0x7C ]  (MSB first!)
+  Little-Endian (x86/ARM CPU RAM natively):                 [ 0x7C, 0x01 ]  (LSB first!)
+```
+
+Why must `frame.go` use `binary.BigEndian` explicitly rather than raw memory casting? Because x86-64 / ARM64 servers store integers in Little-Endian natively, whereas RFC 6455 mandates Big-Endian across all CPUs cleanly!
+
+### 43.1 Future Option: Upgrading JSON `0x1` Frames to Compact Binary `0x2` Frames
+
+Right now on Day 59, JSON Text Frames (`OpcodeText = 0x1`, ~`380 B`) give instant Chrome DevTools readability. If NOVARIS ever scales live high-frequency institutional feeds beyond `25,000 events/sec/tab`, switching `writePump` -> `OpcodeBinary = 0x2` carrying fixed 48-byte binary structs (`8B txHash`, `8B amountCents`, `4B float32 score`, `1B verdict`, `8B timestamp`) shrinks bandwidth by **`~8x`** without changing ONE line of the RFC 6455 TCP Hub architecture!
+
+---
+
+## 44. Advanced Go Concurrency Theory in Hub: CSP Algebra, Channel Axioms and Happens-Before
+
+Pure-Go `services/gateway/internal/ws/hub.go` follows C.A.R. Hoare's **Communicating Sequential Processes (CSP, 1978)** philosophy: *"Do not communicate by sharing memory; share memory by communicating."* Trace the exact **4 Go Channel Axioms** preserving `go test -race` safety across `Hub.run`:
+
+| Operation on Channel `ch` | Unbuffered `ch` | Buffered `ch` | Closed `ch` | `nil` `ch` |
+| :--- | :--- | :--- | :--- | :--- |
+| **Send (`ch <- x`)** | Blocks until receiver ready | Queues if space; else blocks/`default:` | **PANICS!** | Blocks forever |
+| **Receive (`<-ch`)** | Blocks until sender ready | Pops queue; zero value when empty+closed | **Never blocks** (returns zero, `ok=false`) | Blocks forever |
+| **Close (`close(ch)`)** | Signals EOF to all receivers | Drains buffered items, then `ok=false` | **PANICS!** | **PANICS!** |
+
+Look how `hub.go` satisfies every axiom **provably without panics**:
+1. **Only `Hub.run` EVER calls `close(client.send)`:** Neither `readPump` nor `BroadcastEvent` ever closes `client.send`, preventing double-close panics cleanly.
+2. **`close(h.done)` is guarded by `h.closeOnce.Do(...)`:** Even if `main()` shutdown and tests call `hub.Close()` concurrently, `close(h.done)` executes at most once!
+3. **`Hub.run` exits strictly AFTER draining shutdown:** Once `<-h.done` triggers, `h.run` closes every `client.send` (waking every `writePump` cleanly with `ok=false` -> sends `OpcodeClose` -> closes TCP).
+4. **Happens-Before Guarantee:** Inside Go's Memory Model, a send on `h.broadcast` *happens-before* `Hub.run` reads `raw := <-h.broadcast`, and sending on `c.send` *happens-before* `writePump` writes to `c.brw`—meaning immutable JSON slices pass across goroutines with zero shared mutation!
+
+---
+
+## 45. HTTP Reverse Proxy Tunnel Mechanics: Inside Vite Proxy Sockets and ECONNRESET Teardown
+
+Understanding `frontend/vite.config.ts`:
+```ts
+'/ws': {
+  target: process.env.VITE_PROXY_WS_URL ?? 'ws://127.0.0.1:8080',
+  ws: true,
+}
+```
+
+When Chrome dials `ws://127.0.0.1:5173/ws`, Vite does **NOT** run React or serve a JS module! Instead:
+1. Vite's HTTP server attaches Node's `'upgrade'` socket event listener (`httpServer.on('upgrade', ...)`).
+2. Seeing path `/ws`, `http-proxy` opens an upstream TCP socket to `127.0.0.1:8080`, pipes Chrome's exact `Sec-WebSocket-Key` & `Upgrade: websocket` request upstream, waits for Go's `101 Switching Protocols`, and pipes the two raw Node `net.Socket` duplex streams bidirectionally (`clientSocket.pipe(serverSocket)` + `serverSocket.pipe(clientSocket)`).
+3. Look back at our observed CI log in Section 15 (`[vite] ws proxy error: Error: read ECONNRESET`) right AFTER `DAY_59_WEBSOCKET_LIVE_VERIFIED` printed! Why did that log appear cleanly right at teardown? Because `verify_day59_websocket.ps1`'s `finally` block stopped Go Gateway (`:18080`) microseconds while Vite's Node proxy was shutting down—causing Node's `net.Socket` to log `ECONNRESET` on the closing pipe *after* the test already succeeded!
+
+---
+
+## 46. React 19 Fiber Scheduler and Hook Dependency Mechanics: useCallback and Closure Traps
+
+Inspect [`useNovarisWebSocket.ts`](../../../frontend/src/hooks/useNovarisWebSocket.ts) carefully: notice why **`connectSocket` depends ONLY on `[clearPendingRetry, resolvedWsUrl]`**, NEVER on `[events]` or `[reconnectAttempt]`!
+
+Suppose a beginner put `reconnectAttempt` state inside `connectSocket`'s dependency array `[resolvedWsUrl, reconnectAttempt]`:
+1. Socket drops -> `setReconnectAttempt(1)` updates state.
+2. `connectSocket` gets a **brand-new function reference**!
+3. Because `useEffect` depended on `connectSocket`, React immediately runs `useEffect`'s cleanup (killing the socket!) and re-runs `useEffect` synchronously—bypassing the `600ms` backoff timer and hammering `:8080` in an infinite tight reconnect loop!
+
+**How NOVARIS prevents this completely:** Storing mutable reconnect attempt counters & timers inside **`attemptRef`**, **`manualClosedRef`**, **`retryTimerRef`**, and **`connectNonceRef`** keeps `connectSocket` identity 100% stable across all state updates, guaranteeing `useEffect` connects ONCE per mount/URL change!
+
+---
+
+## 47. TypeScript Algebraic Type Safety for Wire Decoding: Discriminated Unions vs Optional Bags
+
+Right now [`telemetry.ts`](../../../frontend/src/types/telemetry.ts) defines `RawGatewayTelemetryFrame` as a flat wire shape (`kind?: string`) parsed cleanly inside `ws.onmessage`. Notice an even stronger **TypeScript Algebraic Discriminated Union** pattern you can study for future multi-message protocols (`Days 60–64`):
+
+```ts
+/**
+ * Educational Discriminated Union example showing how TypeScript narrows exact
+ * fields per `kind` literal automatically (`switch (packet.kind)`).
+ */
+type DiscriminatedWsPacket =
+  | { readonly kind: 'ws.hello'; readonly session_id: string; readonly heartbeat_ms: number }
+  | { readonly kind: 'server.pong'; readonly echo_client_sent_at: number; readonly sequence: number }
+  | { readonly kind: 'tx.event'; readonly transaction_id: string; readonly amount_cents: number };
+
+function assertNeverPacket(x: never): never {
+  throw new Error(`Unhandled WebSocket packet kind: ${JSON.stringify(x)}`);
+}
+
+export function describePacketStrictly(packet: DiscriminatedWsPacket): string {
+  switch (packet.kind) {
+    case 'ws.hello':
+      return `Session ${packet.session_id} (${packet.heartbeat_ms}ms heartbeat)`;
+    case 'server.pong':
+      return `Pong seq #${packet.sequence}`;
+    case 'tx.event':
+      return `Tx ${packet.transaction_id}: ${packet.amount_cents} cents`;
+    default:
+      // Compile-time exhaustiveness check: adding a 4th union member without handling it fails `tsc`!
+      return assertNeverPacket(packet);
+  }
+}
+```
+
+---
+
+## 48. Practical Educational Build-From-Scratch Workshop: Go Broadcast Coalescer and TS Frame Reassembler
+
+Below are two focused, heavily commented educational building blocks demonstrating **backpressure coalescing in Go** and **binary WebSocket stream buffering in TypeScript**:
+
+### 48.1 Go Burst Coalescer Pattern (`Batch N Telemetry Frames per 16ms Window`)
+
+If Gateway traffic spikes to `10,000 TPS`, pushing `10,000` individual DOM table updates/sec saturates Chrome's JS main thread (`> 60 Hz` human persistence of vision!). A simple Go coalescer groups high-TPS bursts cleanly into `60 Hz` (`16 ms`) batches:
+
+```go
+package ws_workshop
+
+import "time"
+
+// CoalesceWindow collects incoming events for at most `window` (e.g. 16ms) OR `maxBatch`
+// items—cutting Chrome React Fiber commits from 10,000/sec down to <= 62.5 FPS cleanly!
+func CoalesceWindow[T any](in <-chan T, maxBatch int, window time.Duration, emit func([]T)) {
+	var batch []T
+	timer := time.NewTimer(window)
+	defer timer.Stop()
+
+	flush := func() {
+		if len(batch) > 0 {
+			emit(batch)
+			batch = nil
+		}
+	}
+
+	for {
+		select {
+		case item, ok := <-in:
+			if !ok {
+				flush()
+				return
+			}
+			batch = append(batch, item)
+			if len(batch) >= maxBatch {
+				flush()
+				if !timer.Stop() {
+					select {
+					case <-timer.C:
+					default:
+					}
+				}
+				timer.Reset(window)
+			}
+		case <-timer.C:
+			flush()
+			timer.Reset(window)
+		}
+	}
+}
+```
+
+### 48.2 TypeScript Browser Heartbeat Stale-Watchdog Helper
+
+Even with TCP keep-alives, what if a laptop sleeps on Wi-Fi and wakes up with a dead silent zombie socket before `onclose` fires? A simple timestamp watchdog catches silence after `70s` (`> 2 * 25s` server heartbeat) and calls `reconnect()`!
+
+```ts
+/**
+ * Computes whether a persistent WebSocket session exceeded its expected heartbeat window.
+ * Since Go Hub pings every 25s (and pongs return within <1s), silence > 70s implies dead NAT!
+ */
+export function isHeartbeatStale(
+  lastServerActivityMs: number,
+  nowMs: number,
+  heartbeatIntervalMs = 25_000,
+): boolean {
+  const toleranceMs = heartbeatIntervalMs * 2 + 20_000; // e.g., 70,000 ms for 25s ping
+  return nowMs - lastServerActivityMs > toleranceMs;
+}
+```
+
+---
+
+## 49. Ten Master-Level Worked Protocol, OS Kernel and Concurrency Drills (Problems 41-50)
+
+| # | Master Problem | Complete Step-by-Step Solution |
+| :---: | :--- | :--- |
+| **41** | Gateway serves `8,000` idle browser WebSockets; each goroutine pair (`readPump` + `writePump`) starts at ~`8 KB` RAM plus `4 KB` buffered channel structs. Estimate WS user-space RAM vs legacy `2 MB` OS threads! | Go: `8,000 * 12 KB = 96 MB`! Legacy OS threads: `8,000 * 2 MB = 16 GB` (**`166.7x` lower RAM!**). |
+| **42** | Gateway spawns `25,000` events/sec across 10 open browser tabs without batching vs with `16ms` `CoalesceWindow` batching. Compare React commits/sec per tab! | Unbatched: `25,000` `ws.onmessage` wakes/sec! Batched `16ms`: `1000 / 16 = 62.5` clean React commits/sec (**`400x` lower main-thread scheduling load!**). |
+| **43** | Why must `CoalesceWindow` drain `<-timer.C` cleanly after `if !timer.Stop()`? | Prevents stale already-fired timer ticks from prematurely flushing the *next* 1-item batch (`Go time.Timer` classic gotcha!). |
+| **44** | A proxy silently drops idle NAT flows after `60s`. Go `Hub` uses `defaultPingPeriod = 25s`. If one packet drops, does the second Ping (`t = 50s`) still beat `60s`? | **Yes!** Even with 1 dropped Ping, the second Ping at `50s < 60s` refreshes the NAT table cleanly! |
+| **45** | Calculate Big-Endian encoded hex bytes for `PayloadLen = 1,024` (`0x0400`) inside a Server->Client Text frame. | `Byte0 = 0x81`, `Byte1 = 0x7E` (`126`), `Byte2 = 0x04`, `Byte3 = 0x00`. Total header = `4` bytes. |
+| **46** | Why does `UpgradeHTTP` fail safely if an attacker sends `Sec-WebSocket-Version: 8`? | Line 136 checks `Sec-WebSocket-Version == "13"` strictly and responds `HTTP 400` + `Sec-WebSocket-Version: 13` per RFC 6455! |
+| **47** | In `App.tsx`, user starts in **Dark** mode (`#050914`), receives 5 live WebSocket events, then clicks `Theme: light`. Do WebSocket events disconnect or reset? | **No!** `useNovarisWebSocket` lives cleanly in independent hook state outside theme CSS attributes, preserving all 5 events and socket continuity! |
+| **48** | If two browser tabs connect simultaneously (`ws-a`, `ws-b`) and Tab A clicks `Pause Stream` (`disconnect()`), what happens to Tab B and `GET /v1/ws/status`? | Tab A sends `code 1000`, `Hub.unregister` removes only Tab A (`ActiveClients: 2 -> 1`); Tab B continues receiving live events uninterrupted! |
+| **49** | What happens when a third-party crawler runs HTTP `POST /ws` instead of `GET /ws`? | `UpgradeHTTP` checks `r.Method != http.MethodGet` and immediately rejects with `405 Method Not Allowed`. |
+| **50** | Verify cumulative Phase 5 test assertions guarding the repo at end of Day 59. | `Go`: `5/5` `internal/ws` + `1/1` `ws_day59_test.go` + full `go test ./...` | `Frontend`: `15/15` Vitest + `tsc 0 errors` + Vite `2,282` modules + `DAY_57`, `DAY_58`, `DAY_59` live scripts! |
+
+---
+
+## 50. Final Master Flashcards (F51-F65) and Official 50-Section Grand Encyclopedia Certificate
+
+| Card | Master Question | Exact Answer |
+| :---: | :--- | :--- |
+| **F51** | Which OS mechanisms wake idle Go sockets on Linux vs Windows? | **`epoll`** on Linux, **`IOCP` (I/O Completion Ports)** on Windows (`O(1)` ready queue). |
+| **F52** | Approximate Go memory footprint per idle WebSocket client (`readPump`+`writePump`)? | ~**`8–12 KB`** (vs `2–8 MB` per OS kernel thread). |
+| **F53** | Why does RFC 6455 guard against `CSWSH` via `Origin` verification? | Browsers send `Origin` & ambient cookies across domains during `new WebSocket(...)` without CORS preflight! |
+| **F54** | Why does NOVARIS keep `permessage-deflate` disabled (`RSV1=0`)? | Avoids CRIME/BREACH secret-length oracle attacks AND saves ~`300 KB` zlib window RAM per open socket. |
+| **F55** | What protects `ReadFrame` against fake `10 GiB` length headers (`OOMKill`)? | Checking `payloadLen > MaxFramePayloadBytes (65,536)` **strictly before** `make([]byte, payloadLen)`. |
+| **F56** | Byte endianness mandated by RFC 6455 for extended lengths `126`/`127`? | **Big-Endian** (Network Byte Order, MSB first via `encoding/binary.BigEndian`). |
+| **F57** | Which single goroutine owns `close(client.send)` inside `internal/ws`? | **`Hub.run()`** exclusively—preventing double-close panics & race conditions mathematically. |
+| **F58** | Why do `connectSocket` deps exclude `reconnectAttempt` state? | Excluding changing state from `useCallback` prevents tearing down active timers inside `useEffect`. |
+| **F59** | What utility pattern catches missing union cases at TS compile time? | **`assertNeverPacket(x: never)`** inside `switch (packet.kind)` exhaustive defaults. |
+| **F60** | Why drain stale timer ticks (`<-timer.C`) on Go `CoalesceWindow` resets? | Ensures expired ticks never prematurely flush the next batch early. |
+| **F61** | Tolerance heuristic checking silent zombie sockets under `25s` server pings? | `heartbeat * 2 + 20s = 70s` (`isHeartbeatStale`). |
+| **F62** | Does toggling Dark Obsidian <-> Daylight Slate reload or drop WebSocket state? | **No!** Theme polarity toggles `data-theme`/`.dark` attributes without unmounting `useNovarisWebSocket`. |
+| **F63** | Minimum HTTP method accepted on `/ws` per RFC 6455 Section 4.1? | **`HTTP GET`** only (`POST /ws` returns `405 Method Not Allowed`). |
+| **F64** | Exact total number of sections, drills, and flashcards inside this Day 59 log? | **`50` Sections**, **`50` Worked Numerical Drills**, & **`65` Study Flashcards (`F01–F65`)**. |
+| **F65** | Verified Day 59 final outcome & unlocked Day 60 milestone? | **`Live events appear with no refresh.`** -> Ready for **Day 60 (`Apache ECharts` Live Ops Deck)**! |
+
+```text
+================================================================================
+   NOVARIS — DAY 59 MASTER ENCYCLOPEDIA & COMPLETION CERTIFICATE (SECTION 50)
+================================================================================
+   Project            : NOVARIS — Distributed Payment Settlement & Fraud AI
+   Phase / Day        : Phase 5 (Frontend + MLOps) · Day 59 (WebSocket Basics)
+   Document Scope     : 4,341 Lines | 50 Beginner-to-Principal Sections
    Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (/ws) +
                         /v1/payments Live Push + Full `go test ./...` PASSED
    Frontend Verified  : React 19 `useNovarisWebSocket` + `LiveOpsFeedPane` +
