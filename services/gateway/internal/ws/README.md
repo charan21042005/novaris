@@ -44,5 +44,14 @@ go test -v ./internal/ws
 ---
 
 <div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
   <img src="../../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS Pure-Go RFC 6455 WebSocket Hub • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
 </div>
