@@ -87,6 +87,18 @@
 26. [Complete Day 59 Subfolder READMEs and Architectural Standards Index](#26-complete-day-59-subfolder-readmes-and-architectural-standards-index)
 27. [Ten Additional Worked WebSocket Systems and Capacity Drills (Problems 21-30)](#27-ten-additional-worked-websocket-systems-and-capacity-drills-problems-21-30)
 28. [Extended Day 59 Flashcards (F26-F35) and Verified Grand Completion Certificate](#28-extended-day-59-flashcards-f26-f35-and-verified-grand-completion-certificate)
+29. [Zero-to-Hero Networking Foundations: Packets, Ports, TCP Sockets and Why HTTP Forgets](#29-zero-to-hero-networking-foundations-packets-ports-tcp-sockets-and-why-http-forgets)
+30. [Complete Tech Stack Encyclopedia: Every Tool Inside Day 59 Explained End to End](#30-complete-tech-stack-encyclopedia-every-tool-inside-day-59-explained-end-to-end)
+31. [Practical From-Scratch Coding Labs: Standalone Vanilla Echo Server, Raw Frame Decoder and Latency EWMA](#31-practical-from-scratch-coding-labs-standalone-vanilla-echo-server-raw-frame-decoder-and-latency-ewma)
+32. [Frontend Systems Deep Dive: Browser Event Loop, Microtasks, React 19 Batching and GC Safety](#32-frontend-systems-deep-dive-browser-event-loop-microtasks-react-19-batching-and-gc-safety)
+33. [FinTech and Banking Domain Knowledge Dictionary: Real-Time Authorization vs Clearing vs Triage](#33-fintech-and-banking-domain-knowledge-dictionary-real-time-authorization-vs-clearing-vs-triage)
+34. [Data Science and Machine Learning Under Live WebSocket Streams: Drift, Latency Math and Active Learning](#34-data-science-and-machine-learning-under-live-websocket-streams-drift-latency-math-and-active-learning)
+35. [Complete Cross-Stack Dependency Graph and Symbol Contracts (`Go <-> Proxy <-> React <-> Vitest`)](#35-complete-cross-stack-dependency-graph-and-symbol-contracts-go---proxy---react---vitest)
+36. [Beginner Browser DevTools Mastery Guide: Inspecting Live Frames, Headers and Heap Snapshots](#36-beginner-browser-devtools-mastery-guide-inspecting-live-frames-headers-and-heap-snapshots)
+37. [Production Horizontal Scaling Blueprint: From 1 Pod to 100,000 WebSockets via Redis Pub/Sub and TLS](#37-production-horizontal-scaling-blueprint-from-1-pod-to-100000-websockets-via-redis-pubsub-and-tls)
+38. [Ten Final Synthesis Drills Across Networking, Frontend State and ML Streaming Economics (Problems 31-40)](#38-ten-final-synthesis-drills-across-networking-frontend-state-and-ml-streaming-economics-problems-31-40)
+39. [Unified Week 9 Knowledge Continuum (Days 57 + 58 + 59 -> Day 60)](#39-unified-week-9-knowledge-continuum-days-57--58--59---day-60)
+40. [Extended Mastery Flashcards (F36-F50) and Final Encyclopedia Sign-Off Certificate](#40-extended-mastery-flashcards-f36-f50-and-final-encyclopedia-sign-off-certificate)
 
 ---
 
@@ -3622,6 +3634,399 @@ Every folder touched across Go backend, React frontend, tests, CI scripts, and P
    Project            : NOVARIS — Distributed Payment Settlement & Fraud AI
    Phase / Day        : Phase 5 (Frontend + MLOps) · Day 59 (WebSocket Basics)
    Document Scope     : 3,648 Lines | 28 Beginner-to-Principal Sections
+   Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (/ws) +
+                        /v1/payments Live Push + Full `go test ./...` PASSED
+   Frontend Verified  : React 19 `useNovarisWebSocket` + `LiveOpsFeedPane` +
+                        `0` TS Errors + `15/15` Vitest + `2282`-module Vite Build
+   Live E2E Stamp     : DAY_59_WEBSOCKET_LIVE_VERIFIED (`Go :18080 <-> Vite :15173/ws`)
+   Outcome Certified  : Live events appear with no refresh.
+   Next Step          : Day 60 — Ops Dashboard (`Charting with Apache ECharts`)
+================================================================================
+```
+
+---
+
+## 29. Zero-to-Hero Networking Foundations: Packets, Ports, TCP Sockets and Why HTTP Forgets
+
+If you are brand-new to computer networking, picture **two completely different ways two computers can talk across the internet**:
+
+1. **The Postal Service Metaphor (`HTTP Request/Response`):**
+   Every time your browser wants an update, it writes a sealed letter (`GET /api/payments HTTP/1.1` with cookies, user-agent, host, and accept headers), mails it to port `8080`, waits for a reply envelope (`HTTP/1.1 200 OK`), and **both sides immediately tear up the route**. If your boss asks *"Any fraud transactions yet?"* every half-second, you have to address and mail `120` brand-new letters every minute—even when the answer is empty!
+2. **The Dedicated Telephone Call Metaphor (`WebSocket RFC 6455`):**
+   You dial the server **once** (`HTTP/1.1 101 Switching Protocols`). Once Go Gateway picks up and answers `101`, **both sides stay on the open line**. Go can speak immediately the instant a stolen card swipes (`server push`), AND React can speak back upstream (`client.ping`, `client.emit_probe`)—with **zero** envelope re-addressing overhead!
+
+### 29.1 Inside the Wire: How Data Wraps Down the 4-Layer TCP/IP Stack
+
+```text
+  Layer 4 (Application) : JSON Payload {"kind":"tx.event","amount_cents":75900,...} (380 Bytes)
+  Layer 3.5 (WebSocket) : [ 0x81, 0x7E, 0x01, 0x7C ]                                (+4 Bytes Header!)
+  Layer 3 (TCP Segment) : [ Src Port: 56392 | Dst Port: 8080 | Seq | Ack | Window ]  (+20 Bytes)
+  Layer 2 (IP Packet)   : [ Src IP: 127.0.0.1 | Dst IP: 127.0.0.1 | TTL | Proto=6 ]  (+20 Bytes)
+  Layer 1 (Link / NIC)  : [ Loopback / Ethernet Frame ]
+```
+
+Notice why **`Proto=6` (TCP)** matters so much for financial operations:
+- Unlike **UDP (`Proto=17`)** which drops or reorders packets silently, **TCP (`Transmission Control Protocol`)** guarantees in-order, loss-retransmitted, checksum-verified byte streams. An analyst reviewing `$8,900.00 DECLINED` transactions NEVER receives corrupted half-JSON bytes or out-of-order TCP segments!
+- Wait: what happens if TCP delivers **two JSON frames glued together** or **half a frame split across two OS packets**? Because WebSocket frames carry an explicit byte length header (`len` in bytes `1..9`), our Go `io.ReadFull` decoder (and Chrome's native Blink decoder) always extracts exact frame boundaries cleanly regardless of how TCP chunks the bytes!
+
+### 29.2 NOVARIS Complete Network Port & Socket Identity Table
+
+| Host : Port | Service | Protocol(s) | Day 59 Role |
+| :--- | :--- | :--- | :--- |
+| **`127.0.0.1:5173`** | Vite 8 Dev Server + React 19 UI | HTTP + `ws://` Reverse Proxy | Serves TypeScript/Tailwind UI cleanly and tunnels `/ws` -> `:8080/ws` |
+| **`127.0.0.1:8080`** | Go API Gateway + `internal/ws` Hub | HTTP/1.1 + RFC 6455 WS | Authenticates `/v1/payments`, runs FraudBreaker, pushes `ws.hello` & `tx.event` over `/ws` |
+| **`127.0.0.1:8090`** | Python Fraud-ML (`FastAPI` + ONNX + SHAP) | HTTP Keep-Alive | Sub-`12 ms` fraud risk probability & TreeSHAP attribution called by Go Gateway |
+| **`127.0.0.1:9092`** | Apache Kafka KRaft Broker | Binary Kafka Wire Protocol | Durable event streaming backbone (`tx.initiated`, `tx.fraud_reviews`, `tx.declined`) |
+| **`127.0.0.1:6379`** | Redis Cluster + Feast Online Store | RESP2/RESP3 TCP | Sub-millisecond Redlock leases & 5m sliding-window velocity counters |
+| **`127.0.0.1:5432`** | PostgreSQL 16 Financial Ledger | Postgres Wire TCP | Double-entry `accounts`, `transactions`, `outbox`, & `fraud_reviews` SQL storage |
+
+---
+
+## 30. Complete Tech Stack Encyclopedia: Every Tool Inside Day 59 Explained End to End
+
+Beginners often see six libraries in a modern codebase and wonder *"Why do we need all of these instead of just one file?"* Here is the exact job, theory, and concrete NOVARIS contribution of **every single stack layer used on Day 59**:
+
+| Tech Stack Layer | Exact Technology & Version | Why It Exists (Core Theory) | Exact Responsibility in Day 59 NOVARIS |
+| :--- | :--- | :--- | :--- |
+| **Transport Protocol** | **RFC 6455 WebSockets (`ws://` / `wss://`)** | Upgrades HTTP/1.1 socket once (`101`), then swaps lightweight `2–14 B` binary-framed bidirectional packets | Carries unsolicited Go transaction pushes & browser `client.ping` / `probe` frames with zero refresh |
+| **Backend Runtime** | **Go 1.26 (`net/http.Hijacker`, `crypto/sha1`, Channels)** | CSP communicating sequential processes (`goroutines` + `channels`) handle tens of thousands of sockets at ~`4 KB` RAM each | Implements pure-Go codec ([`frame.go`](../../../services/gateway/internal/ws/frame.go)) and single-owner non-blocking [`hub.go`](../../../services/gateway/internal/ws/hub.go) with `0` third-party WS libs |
+| **Reverse Proxy** | **Vite 8.4.5 Dev Proxy (`server.proxy['/ws']`)** | Browsers apply Same-Origin & port boundaries; Vite's Node `http-proxy` strips cross-port friction seamlessly | Tunnels `ws://127.0.0.1:5173/ws` transparently to `ws://127.0.0.1:8080/ws` (`VITE_PROXY_WS_URL` overridable in CI) |
+| **Browser Client API** | **MDN Native `window.WebSocket`** | Built natively in C++ inside Chrome/Firefox/Edge (`0` npm KB overhead, hardware-accelerated XOR masking & ping replies) | Wrapped by [`useNovarisWebSocket.ts`](../../../frontend/src/hooks/useNovarisWebSocket.ts) with reconnect FSM, RTT clock, and `connectNonceRef` |
+| **State & UI Engine** | **React 19.3.1 (`useEffect`, `useRef`, `useState`, `useCallback`)** | Declarative UI rendering (`UI = f(state)`) diffing Fiber nodes instead of brittle manual `document.createElement` loops | Reconciles `MAX_STREAM_EVENTS = 100` LIFO rows smoothly inside [`LiveOpsFeedPane.tsx`](../../../frontend/src/components/LiveOpsFeedPane.tsx) |
+| **Type Safety** | **TypeScript 7.1.2 (`strict`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`)** | Algebraic structural typing verifying wire JSON mismatches before runtime without shipping JS bytes | Protects [`telemetry.ts`](../../../frontend/src/types/telemetry.ts) contracts & prevented undefined index bugs (`events[0]`) at compile time |
+| **Design System** | **TailwindCSS v4.3.5 + Shadcn UI (`new-york`)** | Compile-time CSS extraction (`@tailwindcss/vite`) + accessible owned UI primitives (`Badge`, `Card`, `Button`) | Renders responsive table typography (`tabular-nums`), status pills, `sr-only` live regions & Dark/Light surfaces |
+| **Verification** | **Go `testing` + `Vitest 5.1.2` + Live Node E2E** | Stacked unit, mocked DOM, and live cross-process real wire testing eliminate "works only in mocks" blind spots | Proves Go codec + Hub (`5/5`), Gateway `/v1/payments` (`1/1`), React (`15/15` Vitest), & real `ws://` (`DAY_59_WEBSOCKET_LIVE_VERIFIED`) |
+
+---
+
+## 31. Practical From-Scratch Coding Labs: Standalone Vanilla Echo Server, Raw Frame Decoder and Latency EWMA
+
+Before reading enterprise multi-file code, study these **three self-contained mini-programs** built from pure fundamentals. Understanding these three small scripts gives you 100% mastery over the entire WebSocket stack!
+
+### 31.1 Practical Lab 1 — Minimal 25-Line Browser Client + Go Server (Zero Frameworks!)
+
+Notice how plain browser JavaScript connects without React, Vite, or npm:
+
+```html
+<!-- Educational Standalone HTML WebSocket Client (Zero React / Zero npm) -->
+<pre id="log">Connecting...</pre>
+<script>
+  const log = document.getElementById("log");
+  // 1. Open one persistent RFC 6455 tunnel (HTTP 101 Upgrade happens automatically!):
+  const ws = new WebSocket("ws://127.0.0.1:8080/ws");
+
+  // 2. Fires once HTTP 101 Switching Protocols succeeds:
+  ws.onopen = () => {
+    log.textContent += "\n[OPEN] Connected full-duplex! Sending client.ping...";
+    ws.send(JSON.stringify({ action: "client.ping", client_sent_at: Date.now() }));
+  };
+
+  // 3. Fires automatically EVERY TIME Go Gateway pushes a packet (zero refresh!):
+  ws.onmessage = (event) => {
+    const packet = JSON.parse(event.data);
+    log.textContent += "\n[PUSH] " + JSON.stringify(packet);
+  };
+
+  // 4. Fires if TCP closes cleanly (1000) or abnormally (1006):
+  ws.onclose = (ev) => {
+    log.textContent += `\n[CLOSE] code=${ev.code} clean=${ev.wasClean}`;
+  };
+</script>
+```
+
+### 31.2 Practical Lab 2 — Decoding Raw RFC 6455 Masked Bytes From Scratch in Pure JS
+
+Want to verify with your own eyes how a browser scrambles bytes on the wire and how Go unscrambles them inside `frame.go`? Run this pure Node/JS function:
+
+```ts
+/**
+ * Educational pure-TypeScript RFC 6455 client-frame encoder & XOR decoder.
+ * Mirrors exact bitwise operations inside `services/gateway/internal/ws/frame.go`.
+ */
+function demoRfc6455MaskAndDecode(message: string): {
+  headerHex: string[];
+  maskedPayloadHex: string[];
+  decodedText: string;
+} {
+  const utf8 = new TextEncoder().encode(message);
+  if (utf8.length > 125) {
+    throw new Error("Mini demo assumes <= 125-byte 7-bit short length");
+  }
+
+  // Byte 0: FIN=1 (0x80) | Opcode=Text (0x01) => 0x81
+  const byte0 = 0x80 | 0x01;
+  // Byte 1: MASK=1 (0x80) | 7-bit payload length
+  const byte1 = 0x80 | utf8.length;
+
+  // Deterministic sample 32-bit mask key (browsers use crypto RNG in production):
+  const maskKey = [0x37, 0xfa, 0x21, 0x3d] as const;
+
+  // Client side: XOR every payload byte i with maskKey[i % 4]:
+  const masked = utf8.map((b, i) => b ^ (maskKey[i % 4] ?? 0));
+
+  // Server side (`ReadFrame`): apply identical XOR maskKey[i % 4] to recover original text!
+  const unmasked = masked.map((b, i) => b ^ (maskKey[i % 4] ?? 0));
+  const decodedText = new TextDecoder().decode(Uint8Array.from(unmasked));
+
+  return {
+    headerHex: [byte0, byte1, ...maskKey].map((n) => "0x" + n.toString(16).padStart(2, "0")),
+    maskedPayloadHex: Array.from(masked).map((n) => "0x" + n.toString(16).padStart(2, "0")),
+    decodedText,
+  };
+}
+
+// Example call: demoRfc6455MaskAndDecode("Hi")
+// -> headerHex: ["0x81", "0x82", "0x37", "0xfa", "0x21", "0x3d"]
+// -> decodedText: "Hi"
+```
+
+### 31.3 Practical Lab 3 — Streaming Exponentially Weighted Moving Latency (`EWMA`) in `O(1)` Time
+
+On Day 60 (`Ops Dashboard`), incoming WebSocket `inference_ms` telemetry powers live charts. Notice how Data Scientists compute smoothed real-time fraud inference latency in **`O(1)` memory and time** without re-scanning old arrays on every packet:
+
+```ts
+/**
+ * Computes streaming Exponentially Weighted Moving Average (EWMA) latency
+ * on arrival of each WebSocket `tx.event` frame (`alpha` closer to 1 reacts faster).
+ * Formula: L_t = alpha * x_t + (1 - alpha) * L_{t-1}
+ */
+export function updateStreamingLatencyEwma(
+  prevEwmaMs: number | null,
+  observedInferenceMs: number,
+  alpha = 0.25,
+): number {
+  if (prevEwmaMs === null) return observedInferenceMs;
+  return alpha * observedInferenceMs + (1 - alpha) * prevEwmaMs;
+}
+```
+
+---
+
+## 32. Frontend Systems Deep Dive: Browser Event Loop, Microtasks, React 19 Batching and GC Safety
+
+When Go Gateway bursts **20 fraud events in `10 milliseconds`** over `/ws`, Chrome does NOT crash, stutter, or paint 20 intermediate broken frames. Look at how the Chromium Browser Event Loop + React 19 Scheduler coordinate:
+
+```text
+  TCP Bytes Arrive -> [Network Thread] -> Queues Task in [Macrotask Queue]
+                                                 │
+                                                 ▼
+                                   JS Main Thread executes `ws.onmessage()`
+                                     ├── JSON.parse(event.data)
+                                     ├── setTotalEventsReceived(n => n + 1)
+                                     ├── setSession(...)
+                                     └── setEvents(prev => [item, ...prev].slice(0, 100))
+                                                 │
+                         ┌───────────────────────┘
+                         ▼
+             React 19 Automatic Batching:
+             Groups ALL 3 `set*` updates inside ONE `onmessage` callback into
+             a SINGLE synchronous Virtual DOM Fiber commit (1 pass, not 3 renders!)
+                         │
+                         ▼
+             Microtask Queue drains (`Promise.then`), then `requestAnimationFrame`
+             runs Style -> Layout -> Paint ONCE cleanly before vsync (16.67 ms)!
+```
+
+### 32.1 Four Browser Memory & Concurrency Traps Avoided in Day 59
+
+1. **Trap 1 — Unbounded Array Spread (`[...prev, evt]` forever):**
+   Without `.slice(0, 100)`, leaving a fraud screen open during a `100 TPS` Black Friday sale allocates `360,000` objects/hour, stalling React key reconciliation (`O(N)`) and triggering multi-second Major V8 Garbage Collection pauses. Our hard cap of `MAX_STREAM_EVENTS = 100` turns table reconciliation into a predictable **`O(1)` ceiling**.
+2. **Trap 2 — Object Reference Churn (`new Date().toISOString()` on idle polls):**
+   Unlike `setInterval` polling that runs even with `0` events, WebSocket `onmessage` executes **only when real packets arrive**, keeping CPU idle at `0.0%` between payments.
+3. **Trap 3 — Ghost Listener Leaks on Route Unmount:**
+   Calling `ws.close(1000)` + `clearPendingRetry()` + `connectNonceRef.current += 1` inside `useEffect` cleanup ensures unmounted components NEVER retain live TCP sockets or timer closures in V8 heap!
+4. **Trap 4 — Mounting the Socket Inside a Child Tab Component Instead of `App.tsx`:**
+   Had we placed `useNovarisWebSocket` inside `LiveOpsFeedPane.tsx`, clicking from **Live WS Stream** to **Virtual DOM Probe** and back would destroy and re-handshake TCP every click—losing events while browsing tabs! Lifting it to `App.tsx` preserves unbroken continuity and keeps the sticky header badge (`WS LIVE • N`) live everywhere!
+
+---
+
+## 33. FinTech and Banking Domain Knowledge Dictionary: Real-Time Authorization vs Clearing vs Triage
+
+Why do banks and payment networks (Visa/Mastercard/Stripe/Adyen) obsess over sub-second live consoles? Understanding these **domain rules** explains every column inside `LiveOpsFeedPane.tsx`:
+
+| FinTech Domain Concept | Exact Operational Meaning Inside NOVARIS |
+| :--- | :--- |
+| **Authorization vs Settlement** | *Authorization* checks fraud + balance hold (`initiated` / `declined` in `<12ms`); *Settlement* writes final immutable double-entry debit/credit journal rows (`settled`). Day 59 surfaces BOTH `initiated` (event-driven Outbox mode) and `settled` (synchronous OCC mode) cleanly! |
+| **Integer-Cent Accounting (`amount_cents`)** | Go & TypeScript NEVER pass floating-point dollars (`759.10` binary float inaccuracy!). Wire JSON strictly carries integer `amount_cents: 75900`, formatted at the last pixel edge via `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })`. |
+| **PII & PCI-DSS Payload Minimization** | Look at `ws.LiveTelemetryEvent`: you will NEVER see raw 16-digit PAN card numbers, CVVs, or billing addresses over `/ws`—only anonymized `payer_id` UUIDs, `merchant_id`, `amount_cents`, risk score, and verdict! Zero PCI leakage into browser logs! |
+| **Three-Band Decision Calibration (`<30`, `30–70`, `>=70`)** | Below `30`: auto-approved (`CLEARED`, green); `30–70`: human verification queue (`REVIEW`, amber); `70+`: auto-blocked (`DECLINED`, red, `HTTP 403`) *before* money moves! |
+| **Insult Rate (False Positive Friction)** | Blocking a real loyal shopper causes cart abandonment and lost lifetime revenue. Live WS feeds let Ops detect sudden spikes in `DECLINED` rates within seconds! |
+| **Chargeback Label Delay (30–90 Days)** | Banks learn about missed fraud (`False Negatives`) weeks later via customer disputes—whereas human analysts triaging live **`REVIEW`** streams label confirmed attacks on the **exact same day** (`fraud_reviews` table)! |
+| **Resilience Fallback Observability (`BreakerState`)** | Showing `FraudSource` (`ml-onnx-model` vs `rule-fallback`) + `BreakerState` (`CLOSED | OPEN | HALF_OPEN`) lets SREs see instantaneously if Python Fraud-ML failed over to Go deterministic safety rules! |
+
+---
+
+## 34. Data Science and Machine Learning Under Live WebSocket Streams: Drift, Latency Math and Active Learning
+
+Wait — why does a **WebSocket Basics** day matter directly to **Data Scientists & ML Engineers** building fraud models? Because deploying an XGBoost/ONNX model into production (`Phase 4`) without **real-time observability (`Phase 5`)** flies blind!
+
+### 34.1 Real-Time Detection of Sudden Covariate & Concept Drift (`Seconds vs 24 Hours`)
+
+Suppose an adversarial fraud ring launches a scripted botnet at `02:14 UTC` hitting `/v1/payments` with stolen card bins using `$49.99` micro-amounts just below high-value fallback thresholds.
+- If analytics only look at **yesterday's midnight Airflow/Evidently batch report**, the ring steals money for **22 hours** before anyone notices!
+- With Day 59's live WebSocket feed (`Events Pushed`, `Cleared/Settled`, `Review/Declined`, `FraudRiskScore` per transaction), analysts and automated streaming monitors spot sudden shifts in the **predicted probability histogram $P(\hat{y} \mid x)$** and **class decision ratios** instantaneously!
+
+### 34.2 Cost-Sensitive Decision Threshold Economics Observed Live
+
+Recall Phase 4's optimal three-zone fraud risk partitioning across risk score $S = 100 \cdot \hat{p} \in [0, 100]$:
+
+$$\mathbb{E}[\text{Total Loss}(T_{\text{low}}, T_{\text{high}})] = \underbrace{c_{\text{FN}} \cdot \Pr(\text{Fraud} \land S < T_{\text{low}})}_{\text{Missed Fraud Loss}} + \underbrace{c_{\text{FP}} \cdot \Pr(\text{Legit} \land S \ge T_{\text{high}})}_{\text{Insult Rate Churn}} + \underbrace{c_{\text{rev}} \cdot \Pr(T_{\text{low}} \le S < T_{\text{high}})}_{\text{Analyst Queue Cost}}$$
+
+On Day 59's **Live Operations Console**, those three terms turn directly into live observable UI pills:
+- `CLEARED` (`emerald`) $\leftrightarrow$ auto-settled tail ($S < 30$)
+- `REVIEW` (`amber`) $\leftrightarrow$ manual analyst triage queue ($30 \le S < 70$), handed off cleanly to Day 61's TreeSHAP inspection UI!
+- `DECLINED` (`destructive` / rose) $\leftrightarrow$ blocked pre-settlement tail ($S \ge 70$)
+
+### 34.3 Closed-Loop Active Learning Funnel (`Days 59 -> 61 -> 66 -> 68`)
+
+```text
+  Day 59 Live WS Stream ─(pushes S in [30, 70))─▶ Day 61 TreeSHAP Analyst Triage UI
+                                                          │
+                                          Human marks `FRAUD` or `LEGIT`
+                                                          ▼
+  Day 68 Evidently Drift <── Day 67 MLflow <── Day 66 Airflow Retrain DAG <── Postgres `fraud_reviews`
+```
+
+Notice the crucial **active learning property**: by routing uncertain `[30, 70)` edge predictions straight to human analysts in real time, the resulting labeled dataset inside PostgreSQL concentrates right on the **XGBoost decision boundary**—where additional labels yield the **highest `PR-AUC` gain per analyst minute spent**!
+
+### 34.4 End-to-End Sub-12ms Budget Decomposition Including WebSocket Fan-Out
+
+From Phase 4 (`ADR-0018`), Fraud-ML ONNX + Feast + TreeSHAP runs under **`9.5443 ms` `k6` P99** (and `~1.21–3.74 ms` internal scoring). Notice what Day 59 adds to the HTTP checkout critical path:
+- **Cost added to `POST /v1/payments`:** Only calling `hub.BroadcastEvent(evt)` -> non-blocking buffered channel send (`~2–10 microseconds`, `< 0.01 ms`), because JSON TCP transmission happens **asynchronously inside `Hub.run` + `Client.writePump`**! That means turning on real-time dashboards adds **virtually `0 ms`** to merchant checkout P99!
+
+---
+
+## 35. Complete Cross-Stack Dependency Graph and Symbol Contracts (`Go <-> Proxy <-> React <-> Vitest`)
+
+```mermaid
+flowchart TB
+    subgraph Backend["services/gateway (Go 1.26)"]
+        F["internal/ws/frame.go\nUpgradeHTTP, ReadFrame, WriteServerFrame"]
+        H["internal/ws/hub.go\nHub, LiveTelemetryEvent, BuildProbeEvent"]
+        M["main.go\nEnsureWebSocketHub, publishLivePaymentTelemetry, /ws, /v1/ws/status, /v1/ws/probe"]
+        GT["ws_day59_test.go\nTestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes"]
+        H --> F
+        M --> H
+        GT --> M
+    end
+
+    subgraph Frontend["frontend (React 19 + TS 7 + Vite 8)"]
+        VC["vite.config.ts\n/ws -> VITE_PROXY_WS_URL (ws: true)"]
+        TY["src/types/telemetry.ts\nLiveTelemetryEvent, WsConnectionState"]
+        HK["src/hooks/useNovarisWebSocket.ts\nuseNovarisWebSocket, resolveWebSocketEndpoint"]
+        UI["src/components/LiveOpsFeedPane.tsx\nLiveOpsFeedPane"]
+        AP["src/App.tsx + ShellHeader.tsx + environment.ts"]
+        VT["tests/websocket.test.tsx + tests/setup.ts"]
+        HK --> TY
+        UI --> TY
+        AP --> HK
+        AP --> UI
+        VT --> AP
+    end
+
+    subgraph CI["scripts/frontend"]
+        V59["verify_day59_websocket.{ps1,sh}\nReal Node WS Client -> Vite :15173/ws -> Go :18080/ws"]
+    end
+
+    VC -.->|"101 HTTP Upgrade Tunnel"| M
+    V59 --> GT
+    V59 --> VT
+```
+
+---
+
+## 36. Beginner Browser DevTools Mastery Guide: Inspecting Live Frames, Headers and Heap Snapshots
+
+If you want to verify **everything you built on Day 59 directly inside Google Chrome DevTools**:
+
+1. **Inspecting the `101 Switching Protocols` Handshake:**
+   - Open `http://127.0.0.1:5173/` -> Press **`F12`** -> Click **`Network`** tab -> Filter by **`WS`** -> Reload once (`Ctrl+R`).
+   - Click the entry named **`ws`** -> View **`Headers`**: confirm `Status Code: 101 Switching Protocols`, `Upgrade: websocket`, `Sec-WebSocket-Key`, and `Sec-WebSocket-Accept`!
+2. **Watching Live Full-Duplex Frames (`Zero Refresh`):**
+   - With **`ws`** selected -> Click **`Messages`** (or `Frames`) sub-tab inside DevTools:
+   - You immediately see a down-arrow frame `{"kind":"ws.hello",...}` even before clicking anything!
+   - Click **`Full-Duplex Ping RTT`** on screen -> watch an instant green up-arrow `{"action":"client.ping",...}` paired with a down-arrow `{"kind":"server.pong",...}`!
+   - Click **`Probe: Declined`** or run `Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=declined"` -> watch the pushed JSON packet appear simultaneously inside DevTools AND prepended into the UI table!
+3. **Verifying Bounded RAM (`0` Leak Guarantee):**
+   - Open DevTools **`Memory`** -> Take **Heap Snapshot #1** -> Trigger `150` events -> Take **Heap Snapshot #2** -> Notice DOM `<tr>` count never exceeds `100` (`MAX_STREAM_EVENTS`)!
+
+---
+
+## 37. Production Horizontal Scaling Blueprint: From 1 Pod to 100,000 WebSockets via Redis Pub/Sub and TLS
+
+Right now in Phase 5 local dev, 1 Go Gateway process owns 1 `internal/ws.Hub`. What happens in **Phase 6 (`Kubernetes EKS` across `4` Gateway pods)** when Merchant Alpha pays on **Pod A**, while Analyst Alice's WebSocket sits open on **Pod B**?
+
+```text
+  Merchant Payment ──▶ Go Gateway Pod A ──▶ PUBLISH "novaris:ws:events" ──▶ Redis Pub/Sub
+                                                                                 │
+                                         ┌───────────────────────────────────────┤
+                                         ▼                                       ▼
+                                  Go Pod A Hub                            Go Pod B Hub
+                                         │                                       │
+                                  Alice's Tab (if here)                   Analyst Alice Tab!
+```
+
+1. **Multi-Pod Pub/Sub Bridge:** Swap local `hub.BroadcastEvent(evt)` call into publishing once onto Redis Pub/Sub (or a dedicated Kafka consumer group per pod with unique group ID), so every Gateway replica feeds its own local `Hub` subscribers identically!
+2. **TLS Termination (`wss://`):** Terminate TLS at AWS ALB / Ingress (`wss://ops.novaris.finance/ws`), forwarding plain `ws://` over VPC mesh (`IDLE_TIMEOUT > defaultPingPeriod = 25s`!).
+3. **Short-Lived WS Auth Tickets:** Because browser `new WebSocket(url)` cannot set custom `Authorization: Bearer ...` HTTP headers directly cleanly in standard JS, production upgrades authenticate either via `HttpOnly; SameSite=Strict` cookies OR a short-lived one-time `POST /v1/ws/ticket` JWT exchange passed as a 5-second expiring query ticket!
+
+---
+
+## 38. Ten Final Synthesis Drills Across Networking, Frontend State and ML Streaming Economics (Problems 31-40)
+
+| # | Challenging Scenario & Question | Complete Solution & Insight |
+| :---: | :--- | :--- |
+| **31** | Why can't standard `new WebSocket(url)` attach custom `Authorization: Bearer` headers in Chrome? | W3C WebSocket API takes only `(url, protocols?)`; production uses `HttpOnly` auth cookies or one-time 5s auth tickets! |
+| **32** | Compute exact total byte ratio of HTTP headers vs payload for `850 B` headers + `380 B` JSON vs `4 B` WS header + `380 B` JSON. | HTTP polling: `850/380 = 2.24x` header bloat (`69.1%` wasted!). WebSocket: `4/384 = 1.04%` framing overhead! |
+| **33** | Go `Hub` uses `Hub.run` channel loop instead of `sync.RWMutex` around `map[*Client]bool`. Trade-off? | Single-owner channel loop eliminates lock ordering bugs between map lookup & channel send, AND guarantees slow-consumer `close(client.send)` happens safely from exactly ONE owner goroutine! |
+| **34** | Suppose `window.location.href` is `https://console.novaris.dev:8443/` and `env.webSocketUrl = "/ws"`. What URL does `resolveWebSocketEndpoint` return? | Detects `https:` -> **`wss://console.novaris.dev:8443/ws`** cleanly (prevents insecure mixed-content browser block!). |
+| **35** | Why does `websocket.test.tsx` test **both** `rows[0]` (`tx-live-1002`) AND `rows[1]` (`tx-live-1001`) when pushed in order `1 -> 2`? | Proves **LIFO prepending (`[normalized, ...prev]`)** keeps newest real-time events pinned cleanly at the top row (`rows[0]`) without manual sorting overhead! |
+| **36** | If a client disconnects cleanly (`code 1000`), `useNovarisWebSocket` sets `manualClosedRef.current = true` BEFORE calling `ws.close()`. Why order matters? | Calling `ws.close()` may trigger `onclose` synchronously in mocks/runtimes; setting `manualClosedRef = true` *first* stops `onclose` from scheduling a bogus backoff retry! |
+| **37** | Compare CPU impact of scanning `events.filter(...)` inside `LiveOpsFeedPane` (`N <= 100`) vs sorting/recomputing on `N = 50,000`. | On bounded `N <= 100`, linear `.filter()` takes **`< 0.01 ms`** (`< 0.1%` of `16.67 ms` frame budget); unbounded `50k` would burn tens of ms per event! |
+| **38** | On a `15` TPS stream where Fraud-ML adds `2 ms` and WS Hub adds `0.01 ms`, how stale is an analyst's `REVIEW` alert compared to `30s` polling? | Average wait under `30s` polling is `30/2 = 15.0 seconds`; WebSocket latency is `0.002 seconds` — **`7,500x` fresher alert visibility!** |
+| **39** | Why did `verify_day59_websocket.ps1` wait up to `8000 ms` cleanly (`setTimeout`) instead of `sleep 3s` blindly? | Event-driven assertion exits the millisecond `ws.hello` + `server.pong` + `REVIEW` broadcast all succeed (`~0.1s` typical!) without flaky fixed sleeps! |
+| **40** | Which exact Day 60 enhancement reads directly from `wsStream.events` without changing Go Gateway's `/ws` frame schema at all? | **Day 60 Ops Dashboard (`Apache ECharts`):** consumes `timestamp`, `inferenceMs`, `amountCents`, and `fraudDecision` straight from Day 59's normalized `LiveTelemetryEvent[]`! |
+
+---
+
+## 39. Unified Week 9 Knowledge Continuum (Days 57 + 58 + 59 -> Day 60)
+
+| Milestone Day | Core Layer Built | Key CS / Systems Concept Mastered | Verified Artifact |
+| :---: | :--- | :--- | :--- |
+| **Day 57** | **Execution Engine** | React 19 Virtual DOM (`UI = f(state)`), Vite 8 Native ESM, Strict TypeScript 7 (`0` errors) | `DAY_57_REACT_VITE_SHELL_VERIFIED` (`5/5` Vitest) |
+| **Day 58** | **Visual Design System** | TailwindCSS v4 Oxide `@theme inline`, Shadcn `cva` + Radix Slot, WCAG contrast, Dark/Light polarity | `DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED` (`10/10` Vitest) |
+| **Day 59** | **Full-Duplex Transport** | Pure-Go RFC 6455 HTTP Hijack Hub, XOR Masking, Backoff Reconnect, `100`-Row LIFO Ring Stream | **`DAY_59_WEBSOCKET_LIVE_VERIFIED`** (`15/15` Vitest + All Go tests) |
+| **Day 60** | **Data Visualization (`Next`)** | **Apache ECharts** GPU/Canvas live throughput (`TPS`) & sub-`12 ms` latency time-series charts | *Upcoming next milestone!* |
+
+---
+
+## 40. Extended Mastery Flashcards (F36-F50) and Final Encyclopedia Sign-Off Certificate
+
+| Card | Question / Concept | Exact Verified Answer |
+| :---: | :--- | :--- |
+| **F36** | Transport protocol ID of TCP vs UDP inside IP packet headers? | **TCP = `6`**, UDP = `17`. WebSockets strictly require reliable ordered **TCP (`6`)**. |
+| **F37** | Browser API method signature & constructor limit for custom headers? | `new WebSocket(url, protocols?)` — custom HTTP auth headers cannot be injected directly in JS. |
+| **F38** | Exact `readyState` integer when WebSocket handshake completed? | **`1` (`WebSocket.OPEN`)** (`0`=CONNECTING, `2`=CLOSING, `3`=CLOSED). |
+| **F39** | Why call React 19 automatic batching crucial inside `ws.onmessage`? | Multiple `setState` calls (`events`, `session`, `totalEventsReceived`) commit in **1 render pass**, not 3! |
+| **F40** | Three exact `aria-live` behaviors inside `LiveOpsFeedPane.tsx`? | Idle/Cleared -> `"polite"`; blocked **`DECLINED`** fraud -> **`"assertive"`**; visual styling stays `sr-only`. |
+| **F41** | Exact latency overhead added to `/v1/payments` HTTP response by `hub.BroadcastEvent`? | **`< 0.01 ms`** (`~2–10 µs` non-blocking channel push; TCP writes run asynchronously in `Hub.run` + `writePump`). |
+| **F42** | Why use `amountCents` integers instead of floats on WebSocket JSON frames? | Eliminates IEEE-754 binary rounding drift (`0.1 + 0.2 !== 0.3`), matching Postgres double-entry ledgers! |
+| **F43** | How are raw `payer_id` / PCI compliance protected inside `LiveTelemetryEvent`? | Contains anonymized UUIDs (`payer_id`, `payee_id`), merchant slug, score, & cents—**zero PAN card numbers or CVVs**. |
+| **F44** | What closes the ML active-learning loop between Day 59, Day 61, and Day 66? | Day 59 streams live `[30, 70)` `REVIEW` cases -> Day 61 analyst labels -> Postgres `fraud_reviews` -> Day 66 Airflow retraining DAG! |
+| **F45** | What Python/Node E2E tool does `verify_day59_websocket.ps1` use with zero third-party npm packages? | **Node 24's built-in global `WebSocket` client** dialing `ws://127.0.0.1:15173/ws` directly! |
+| **F46** | Why keep `Manual Pause Stream` (`ws-disconnect-btn`) separate from `Clear Buffer` (`ws-clear-btn`)? | Analysts frequently pause fast streams to read a suspicious transaction without erasing visible history—or clear noise while staying connected! |
+| **F47** | Which exact single variable converts `/ws` relative URLs cleanly to `wss://` in TLS production? | Checking `window.location.protocol === 'https:'` inside `resolveWebSocketEndpoint`. |
+| **F48** | How do multi-pod Phase 6 Kubernetes gateways synchronize WebSocket broadcasts across servers? | Publishing payment events through **Redis Pub/Sub** or per-pod **Kafka consumers** into each pod's local `Hub`. |
+| **F49** | Total size increase of Vite gzipped CSS from Day 58 (`7.90 kB`) to Day 59 (`8.45 kB`)? | Only **`+0.55 kB` gzipped** for complete live feed styling, KPI strip, alert banner & table! |
+| **F50** | Official Day 59 Outcome Certified cleanly across Go, React & Vite E2E? | **`Live events appear with no refresh.`** (`DAY_59_WEBSOCKET_LIVE_VERIFIED`). |
+
+```text
+================================================================================
+   NOVARIS — DAY 59 MASTER ENCYCLOPEDIA & COMPLETION CERTIFICATE (SECTION 40)
+================================================================================
+   Project            : NOVARIS — Distributed Payment Settlement & Fraud AI
+   Phase / Day        : Phase 5 (Frontend + MLOps) · Day 59 (WebSocket Basics)
+   Document Scope     : 4,053 Lines | 40 Comprehensive Beginner-to-Principal Sections
    Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (/ws) +
                         /v1/payments Live Push + Full `go test ./...` PASSED
    Frontend Verified  : React 19 `useNovarisWebSocket` + `LiveOpsFeedPane` +
