@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_58_Verified_%7C_Day_59_Next)-00E676?style=flat-square&logo=tailwindcss&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_59_Verified_%7C_Day_60_Next)-00E676?style=flat-square&logo=socketdotio&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -67,7 +67,13 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
    - 2.6 Live Dual-Theme (`dark <-> light`) & Responsive Dev Server (`:5173`) Probes
    - 2.7 Targeted TailwindCSS Token & `cn()` Interactive Node REPL Checks
    - 2.8 Clean Rebuild, Vite Cache Flush & Cascade Layer Troubleshooting
-3. [Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`](#3-day-59--websocket-basics-live-real-time-push-with-zero-refresh-pending)
+3. [Day 59 — WebSocket Basics (`Pure-Go RFC 6455 Hub + React Live Ops Feed`) ✅](#3-day-59--websocket-basics-pure-go-rfc-6455-hub--react-live-ops-feed-)
+   - 3.1 Go RFC 6455 Codec, Fan-Out Hub & `/v1/payments -> /ws` Integration Tests
+   - 3.2 Frontend Strict TypeScript, `15/15` Vitest (`websocket.test.tsx`) & Production Build
+   - 3.3 Full 5-Stage End-to-End Live Proxied Certification (`verify_day59_websocket.ps1` / `.sh`)
+   - 3.4 Cumulative Day 57 + Day 58 + Day 59 Regression Gate (`PowerShell & Bash`)
+   - 3.5 Running Go Gateway (`:8080`) + React Console (`:5173`) & Triggering Live Browser Push
+   - 3.6 WebSocket Hub Stats (`/v1/ws/status`), Node RFC 6455 Probe & Troubleshooting Commands
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
 5. [Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`](#5-day-61--analyst-triage-ui-flagged-review-queue--shap-display-pending)
 6. [Day 62 — Week 9 Buffer, Review & Spaced Recall `[Pending]`](#6-day-62--week-9-buffer-review--spaced-recall-pending)
@@ -408,9 +414,108 @@ npm run build
 
 ---
 
-## 3. Day 59 — WebSocket Basics (Live Real-Time Push With Zero Refresh) `[Pending]`
+## 3. Day 59 — WebSocket Basics (`Pure-Go RFC 6455 Hub + React Live Ops Feed`) ✅
 
-*Go WebSocket hub tests, `wscat` / browser WebSocket connection probes, and real-time push latency verification commands will be added here on Day 59.*
+### 3.1 Go RFC 6455 Codec, Fan-Out Hub & `/v1/payments -> /ws` Integration Tests
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# 1. Verify RFC 6455 key derivation, masking codec & multi-client Hub broadcast (`5/5 PASSED`):
+go test -v ./internal/ws
+
+# 2. Verify full Gateway Mux (/ws + POST /v1/payments live push + POST /v1/ws/probe + /v1/ws/status):
+go test -v -run TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes .
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+cd services/gateway && go test -v ./internal/ws && go test -v -run TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes .
+```
+
+---
+
+### 3.2 Frontend Strict TypeScript, `15/15` Vitest (`websocket.test.tsx`) & Production Build
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+npm run typecheck
+npm run test
+npm run build
+```
+
+---
+
+### 3.3 Full 5-Stage End-to-End Live Proxied Certification (`verify_day59_websocket.ps1` / `.sh`)
+
+Boots real Go Gateway (`:18080`) + Vite dev proxy (`:15173`), opens a genuine RFC 6455 WebSocket through `/ws`, exchanges `ws.hello` + `client.ping -> server.pong`, triggers `POST /v1/ws/probe?scenario=review`, and asserts live pushed arrival without refresh:
+
+#### Windows PowerShell:
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+```
+
+#### Linux / macOS / WSL2 Bash:
+```bash
+bash ./scripts/frontend/verify_day59_websocket.sh
+```
+
+*Expected verification stamp:* **`DAY_59_WEBSOCKET_LIVE_VERIFIED`**
+
+---
+
+### 3.4 Cumulative Day 57 + Day 58 + Day 59 Regression Gate (`PowerShell & Bash`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+```
+
+```bash
+bash ./scripts/frontend/verify_day57_react.sh && bash ./scripts/frontend/verify_day58_ui.sh && bash ./scripts/frontend/verify_day59_websocket.sh
+```
+
+---
+
+### 3.5 Running Go Gateway (`:8080`) + React Console (`:5173`) & Triggering Live Browser Push
+
+Run **Go Gateway** in Terminal 1, **Vite Dev Server** in Terminal 2, open **`http://127.0.0.1:5173/`** in Chrome (`Live WS Stream` tab), and watch rows appear instantly with zero refresh when Terminal 3 triggers backend events:
+
+```powershell
+# Terminal 1 — Start Go API Gateway + RFC 6455 WebSocket Hub on :8080:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+```
+
+```powershell
+# Terminal 2 — Start React 19 Vite HMR Console (`proxies /ws -> ws://127.0.0.1:8080/ws`):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+```
+
+```powershell
+# Terminal 3 — Trigger real server-to-browser WebSocket pushes cleanly (zero browser refresh!):
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=cleared"
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=review"
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=declined"
+```
+
+---
+
+### 3.6 WebSocket Hub Stats (`/v1/ws/status`), Node RFC 6455 Probe & Troubleshooting Commands
+
+```powershell
+# Check active WebSocket subscriber count, monotonic sequence & protocol status:
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8080/v1/ws/status"
+
+# Check ports 8080 (Go Gateway WS Hub) & 5173 (Vite dev proxy) if socket dial fails:
+Get-NetTCPConnection -LocalPort 8080,5173,18080,15173 -ErrorAction SilentlyContinue | Format-Table LocalPort, State, OwningProcess
+```
 
 ---
 
