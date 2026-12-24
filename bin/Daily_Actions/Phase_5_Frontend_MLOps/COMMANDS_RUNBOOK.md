@@ -74,6 +74,8 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
    - 3.4 Cumulative Day 57 + Day 58 + Day 59 Regression Gate (`PowerShell & Bash`)
    - 3.5 Running Go Gateway (`:8080`) + React Console (`:5173`) & Triggering Live Browser Push
    - 3.6 WebSocket Hub Stats (`/v1/ws/status`), Node RFC 6455 Probe & Troubleshooting Commands
+   - 3.7 Direct Node.js & Vite-Proxied Interactive RFC 6455 Wire Probes
+   - 3.8 Socket Timeout Recovery, Firewall/Proxy Alignment & Zero-Leak Cleanup
 4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
 5. [Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`](#5-day-61--analyst-triage-ui-flagged-review-queue--shap-display-pending)
 6. [Day 62 — Week 9 Buffer, Review & Spaced Recall `[Pending]`](#6-day-62--week-9-buffer-review--spaced-recall-pending)
@@ -515,6 +517,29 @@ Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8080/v1/ws/status"
 
 # Check ports 8080 (Go Gateway WS Hub) & 5173 (Vite dev proxy) if socket dial fails:
 Get-NetTCPConnection -LocalPort 8080,5173,18080,15173 -ErrorAction SilentlyContinue | Format-Table LocalPort, State, OwningProcess
+```
+
+---
+
+### 3.7 Direct Node.js & Vite-Proxied Interactive RFC 6455 Wire Probes
+
+```powershell
+# Connect directly to Vite proxy (/ws) using Node 24's built-in WebSocket API (`no external tool required`):
+node -e "const ws=new WebSocket('ws://127.0.0.1:5173/ws'); ws.onopen=()=>ws.send(JSON.stringify({action:'client.ping',client_sent_at:Date.now()})); ws.onmessage=(e)=>{console.log(e.data); if(e.data.includes('server.pong')) ws.close(1000);};"
+```
+
+---
+
+### 3.8 Socket Timeout Recovery, Firewall/Proxy Alignment & Zero-Leak Cleanup
+
+```powershell
+# Rebuild Go Gateway cleanly if editing internal/ws/ or main.go before starting :8080:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v ./...
+go build -o gateway.exe .
+
+# Inspect Windows Firewall / TCP CLOSE_WAIT state on WebSocket ports:
+Get-NetTCPConnection -LocalPort 8080,5173 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, State, OwningProcess
 ```
 
 ---

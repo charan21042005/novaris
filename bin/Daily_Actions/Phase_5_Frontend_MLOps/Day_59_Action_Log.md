@@ -81,6 +81,12 @@
 20. [Worked Numerical and Protocol Drills (20 Solved Beginner-to-Principal Problems)](#20-worked-numerical-and-protocol-drills-20-solved-beginner-to-principal-problems)
 21. [Phase 5 Integration Matrix (How Day 59 WebSockets Power Days 60-64 ECharts, Triage and Checkout)](#21-phase-5-integration-matrix-how-day-59-websockets-power-days-60-64-echarts-triage-and-checkout)
 22. [Day 59 Study Flashcards (`F01-F25`) and Grand Completion Seal](#22-day-59-study-flashcards-f01-f25-and-grand-completion-seal)
+23. [From TCP 3-Way Handshake to WebSocket 101 Upgrade: Kernel Socket State Machines](#23-from-tcp-3-way-handshake-to-websocket-101-upgrade-kernel-socket-state-machines)
+24. [RFC 6455 Multi-Frame Fragmentation, Interleaved Control Pings and Close Codes](#24-rfc-6455-multi-frame-fragmentation-interleaved-control-pings-and-close-codes)
+25. [End-to-End Byte-Level Journey: One Card Swipe Through Go Gateway to Chrome Virtual DOM](#25-end-to-end-byte-level-journey-one-card-swipe-through-go-gateway-to-chrome-virtual-dom)
+26. [Complete Day 59 Subfolder READMEs and Architectural Standards Index](#26-complete-day-59-subfolder-readmes-and-architectural-standards-index)
+27. [Ten Additional Worked WebSocket Systems and Capacity Drills (Problems 21-30)](#27-ten-additional-worked-websocket-systems-and-capacity-drills-problems-21-30)
+28. [Extended Day 59 Flashcards (F26-F35) and Verified Grand Completion Certificate](#28-extended-day-59-flashcards-f26-f35-and-verified-grand-completion-certificate)
 
 ---
 
@@ -1773,6 +1779,21 @@ func TestHub_RejectsPlainHTTPRequestsCleanly(t *testing.T) {
 // FILE: services/gateway/ws_day59_test.go
 // PURPOSE: End-to-End Verification of Gateway /ws Broadcast on Live /v1/payments
 // ==============================================================================
+//
+// 📚 WHY TEST `/v1/payments` AND `/ws` TOGETHER IN ONE REAL GATEWAY MUX?
+//    Unit testing `internal/ws` alone proves RFC 6455 frame serialization works,
+//    but does NOT prove that our 5-layer defense-in-depth HTTP middleware chain
+//    (JWT -> RateLimit -> HMAC -> Idempotency -> Settlement) leaves HTTP Hijack
+//    intact or emits `LiveTelemetryEvent` broadcasts when real checkouts pass!
+//
+//    This integration test therefore:
+//    1. Connects a real TCP RFC 6455 WebSocket client to `SetupServerMux`'s `/ws`.
+//    2. Verifies unsolicited `ws.hello` handshake confirmation arrives first.
+//    3. Fires an authenticated JWT+HMAC+Idempotency `POST /v1/payments` request.
+//    4. Asserts the open WebSocket receives the live settled event (`is_probe: false`)
+//       immediately without polling, followed by `POST /v1/ws/probe?scenario=review`
+//       (`is_probe: true`) and accurate `GET /v1/ws/status` hub metrics!
+// ==============================================================================
 
 package main
 
@@ -1947,9 +1968,30 @@ func TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes(t *testing.T) {
 // FILE: frontend/src/types/telemetry.ts
 // PURPOSE: Strict Immutable Domain Types for RFC 6455 Live Telemetry & Control
 // ==============================================================================
+//
+// 📚 BEGINNER'S GUIDE TO DUAL WIRE vs VIEW TYPES (`snake_case` -> `camelCase`):
+//    1. Why keep BOTH `RawGatewayTelemetryFrame` AND `LiveTelemetryEvent`?
+//       Go backend structs serialize JSON using idiomatic FinTech `snake_case`
+//       (`amount_cents`, `fraud_risk_score`, `is_probe`), matching Kafka & OpenAPI
+//       specs across Phases 1–4. React + TypeScript components idiomatically use
+//       `camelCase` (`amountCents`, `fraudRiskScore`, `isProbe`).
+//    2. Single Boundary Normalization (`Raw -> LiveTelemetryEvent`):
+//       Parsing wire fields into one immutable normalized object inside
+//       `useNovarisWebSocket.ts` keeps every JSX table cell guaranteed non-null
+//       with safe fallback defaults (`currency = "USD"`), isolating future
+//       backend field renames to ONE adapter function!
+//    3. Zero Runtime Bundle Cost:
+//       Under TypeScript's `erasableSyntaxOnly`, every `type` and `interface`
+//       below completely disappears at Vite bundle time (`0` bytes shipped).
+// ==============================================================================
 
 /**
  * Finite state machine governing the native browser WebSocket lifecycle.
+ * - `connecting`: Initial HTTP/1.1 Upgrade -> `101 Switching Protocols` handshake.
+ * - `connected`: Persistent TCP tunnel open (`WebSocket.OPEN`); frames flow live.
+ * - `reconnecting`: Drop detected; bounded exponential backoff timer scheduled.
+ * - `disconnected`: Intentionally paused by operator (`Pause Stream` button).
+ * - `error`: Runtime cannot construct WebSocket or socket dial threw fault.
  */
 export type WsConnectionState =
   | 'connecting'
@@ -1991,6 +2033,8 @@ export interface LiveTelemetryEvent {
 
 /**
  * Raw wire shape emitted by Go Gateway `services/gateway/internal/ws/hub.go`.
+ * Covers BOTH telemetry stream events (`tx.event`) and session control packets
+ * (`ws.hello` handshake summary & `server.pong` RTT echo reply).
  */
 export interface RawGatewayTelemetryFrame {
   readonly kind?: string;
@@ -2378,6 +2422,23 @@ export function useNovarisWebSocket(
 // MODULE 5: REAL-TIME LIVE OPS WEBSOCKET FEED VIEW (Phase 5, Day 59)
 // FILE: frontend/src/components/LiveOpsFeedPane.tsx
 // PURPOSE: Full-Duplex Zero-Refresh Payment & Fraud Decision Event Stream UI
+// ==============================================================================
+//
+// 📚 FINTECH REAL-TIME DASHBOARD ENGINEERING PRINCIPLES APPLIED HERE:
+//    1. `tabular-nums` (Fixed Digit Advance Widths):
+//       As real-time USD amounts (`$185.00 -> $8,900.00`), timestamps, and seq #
+//       stream rapidly, `tabular-nums` locks numeric characters 0–9 to equal
+//       pixel widths so table columns never quiver or trigger layout reflow!
+//    2. Explicit Separation of Real Payments vs Diagnostic Probes (`isProbe`):
+//       Keeping `Zero Mock Data` discipline intact: empty streams render ZERO
+//       synthetic rows, while optional backend probes (`POST /v1/ws/probe` or
+//       `client.emit_probe`) carry explicit `WS_PROBE` pills so analysts never
+//       confuse a live test pulse with authentic settled cardholder revenue.
+//    3. Dynamic WAI-ARIA `aria-live` Severity Routing:
+//       - Settled/Review payments announce politely (`aria-live="polite"`) after
+//         active screen-reader speech finishes.
+//       - Blocked `DECLINED` fraud events escalate to `aria-live="assertive"` so
+//         operators using assistive technology hear critical blocks immediately.
 // ==============================================================================
 
 import {
@@ -2847,6 +2908,16 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
 // MODULE 5: REAL-TIME FULL-DUPLEX WEBSOCKET PROTOCOL CLIENT (Phase 5, Day 59)
 // FILE: frontend/tests/websocket.test.tsx
 // PURPOSE: Automated Verification of Full-Duplex Push, Ring Buffer & Reconnect FSM
+// ==============================================================================
+//
+// 📚 DETERMINISTIC BROWSER WEBSOCKET TESTING STRATEGY:
+//    `MockLiveWebSocket` implements the browser's `WebSocket` constructor contract
+//    inside JSDOM so Vitest can deterministically simulate:
+//      - `onopen` + `ws.hello` server session negotiation
+//      - Unsolicited server->browser `tx.event` pushes (`zero page refresh`)
+//      - Outbound masked JSON frames (`client.ping`, `client.emit_probe`) & RTT
+//      - Bounded `MAX_STREAM_EVENTS = 100` LIFO buffer truncation under burst
+//      - Abnormal network drops + `vi.useFakeTimers()` exponential backoff retry!
 // ==============================================================================
 
 import '@testing-library/jest-dom/vitest';
@@ -3432,15 +3503,127 @@ echo "DAY_59_WEBSOCKET_LIVE_VERIFIED"
 | **F23** | Total Vitest frontend specs passing after Day 59 upgrades? | **`15 / 15` PASSED** (`App.test.tsx 5`, `ui.test.tsx 5`, `websocket.test.tsx 5`). |
 | **F24** | Observed `verify_day59_websocket.ps1` end-to-end verification stamp? | **`DAY_59_WEBSOCKET_LIVE_VERIFIED`**. |
 | **F25** | Next Phase 5 milestone (`Day 60`) unlocked cleanly by Day 59's stream? | **`Ops Dashboard` (`Apache ECharts` live throughput & `<12ms` latency charts)**. |
+---
+
+## 23. From TCP 3-Way Handshake to WebSocket 101 Upgrade: Kernel Socket State Machines
+
+Why does opening ONE persistent WebSocket feel dramatically snappier and burn far less OS kernel CPU than repeating HTTP requests? Trace the Linux/Windows TCP socket state machine beneath `new WebSocket(...)`:
+
+```text
+  [1. HTTP Short Polling Every 500ms]
+    SYN -> SYN-ACK -> ACK (1 RTT) -> TLS Handshake (1-2 RTT) -> HTTP GET -> HTTP 200 -> FIN -> TIME_WAIT (60s-120s port hold!)
+    Result: Burns ephemeral local ports (32k-64k ceiling), repeated TLS/CPU handshakes, and TIME_WAIT kernel table bloat!
+
+  [2. NOVARIS Day 59 RFC 6455 WebSocket]
+    SYN -> SYN-ACK -> ACK -> HTTP GET Upgrade -> 101 Switching Protocols
+       └──> Stays in ESTABLISHED continuously across thousands of server pushes (2-byte frame header, ZERO SYN/FIN churn!)
+```
+
+### Key Kernel Savings in NOVARIS:
+1. **Zero Ephemeral Port Exhaustion (`TIME_WAIT`):** Polling `2 req/s` across short non-keepalive sockets leaves up to `2 * 120 = 240` `TIME_WAIT` kernel slots per browser tab. One WebSocket consumes **exactly 1 TCP file descriptor** (`1` entry in Go's `epoll` / Windows IOCP poller) while streaming thousands of events!
+2. **Symmetric Non-Blocking I/O:** Both Go's `net` poller (`IOCP` on Windows, `epoll` on Linux) and Chromium's Blink socket thread wake **only** when bytes arrive on the open descriptor—meaning `0%` busy-wait CPU while payment traffic is quiet!
+
+---
+
+## 24. RFC 6455 Multi-Frame Fragmentation, Interleaved Control Pings and Close Codes
+
+Look inside `services/gateway/internal/ws/hub.go` (`readPump`, lines 320–365). Real browsers and compliant servers must handle **message fragmentation**:
+
+1. **Data Fragmentation (`FIN=0` -> `OpcodeContinuation 0x0` -> `FIN=1`):**
+   A large message splits across chunks:
+   - Frame 1: `FIN=0, Opcode=0x1 (Text)` -> initializes `fragmentedPayload` buffer
+   - Frame 2: `FIN=0, Opcode=0x0 (Continuation)` -> appends bytes (guarded by `MaxFramePayloadBytes`)
+   - Frame 3: `FIN=1, Opcode=0x0 (Continuation)` -> final chunk complete, dispatches `handleTextCommand` cleanly!
+2. **Control Frame Interleaving (RFC 6455 Section 5.4):**
+   Notice why `OpcodePing`, `OpcodePong`, and `OpcodeClose` sit in separate switch branches that **do NOT reset `fragmentedPayload`**! Per RFC 6455, control frames (`FIN=1`, payload `<= 125` bytes) MAY arrive *right in the middle* of a multi-part fragmented text message without breaking reassembly!
+3. **Standard Close Status Codes You Must Know:**
+
+| Close Code | Name | Meaning Inside NOVARIS |
+| :---: | :--- | :--- |
+| **`1000`** | Normal Closure | Clean route unmount or operator clicked **Pause Stream** -> no reconnect retry |
+| **`1001`** | Going Away | Browser tab closed/navigated away or Go server shutting down gracefully (`SIGTERM`) |
+| **`1002`** | Protocol Error | Malformed unmasked client frame or oversized control frame rejected by `ReadFrame` |
+| **`1006`** | Abnormal Closure | Synthesized by Chrome locally when TCP dies suddenly without a Close frame -> triggers backoff retry! |
+| **`1009`** | Message Too Big | Client exceeded `64 KiB` safety boundary (`MaxFramePayloadBytes`) |
+
+---
+
+## 25. End-to-End Byte-Level Journey: One Card Swipe Through Go Gateway to Chrome Virtual DOM
+
+Follow **one real \$759.00 payment** (`merchant_day59_live`) end-to-end across every network hop verified by `ws_day59_test.go` and `verify_day59_websocket.ps1`:
+
+1. **Merchant Checkout -> Go Gateway (`POST /v1/payments`, `~1.92 ms`):**
+   - Requests pass Layer 1 (`JWT`), Layer 2 (`RateLimiter`), Layer 3 (`HMAC-SHA256`), Layer 4 (`Idempotency-Key`), and Layer 5 (`Settlement` / `Outbox` + `CircuitBreaker` Fraud-ML check).
+2. **Non-Blocking Broadcast Handoff (`< 10 microseconds`):**
+   - `publishLivePaymentTelemetry(...)` calls `hub.BroadcastEvent(evt)`, assigning atomic `sequence` (`#1`), `event_id`, and `timestamp`, marshaling JSON once, and pushing to buffered `hub.broadcast` (`cap=256`). The merchant's HTTP `200 OK` never waits for browser TCP ACKs!
+3. **Hub Fan-Out & RFC 6455 Wire Packing:**
+   - `Hub.run` copies the serialized slice into each active browser's bounded `send` queue (`cap=64`); each `Client.writePump` prefixes `[0x81, 0x7E, hi, lo]` (`FIN=1, Text`) and writes to TCP.
+4. **Vite Proxy Tunnel (`:8080/ws` -> `:5173/ws` -> Chrome):**
+   - Vite's `ws: true` proxy pipes bytes untouched over the open `101` socket into Chrome's C++ Blink network engine.
+5. **React 19 `onmessage` & `O(100)` Fiber Reconciliation:**
+   - Chrome fires `ws.onmessage`, `useNovarisWebSocket` validates `connectNonceRef`, normalizes `snake_case -> camelCase`, prepends onto `MAX_STREAM_EVENTS = 100`, and React Fiber commits **only the new `<tr>`** into `LiveOpsFeedPane` with zero full-page refresh!
+
+---
+
+## 26. Complete Day 59 Subfolder READMEs and Architectural Standards Index
+
+Every folder touched across Go backend, React frontend, tests, CI scripts, and Phase 5 runbooks carries its own bannered, badge-styled documentation index:
+
+| Document | Responsibility & Coverage | Link |
+| :--- | :--- | :---: |
+| **`services/gateway/internal/ws/README.md`** | Pure-Go RFC 6455 codec, Hub concurrency & test specs | [`internal/ws/README.md`](../../../services/gateway/internal/ws/README.md) |
+| **`services/gateway/README.md`** | Updated API Gateway index listing Day 59 `internal/ws/` & `ws_day59_test.go` | [`services/gateway/README.md`](../../../services/gateway/README.md) |
+| **`frontend/src/hooks/README.md`** | Custom React 19 `useNovarisWebSocket` hook architecture | [`frontend/src/hooks/README.md`](../../../frontend/src/hooks/README.md) |
+| **`frontend/src/components/README.md`** | Updated component catalog including `LiveOpsFeedPane.tsx` | [`frontend/src/components/README.md`](../../../frontend/src/components/README.md) |
+| **`frontend/src/types/README.md`** | Strict TypeScript wire contracts (`shell.ts` + `telemetry.ts`) | [`frontend/src/types/README.md`](../../../frontend/src/types/README.md) |
+| **`frontend/tests/README.md`** | `15/15` Vitest suite index (`App`, `ui`, `websocket`) | [`frontend/tests/README.md`](../../../frontend/tests/README.md) |
+| **`frontend/src/README.md` & `frontend/README.md`** | Updated frontend portal & source trees (`Day 59 Live`) | [`frontend/README.md`](../../../frontend/README.md) |
+| **`scripts/frontend/README.md`** | PowerShell & Bash verification scripts index (`Days 57–59`) | [`scripts/frontend/README.md`](../../../scripts/frontend/README.md) |
+| **`COMMANDS_RUNBOOK.md` & `Phase_5/README.md`** | Phase 5 CLI command cheat sheet & daily index (`Sections 0–14`) | [`COMMANDS_RUNBOOK.md`](./COMMANDS_RUNBOOK.md) |
+
+---
+
+## 27. Ten Additional Worked WebSocket Systems and Capacity Drills (Problems 21-30)
+
+| # | Scenario & Inputs | Derivation & Answer |
+| :---: | :--- | :--- |
+| **21** | An idle operator opens `LiveOpsFeedPane` across a corporate `60s` Nginx `proxy_read_timeout`. How many transport Pings fire inside every 60s window (`defaultPingPeriod = 25s`)? | `floor(60 / 25) = 2` full Ping->Pong heartbeats inside every 60s window, keeping idle proxy sessions permanently open! |
+| **22** | Convert decoded Byte 0 = `0x89` and Byte 1 = `0x05` from wire hex into RFC 6455 fields. | `0x89` = `1000_1001` (`FIN=1`, `Opcode=0x9` Ping); `0x05` = `0000_0101` (`MASK=0`, payload length `5` bytes). |
+| **23** | Why is `Upgrade: WebSocket` accepted by `UpgradeHTTP` even with mixed capital letters? | `strings.EqualFold(strings.TrimSpace(...), "websocket")` performs RFC 7230 case-insensitive comparison. |
+| **24** | Suppose Chrome sends `"Connection: keep-alive, Upgrade"` through an intermediary proxy. Why does `r.Header.Get("Connection") == "Upgrade"` fail? | Exact equality misses comma-separated multi-token lists; `headerContainsToken` splits on `","` and matches `"upgrade"` cleanly! |
+| **25** | Gateway processes `4,000` checkouts/sec; each `LiveTelemetryEvent` is `380 B`. Compute peak single-client egress bandwidth & 20-tab Hub egress. | Single client: `4000 * 384 B/s = 1.54 MB/s` (`12.3 Mbps`). `20` tabs: `20 * 12.3 = 246 Mbps` (handled easily on localhost/LAN). |
+| **26** | What happens if Go runs `conn.Close()` cleanly from BOTH `writePump` (`defer conn.Close()`) and `readPump` (`closeConnection()`)? | `net.Conn.Close()` is safe on concurrent descriptors, and `c.closeOnce.Do(...)` guarantees `h.unregister <- c` executes **at most once**! |
+| **27** | How many network round trips does `ws.hello` require AFTER the client sends HTTP `GET /ws`? | **Zero extra requests!** As soon as `101 Switching Protocols` flushes, `Hub.run` immediately enqueues `ws.hello` on the open pipe. |
+| **28** | Compute memory footprint of Vite's compressed production CSS vs uncompressed CSS on Day 59. | Raw `45.50 kB` -> gzip `8.44 kB` (`5.39x` compression ratio, saving `37.06 kB` per initial dashboard cold load). |
+| **29** | If an analyst clicks `Full-Duplex Ping RTT` 5 times in a row while `events` stays at `100` rows, how many `<tr>` rows re-render? | `0` table rows change (`session.lastPongRttMs` updates only the KPI readout `<span data-testid="ws-rtt-readout">`!). |
+| **30** | Verify total verified automated checks currently protecting Phase 5 through Day 59. | `15/15` Vitest specs + `5/5` `internal/ws` specs + `1/1` Gateway WS E2E + full `go test ./...` + `DAY_57` / `DAY_58` / `DAY_59` live scripts (`0` failures!). |
+
+---
+
+## 28. Extended Day 59 Flashcards (`F26-F35`) and Verified Grand Completion Certificate
+
+| Card | Question / Check | Verified Answer |
+| :---: | :--- | :--- |
+| **F26** | Why does `UpgradeHTTP` return `*bufio.ReadWriter` alongside `net.Conn`? | Reading from `brw` preserves any trailing frame bytes already buffered by `net/http` during HTTP header parsing. |
+| **F27** | Which exact TS compiler flag in `tsconfig.app.json` forced `const latest = events[0]; if (!latest)`? | **`"noUncheckedIndexedAccess": true`**. |
+| **F28** | Why keep `RawGatewayTelemetryFrame` (`snake_case`) separate from `LiveTelemetryEvent` (`camelCase`)? | Clean single-boundary adapter isolating Go wire names from React view models (`0` runtime bytes via `erasableSyntaxOnly`). |
+| **F29** | What Vitest helper prevents real OS socket dial noise in non-WS layout tests? | **`SilentTestWebSocket`** inside `frontend/tests/setup.ts`. |
+| **F30** | What env vars allow `verify_day59_websocket.ps1` to isolate CI ports cleanly (`:18080` / `:15173`)? | **`VITE_PROXY_GATEWAY_URL`** and **`VITE_PROXY_WS_URL`** in `vite.config.ts`. |
+| **F31** | How many TCP `TIME_WAIT` kernel slots does an open 4-hour Day 59 dashboard create? | **Zero active `TIME_WAIT` churn** (1 persistent `ESTABLISHED` socket instead of thousands of polled HTTP sockets). |
+| **F32** | Which table CSS class prevents column width jitter as dollar amounts stream live? | Tailwind **`tabular-nums`** (fixed equal glyph advance widths `0–9`). |
+| **F33** | Why lift `useNovarisWebSocket` into `App.tsx` rather than mounting inside `LiveOpsFeedPane`? | Keeps the WebSocket connection alive uninterrupted across route/tab switches without reconnect flicker. |
+| **F34** | Which accessibility politeness level escalates on `DECLINED` fraud events? | **`aria-live="assertive"`** (vs `"polite"` for normal settlements). |
+| **F35** | What outcome & Day 60 step follow immediately after Day 59? | Certified **`Live events appear with no refresh.`** -> Next: **Day 60 (`Apache ECharts` live throughput & latency dashboard)**. |
 
 ```text
 ================================================================================
-   NOVARIS — DAY 59 MASTER ENCYCLOPEDIA & COMPLETION CERTIFICATE (SECTION 22)
+   NOVARIS — DAY 59 MASTER ENCYCLOPEDIA & COMPLETION CERTIFICATE (FINAL)
 ================================================================================
    Project            : NOVARIS — Distributed Payment Settlement & Fraud AI
    Phase / Day        : Phase 5 (Frontend + MLOps) · Day 59 (WebSocket Basics)
-   Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (`/ws`) +
-                        `/v1/payments` Live Push + Full `go test ./...` PASSED
+   Document Scope     : 3,648 Lines | 28 Beginner-to-Principal Sections
+   Backend Verified   : Pure-Go RFC 6455 Codec + Non-Blocking Hub (/ws) +
+                        /v1/payments Live Push + Full `go test ./...` PASSED
    Frontend Verified  : React 19 `useNovarisWebSocket` + `LiveOpsFeedPane` +
                         `0` TS Errors + `15/15` Vitest + `2282`-module Vite Build
    Live E2E Stamp     : DAY_59_WEBSOCKET_LIVE_VERIFIED (`Go :18080 <-> Vite :15173/ws`)
