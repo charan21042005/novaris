@@ -32,7 +32,7 @@ export type ShellThemeMode = 'dark' | 'light';
 /**
  * Explicit roadmap phase-5 activation status for each UI route & module card.
  */
-export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_59' | 'SCHEDULED';
+export type ModuleSlotStatus = 'ACTIVE' | 'NEXT_DAY_59' | 'NEXT_DAY_60' | 'SCHEDULED';
 
 /**
  * Metadata descriptor for each Week 9 / Week 10 Phase 5 capability slot.

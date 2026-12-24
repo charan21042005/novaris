@@ -29,6 +29,7 @@
 | File | Exported Types | Purpose | Link |
 | :--- | :--- | :--- | :---: |
 | **`shell.ts`** | `ShellViewMode`, `ShellDensity`, `ModuleSlotStatus`, `Phase5ModuleDescriptor`, `ShellEnvironmentConfig`, `VirtualDomProbeState` | Closes shell tab identifiers, density modes, Week 9 slot rollout statuses, frozen runtime env config, and interactive Virtual DOM probe state shapes | [`shell.ts`](./shell.ts) |
+| **`telemetry.ts`** | `WsConnectionState`, `LiveTelemetryEvent`, `RawGatewayTelemetryFrame`, `WsSessionMetadata`, `UseNovarisWebSocketResult` | Day 59 strict TypeScript wire contracts bridging Go Gateway `ws.LiveTelemetryEvent` frames cleanly to React 19 UI components | [`telemetry.ts`](./telemetry.ts) |
 
 ---
 
