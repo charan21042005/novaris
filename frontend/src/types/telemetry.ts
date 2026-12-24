@@ -62,6 +62,7 @@ export interface LiveTelemetryEvent {
   readonly fraudSource?: string;
   readonly breakerState?: string;
   readonly inferenceMs?: number;
+  readonly gatewayMs?: number;
   readonly isProbe: boolean;
   readonly message: string;
   readonly timestamp: string;
@@ -89,6 +90,7 @@ export interface RawGatewayTelemetryFrame {
   readonly fraud_source?: string;
   readonly breaker_state?: string;
   readonly inference_ms?: number;
+  readonly gateway_ms?: number;
   readonly is_probe?: boolean;
   readonly message?: string;
   readonly timestamp?: string;
@@ -126,7 +128,61 @@ export interface UseNovarisWebSocketResult {
   readonly totalEventsReceived: number;
   readonly sendPing: () => boolean;
   readonly emitBackendProbe: (scenario: WsProbeScenario) => boolean;
+  readonly emitProbeBurst: (count?: number) => boolean;
   readonly reconnect: () => void;
   readonly disconnect: () => void;
   readonly clearEvents: () => void;
+}
+
+/**
+ * Aggregated 1-second slice driving Apache ECharts throughput & latency spline series.
+ */
+export interface OpsBucketPoint {
+  readonly label: string;
+  readonly secondEpoch: number;
+  readonly totalEvents: number;
+  readonly clearedEvents: number;
+  readonly flaggedEvents: number;
+  readonly p50Ms: number;
+  readonly p95Ms: number;
+  readonly p99Ms: number;
+}
+
+/**
+ * Histogram latency distribution bucket highlighting `<= 12ms` vs `> 12ms` SLA breaches.
+ */
+export interface LatencyHistogramBin {
+  readonly label: string;
+  readonly count: number;
+  readonly isBreachBin: boolean;
+}
+
+/**
+ * Verdict counts & total dollar volume across calibrated fraud decision bands.
+ */
+export interface OpsDecisionSummary {
+  readonly clearedCount: number;
+  readonly reviewCount: number;
+  readonly declinedCount: number;
+  readonly totalExposureCents: number;
+}
+
+/**
+ * Complete pure snapshot consumed identically by Apache ECharts & Vitest math specs.
+ */
+export interface OpsDashboardMetrics {
+  readonly windowSeconds: number;
+  readonly slaBudgetMs: number;
+  readonly sampleCount: number;
+  readonly currentTps: number;
+  readonly peakTps: number;
+  readonly p50Ms: number;
+  readonly p95Ms: number;
+  readonly p99Ms: number;
+  readonly meanMs: number;
+  readonly ewmaMs: number;
+  readonly slaCompliancePct: number;
+  readonly timeline: readonly OpsBucketPoint[];
+  readonly histogram: readonly LatencyHistogramBin[];
+  readonly decisions: OpsDecisionSummary;
 }

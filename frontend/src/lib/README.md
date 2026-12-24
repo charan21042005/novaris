@@ -6,10 +6,10 @@
 </p>
 
 # 🛠️ NOVARIS Frontend Utility Helpers (`/frontend/src/lib`)
-### Shadcn UI Class Merging Engine (`cn()` Via `clsx` + `tailwind-merge`) (`Day 58+`)
+### Shadcn UI Class Merging Engine (`cn()`) & Telemetry Quantile Math (`Day 58–60`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_58_VERIFIED_(Utilities)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 58" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_60_VERIFIED_(Utilities_%2B_Metrics)-00E5FF?style=flat-square&logo=tailwindcss&logoColor=white" alt="Day 60" />
   <img src="https://img.shields.io/badge/Dependencies-clsx_2.1.1_%2B_tailwind--merge_3.7.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="cn deps" />
 </p>
 
@@ -24,6 +24,7 @@
 | File | Exported Symbols | Role | Link |
 | :--- | :--- | :--- | :---: |
 | **`utils.ts`** | `cn(...inputs: ClassValue[])` | Combines conditional class arrays cleanly (`clsx`) and deduplicates conflicting Tailwind utility groups (`twMerge`), guaranteeing deterministic prop override precedence | [`utils.ts`](./utils.ts) |
+| **`opsMetrics.ts`** | `buildOpsDashboardMetrics`, `computeNearestRankPercentile`, `computeChronologicalEwma`, `effectiveEventLatencyMs` | Transforms bounded WebSocket ring events cleanly into `30s` TPS buckets, nearest-rank `P50/P95/P99` quantiles, `12.0ms` SLA compliance %, EWMA (`alpha=0.25`), & 6 histogram bins | [`opsMetrics.ts`](./opsMetrics.ts) |
 
 ---
 

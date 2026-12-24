@@ -65,6 +65,7 @@ function normalizeLiveTelemetryEvent(raw: RawGatewayTelemetryFrame): LiveTelemet
     fraudSource: raw.fraud_source,
     breakerState: raw.breaker_state,
     inferenceMs: raw.inference_ms,
+    gatewayMs: raw.gateway_ms,
     isProbe: Boolean(raw.is_probe),
     message: raw.message ?? '',
     timestamp: raw.timestamp ?? new Date().toISOString(),
@@ -275,6 +276,20 @@ export function useNovarisWebSocket(
     return true;
   }, []);
 
+  const emitProbeBurst = useCallback((count = 10): boolean => {
+    const ws = socketRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      return false;
+    }
+    ws.send(
+      JSON.stringify({
+        action: 'client.emit_burst',
+        count,
+      }),
+    );
+    return true;
+  }, []);
+
   const disconnect = useCallback(() => {
     manualClosedRef.current = true;
     connectNonceRef.current += 1;
@@ -306,6 +321,7 @@ export function useNovarisWebSocket(
     totalEventsReceived,
     sendPing,
     emitBackendProbe,
+    emitProbeBurst,
     reconnect,
     disconnect,
     clearEvents,

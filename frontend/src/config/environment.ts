@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 59 WebSocket Live',
+    buildPhase: 'Phase 5 • Day 60 Ops ECharts Live',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -42,9 +42,9 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
   {
     id: 'telemetry',
     label: 'Live Ops Telemetry',
-    shortBadge: 'WS LIVE',
+    shortBadge: 'ECHARTS',
     section: 'Scheduled Modules',
-    description: 'Day 59 full-duplex WebSocket live stream (zero refresh) + Day 60 Apache ECharts.',
+    description: 'Live RFC 6455 WebSocket stream + Apache ECharts TPS & <12ms P50/P95/P99 latency curves.',
   },
   {
     id: 'triage',
@@ -120,22 +120,22 @@ export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object
   {
     id: 'echarts-ops',
     route: 'telemetry',
-    dayLabel: 'DAY 60 • NEXT',
+    dayLabel: 'DAY 60 • LIVE NOW',
     title: 'Ops Throughput & Latency Deck',
     stack: 'Apache ECharts • Live Ring Buffer',
     summary:
       'High-FPS HTML5 canvas charts tracking live TPS and sub-12ms P50/P95/P99 Fraud-ML latency.',
-    status: 'NEXT_DAY_60',
+    status: 'ACTIVE',
   },
   {
     id: 'shap-triage',
     route: 'triage',
-    dayLabel: 'DAY 61',
+    dayLabel: 'DAY 61 • NEXT',
     title: 'Analyst Triage & SHAP Workbench',
     stack: 'TreeSHAP Attribution • 30-70 Queue',
     summary:
       'Human-in-the-loop queue rendering ranked SHAP drivers to persist confirmed fraud_reviews labels.',
-    status: 'SCHEDULED',
+    status: 'NEXT_DAY_61',
   },
   {
     id: 'checkout-wire',
