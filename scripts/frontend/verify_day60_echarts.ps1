@@ -1,8 +1,21 @@
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: OPERATIONS DASHBOARD & APACHE ECHARTS TELEMETRY (Phase 5, Day 60)
 # FILE: scripts/frontend/verify_day60_echarts.ps1
 # PURPOSE: End-to-End Verification: Go /v1/ops/metrics + Burst WS -> ECharts UI
+# ==============================================================================
+#
+# 📚 5-STAGE ZERO-MOCK CERTIFICATION PIPELINE FOR DAY 60:
+#    Stage [1/5]: Run Go unit & gateway integration checks (`OpsMetricsTracker`,
+#                 `GET /v1/ops/metrics`, `POST /v1/ws/probe?scenario=burst`).
+#    Stage [2/5]: Run strict TypeScript check, 19/19 Vitest suite, and tree-shaken
+#                 Vite/Rolldown production build (`dist/assets/echarts-vendor-*.js`).
+#    Stage [3/5]: Boot ephemeral Go Gateway (:18080) & Vite Dev Proxy (:15173)
+#                 strictly inside `try/finally` so ports & binaries clean up.
+#    Stage [4/5]: Serve `OpsChartsDeck.tsx`, open live WS through Vite proxy, send
+#                 `{"action":"client.emit_burst","count":12}`, assert 12 live frames
+#                 + verify `GET /api/gateway/v1/ops/metrics` P50/P95/P99 & SLA %.
+#    Stage [5/5]: Emit official verification stamp `DAY_60_ECHARTS_DASHBOARD_VERIFIED`.
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"

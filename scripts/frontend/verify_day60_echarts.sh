@@ -5,6 +5,14 @@
 # FILE: scripts/frontend/verify_day60_echarts.sh
 # PURPOSE: End-to-End Verification: Go /v1/ops/metrics + Burst WS -> ECharts UI
 # ==============================================================================
+#
+# 📚 5-STAGE ZERO-MOCK CERTIFICATION PIPELINE (LINUX / MACOS / WSL2 BASH):
+#    [1/5] Verify Go OpsMetrics quantiles (`./internal/ws`) + Gateway /v1/ops/metrics.
+#    [2/5] Verify strict TS, 19/19 Vitest specs & tree-shaken Vite echarts-vendor.
+#    [3/5] Launch isolated Go Gateway (:18080) & Vite Dev Proxy (:15173) under trap.
+#    [4/5] Serve OpsChartsDeck.tsx, send `client.emit_burst` (12x) & assert live metrics.
+#    [5/5] Print official certificate `DAY_60_ECHARTS_DASHBOARD_VERIFIED`.
+# ==============================================================================
 
 set -euo pipefail
 

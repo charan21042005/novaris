@@ -160,9 +160,11 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
   });
 
   it('renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh', () => {
+    // Switch from landing shell tab to Day 59/60 Live WS Stream where OpsChartsDeck mounts:
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Live WS Stream' }));
 
+    // Assert every ECharts Canvas host renders cleanly with data-chart-engine="apache-echarts":
     expect(screen.getByTestId('ops-echarts-deck')).toBeInTheDocument();
     expect(screen.getByTestId('echart-throughput')).toHaveAttribute(
       'data-chart-engine',
@@ -175,6 +177,8 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
     const sock = MockEChartsWebSocket.instances[0];
     if (!sock) throw new Error('Expected live socket');
 
+    // Push two real-schema WebSocket messages synchronously into the open hook and confirm
+    // KPI tiles recalculate P99 (8.75ms), SLA % (100.0%), and USD volume ($4,500.00) live:
     const nowIso = new Date().toISOString();
     act(() => {
       sock.triggerOpen();
@@ -214,6 +218,7 @@ describe('NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashb
   });
 
   it('dispatches client.emit_burst WebSocket command when operator clicks Burst Probe (12x)', () => {
+    // Verify full-duplex browser->Go command trigger wired to Burst Probe (12x) button:
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Live WS Stream' }));
     const sock = MockEChartsWebSocket.instances[0];

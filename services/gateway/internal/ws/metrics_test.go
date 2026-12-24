@@ -4,6 +4,16 @@
 // FILE: services/gateway/internal/ws/metrics_test.go
 // PURPOSE: Exact Unit Proofs for P50/P95/P99 Nearest-Rank Quantiles, SLA % & TPS
 // ==============================================================================
+//
+// 📚 HOW THIS GOLDEN TEST CATCHES OFF-BY-ONE PERCENTILE ERRORS:
+//    We feed 100 exact latencies (`0.1..9.5 ms` for items 1..95 + `14.0..18.0 ms`
+//    for items 96..100). An average (`mean`) would falsely look fast (~4.8 ms),
+//    whereas exact Nearest-Rank (`ceil(p * 100) - 1`) proves:
+//      - `P50` (idx 49) = `5.0 ms`
+//      - `P95` (idx 94) = `9.5 ms`
+//      - `P99` (idx 98) = `17.0 ms` (exposing all SLA breaches above 12.0 ms!)
+//      - `SLA`          = `95.0%` (`95 / 100` compliant events)
+// ==============================================================================
 
 package ws
 

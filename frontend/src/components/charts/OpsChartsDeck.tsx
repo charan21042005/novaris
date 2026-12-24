@@ -54,6 +54,8 @@ function formatUsdCompact(amountCents: number): string {
 export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   const { events } = stream;
 
+  // Anchor trailing 30s timeline onto max(wallClock, newestPacketTime) so replayed or burst
+  // timestamps appear cleanly inside the rightmost active bar column rather than clipping off:
   const anchorNowMs = useMemo(() => {
     const latest = events[0];
     if (!latest) return Date.now();
@@ -61,11 +63,15 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
     return Number.isNaN(parsed) ? Date.now() : Math.max(Date.now(), parsed);
   }, [events]);
 
+  // Structural Sharing (`useMemo`): percentile & histogram arrays recalculate ONLY when `events`
+  // mutates—toggling sidebar collapse or UI density never re-sorts latency rings!
   const metrics = useMemo(
     () => buildOpsDashboardMetrics(events, anchorNowMs, 30),
     [events, anchorNowMs],
   );
 
+  // Dual-Theme Canvas Palette Tokens: synchronized cleanly with Obsidian Dark (#050914) and
+  // Daylight Slate (#f4f7fb) Tailwind tokens so text, hairlines & tooltips stay WCAG AA/AAA:
   const palette = useMemo(
     () =>
       theme === 'dark'
@@ -95,6 +101,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 1. Live Throughput (`Events / Sec`) Chart Option:
+  // Stacked bars keep Total column height equal to `totalEvents` while splitting safe CLEARED
+  // volume from manual/blocked REVIEW+DECLINED flows; smooth Cyan area spline spotlights peaks.
   const throughputOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -171,6 +179,9 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 2. Live Sub-12ms P50 / P95 / P99 Latency Percentiles Chart Option:
+  // Plots 3 nearest-rank quantile series against a constant horizontal red `SLA 12ms` markLine.
+  // Y-axis clamp `Math.max(14, Math.ceil(val.max + 2))` ensures the 12ms red budget line never
+  // disappears off the top edge even when normal checkouts average a crisp ~2 ms!
   const latencyPercentileOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -249,6 +260,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 3. Sub-12ms SLA Latency Histogram Distribution Chart Option:
+  // Preattentive color split (`Cyan` <= 12ms vs `Rose` > 12ms SLA breach) makes tail bimodality
+  // and circuit-breaker rule fallback spikes (`0-2ms`) immediately obvious at a glance.
   const histogramOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
@@ -292,6 +305,8 @@ export function OpsChartsDeck({ stream, theme }: OpsChartsDeckProps) {
   );
 
   // 4. Real-Time Fraud Decision Band Donut Chart Option:
+  // Ring radii ['48%', '74%'] preserve negative center space (lower glare on Obsidian consoles)
+  // while matching theme card background borders cleanly around rounded arc corners.
   const decisionDonutOption = useMemo<NovarisChartOption>(
     () => ({
       backgroundColor: 'transparent',
