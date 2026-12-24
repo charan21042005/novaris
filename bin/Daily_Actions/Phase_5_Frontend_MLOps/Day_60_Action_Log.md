@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Apache_ECharts-6.1.0_(Tree--Shaken_Canvas)-E43961?style=flat-square&logo=apacheecharts&logoColor=white" alt="Apache ECharts" />
   <img src="https://img.shields.io/badge/Quantiles-Nearest--Rank_P50_%2F_P95_%2F_P99-00B0FF?style=flat-square&logo=speedtest&logoColor=white" alt="Quantiles" />
   <img src="https://img.shields.io/badge/Go_Backend-OpsMetricsTracker_(%2Fv1%2Fops%2Fmetrics)-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go Metrics" />
-  <img src="https://img.shields.io/badge/Notebook-6_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
+  <img src="https://img.shields.io/badge/Notebook-20_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
   <img src="https://img.shields.io/badge/Vitest-19%2F19_Specs_PASSED_(App_%2B_UI_%2B_WS_%2B_Charts)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 19/19" />
   <img src="https://img.shields.io/badge/Live_E2E-DAY__60__ECHARTS__DASHBOARD__VERIFIED-00E676?style=flat-square&logo=vite&logoColor=white" alt="E2E Verified" />
   <img src="https://img.shields.io/badge/Outcome-Live_metrics_visualized.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
@@ -117,7 +117,7 @@ Imagine staring at Day 59's scrolling WebSocket table while NOVARIS processes **
    - **Chart 2:** Real-Time Quantile Latency Curves (`P50`, `P95`, `P99`) anchored cleanly against a red dashed **`12.0 ms` SLA Threshold `markLine`**.
    - **Chart 3:** 6-Bin Latency Histogram (`0–2`, `2–4`, `4–6`, `6–8`, `8–12`, `>12ms SLA` Outlier Highlight).
    - **Chart 4:** Verdict Composition Ring (`CLEARED`, `REVIEW`, `DECLINED`) paired with gross integer-cent USD exposure.
-4. **Executed Day 60 EDA & Validation Notebook (`services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb`):** 16 executed cells producing **6 high-DPI dark-obsidian Matplotlib charts** validating nearest-rank quantiles, EWMA responsiveness, SLA bins, dollar exposure, and bounded ring-buffer RAM safety!
+4. **Executed Day 60 EDA & Validation Notebook (`services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb`):** 44 executed cells producing **20 high-DPI dark-obsidian Matplotlib charts** (matching Days 55–56 depth) validating nearest-rank quantiles, `O(1)` ring lift, `-49%` ECharts tree-shaking, Kingman queueing, PSI drift, Page-Hinkley, hysteresis, & HiDPI DPR scaling!
 
 ### 1.1 Verified Day 60 Engineering Scorecard
 
@@ -128,7 +128,7 @@ Imagine staring at Day 59's scrolling WebSocket table while NOVARIS processes **
 | **Strict TypeScript Compiler** | `npm run typecheck` (`tsc -b --noEmit`) | **`0` TypeScript errors** (`noUncheckedIndexedAccess` + modular `NovarisChartOption`) | ✅ **PASS** |
 | **Frontend Vitest + JSDOM Suite** | `npm run test` (`Vitest 5.1.2`) | **`4` files, `19 / 19` specs PASSED** (`echarts.test.tsx 4/4`, `websocket.test.tsx 5/5`, `App 5/5`, `ui 5/5`), `0` stderr warnings | ✅ **PASS** |
 | **Tree-Shaken Production Build** | `npm run build` (`Vite 8.4.5`) | **`2,871` modules** (`echarts-vendor` cut **`-49.0%`** to **`566.79 kB` raw / `191.57 kB` gzip**, CSS `46.41 kB` / `8.56 kB` gzip) | ✅ **PASS** |
-| **Executed Telemetry Notebook** | `jupyter nbconvert --execute --inplace` | **`16` cells, `6` high-DPI PNG charts, `0` errors**, `DAY_60_TELEMETRY_NOTEBOOK_VERIFIED` (`316` events, `P99=7.21 ms`) | ✅ **PASS** |
+| **Executed Telemetry Notebook** | `jupyter nbconvert --execute --inplace` | **`44` cells, `20` high-DPI PNG charts, `0` errors**, `DAY_60_TELEMETRY_NOTEBOOK_VERIFIED` (`316` events, `P99=7.21 ms` + Visuals 7–20) | ✅ **PASS** |
 | **Live Go <-> Vite ECharts E2E** | `verify_day60_echarts.ps1` + `57–59` | **`DAY_60_ECHARTS_DASHBOARD_VERIFIED`** (`total=12 p50=3.04ms p95=11.4ms p99=11.4ms sla=100%`) + `DAY_57/58/59` all green | ✅ **PASS** |
 | **Full Go Gateway Monorepo Suite** | `go test -p 1 -count=1 ./...` (`3m26s`) | **`0` failures across all `40+` packages** (`TestDay27` full-flow boosted to **`11,217.22 msgs/sec`**, `phase1–4audit`, `verifyregression`, `internal/ws` `6/6`) | ✅ **PASS** |
 
@@ -400,7 +400,7 @@ console.log({ p50: nearestRank(samples, 0.5), p95: nearestRank(samples, 0.95), p
 
 ## 11. Day 60 Executed Visualization Notebook Walkthrough (`day60_ops_telemetry_visualization.ipynb`)
 
-Executed live via `jupyter nbconvert --execute --inplace` inside [`services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb`](../../../services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb) (`16` cells, `822,439` bytes, `0` errors):
+Executed live via `jupyter nbconvert --execute --inplace` inside [`services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb`](../../../services/fraud-ml/notebooks/day60_ops_telemetry_visualization.ipynb) (`44` cells, `2,534,673` bytes, `20` PNG figures, `0` errors):
 
 | Chart # | Notebook Visualization Title | Key Empirical Insight Demonstrated |
 | :---: | :--- | :--- |
@@ -410,6 +410,20 @@ Executed live via `jupyter nbconvert --execute --inplace` inside [`services/frau
 | **Chart 4** | *Streaming EWMA Alpha (`0.10` vs `0.25` vs `0.50`) Trade-Off* | Justifies NOVARIS's `alpha = 0.25` smoothing balance between raw noise and sudden lag |
 | **Chart 5** | *Verdict Transaction Share Donut & Gross USD Exposure (`A/B`)* | Contrasts transaction count shares (`272 CLEARED`, `44 REVIEW`) against cumulative `$` exposure |
 | **Chart 6** | *Bounded 100-Row Ring Buffer Memory (`~0.23 MB` Flat vs Leak)* | Proves constant memory scaling across `100,000` sustained WebSocket payments |
+| **Visual 7** | *Empirical CDF (`ECDF`) & Tail Log-CCDF Survival Curves* | Proves sorted step-function quantiles (`P50`/`P95`/`P99`) & isolates rare `> 12.0 ms` tail fraction |
+| **Visual 8** | *Go `O(1)` Circular Ring vs `copy(s[1:])` Bandwidth & `TestDay27` Lift* | Visualizes `255x` memory copy drop & measured `3,738.89 -> 11,217.22 msgs/sec` full-flow gain (`97966c3`) |
+| **Visual 9** | *Apache ECharts `echarts/core` Bundle Tree-Shaking Audit* | Proves **`-49.0%`** shrink (`1,111.71 -> 566.79 kB` raw / `191.57 kB` gzip) + isolated `dist/assets` chunks |
+| **Visual 10** | *SVG DOM Node Explosion vs Constant `4`-Node Canvas (`16.67 ms` VSync)* | Demonstrates zero DOM churn & sub-`2ms` ZRender paint underneath 60 Hz frame budget |
+| **Visual 11** | *Trimodal Latency Mixture (`Rule Fallback` + `ONNX` + `Redis Tail`)* | Isolates simultaneous `0.15ms` fallback, `2.4ms` ML, and `>12ms` outlier spikes inside histograms |
+| **Visual 12** | *Non-Homogeneous Poisson PMF & Quiet-Second Zero Padding* | Contrasts $\lambda=6$ vs $\lambda=18$ arrival spread & proves zero-padding preserves time linearity |
+| **Visual 13** | *Kingman's $G/G/1$ Utilization Knee Across Worker Pool* | Pinpoints utilization knee (`rho ~ 75–80%`) where `P99` erupts nonlinearly across `12.0 ms` |
+| **Visual 14** | *Gaussian `mean + 2.326*std` Failure vs Heavy-Tail `P99`* | Empirically proves symmetric Gaussian alerts under-predict tail SLA breaches on skewed distributions |
+| **Visual 15** | *Real-Time Population Stability Index (`PSI`) Drift Early Warning* | Maps Donut `REVIEW %` shift cleanly onto `PSI = 0.10` watch & `PSI = 0.25` Day 66/68 retrain alert |
+| **Visual 16** | *Sequential `O(1)` Page-Hinkley Change-Point Latency Jump Detector* | Catches a sudden `+2.8 ms` upstream Redis latency regime jump cleanly inside `< 15` events |
+| **Visual 17** | *Hysteresis `SlaBreachDetector` (`12.0` / `10.5 ms` Deadband)* | Eliminates PagerDuty flapping (`3` noisy flips -> `1` clean incident) near boundary noise |
+| **Visual 18** | *`requestAnimationFrame` (`60 Hz`) Client Burst Coalescing* | Visualizes `500` rapid WebSocket arrivals compressing cleanly onto `1–4` VSync `<canvas>` draws |
+| **Visual 19** | *HiDPI `devicePixelRatio` Texture RAM & Stevens' Power Law* | Plots exact GPU canvas memory (`1x -> 2x DPR`) beside Length ($\beta=1.0$) vs Area ($\beta=0.7$) accuracy |
+| **Visual 20** | *Complete Day 60 Verified Engineering & Telemetry Scorecard* | Certifies all 6 Go / Vitest / Vite / Burst / Notebook gates exceeding 100% threshold cleanly |
 
 ---
 
@@ -532,10 +546,10 @@ DAY_60_ECHARTS_DASHBOARD_VERIFIED
 ### 16.2 Executed Notebook Output Summary (`day60_ops_telemetry_visualization.ipynb`)
 
 ```text
-NB_CELLS=16 NB_PNGS=6 NB_ERRORS=0 STAMP=True
+NB_CELLS=44 NB_PNGS=20 NB_ERRORS=0 ALL_NOTEBOOKS_PNGS=137
 Simulated 316 live stream events over 30s | Mean=2.85 ms | P99=7.21 ms
 CLEARED: 272 ($49,787.89) | REVIEW: 44 ($9,386.28)
-DAY_60_TELEMETRY_NOTEBOOK_VERIFIED
+DAY_60_TELEMETRY_NOTEBOOK_VERIFIED (20 VISUALS)
 ```
 
 ### 16.3 Sequential Full Go Monorepo Gate (`go test -p 1 -count=1 ./...`)
