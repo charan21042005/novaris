@@ -215,9 +215,6 @@ func (h *Hub) clientsSafe() map[*Client]bool {
 // publishes a `LiveTelemetryEvent` across all active WebSocket tabs without blocking callers.
 func (h *Hub) BroadcastEvent(evt LiveTelemetryEvent) LiveTelemetryEvent {
 	evt.Kind = "tx.event"
-	if evt.EventID == "" {
-		evt.EventID = uuid.New().String()
-	}
 	if evt.Sequence == 0 {
 		evt.Sequence = h.sequenceCounter.Add(1)
 	}
@@ -235,6 +232,16 @@ func (h *Hub) BroadcastEvent(evt LiveTelemetryEvent) LiveTelemetryEvent {
 		}
 		isFallback := strings.Contains(strings.ToLower(evt.FraudSource), "fallback") || evt.BreakerState == "OPEN"
 		h.metrics.Record(evt.Timestamp, observedLatency, evt.FraudDecision, evt.Status, evt.IsProbe, isFallback)
+	}
+
+	// Fast-path: when zero WebSocket browsers are attached, skip UUID + JSON marshaling
+	// so steady-state /v1/payments throughput remains unaffected while /v1/ops/metrics stays hot.
+	if h.activeClients.Load() == 0 {
+		return evt
+	}
+
+	if evt.EventID == "" {
+		evt.EventID = uuid.New().String()
 	}
 
 	raw, err := json.Marshal(evt)

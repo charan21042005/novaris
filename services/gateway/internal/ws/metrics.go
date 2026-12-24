@@ -72,12 +72,15 @@ type OpsMetricsSnapshot struct {
 	GeneratedAt       time.Time         `json:"generated_at"`
 }
 
+const maxPerSecondBucketSamples = 256
+
 type bucketAccumulator struct {
 	events    int64
 	cleared   int64
 	review    int64
 	declined  int64
 	latencies []float64
+	latIdx    int
 }
 
 // OpsMetricsTracker maintains bounded rolling per-second buckets and latency samples safely.
@@ -87,6 +90,8 @@ type OpsMetricsTracker struct {
 	sampleCap     int
 	windowSec     int
 	samples       []float64
+	sampleIdx     int
+	sampleFilled  int
 	totalEvents   int64
 	clearedCount  int64
 	reviewCount   int64
@@ -111,7 +116,7 @@ func NewOpsMetricsTracker(slaBudgetMs float64, sampleCap int, windowSec int) *Op
 		slaBudgetMs: slaBudgetMs,
 		sampleCap:   sampleCap,
 		windowSec:   windowSec,
-		samples:     make([]float64, 0, sampleCap),
+		samples:     make([]float64, sampleCap),
 		buckets:     make(map[int64]*bucketAccumulator, windowSec+4),
 	}
 }
@@ -167,11 +172,10 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 		m.clearedCount++
 	}
 
-	if len(m.samples) >= m.sampleCap {
-		copy(m.samples, m.samples[1:])
-		m.samples[len(m.samples)-1] = latencyMs
-	} else {
-		m.samples = append(m.samples, latencyMs)
+	m.samples[m.sampleIdx] = latencyMs
+	m.sampleIdx = (m.sampleIdx + 1) % m.sampleCap
+	if m.sampleFilled < m.sampleCap {
+		m.sampleFilled++
 	}
 
 	acc, exists := m.buckets[sec]
@@ -188,13 +192,20 @@ func (m *OpsMetricsTracker) Record(ts time.Time, latencyMs float64, decision str
 	default:
 		acc.cleared++
 	}
-	acc.latencies = append(acc.latencies, latencyMs)
+	if len(acc.latencies) < maxPerSecondBucketSamples {
+		acc.latencies = append(acc.latencies, latencyMs)
+	} else {
+		acc.latencies[acc.latIdx] = latencyMs
+		acc.latIdx = (acc.latIdx + 1) % maxPerSecondBucketSamples
+	}
 
-	// Evict stale seconds older than windowSec + safety buffer so map stays bounded forever:
-	cutoff := sec - int64(m.windowSec) - 5
-	for k := range m.buckets {
-		if k < cutoff {
-			delete(m.buckets, k)
+	// Amortized eviction: only sweep stale seconds when map grows past active window + grace.
+	if len(m.buckets) > m.windowSec+10 {
+		cutoff := sec - int64(m.windowSec) - 5
+		for k := range m.buckets {
+			if k < cutoff {
+				delete(m.buckets, k)
+			}
 		}
 	}
 }
@@ -208,7 +219,8 @@ func (m *OpsMetricsTracker) Snapshot(now time.Time, activeClients int64) OpsMetr
 	startSec := endSec - int64(m.windowSec) + 1
 
 	m.mu.Lock()
-	sortedSamples := append([]float64(nil), m.samples...)
+	sortedSamples := make([]float64, m.sampleFilled)
+	copy(sortedSamples, m.samples[:m.sampleFilled])
 	totalEvents := m.totalEvents
 	cleared := m.clearedCount
 	review := m.reviewCount
