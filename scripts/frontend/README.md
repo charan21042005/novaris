@@ -9,7 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_59_VERIFIED_(Go_WS_%2B_React)-00E5FF?style=flat-square&logo=socketdotio&logoColor=white" alt="Phase 5 Day 59" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_60_VERIFIED_(Apache_ECharts_%2B_WS)-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Phase 5 Day 60" />
   <img src="https://img.shields.io/badge/Platforms-Windows_PS5.1_%2B_Linux_Bash-00ADD8?style=flat-square&logo=powershell&logoColor=white" alt="Platforms" />
 </p>
 
@@ -21,12 +21,14 @@ End-to-end Windows PowerShell and Bash verification runners for **Phase 5 Week 9
 
 - [`verify_day57_react.ps1`](./verify_day57_react.ps1) & [`verify_day57_react.sh`](./verify_day57_react.sh) — Executes strict TypeScript compiler check (`tsc -b --noEmit`), `Vitest` + React Testing Library specs, Vite production build (`dist/`), and live Vite ESM dev server probes (`:15173`).
 - [`verify_day58_ui.ps1`](./verify_day58_ui.ps1) & [`verify_day58_ui.sh`](./verify_day58_ui.sh) — Validates Shadcn `components.json`, TypeScript strict checks, `15/15` Vitest specs, compiled Tailwind v4 CSS utilities inside `dist/assets/*.css`, & live Vite ESM delivery of dual-theme tokens, Shadcn `Button`, and `SidebarNav`.
-- [`verify_day59_websocket.ps1`](./verify_day59_websocket.ps1) & [`verify_day59_websocket.sh`](./verify_day59_websocket.sh) — Executes Go RFC 6455 `internal/ws` + Gateway `/v1/payments -> /ws` tests, TypeScript + Vitest (`15/15`) + production build, boots real Go Gateway (`:18080`) + Vite `/ws` reverse proxy (`:15173`), and runs live proxied WebSocket handshake, `client.ping -> server.pong` RTT, & unsolicited `POST /v1/ws/probe` push assertions (`DAY_59_WEBSOCKET_LIVE_VERIFIED`).
+- [`verify_day59_websocket.ps1`](./verify_day59_websocket.ps1) & [`verify_day59_websocket.sh`](./verify_day59_websocket.sh) — Executes Go RFC 6455 `internal/ws` + Gateway `/v1/payments -> /ws` tests, TypeScript + Vitest (`19/19`) + production build, boots real Go Gateway (`:18080`) + Vite `/ws` reverse proxy (`:15173`), and runs live proxied WebSocket handshake, `client.ping -> server.pong` RTT, & unsolicited `POST /v1/ws/probe` push assertions (`DAY_59_WEBSOCKET_LIVE_VERIFIED`).
+- [`verify_day60_echarts.ps1`](./verify_day60_echarts.ps1) & [`verify_day60_echarts.sh`](./verify_day60_echarts.sh) — Verifies Go `OpsMetricsTracker` + `/v1/ops/metrics`, `19/19` Vitest quantile/chart specs, tree-shaken `echarts-vendor` Vite build, & live 12x WebSocket burst telemetry (`DAY_60_ECHARTS_DASHBOARD_VERIFIED`).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
 ```
 
 ---

@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_59_15%2F15_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 15/15" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_60_19%2F19_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 19/19" />
   <img src="https://img.shields.io/badge/Environment-JSDOM_31.3.0_%2B_Testing_Library-7C4DFF?style=flat-square&logo=testinglibrary&logoColor=white" alt="Testing Library" />
 </p>
 
@@ -43,6 +43,7 @@ flowchart LR
 | **`App.test.tsx`** | Day 57–58 shell integration specs (`5/5 PASSED`) | Verifies styled operations shell, `6` module slots, Virtual DOM cycle `#1->#2->#3` (`headerBefore` DOM identity intact), density switch, & frozen `/api/*` proxies | [`App.test.tsx`](./App.test.tsx) |
 | **`ui.test.tsx`** | Day 58 Tailwind v4 + Shadcn UI & navigation specs (`5/5 PASSED`) | Verifies `cn()` conflict resolution, `Button asChild`, Dark/Light `<html>` polarity sync, desktop sidebar collapse + scheduled route nav, & mobile drawer auto-close | [`ui.test.tsx`](./ui.test.tsx) |
 | **`websocket.test.tsx`** | Day 59 full-duplex WebSocket stream specs (`5/5 PASSED`) | Verifies RFC 6455 endpoint resolution, zero-refresh pushed rows, bidirectional `client.ping -> server.pong` RTT measurement, `100`-row ring buffer cap, and exponential backoff reconnect | [`websocket.test.tsx`](./websocket.test.tsx) |
+| **`echarts.test.tsx`** | Day 60 Apache ECharts quantile math & UI specs (`4/4 PASSED`) | Verifies nearest-rank `P50/P95/P99` percentiles, EWMA (`alpha=0.25`), `30s` TPS buckets, `12.0ms` SLA % compliance, 4 ECharts container mounts, & `client.emit_burst` dispatch | [`echarts.test.tsx`](./echarts.test.tsx) |
 
 ---
 

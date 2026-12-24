@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_59_Verified_%7C_Day_60_Next)-00E676?style=flat-square&logo=socketdotio&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_60_Verified_%7C_Day_61_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -76,7 +76,13 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
    - 3.6 WebSocket Hub Stats (`/v1/ws/status`), Node RFC 6455 Probe & Troubleshooting Commands
    - 3.7 Direct Node.js & Vite-Proxied Interactive RFC 6455 Wire Probes
    - 3.8 Socket Timeout Recovery, Firewall/Proxy Alignment & Zero-Leak Cleanup
-4. [Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-pending)
+4. [Day 60 — Ops Dashboard (`Apache ECharts Live Throughput & Latency`) ✅](#4-day-60--ops-dashboard-apache-echarts-live-throughput--latency-)
+   - 4.1 Go `OpsMetricsTracker`, `/v1/ops/metrics` & Burst Integration Tests
+   - 4.2 Frontend Tree-Shaken `echarts/core` Build, Quantile Math & `19/19` Vitest Specs
+   - 4.3 Full 5-Stage Day 60 Live Burst -> ECharts Certification (`verify_day60_echarts.ps1` / `.sh`)
+   - 4.4 Cumulative Week 9 Regression Gate (`Days 57 + 58 + 59 + 60`)
+   - 4.5 Interactive Live ECharts Dashboard & Multi-Burst Streaming (`:8080` + `:5173`)
+   - 4.6 Executing & Viewing Day 60 Ops Telemetry EDA Notebook (`6` PNG Charts)
 5. [Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`](#5-day-61--analyst-triage-ui-flagged-review-queue--shap-display-pending)
 6. [Day 62 — Week 9 Buffer, Review & Spaced Recall `[Pending]`](#6-day-62--week-9-buffer-review--spaced-recall-pending)
 7. [Day 63 — Merchant Checkout Simulator UX `[Pending]`](#7-day-63--merchant-checkout-simulator-ux-pending)
@@ -544,9 +550,96 @@ Get-NetTCPConnection -LocalPort 8080,5173 -ErrorAction SilentlyContinue | Select
 
 ---
 
-## 4. Day 60 — Ops Dashboard (`Apache ECharts` Live Throughput & Latency) `[Pending]`
+## 4. Day 60 — Ops Dashboard (`Apache ECharts Live Throughput & Latency`) ✅
 
-*Apache ECharts streaming chart tests and live metric telemetry binding commands will be added here on Day 60.*
+### 4.1 Go `OpsMetricsTracker`, `/v1/ops/metrics` & Burst Integration Tests
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# 1. Verify P50/P95/P99 nearest-rank quantile math & RFC 6455 Hub (`6/6 PASSED`):
+go test -v ./internal/ws
+
+# 2. Verify live burst WebSocket push + GET /v1/ops/metrics JSON snapshot:
+go test -v -run "TestDay59|TestDay60" .
+```
+
+```bash
+cd services/gateway && go test -v ./internal/ws && go test -v -run "TestDay59|TestDay60" .
+```
+
+---
+
+### 4.2 Frontend Tree-Shaken `echarts/core` Build, Quantile Math & `19/19` Vitest Specs
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+npm run typecheck
+npm run test
+npm run build
+
+# Inspect tree-shaken ECharts & ZRender bundle chunks inside dist/assets:
+Get-ChildItem dist\assets -Filter "*.js" | Select-Object Name, Length | Format-Table -AutoSize
+```
+
+---
+
+### 4.3 Full 5-Stage Day 60 Live Burst -> ECharts Certification (`verify_day60_echarts.ps1` / `.sh`)
+
+Boots Go Gateway (`:18080`) + Vite proxy (`:15173`), opens native RFC 6455 WebSocket, dispatches `{"action":"client.emit_burst","count":12}`, verifies `12` pushed events + `GET /api/gateway/v1/ops/metrics` (`P50 / P95 / P99` & `SLA <= 12.0ms`):
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+```
+
+```bash
+bash ./scripts/frontend/verify_day60_echarts.sh
+```
+
+*Expected verification stamp:* **`DAY_60_ECHARTS_DASHBOARD_VERIFIED`**
+
+---
+
+### 4.4 Cumulative Week 9 Regression Gate (`Days 57 + 58 + 59 + 60`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+```
+
+---
+
+### 4.5 Interactive Live ECharts Dashboard & Multi-Burst Streaming (`:8080` + `:5173`)
+
+```powershell
+# Terminal 1 — Go API Gateway + WebSocket Hub + /v1/ops/metrics:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+
+# Terminal 2 — React 19 Vite Operations Console (`http://127.0.0.1:5173/` -> Live WS Stream tab):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+
+# Terminal 3 — Trigger 12-event telemetry burst into Apache ECharts & query Go snapshot:
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=burst&count=12"
+Invoke-RestMethod -Method Get  -Uri "http://127.0.0.1:8080/v1/ops/metrics" | ConvertTo-Json -Depth 4
+```
+
+---
+
+### 4.6 Executing & Viewing Day 60 Ops Telemetry EDA Notebook (`6` PNG Charts)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Re-execute all 16 cells cleanly in place generating all 6 dark-themed PNG figures:
+python -m jupyter nbconvert --to notebook --execute --inplace services\fraud-ml\notebooks\day60_ops_telemetry_visualization.ipynb
+```
 
 ---
 
