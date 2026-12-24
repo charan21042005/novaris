@@ -137,10 +137,21 @@ func TestDay36_ChaosEngineeringMasterSuite(t *testing.T) {
 			if err := c.Start(); err != nil {
 				t.Fatalf("Failed booting gateway container process: %v", err)
 			}
+			var waitOnce sync.Once
+			waitProc := func() {
+				waitOnce.Do(func() {
+					_ = c.Wait()
+				})
+			}
 			t.Cleanup(func() {
 				if c.Process != nil {
 					_ = c.Process.Kill()
-					_, _ = c.Process.Wait()
+				}
+				waitProc()
+				// On Windows, NTFS & Defender briefly hold the unmapped .exe file handle
+				// immediately after TerminateProcess; pause before t.TempDir() RemoveAll runs.
+				if runtime.GOOS == "windows" {
+					time.Sleep(250 * time.Millisecond)
 				}
 			})
 			waitHealthyChaos(t, baseURL)
