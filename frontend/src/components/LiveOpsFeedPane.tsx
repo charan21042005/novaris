@@ -4,6 +4,23 @@
 // FILE: frontend/src/components/LiveOpsFeedPane.tsx
 // PURPOSE: Full-Duplex Zero-Refresh Payment & Fraud Decision Event Stream UI
 // ==============================================================================
+//
+// 📚 FINTECH REAL-TIME DASHBOARD ENGINEERING PRINCIPLES APPLIED HERE:
+//    1. `tabular-nums` (Fixed Digit Advance Widths):
+//       As real-time USD amounts (`$185.00 -> $8,900.00`), timestamps, and seq #
+//       stream rapidly, `tabular-nums` locks numeric characters 0–9 to equal
+//       pixel widths so table columns never quiver or trigger layout reflow!
+//    2. Explicit Separation of Real Payments vs Diagnostic Probes (`isProbe`):
+//       Keeping `Zero Mock Data` discipline intact: empty streams render ZERO
+//       synthetic rows, while optional backend probes (`POST /v1/ws/probe` or
+//       `client.emit_probe`) carry explicit `WS_PROBE` pills so analysts never
+//       confuse a live test pulse with authentic settled cardholder revenue.
+//    3. Dynamic WAI-ARIA `aria-live` Severity Routing:
+//       - Settled/Review payments announce politely (`aria-live="polite"`) after
+//         active screen-reader speech finishes.
+//       - Blocked `DECLINED` fraud events escalate to `aria-live="assertive"` so
+//         operators using assistive technology hear critical blocks immediately.
+// ==============================================================================
 
 import {
   Activity,

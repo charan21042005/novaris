@@ -4,9 +4,30 @@
 // FILE: frontend/src/types/telemetry.ts
 // PURPOSE: Strict Immutable Domain Types for RFC 6455 Live Telemetry & Control
 // ==============================================================================
+//
+// 📚 BEGINNER'S GUIDE TO DUAL WIRE vs VIEW TYPES (`snake_case` -> `camelCase`):
+//    1. Why keep BOTH `RawGatewayTelemetryFrame` AND `LiveTelemetryEvent`?
+//       Go backend structs serialize JSON using idiomatic FinTech `snake_case`
+//       (`amount_cents`, `fraud_risk_score`, `is_probe`), matching Kafka & OpenAPI
+//       specs across Phases 1–4. React + TypeScript components idiomatically use
+//       `camelCase` (`amountCents`, `fraudRiskScore`, `isProbe`).
+//    2. Single Boundary Normalization (`Raw -> LiveTelemetryEvent`):
+//       Parsing wire fields into one immutable normalized object inside
+//       `useNovarisWebSocket.ts` keeps every JSX table cell guaranteed non-null
+//       with safe fallback defaults (`currency = "USD"`), isolating future
+//       backend field renames to ONE adapter function!
+//    3. Zero Runtime Bundle Cost:
+//       Under TypeScript's `erasableSyntaxOnly`, every `type` and `interface`
+//       below completely disappears at Vite bundle time (`0` bytes shipped).
+// ==============================================================================
 
 /**
  * Finite state machine governing the native browser WebSocket lifecycle.
+ * - `connecting`: Initial HTTP/1.1 Upgrade -> `101 Switching Protocols` handshake.
+ * - `connected`: Persistent TCP tunnel open (`WebSocket.OPEN`); frames flow live.
+ * - `reconnecting`: Drop detected; bounded exponential backoff timer scheduled.
+ * - `disconnected`: Intentionally paused by operator (`Pause Stream` button).
+ * - `error`: Runtime cannot construct WebSocket or socket dial threw fault.
  */
 export type WsConnectionState =
   | 'connecting'
@@ -48,6 +69,8 @@ export interface LiveTelemetryEvent {
 
 /**
  * Raw wire shape emitted by Go Gateway `services/gateway/internal/ws/hub.go`.
+ * Covers BOTH telemetry stream events (`tx.event`) and session control packets
+ * (`ws.hello` handshake summary & `server.pong` RTT echo reply).
  */
 export interface RawGatewayTelemetryFrame {
   readonly kind?: string;

@@ -4,6 +4,16 @@
 // FILE: frontend/tests/websocket.test.tsx
 // PURPOSE: Automated Verification of Full-Duplex Push, Ring Buffer & Reconnect FSM
 // ==============================================================================
+//
+// 📚 DETERMINISTIC BROWSER WEBSOCKET TESTING STRATEGY:
+//    `MockLiveWebSocket` implements the browser's `WebSocket` constructor contract
+//    inside JSDOM so Vitest can deterministically simulate:
+//      - `onopen` + `ws.hello` server session negotiation
+//      - Unsolicited server->browser `tx.event` pushes (`zero page refresh`)
+//      - Outbound masked JSON frames (`client.ping`, `client.emit_probe`) & RTT
+//      - Bounded `MAX_STREAM_EVENTS = 100` LIFO buffer truncation under burst
+//      - Abnormal network drops + `vi.useFakeTimers()` exponential backoff retry!
+// ==============================================================================
 
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';

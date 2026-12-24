@@ -4,6 +4,21 @@
 // FILE: services/gateway/ws_day59_test.go
 // PURPOSE: End-to-End Verification of Gateway /ws Broadcast on Live /v1/payments
 // ==============================================================================
+//
+// 📚 WHY TEST `/v1/payments` AND `/ws` TOGETHER IN ONE REAL GATEWAY MUX?
+//    Unit testing `internal/ws` alone proves RFC 6455 frame serialization works,
+//    but does NOT prove that our 5-layer defense-in-depth HTTP middleware chain
+//    (JWT -> RateLimit -> HMAC -> Idempotency -> Settlement) leaves HTTP Hijack
+//    intact or emits `LiveTelemetryEvent` broadcasts when real checkouts pass!
+//
+//    This integration test therefore:
+//    1. Connects a real TCP RFC 6455 WebSocket client to `SetupServerMux`'s `/ws`.
+//    2. Verifies unsolicited `ws.hello` handshake confirmation arrives first.
+//    3. Fires an authenticated JWT+HMAC+Idempotency `POST /v1/payments` request.
+//    4. Asserts the open WebSocket receives the live settled event (`is_probe: false`)
+//       immediately without polling, followed by `POST /v1/ws/probe?scenario=review`
+//       (`is_probe: true`) and accurate `GET /v1/ws/status` hub metrics!
+// ==============================================================================
 
 package main
 
