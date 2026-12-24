@@ -58,6 +58,7 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/redis"
 	"github.com/charan21042005/novaris/services/gateway/internal/resilience"
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
+	"github.com/charan21042005/novaris/services/gateway/internal/ws"
 )
 
 // db is the shared PostgreSQL database connection pool.
@@ -85,7 +86,74 @@ var (
 	fraudScorerMu   sync.RWMutex
 	fraudScorer     *resilience.ResilientFraudScorer
 	fraudHTTPClient *resilience.HTTPFraudScoringClient
+
+	// Day 59: Full-Duplex RFC 6455 WebSocket Hub streaming live payments & fraud verdicts:
+	wsHubMu sync.RWMutex
+	wsHub   *ws.Hub
 )
+
+// SetWebSocketHub installs or replaces the active Day 59 WebSocket Hub.
+func SetWebSocketHub(hub *ws.Hub) {
+	wsHubMu.Lock()
+	defer wsHubMu.Unlock()
+	wsHub = hub
+}
+
+// GetWebSocketHub returns the active WebSocket Hub if initialized.
+func GetWebSocketHub() *ws.Hub {
+	wsHubMu.RLock()
+	defer wsHubMu.RUnlock()
+	return wsHub
+}
+
+// EnsureWebSocketHub lazily initializes a shared WebSocket Hub safely if unset.
+func EnsureWebSocketHub() *ws.Hub {
+	wsHubMu.Lock()
+	defer wsHubMu.Unlock()
+	if wsHub == nil {
+		wsHub = ws.NewHub()
+	}
+	return wsHub
+}
+
+func publishLivePaymentTelemetry(
+	status string,
+	eventType string,
+	txID string,
+	merchantID string,
+	payerID string,
+	payeeID string,
+	amountCents int64,
+	fraudVerdict *resilience.FraudScoreResponse,
+	msg string,
+) {
+	hub := GetWebSocketHub()
+	if hub == nil {
+		return
+	}
+	evt := ws.LiveTelemetryEvent{
+		EventType:     eventType,
+		TransactionID: txID,
+		MerchantID:    merchantID,
+		PayerID:       payerID,
+		PayeeID:       payeeID,
+		AmountCents:   amountCents,
+		Currency:      "USD",
+		Status:        status,
+		IsProbe:       false,
+		Message:       msg,
+		Timestamp:     time.Now().UTC(),
+	}
+	if fraudVerdict != nil {
+		scoreCopy := fraudVerdict.RiskScore
+		evt.FraudRiskScore = &scoreCopy
+		evt.FraudDecision = string(fraudVerdict.Decision)
+		evt.FraudSource = fraudVerdict.Source
+		evt.BreakerState = string(fraudVerdict.BreakerState)
+		evt.InferenceMs = fraudVerdict.InferenceMs
+	}
+	hub.BroadcastEvent(evt)
+}
 
 // SetFraudScorer installs the active Phase 4 Circuit-Breaker-protected Fraud Scorer.
 // Passing nil restores direct legacy mode for backwards-compatible Phase 1–3 tests.
@@ -384,6 +452,16 @@ func healthzHandler(cfg Config) http.HandlerFunc {
 			}
 		}
 
+		if hub := GetWebSocketHub(); hub != nil {
+			stats := hub.Stats()
+			components["websocket_hub"] = map[string]interface{}{
+				"status":           "active",
+				"protocol":         stats.Protocol,
+				"active_clients":   stats.ActiveClients,
+				"total_broadcasts": stats.TotalBroadcasts,
+			}
+		}
+
 		payload := HealthResponse{
 			Status:      "ok",
 			Service:     cfg.ServiceName,
@@ -419,6 +497,8 @@ func rootHandler(cfg Config) http.HandlerFunc {
 				"health_check":       "/healthz (Public Liveness Probe)",
 				"openapi_spec":       "/openapi.json (Machine-Readable OpenAPI 3.0.3 Schema)",
 				"swagger_docs":       "/docs (Interactive Swagger UI Documentation)",
+				"websocket_stream":   "/ws (Full-Duplex RFC 6455 Live Transaction & Fraud Telemetry Stream)",
+				"websocket_status":   "/v1/ws/status (WebSocket Hub Metrics & Active Client Count)",
 				"payments_protected": "/v1/payments (Protected - Requires JWT Auth + Token-Bucket Rate Limiter [10 burst, 2/s] + HMAC-SHA256 Anti-Tamper + Idempotency Deduplication + OCC Settlement)",
 				"transaction_flow":   "/v1/transactions (PostgreSQL Double-Entry Ledger Ingestion)",
 			},
@@ -527,6 +607,17 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Novaris-Fallback-Used", strconv.FormatBool(v.FallbackUsed))
 
 		if v.Decision == resilience.DecisionDeclined {
+			publishLivePaymentTelemetry(
+				"declined",
+				streaming.EventTypeTxDeclined,
+				preTxID,
+				claims.MerchantID,
+				senderID,
+				recipientID,
+				amountCents,
+				fraudVerdict,
+				fmt.Sprintf("Payment blocked by fraud screening (%s, score=%.2f%%).", v.Source, v.RiskScore),
+			)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusForbidden)
 			scoreCopy := v.RiskScore
@@ -690,6 +781,17 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 			payload.FallbackRules = fraudVerdict.FallbackRules
 		}
 		_ = json.NewEncoder(w).Encode(payload)
+		publishLivePaymentTelemetry(
+			"initiated",
+			streaming.EventTypeTxInitiated,
+			transactionID,
+			claims.MerchantID,
+			senderID,
+			recipientID,
+			amountCents,
+			fraudVerdict,
+			"Payment accepted into Kafka streaming pipeline and pushed live over WebSocket.",
+		)
 		return
 	}
 
@@ -878,6 +980,17 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = json.NewEncoder(w).Encode(payload)
+	publishLivePaymentTelemetry(
+		"settled",
+		streaming.EventTypeTxSettled,
+		transactionID,
+		claims.MerchantID,
+		senderID,
+		recipientID,
+		amountCents,
+		fraudVerdict,
+		"Payment settled atomically in ledger and pushed live over WebSocket.",
+	)
 }
 
 // SetupServerMux constructs the production HTTP request router and wires the complete
@@ -896,6 +1009,11 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 
 	// 2b. Day 53 Circuit Breaker & Rule-Based Fallback Telemetry Endpoint
 	mux.HandleFunc("/v1/resilience/status", resilienceStatusHandler())
+
+	// 2c. Day 59 Full-Duplex RFC 6455 WebSocket Hub & Telemetry Probe Endpoints
+	mux.HandleFunc("/ws", wsUpgradeHandler())
+	mux.HandleFunc("/v1/ws/status", wsStatusHandler())
+	mux.HandleFunc("/v1/ws/probe", wsProbeHandler())
 
 	// 3. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
 	// Execution order:
@@ -970,6 +1088,48 @@ func resilienceStatusHandler() http.HandlerFunc {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"wired": true,
 			"stats": scorer.Stats(),
+		})
+	}
+}
+
+// wsUpgradeHandler upgrades HTTP requests on GET /ws into full-duplex RFC 6455 streams (Day 59).
+func wsUpgradeHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		EnsureWebSocketHub().ServeHTTP(w, r)
+	}
+}
+
+// wsStatusHandler reports live WebSocket Hub connections and broadcast sequence counts (Day 59).
+func wsStatusHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		hub := EnsureWebSocketHub()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(hub.Stats())
+	}
+}
+
+// wsProbeHandler broadcasts an explicitly marked diagnostic probe event (`is_probe: true`)
+// over the active WebSocket Hub so operators can test live browser push without page refresh.
+func wsProbeHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		scenario := r.URL.Query().Get("scenario")
+		hub := EnsureWebSocketHub()
+		evt := hub.BroadcastEvent(ws.BuildProbeEvent(scenario, "HTTP_WS_PROBE"))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":           "broadcasted",
+			"clients_notified": hub.ClientCount(),
+			"event":            evt,
 		})
 	}
 }
@@ -1128,6 +1288,10 @@ func main() {
 		log.Printf(" Wired Phase 3 CircuitBreaker -> Fraud-ML (%s, rule-fallback ready)", fraudMLURL)
 	}
 
+	// Phase 5 (Day 59): Start Full-Duplex WebSocket Telemetry Hub
+	liveWSHub := EnsureWebSocketHub()
+	log.Printf(" Started RFC 6455 WebSocket Hub at ws://localhost:%s/ws (protocol=%s)", port, liveWSHub.Stats().Protocol)
+
 	// Build the HTTP router with full layered middleware pipeline
 	router := SetupServerMux(cfg, db, bucketStore, idempStore)
 
@@ -1205,6 +1369,11 @@ func main() {
 		log.Println("[SHUTDOWN] Fraud-ML keep-alive HTTP client closed.")
 	}
 	fraudScorerMu.Unlock()
+
+	if hub := GetWebSocketHub(); hub != nil {
+		hub.Close()
+		log.Println("[SHUTDOWN] WebSocket broadcast hub closed cleanly.")
+	}
 
 	log.Println("[SHUTDOWN] NOVARIS Gateway stopped cleanly.")
 }
