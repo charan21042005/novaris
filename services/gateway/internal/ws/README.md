@@ -9,10 +9,10 @@
 ### Zero-Dependency Persistent Event Streaming & Non-Blocking Multi-Client Broadcast Engine
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase-5_Day_59:_WebSocket_Basics-00E5FF?style=flat-square&logo=socketdotio&logoColor=white" alt="Day 59" />
+  <img src="https://img.shields.io/badge/Phase-5_Day_60:_WS_%2B_Ops_Metrics-00E5FF?style=flat-square&logo=socketdotio&logoColor=white" alt="Day 60" />
   <img src="https://img.shields.io/badge/Protocol-RFC_6455_Full--Duplex-00ADD8?style=flat-square&logo=go&logoColor=white" alt="RFC 6455" />
   <img src="https://img.shields.io/badge/Dependencies-Pure_Go_Stdlib-00C853?style=flat-square&logo=go&logoColor=white" alt="Zero Deps" />
-  <img src="https://img.shields.io/badge/Tests-5%2F5_PASSED-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Tests Passed" />
+  <img src="https://img.shields.io/badge/Tests-6%2F6_PASSED-00E676?style=flat-square&logo=checkmarx&logoColor=white" alt="Tests Passed" />
 </p>
 
 ---
@@ -33,6 +33,8 @@
    - Emits immediate `ws.hello` handshake control frames, answers client `client.ping` -> `server.pong` RTT checks, handles explicit `client.emit_probe` operator broadcasts, and exposes `BroadcastEvent(LiveTelemetryEvent)` + `Stats()`.
 3. **[`hub_test.go`](./hub_test.go) — Verification Suite:**
    - Proves RFC 6455 Section 1.3 golden key derivation, multi-client fan-out broadcast, full-duplex ping/pong & probe dispatch, and HTTP `426 Upgrade Required` rejection.
+4. **[`metrics.go`](./metrics.go) & [`metrics_test.go`](./metrics_test.go) — Day 60 Sliding Telemetry Aggregator (`GET /v1/ops/metrics`):**
+   - Computes exact nearest-rank `P50`, `P95`, `P99`, `12.0 ms` SLA compliance %, and 30-second rolling TPS buckets across a bounded 256-sample ring buffer with `0` heap growth.
 
 ## 🧪 Verification Commands
 

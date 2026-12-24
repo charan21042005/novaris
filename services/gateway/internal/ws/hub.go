@@ -69,6 +69,7 @@ type LiveTelemetryEvent struct {
 	FraudSource     string    `json:"fraud_source,omitempty"`
 	BreakerState    string    `json:"breaker_state,omitempty"`
 	InferenceMs     float64   `json:"inference_ms,omitempty"`
+	GatewayMs       float64   `json:"gateway_ms,omitempty"`
 	IsProbe         bool      `json:"is_probe"`
 	Message         string    `json:"message"`
 	Timestamp       time.Time `json:"timestamp"`
@@ -88,9 +89,10 @@ type ControlMessage struct {
 
 // ClientCommand decodes bidirectional browser -> Go WebSocket JSON frames.
 type ClientCommand struct {
-	Action       string `json:"action"` // "client.ping" | "client.emit_probe"
+	Action       string `json:"action"` // "client.ping" | "client.emit_probe" | "client.emit_burst"
 	ClientSentAt int64  `json:"client_sent_at,omitempty"`
 	Scenario     string `json:"scenario,omitempty"` // Optional probe flavor: "cleared" | "review" | "declined"
+	Count        int    `json:"count,omitempty"`    // Optional burst count for Day 60 ECharts live spike probes
 }
 
 // HubStats exposes operational WebSocket health telemetry for `/v1/ws/status`.
@@ -130,6 +132,7 @@ type Hub struct {
 	totalBroadcasts atomic.Uint64
 	sequenceCounter atomic.Uint64
 	pingInterval    time.Duration
+	metrics         *OpsMetricsTracker
 }
 
 // NewHub constructs and starts a non-blocking WebSocket broadcast Hub.
@@ -141,6 +144,7 @@ func NewHub() *Hub {
 		done:         make(chan struct{}),
 		clients:      make(map[*Client]bool),
 		pingInterval: defaultPingPeriod,
+		metrics:      NewOpsMetricsTracker(defaultSLABudgetMs, defaultLatencySampleCap, defaultBucketWindowSec),
 	}
 	go h.run()
 	return h
@@ -224,6 +228,15 @@ func (h *Hub) BroadcastEvent(evt LiveTelemetryEvent) LiveTelemetryEvent {
 		evt.Timestamp = time.Now().UTC()
 	}
 
+	if h.metrics != nil {
+		observedLatency := evt.InferenceMs
+		if observedLatency <= 0 {
+			observedLatency = evt.GatewayMs
+		}
+		isFallback := strings.Contains(strings.ToLower(evt.FraudSource), "fallback") || evt.BreakerState == "OPEN"
+		h.metrics.Record(evt.Timestamp, observedLatency, evt.FraudDecision, evt.Status, evt.IsProbe, isFallback)
+	}
+
 	raw, err := json.Marshal(evt)
 	if err != nil {
 		return evt
@@ -286,10 +299,44 @@ func BuildProbeEvent(scenario string, sourceTag string) LiveTelemetryEvent {
 		FraudSource:    sourceTag,
 		BreakerState:   "CLOSED",
 		InferenceMs:    2.14,
+		GatewayMs:      2.85,
 		IsProbe:        true,
 		Message:        msg,
 		Timestamp:      time.Now().UTC(),
 	}
+}
+
+// BuildProbeBurstEvents constructs N explicitly tagged diagnostic probes (`is_probe: true`)
+// spanning CLEARED / REVIEW / DECLINED decisions and sub-12ms varied latencies for Day 60 live charting.
+func BuildProbeBurstEvents(count int, sourceTag string) []LiveTelemetryEvent {
+	if count <= 0 {
+		count = 8
+	}
+	if count > 25 {
+		count = 25
+	}
+	if sourceTag == "" {
+		sourceTag = "WS_PROBE_BURST"
+	}
+	scenarios := []string{"cleared", "cleared", "review", "cleared", "declined", "cleared", "review", "cleared"}
+	latencies := []float64{1.42, 2.38, 5.15, 3.04, 11.40, 1.88, 7.62, 4.19}
+
+	events := make([]LiveTelemetryEvent, 0, count)
+	for i := 0; i < count; i++ {
+		evt := BuildProbeEvent(scenarios[i%len(scenarios)], sourceTag)
+		evt.InferenceMs = latencies[i%len(latencies)]
+		evt.GatewayMs = evt.InferenceMs + 0.65
+		events = append(events, evt)
+	}
+	return events
+}
+
+// MetricsSnapshot returns an immutable Day 60 throughput & percentile latency summary cleanly.
+func (h *Hub) MetricsSnapshot() OpsMetricsSnapshot {
+	if h.metrics == nil {
+		return NewOpsMetricsTracker(defaultSLABudgetMs, defaultLatencySampleCap, defaultBucketWindowSec).Snapshot(time.Now().UTC(), h.ClientCount())
+	}
+	return h.metrics.Snapshot(time.Now().UTC(), h.ClientCount())
 }
 
 // ClientCount returns the instantaneous connected WebSocket client count.
@@ -453,6 +500,11 @@ func (c *Client) handleTextCommand(raw []byte) {
 
 	case "client.emit_probe":
 		c.hub.BroadcastEvent(BuildProbeEvent(cmd.Scenario, "WS_CLIENT_PROBE"))
+
+	case "client.emit_burst":
+		for _, evt := range BuildProbeBurstEvents(cmd.Count, "WS_CLIENT_BURST") {
+			c.hub.BroadcastEvent(evt)
+		}
 	}
 }
 
