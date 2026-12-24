@@ -124,6 +124,7 @@ func publishLivePaymentTelemetry(
 	payerID string,
 	payeeID string,
 	amountCents int64,
+	gatewayMs float64,
 	fraudVerdict *resilience.FraudScoreResponse,
 	msg string,
 ) {
@@ -140,6 +141,7 @@ func publishLivePaymentTelemetry(
 		AmountCents:   amountCents,
 		Currency:      "USD",
 		Status:        status,
+		GatewayMs:     gatewayMs,
 		IsProbe:       false,
 		Message:       msg,
 		Timestamp:     time.Now().UTC(),
@@ -499,6 +501,7 @@ func rootHandler(cfg Config) http.HandlerFunc {
 				"swagger_docs":       "/docs (Interactive Swagger UI Documentation)",
 				"websocket_stream":   "/ws (Full-Duplex RFC 6455 Live Transaction & Fraud Telemetry Stream)",
 				"websocket_status":   "/v1/ws/status (WebSocket Hub Metrics & Active Client Count)",
+				"ops_metrics":        "/v1/ops/metrics (Live Day 60 Throughput TPS & P50/P95/P99 Latency Snapshot)",
 				"payments_protected": "/v1/payments (Protected - Requires JWT Auth + Token-Bucket Rate Limiter [10 burst, 2/s] + HMAC-SHA256 Anti-Tamper + Idempotency Deduplication + OCC Settlement)",
 				"transaction_flow":   "/v1/transactions (PostgreSQL Double-Entry Ledger Ingestion)",
 			},
@@ -512,6 +515,8 @@ func rootHandler(cfg Config) http.HandlerFunc {
 // It retrieves verified JWT claims from context, decodes the validated payload,
 // and executes atomic double-entry ledger settlement via SettleWithOCCRetry (Day 9).
 func paymentsHandler(w http.ResponseWriter, r *http.Request) {
+	reqStart := time.Now()
+
 	// Retrieve pre-verified claims attached to context by auth.JWTMiddleware
 	claims, ok := auth.GetClaimsFromContext(r.Context())
 	if !ok {
@@ -615,6 +620,7 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 				senderID,
 				recipientID,
 				amountCents,
+				float64(time.Since(reqStart).Microseconds())/1000.0,
 				fraudVerdict,
 				fmt.Sprintf("Payment blocked by fraud screening (%s, score=%.2f%%).", v.Source, v.RiskScore),
 			)
@@ -789,6 +795,7 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 			senderID,
 			recipientID,
 			amountCents,
+			float64(time.Since(reqStart).Microseconds())/1000.0,
 			fraudVerdict,
 			"Payment accepted into Kafka streaming pipeline and pushed live over WebSocket.",
 		)
@@ -988,6 +995,7 @@ func paymentsHandler(w http.ResponseWriter, r *http.Request) {
 		senderID,
 		recipientID,
 		amountCents,
+		float64(time.Since(reqStart).Microseconds())/1000.0,
 		fraudVerdict,
 		"Payment settled atomically in ledger and pushed live over WebSocket.",
 	)
@@ -1010,10 +1018,11 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	// 2b. Day 53 Circuit Breaker & Rule-Based Fallback Telemetry Endpoint
 	mux.HandleFunc("/v1/resilience/status", resilienceStatusHandler())
 
-	// 2c. Day 59 Full-Duplex RFC 6455 WebSocket Hub & Telemetry Probe Endpoints
+	// 2c. Day 59 Full-Duplex RFC 6455 WebSocket Hub & Day 60 Live Ops Metrics Endpoints
 	mux.HandleFunc("/ws", wsUpgradeHandler())
 	mux.HandleFunc("/v1/ws/status", wsStatusHandler())
 	mux.HandleFunc("/v1/ws/probe", wsProbeHandler())
+	mux.HandleFunc("/v1/ops/metrics", opsMetricsHandler())
 
 	// 3. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
 	// Execution order:
@@ -1115,6 +1124,7 @@ func wsStatusHandler() http.HandlerFunc {
 
 // wsProbeHandler broadcasts an explicitly marked diagnostic probe event (`is_probe: true`)
 // over the active WebSocket Hub so operators can test live browser push without page refresh.
+// Supports `scenario=burst&count=12` for Day 60 live ECharts throughput/latency curve checks.
 func wsProbeHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -1123,6 +1133,30 @@ func wsProbeHandler() http.HandlerFunc {
 		}
 		scenario := r.URL.Query().Get("scenario")
 		hub := EnsureWebSocketHub()
+
+		if strings.EqualFold(strings.TrimSpace(scenario), "burst") {
+			count := 8
+			if rawCount := r.URL.Query().Get("count"); rawCount != "" {
+				if parsed, err := strconv.Atoi(rawCount); err == nil && parsed > 0 {
+					count = parsed
+				}
+			}
+			burst := ws.BuildProbeBurstEvents(count, "HTTP_WS_BURST")
+			emitted := make([]ws.LiveTelemetryEvent, 0, len(burst))
+			for _, item := range burst {
+				emitted = append(emitted, hub.BroadcastEvent(item))
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"status":           "burst_broadcasted",
+				"count":            len(emitted),
+				"clients_notified": hub.ClientCount(),
+				"events":           emitted,
+			})
+			return
+		}
+
 		evt := hub.BroadcastEvent(ws.BuildProbeEvent(scenario, "HTTP_WS_PROBE"))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -1131,6 +1165,20 @@ func wsProbeHandler() http.HandlerFunc {
 			"clients_notified": hub.ClientCount(),
 			"event":            evt,
 		})
+	}
+}
+
+// opsMetricsHandler exposes Day 60 sliding-window throughput & P50/P95/P99 latency metrics.
+func opsMetricsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		snap := EnsureWebSocketHub().MetricsSnapshot()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(snap)
 	}
 }
 

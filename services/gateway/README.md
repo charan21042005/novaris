@@ -318,8 +318,8 @@ go test -v -run TestDay21 .
 * 👉 **[`load_day55_test.go`](./load_day55_test.go):** 12-worker concurrent 5-layer Go Gateway stress test (`240` checkouts, `FraudAI_P99 = 1.288 ms`, `0` races).
 * 👉 **[`cmd/phase4audit/`](./cmd/phase4audit/README.md):** Live 5-gate Phase 4 Capstone Go <-> Python cross-process certifier (`Go TCP P99 = 6.881 ms`, `PHASE_4_CAPSTONE_COMPLETED`).
 * 👉 **[`phase4_capstone_test.go`](./phase4_capstone_test.go):** Master Phase 4 Gateway integration suite (`Pillars 1-4` CircuitBreaker recovery + `320` checkouts, `FraudAI_P99 = 1.212 ms`).
-* 👉 **[`internal/ws/`](./internal/ws/README.md):** Phase 5 Day 59 pure-Go RFC 6455 codec & concurrent non-blocking WebSocket Hub (`GET /ws`, `GET /v1/ws/status`, `POST /v1/ws/probe`).
-* 👉 **[`ws_day59_test.go`](./ws_day59_test.go):** Gateway `/v1/payments -> /ws` real-time push & diagnostic probe integration suite.
+* 👉 **[`internal/ws/`](./internal/ws/README.md):** Phase 5 Days 59–60 pure-Go RFC 6455 codec, concurrent WebSocket Hub (`GET /ws`, `POST /v1/ws/probe?scenario=burst`), & sliding P50/P95/P99 latency metrics (`GET /v1/ops/metrics`).
+* 👉 **[`ws_day59_test.go`](./ws_day59_test.go):** Gateway `/v1/payments -> /ws` real-time push, burst telemetry, & `/v1/ops/metrics` integration suite.
 
 ---
 

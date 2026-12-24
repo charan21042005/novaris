@@ -178,3 +178,55 @@ func TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes(t *testing.T) {
 		t.Fatalf("unexpected WS Hub stats: %+v", stats)
 	}
 }
+
+func TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe(t *testing.T) {
+	prevHub := GetWebSocketHub()
+	hub := ws.NewHub()
+	SetWebSocketHub(hub)
+	defer func() {
+		SetWebSocketHub(prevHub)
+		hub.Close()
+	}()
+
+	harness := newTestServerHarness(t, 50.0, 10.0)
+	defer harness.Server.Close()
+
+	conn, rdr := dialGatewayWS(t, harness.Server.URL)
+	defer conn.Close()
+
+	// Drain initial ws.hello packet:
+	if _, err := ws.ReadFrame(rdr, false); err != nil {
+		t.Fatalf("reading ws.hello: %v", err)
+	}
+
+	resp, err := http.Post(harness.Server.URL+"/v1/ws/probe?scenario=burst&count=6", "application/json", nil)
+	if err != nil {
+		t.Fatalf("POST burst probe failed: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 OK on burst probe, got %d", resp.StatusCode)
+	}
+
+	for i := 0; i < 6; i++ {
+		if _, err := ws.ReadFrame(rdr, false); err != nil {
+			t.Fatalf("reading burst frame %d: %v", i, err)
+		}
+	}
+
+	metricsResp, err := http.Get(harness.Server.URL + "/v1/ops/metrics")
+	if err != nil {
+		t.Fatalf("GET /v1/ops/metrics failed: %v", err)
+	}
+	defer metricsResp.Body.Close()
+	if metricsResp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 OK on /v1/ops/metrics, got %d", metricsResp.StatusCode)
+	}
+	var snap ws.OpsMetricsSnapshot
+	if err := json.NewDecoder(metricsResp.Body).Decode(&snap); err != nil {
+		t.Fatalf("decode OpsMetricsSnapshot: %v", err)
+	}
+	if snap.TotalEvents != 6 || snap.P99Ms <= 0 || snap.SLABudgetMs != 12.0 || len(snap.Series) != 30 {
+		t.Fatalf("unexpected OpsMetricsSnapshot: %+v", snap)
+	}
+}
