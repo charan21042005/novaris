@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_59_VERIFIED_(WebSocket_Live)-00E5FF?style=flat-square&logo=react&logoColor=white" alt="Phase 5 Day 59" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_60_VERIFIED_(Apache_ECharts_Deck)-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Phase 5 Day 60" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_createRoot)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(tsc_--noEmit_0_Errors)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
@@ -43,9 +43,9 @@ flowchart TB
 
 | Subfolder | Responsibility | Files Inside | Link |
 | :--- | :--- | :--- | :---: |
-| **`components/`** | Declarative React 19 layout, live WS feed, nav rail, mobile drawer & Shadcn UI primitives (`ui/`) | `LiveOpsFeedPane.tsx`, `SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ScheduledModulePlaceholder.tsx`, `VirtualDomProbe.tsx`, `ArchitectureBlueprintPane.tsx`, `ui/` | [`components/README.md`](./components/README.md) |
+| **`components/`** | Declarative React 19 layout, live WS feed, Apache ECharts (`charts/`), nav rail, mobile drawer & Shadcn primitives (`ui/`) | `charts/OpsChartsDeck.tsx`, `LiveOpsFeedPane.tsx`, `SidebarNav.tsx`, `ShellHeader.tsx`, `BlankWorkspaceCanvas.tsx`, `ui/` | [`components/README.md`](./components/README.md) |
 | **`hooks/`** | Native browser API custom React 19 hooks | `useNovarisWebSocket.ts` | [`hooks/README.md`](./hooks/README.md) |
-| **`lib/`** | Core frontend helper functions (`cn()` Tailwind utility merger) | `utils.ts` | [`lib/README.md`](./lib/README.md) |
+| **`lib/`** | Core frontend helper functions & telemetry math (`cn()`, `opsMetrics`) | `utils.ts`, `opsMetrics.ts` | [`lib/README.md`](./lib/README.md) |
 | **`config/`** | Frozen Vite runtime config & Week 9 module descriptors | `environment.ts` | [`config/README.md`](./config/README.md) |
 | **`styles/`** | Zero-runtime CSS custom tokens & layout stylesheet | `tokens.css`, `shell.css` | [`styles/README.md`](./styles/README.md) |
 | **`types/`** | Immutable TypeScript union & interface definitions | `shell.ts`, `telemetry.ts` | [`types/README.md`](./types/README.md) |

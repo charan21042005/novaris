@@ -26,6 +26,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  Flame,
   PauseCircle,
   Radio,
   RefreshCw,
@@ -33,6 +34,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
+import { OpsChartsDeck } from '@/components/charts/OpsChartsDeck';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +46,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { effectiveEventLatencyMs } from '@/lib/opsMetrics';
 import { cn } from '@/lib/utils';
+import type { ShellThemeMode } from '@/types/shell';
 import type {
   LiveTelemetryEvent,
   UseNovarisWebSocketResult,
@@ -53,6 +57,7 @@ import type {
 
 interface LiveOpsFeedPaneProps {
   readonly stream: UseNovarisWebSocketResult;
+  readonly theme?: ShellThemeMode;
 }
 
 function connectionBadgeVariant(
@@ -123,7 +128,7 @@ function buildAccessibleStatusSummary(events: readonly LiveTelemetryEvent[]): st
  * Day 59 Real-Time Operations Console panel displaying live Go Gateway payments
  * and fraud verdicts pushed instantaneously via RFC 6455 WebSockets (`Zero Mock Data`).
  */
-export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
+export function LiveOpsFeedPane({ stream, theme = 'dark' }: LiveOpsFeedPaneProps) {
   const {
     resolvedWsUrl,
     connectionState,
@@ -134,6 +139,7 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
     totalEventsReceived,
     sendPing,
     emitBackendProbe,
+    emitProbeBurst,
     reconnect,
     disconnect,
     clearEvents,
@@ -308,6 +314,16 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
                 <ShieldAlert />
                 Probe: Declined
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => emitProbeBurst(12)}
+                disabled={!isConnected}
+                data-testid="ws-burst-btn"
+              >
+                <Flame className="text-amber-400" />
+                Burst Probe (12x)
+              </Button>
             </div>
 
             <Button
@@ -324,7 +340,10 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
         </CardContent>
       </Card>
 
-      {/* 2. Bounded Stream KPI Counters (`tabular-nums` prevents reflow flicker) */}
+      {/* 2. Day 60 Apache ECharts Live Throughput, Sub-12ms Percentiles & Histogram Deck */}
+      <OpsChartsDeck stream={stream} theme={theme} />
+
+      {/* 3. Bounded Stream KPI Counters (`tabular-nums` prevents reflow flicker) */}
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-1">
@@ -420,6 +439,7 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
                     <th className="px-3.5 py-2.5">Transaction</th>
                     <th className="px-3.5 py-2.5">Merchant</th>
                     <th className="px-3.5 py-2.5 text-right">Amount</th>
+                    <th className="px-3.5 py-2.5 text-right">Latency</th>
                     <th className="px-3.5 py-2.5">Fraud Score</th>
                     <th className="px-3.5 py-2.5">Verdict</th>
                     <th className="px-3.5 py-2.5">Origin</th>
@@ -444,6 +464,12 @@ export function LiveOpsFeedPane({ stream }: LiveOpsFeedPaneProps) {
                       </td>
                       <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-foreground">
                         {formatUsd(evt.amountCents)}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-primary">
+                        {(() => {
+                          const ms = effectiveEventLatencyMs(evt);
+                          return ms !== null ? `${ms.toFixed(2)} ms` : '—';
+                        })()}
                       </td>
                       <td className="px-3.5 py-2.5 font-mono tabular-nums text-muted-foreground">
                         {typeof evt.fraudRiskScore === 'number'

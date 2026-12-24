@@ -106,7 +106,7 @@ export function App() {
           {activeView === 'canvas' && (
             <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
           )}
-          {activeView === 'telemetry' && <LiveOpsFeedPane stream={wsStream} />}
+          {activeView === 'telemetry' && <LiveOpsFeedPane stream={wsStream} theme={theme} />}
           {activeView === 'vdom-probe' && <VirtualDomProbe />}
           {activeView === 'blueprint' && (
             <ArchitectureBlueprintPane env={env} theme={theme} />
