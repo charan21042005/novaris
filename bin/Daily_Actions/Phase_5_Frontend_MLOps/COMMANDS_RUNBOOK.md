@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_60_Verified_%7C_Day_61_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_61_Verified_%7C_Day_62_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -807,6 +807,56 @@ Select-String -Path "migrations\002_fraud_and_features.sql" -Pattern "CONFIRMED_
 # 3. Run Day 61 Vitest specs in isolation with verbose reporter:
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
 npx vitest run tests/triage.test.tsx --reporter=verbose
+```
+
+---
+
+### 5.9 Go Concurrency Safety & Race-Free Test Verification (`Linux/WSL2 amd64 CGO` & Windows Native)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# Native Windows verification across RecordFlagged / List / Get / SubmitVerdict / WS broadcasts:
+go test -v -count=1 ./internal/triage ./internal/ws
+go test -v -count=1 -run "TestDay61" .
+```
+
+```bash
+# On 64-bit CGO toolchains (Linux / WSL2 / GitHub Actions with x86_64 gcc):
+cd services/gateway && go test -v -race -count=1 ./internal/triage ./internal/ws && go test -v -race -count=1 -run "TestDay61" .
+```
+
+---
+
+### 5.10 Direct Python Fraud-ML `/v1/explain` Cross-Check & Bundle Footprint Parity
+
+```powershell
+# 1. Confirm Adding Day 61 ShapDriversChart added 0.00 kB extra to echarts-vendor chunk:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+Get-ChildItem dist\assets\echarts-vendor-*.js | ForEach-Object { "{0}: {1:N2} kB" -f $_.Name, ($_.Length / 1KB) }
+
+# 2. Direct live Fraud-ML TreeSHAP /v1/explain verification (when Fraud-ML runs on :8090):
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8090/v1/explain" -ContentType "application/json" -Body '{"payload":{"transaction_id":"cli-shap-check","account_id":"c0000000-0000-0000-0000-000000000001","amount_cents":249000,"velocity_5m":4,"velocity_1h":11,"device_trust":"new_device"},"top_k":6}' | ConvertTo-Json -Depth 5
+```
+
+---
+
+### 5.11 Inspect Persisted Day 61 Ground-Truth Labels in PostgreSQL `fraud_reviews`
+
+```powershell
+# Query human-verified triage labels written for Day 66 Nightly Airflow Retraining (requires Docker Postgres running):
+docker exec -it novaris-postgres psql -U novaris_admin -d novaris -c "SELECT transaction_id, verdict, left(notes, 48) AS rationale, reviewed_at FROM fraud_reviews ORDER BY reviewed_at DESC LIMIT 10;"
+```
+
+---
+
+### 5.12 Inspect Comment Density & GFM Integrity Across All Day 61 Deliverables
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Inspect inline comment ratio across Go, TypeScript, React & Shell files:
+python -c "import pathlib; [print(f'{f}: {sum(1 for l in pathlib.Path(f).read_text().splitlines() if l.strip().startswith((\"//\",\"#\",\"/*\",\"*\",\"{/*\")))}/{len(pathlib.Path(f).read_text().splitlines())} comments') for f in ['services/gateway/internal/triage/queue.go','frontend/src/lib/shapTriage.ts','frontend/src/components/charts/ShapDriversChart.tsx','frontend/src/components/AnalystTriagePane.tsx','frontend/tests/triage.test.tsx']]"
 ```
 
 ---
