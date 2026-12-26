@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_61_Verified_%7C_Day_62_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_62_Week_9_Verified_%7C_Day_63_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -861,9 +861,101 @@ python -c "import pathlib; [print(f'{f}: {sum(1 for l in pathlib.Path(f).read_te
 
 ---
 
-## 6. Day 62 — Week 9 Buffer, Review & Spaced Recall `[Pending]`
+## 6. Day 62 — Week 9 Buffer, Review & Spaced Recall `[VERIFIED]`
 
-*Week 9 cumulative frontend + live WebSocket verification gate commands will be added here on Day 62.*
+All commands below certify **Day 62 (`Buffer & Review — Week 9 Frontend Core Functional`)** across Go `cmd/week9audit`, `ADR-0019`, React Fiber re-render scoping (`25/25` Vitest), full-stack Gateway <-> Vite zero-refresh WebSocket streaming, and the 20-PNG stability notebook.
+
+---
+
+### 6.1 Go `cmd/week9audit` 6-Stage Week 9 Review CLI & Unit Test
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# 1. Execute interactive terminal 6-stage certification (`W9-01..W9-06` -> WEEK_9_FRONTEND_CORE_FUNCTIONAL):
+go run ./cmd/week9audit
+
+# 2. Export machine-readable JSON certification certificate:
+go run ./cmd/week9audit -json
+
+# 3. Verify automated CLI test package:
+go test -v -count=1 ./cmd/week9audit
+```
+
+```bash
+cd services/gateway && go run ./cmd/week9audit && go test -v -count=1 ./cmd/week9audit
+```
+
+---
+
+### 6.2 Vitest `week9audit.test.tsx` (`From Memory` + `Explain` + `Do` DOM Proofs) & Full `25/25` Suite
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+npm run typecheck
+npx vitest run tests/week9audit.test.tsx --reporter=verbose
+npm run test
+npm run build
+```
+
+---
+
+### 6.3 Full-Stack Day 62 Zero-Refresh Live E2E Gate (`verify_day62_week9_review.ps1` / `.sh`)
+
+Boots Go Gateway (`:18080`) + Vite proxy (`:15173`), validates `cmd/week9audit`, runs `25/25` Vitest + `2,874`-module Vite build, opens native `/ws`, dispatches Day 60 `6x` bursts + Day 61 SHAP probes, verifies `/v1/ops/metrics` + `CONFIRMED_FRAUD` verdict -> `novaris.fraud.triaged` WS broadcast:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
+```
+
+```bash
+bash ./scripts/frontend/verify_day62_week9_review.sh
+```
+
+*Expected verification stamp:* **`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`**
+
+---
+
+### 6.4 Cumulative All-Week-9 Regression Sweep (`Days 57 + 58 + 59 + 60 + 61 + 62`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
+```
+
+---
+
+### 6.5 Executing & Validating Day 62 Week 9 Stability Notebook (`20` PNG Visuals)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+.\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace `
+  --ExecutePreprocessor.kernel_name=novaris-fraud-ml `
+  services\fraud-ml\notebooks\day62_week9_review_stability.ipynb
+
+.\services\fraud-ml\.venv\Scripts\python.exe -c "import json; nb=json.load(open(r'services\fraud-ml\notebooks\day62_week9_review_stability.ipynb',encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); print('Cells:', len(nb['cells']), 'PNGs:', pngs)"
+```
+
+---
+
+### 6.6 Full Go Monorepo Sequential Verification (`-p 1`) & `ADR-0019` Inspection
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -p 1 -count=1 ./...
+
+# Inspect permanent ADR-0019 architectural decisions heading into Days 63-70:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+Get-Content docs\adr\0019-week9-frontend-core-architecture-and-review-signoff.md | Select-Object -First 45
+```
 
 ---
 
