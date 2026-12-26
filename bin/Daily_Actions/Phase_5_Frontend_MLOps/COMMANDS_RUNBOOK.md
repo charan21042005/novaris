@@ -682,9 +682,132 @@ Get-NetTCPConnection -LocalPort 8080,5173,18080,15173 -ErrorAction SilentlyConti
 
 ---
 
-## 5. Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[Pending]`
+## 5. Day 61 — Analyst Triage UI (Flagged `REVIEW` Queue + SHAP Display) `[VERIFIED]`
 
-*Flagged-case inspection, TreeSHAP factor visualization, and analyst action dispatch verification commands will be added here on Day 61.*
+All commands below verify the **Day 61** Explainable Analyst Triage Workbench (`internal/triage`, live WebSocket TreeSHAP factor ingestion, Apache ECharts diverging driver bars, `Shapley Local Accuracy` math, `CONFIRMED_FRAUD` / `FALSE_POSITIVE` persistence, and `20`-PNG EDA notebook).
+
+---
+
+### 5.1 Go `internal/triage` Unit Tests & Gateway Flagged-Case Integration (`TestDay61`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# 1. Verify QueueStore bounded ring, CLEARED exclusion, |phi_j| sort & /v1/explain hydration:
+go test -v -count=1 ./internal/ws ./internal/triage
+
+# 2. Verify live POST /v1/payments REVIEW -> WS TreeSHAP frame -> /v1/triage/queue -> CONFIRMED_FRAUD broadcast:
+go test -v -count=1 -run "TestDay59|TestDay60|TestDay61" .
+```
+
+```bash
+cd services/gateway && go test -v -count=1 ./internal/ws ./internal/triage && go test -v -count=1 -run "TestDay59|TestDay60|TestDay61" .
+```
+
+---
+
+### 5.2 Frontend Strict TypeScript, TreeSHAP Triage Math, ECharts Diverging Bars & `23/23` Vitest
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+npm run typecheck
+npm run test
+npm run build
+```
+
+---
+
+### 5.3 Full 5-Stage Day 61 Live Triage & SHAP Certification (`verify_day61_triage_shap.ps1` / `.sh`)
+
+Boots live Go API Gateway (`:18080`) + Vite reverse proxy (`:15173`), seeds TreeSHAP `REVIEW` + `DECLINED` diagnostic probes via `POST /api/gateway/v1/triage/probe`, queries `/queue` + `/cases/{id}` (`V14` / `amount_to_day44_median_ratio` / `V17`), submits `CONFIRMED_FRAUD` verdict cleanly, and asserts `status === CONFIRMED_FRAUD`:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
+```
+
+```bash
+bash ./scripts/frontend/verify_day61_triage_shap.sh
+```
+
+*Expected verification stamp:* **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**
+
+---
+
+### 5.4 Cumulative Week 9 Regression Gate (`Days 57 + 58 + 59 + 60 + 61`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
+```
+
+---
+
+### 5.5 Interactive Browser Analyst SHAP Triage Workbench (`:8080` + `:5173`)
+
+```powershell
+# Terminal 1 — Go API Gateway + WebSocket Hub + /v1/triage/* Queue API:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+
+# Terminal 2 — React 19 Vite Operations Console (`http://127.0.0.1:5173/` -> Analyst Triage tab):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+
+# Terminal 3 — Seed REVIEW + DECLINED SHAP probe cases & submit a live verdict from CLI:
+$seeded = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/triage/probe"
+$txId = $seeded.cases[0].transaction_id
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8080/v1/triage/cases/$txId" | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/triage/cases/$txId/verdict" `
+  -ContentType "application/json" `
+  -Body '{"verdict":"CONFIRMED_FRAUD","analyst_id":"analyst-cli-01","notes":"Verified V14 anomaly"}'
+```
+
+---
+
+### 5.6 Executing & Validating Day 61 TreeSHAP + Feast Spaced Recall Notebook (`20` PNG Charts)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Re-execute all 42 cells on the novaris-fraud-ml kernel (Py 3.12 + onnxruntime + xgboost + shap):
+.\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace `
+  --ExecutePreprocessor.kernel_name=novaris-fraud-ml `
+  services\fraud-ml\notebooks\day61_analyst_triage_shap_ui.ipynb
+
+# Verify notebook metadata & embedded PNG figure counts cleanly:
+.\services\fraud-ml\.venv\Scripts\python.exe -c "import json; nb=json.load(open(r'services\fraud-ml\notebooks\day61_analyst_triage_shap_ui.ipynb',encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); print('Cells:', len(nb['cells']), 'PNGs:', pngs)"
+```
+
+---
+
+### 5.7 Full Go Monorepo Sequential Regression Suite (`-p 1`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -p 1 -count=1 ./...
+```
+
+---
+
+### 5.8 Troubleshooting Quick Fixes (Day 61 Triage Queue & SHAP Units)
+
+```powershell
+# 1. Inspect queue status totals and confirm REVIEW [30, 70) vs DECLINED >= 70 filtering:
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8080/v1/triage/queue?status=PENDING" | Select-Object pending_count, review_band_count, declined_band_count
+
+# 2. Verify PostgreSQL fraud_reviews table CHECK constraint matches UI buttons (CONFIRMED_FRAUD | FALSE_POSITIVE):
+Select-String -Path "migrations\002_fraud_and_features.sql" -Pattern "CONFIRMED_FRAUD|FALSE_POSITIVE"
+
+# 3. Run Day 61 Vitest specs in isolation with verbose reporter:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npx vitest run tests/triage.test.tsx --reporter=verbose
+```
 
 ---
 
