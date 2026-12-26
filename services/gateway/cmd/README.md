@@ -659,6 +659,22 @@ go run ./services/gateway/cmd/phase2audit -messages 25000 -json
 
 ---
 
+## 19. `week9audit` — Phase 5 Day 62 Week 9 Frontend Core Review Certifier
+
+Located at [`cmd/week9audit/main.go`](./week9audit/main.go) ([`week9audit/README.md`](./week9audit/README.md)), this 6-stage automated CLI verifies **Days 57–61 (`Frontend core functional`)** end-to-end:
+1. **`W9-01`:** Verifies all 10 core React 19 / TypeScript / Tailwind / ECharts / SHAP modules cleanly exist on disk.
+2. **`W9-02`:** Real loopback TCP RFC 6455 `/ws` handshake -> unsolicited `ws.hello` -> masked `client.ping -> server.pong` echo.
+3. **`W9-03`:** Validates Day 60 `OpsMetricsTracker` `P50 <= P95 <= P99` invariants & `<= 12.0 ms` SLA tracking.
+4. **`W9-04`:** Proves Day 61 `CLEARED` bypass, `REVIEW` queue capture, descending `|phi_j|` rank, `phi_0 + sum(phi_j)` exactness, and sticky `CONFIRMED_FRAUD` immunity against stale WS replays.
+5. **`W9-05`:** Broadcasts `90` zero-refresh frames simultaneously across `3` active WebSocket clients (`0` drops).
+6. **`W9-06`:** Verifies [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md) & emits **`WEEK_9_FRONTEND_CORE_FUNCTIONAL`**.
+
+```bash
+go run ./cmd/week9audit -json
+```
+
+---
+
 ## 🔒 Security Best Practices for Local Development
 
 1. **Fallback Secrets:** If `JWT_SECRET` or `HMAC_SECRET` environment variables are omitted, both utilities fall back to predefined development keys.
