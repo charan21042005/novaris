@@ -40,6 +40,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/charan21042005/novaris/services/gateway/internal/resilience"
 )
 
 const (
@@ -65,12 +67,16 @@ type LiveTelemetryEvent struct {
 	Currency        string    `json:"currency"`
 	Status          string    `json:"status"`
 	FraudRiskScore  *float64  `json:"fraud_risk_score,omitempty"`
-	FraudDecision   string    `json:"fraud_decision,omitempty"`
-	FraudSource     string    `json:"fraud_source,omitempty"`
-	BreakerState    string    `json:"breaker_state,omitempty"`
-	InferenceMs     float64   `json:"inference_ms,omitempty"`
-	GatewayMs       float64   `json:"gateway_ms,omitempty"`
-	IsProbe         bool      `json:"is_probe"`
+	FraudDecision       string                  `json:"fraud_decision,omitempty"`
+	FraudSource         string                  `json:"fraud_source,omitempty"`
+	BreakerState        string                  `json:"breaker_state,omitempty"`
+	InferenceMs         float64                 `json:"inference_ms,omitempty"`
+	GatewayMs           float64                 `json:"gateway_ms,omitempty"`
+	ShapBaseValue       float64                 `json:"shap_base_value,omitempty"`
+	ShapBaselineRiskPct float64                 `json:"shap_baseline_risk_pct,omitempty"`
+	ExplanationFactors  []resilience.ShapFactor `json:"explanation_factors,omitempty"`
+	ExplanationSummary  string                  `json:"explanation_summary,omitempty"`
+	IsProbe             bool                    `json:"is_probe"`
 	Message         string    `json:"message"`
 	Timestamp       time.Time `json:"timestamp"`
 }
@@ -133,6 +139,16 @@ type Hub struct {
 	sequenceCounter atomic.Uint64
 	pingInterval    time.Duration
 	metrics         *OpsMetricsTracker
+	callbackMu      sync.RWMutex
+	onFlaggedEvent  func(LiveTelemetryEvent)
+}
+
+// SetOnFlaggedEvent registers a synchronous hook invoked strictly when a REVIEW or DECLINED
+// telemetry packet passes through BroadcastEvent (used on Day 61 to hydrate TriageStore cleanly).
+func (h *Hub) SetOnFlaggedEvent(fn func(LiveTelemetryEvent)) {
+	h.callbackMu.Lock()
+	defer h.callbackMu.Unlock()
+	h.onFlaggedEvent = fn
 }
 
 // NewHub constructs and starts a non-blocking WebSocket broadcast Hub.
@@ -234,6 +250,17 @@ func (h *Hub) BroadcastEvent(evt LiveTelemetryEvent) LiveTelemetryEvent {
 		h.metrics.Record(evt.Timestamp, observedLatency, evt.FraudDecision, evt.Status, evt.IsProbe, isFallback)
 	}
 
+	// Day 61 Triage Hook: notify flagged queue listener ONLY on REVIEW/DECLINED transactions so
+	// steady-state CLEARED throughput (`TestDay27 > 11,000 msgs/sec`) experiences zero overhead:
+	if dec := strings.ToUpper(strings.TrimSpace(evt.FraudDecision)); dec == "REVIEW" || dec == "DECLINED" {
+		h.callbackMu.RLock()
+		flaggedCb := h.onFlaggedEvent
+		h.callbackMu.RUnlock()
+		if flaggedCb != nil {
+			flaggedCb(evt)
+		}
+	}
+
 	// Fast-path: when zero WebSocket browsers are attached, skip UUID + JSON marshaling
 	// so steady-state /v1/payments throughput remains unaffected while /v1/ops/metrics stays hot.
 	if h.activeClients.Load() == 0 {
@@ -273,6 +300,11 @@ func BuildProbeEvent(scenario string, sourceTag string) LiveTelemetryEvent {
 	amount := int64(18500) // $185.00
 	msg := "Backend WebSocket probe settled cleanly and broadcast live to connected dashboards."
 
+	var shapBase float64
+	var shapBaselinePct float64
+	var shapSummary string
+	var shapFactors []resilience.ShapFactor
+
 	switch strings.ToLower(strings.TrimSpace(scenario)) {
 	case "review":
 		score = 54.6
@@ -280,12 +312,31 @@ func BuildProbeEvent(scenario string, sourceTag string) LiveTelemetryEvent {
 		status = "initiated"
 		amount = int64(249000) // $2,490.00
 		msg = "Backend WebSocket probe flagged borderline score [30, 70) for Day 61 analyst triage."
+		shapBase = -4.10
+		shapBaselinePct = 1.63
+		shapSummary = "Borderline REVIEW [30, 70): spend multiplier (+1.92) & V14 shift (+1.48) partially offset by V10 (-0.34)."
+		shapFactors = []resilience.ShapFactor{
+			{Feature: "amount_to_day44_median_ratio", HumanLabel: "Spend Multiplier vs Cardholder $22 Median", FeatureValue: 113.18, ShapLogOdds: 1.92, ProbabilityDeltaPct: 25.10, AbsImportanceSharePct: 37.80, Direction: "risk_increasing"},
+			{Feature: "V14", HumanLabel: "Top Global Fraud Anomaly Component V14", FeatureValue: -3.42, ShapLogOdds: 1.48, ProbabilityDeltaPct: 19.35, AbsImportanceSharePct: 29.13, Direction: "risk_increasing"},
+			{Feature: "V12", HumanLabel: "Primary Card-Testing Signal V12", FeatureValue: -2.18, ShapLogOdds: 0.81, ProbabilityDeltaPct: 10.59, AbsImportanceSharePct: 15.94, Direction: "risk_increasing"},
+			{Feature: "is_night_window", HumanLabel: "Off-Peak Nighttime Window Flag (00:00-06:00)", FeatureValue: 1.0, ShapLogOdds: 0.415, ProbabilityDeltaPct: 5.42, AbsImportanceSharePct: 8.17, Direction: "risk_increasing"},
+			{Feature: "V10", HumanLabel: "Strong Fraud Separation Component V10", FeatureValue: 0.62, ShapLogOdds: -0.34, ProbabilityDeltaPct: -4.44, AbsImportanceSharePct: 6.69, Direction: "risk_decreasing"},
+		}
 	case "declined":
 		score = 92.4
 		decision = "DECLINED"
 		status = "declined"
 		amount = int64(890000) // $8,900.00
 		msg = "Backend WebSocket probe blocked high-risk signature before double-entry ledger write."
+		shapBase = -4.10
+		shapBaselinePct = 1.63
+		shapSummary = "High-risk DECLINED (>=70): extreme V14 anomaly (+2.95) & V17 deep-fraud spike (+2.14)."
+		shapFactors = []resilience.ShapFactor{
+			{Feature: "V14", HumanLabel: "Top Global Fraud Anomaly Component V14", FeatureValue: -7.12, ShapLogOdds: 2.95, ProbabilityDeltaPct: 40.68, AbsImportanceSharePct: 40.30, Direction: "risk_increasing"},
+			{Feature: "V17", HumanLabel: "Primary Deep-Fraud Indicator V17", FeatureValue: -5.84, ShapLogOdds: 2.14, ProbabilityDeltaPct: 29.51, AbsImportanceSharePct: 29.23, Direction: "risk_increasing"},
+			{Feature: "V12", HumanLabel: "Primary Card-Testing Signal V12", FeatureValue: -4.31, ShapLogOdds: 1.44, ProbabilityDeltaPct: 19.86, AbsImportanceSharePct: 19.67, Direction: "risk_increasing"},
+			{Feature: "hour_cos", HumanLabel: "Cyclical Diurnal Midnight Wrap (Cosine)", FeatureValue: 0.64, ShapLogOdds: -0.06, ProbabilityDeltaPct: -0.83, AbsImportanceSharePct: 0.82, Direction: "risk_decreasing"},
+		}
 	}
 
 	if sourceTag == "" {
@@ -293,23 +344,27 @@ func BuildProbeEvent(scenario string, sourceTag string) LiveTelemetryEvent {
 	}
 
 	return LiveTelemetryEvent{
-		EventType:      "novaris.tx.probe",
-		TransactionID:  "probe-" + uuid.New().String()[:8],
-		MerchantID:     "merchant_ws_probe",
-		PayerID:        "c0000000-0000-0000-0000-000000000001",
-		PayeeID:        "c0000000-0000-0000-0000-000000000002",
-		AmountCents:    amount,
-		Currency:       "USD",
-		Status:         status,
-		FraudRiskScore: &score,
-		FraudDecision:  decision,
-		FraudSource:    sourceTag,
-		BreakerState:   "CLOSED",
-		InferenceMs:    2.14,
-		GatewayMs:      2.85,
-		IsProbe:        true,
-		Message:        msg,
-		Timestamp:      time.Now().UTC(),
+		EventType:           "novaris.tx.probe",
+		TransactionID:       "probe-" + uuid.New().String()[:8],
+		MerchantID:          "merchant_ws_probe",
+		PayerID:             "c0000000-0000-0000-0000-000000000001",
+		PayeeID:             "c0000000-0000-0000-0000-000000000002",
+		AmountCents:         amount,
+		Currency:            "USD",
+		Status:              status,
+		FraudRiskScore:      &score,
+		FraudDecision:       decision,
+		FraudSource:         sourceTag,
+		BreakerState:        "CLOSED",
+		InferenceMs:         2.14,
+		GatewayMs:           2.85,
+		ShapBaseValue:       shapBase,
+		ShapBaselineRiskPct: shapBaselinePct,
+		ExplanationFactors:  shapFactors,
+		ExplanationSummary:  shapSummary,
+		IsProbe:             true,
+		Message:             msg,
+		Timestamp:           time.Now().UTC(),
 	}
 }
 

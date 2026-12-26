@@ -58,6 +58,7 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/redis"
 	"github.com/charan21042005/novaris/services/gateway/internal/resilience"
 	"github.com/charan21042005/novaris/services/gateway/internal/streaming"
+	"github.com/charan21042005/novaris/services/gateway/internal/triage"
 	"github.com/charan21042005/novaris/services/gateway/internal/ws"
 )
 
@@ -90,13 +91,82 @@ var (
 	// Day 59: Full-Duplex RFC 6455 WebSocket Hub streaming live payments & fraud verdicts:
 	wsHubMu sync.RWMutex
 	wsHub   *ws.Hub
+
+	// Day 61: Flagged Transaction Review Queue + SHAP Attribution Store:
+	triageStoreMu sync.RWMutex
+	triageStore   *triage.QueueStore
 )
+
+// SetTriageStore installs or replaces the active Day 61 Analyst Triage Store.
+func SetTriageStore(store *triage.QueueStore) {
+	triageStoreMu.Lock()
+	defer triageStoreMu.Unlock()
+	triageStore = store
+}
+
+// GetTriageStore returns the active Day 61 Analyst Triage Store if initialized.
+func GetTriageStore() *triage.QueueStore {
+	triageStoreMu.RLock()
+	defer triageStoreMu.RUnlock()
+	return triageStore
+}
+
+// EnsureTriageStore lazily initializes the shared Analyst Triage queue store cleanly.
+func EnsureTriageStore() *triage.QueueStore {
+	triageStoreMu.RLock()
+	existing := triageStore
+	triageStoreMu.RUnlock()
+	if existing != nil {
+		return existing
+	}
+
+	triageStoreMu.Lock()
+	defer triageStoreMu.Unlock()
+	if triageStore == nil {
+		mlURL := resilience.LoadHTTPFraudScoringConfigFromEnv().BaseURL
+		triageStore = triage.NewQueueStore(triage.DefaultQueueCap, mlURL)
+	}
+	return triageStore
+}
+
+func bindHubTriageHook(hub *ws.Hub) {
+	if hub == nil {
+		return
+	}
+	hub.SetOnFlaggedEvent(func(evt ws.LiveTelemetryEvent) {
+		var score float64
+		if evt.FraudRiskScore != nil {
+			score = *evt.FraudRiskScore
+		}
+		EnsureTriageStore().RecordFlagged(triage.FlaggedCase{
+			TransactionID:       evt.TransactionID,
+			MerchantID:          evt.MerchantID,
+			PayerID:             evt.PayerID,
+			PayeeID:             evt.PayeeID,
+			AmountCents:         evt.AmountCents,
+			Currency:            evt.Currency,
+			RiskScore:           score,
+			Decision:            evt.FraudDecision,
+			FraudSource:         evt.FraudSource,
+			BreakerState:        evt.BreakerState,
+			InferenceMs:         evt.InferenceMs,
+			GatewayMs:           evt.GatewayMs,
+			ShapBaseValue:       evt.ShapBaseValue,
+			ShapBaselineRiskPct: evt.ShapBaselineRiskPct,
+			ExplanationFactors:  evt.ExplanationFactors,
+			ExplanationSummary:  evt.ExplanationSummary,
+			IsProbe:             evt.IsProbe,
+			CreatedAt:           evt.Timestamp,
+		})
+	})
+}
 
 // SetWebSocketHub installs or replaces the active Day 59 WebSocket Hub.
 func SetWebSocketHub(hub *ws.Hub) {
 	wsHubMu.Lock()
-	defer wsHubMu.Unlock()
 	wsHub = hub
+	wsHubMu.Unlock()
+	bindHubTriageHook(hub)
 }
 
 // GetWebSocketHub returns the active WebSocket Hub if initialized.
@@ -109,11 +179,13 @@ func GetWebSocketHub() *ws.Hub {
 // EnsureWebSocketHub lazily initializes a shared WebSocket Hub safely if unset.
 func EnsureWebSocketHub() *ws.Hub {
 	wsHubMu.Lock()
-	defer wsHubMu.Unlock()
 	if wsHub == nil {
 		wsHub = ws.NewHub()
 	}
-	return wsHub
+	h := wsHub
+	wsHubMu.Unlock()
+	bindHubTriageHook(h)
+	return h
 }
 
 func publishLivePaymentTelemetry(
@@ -129,9 +201,6 @@ func publishLivePaymentTelemetry(
 	msg string,
 ) {
 	hub := GetWebSocketHub()
-	if hub == nil {
-		return
-	}
 	evt := ws.LiveTelemetryEvent{
 		EventType:     eventType,
 		TransactionID: txID,
@@ -153,8 +222,38 @@ func publishLivePaymentTelemetry(
 		evt.FraudSource = fraudVerdict.Source
 		evt.BreakerState = string(fraudVerdict.BreakerState)
 		evt.InferenceMs = fraudVerdict.InferenceMs
+		evt.ShapBaseValue = fraudVerdict.ShapBaseValue
+		evt.ShapBaselineRiskPct = fraudVerdict.ShapBaselineRiskPct
+		evt.ExplanationFactors = fraudVerdict.ExplanationFactors
+		evt.ExplanationSummary = fraudVerdict.ExplanationSummary
 	}
-	hub.BroadcastEvent(evt)
+	if hub != nil {
+		hub.BroadcastEvent(evt)
+		return
+	}
+	if fraudVerdict != nil && (fraudVerdict.Decision == resilience.DecisionReview || fraudVerdict.Decision == resilience.DecisionDeclined) {
+		EnsureTriageStore().RecordFlagged(triage.FlaggedCase{
+			TransactionID:       txID,
+			MerchantID:          merchantID,
+			PayerID:             payerID,
+			PayeeID:             payeeID,
+			AmountCents:         amountCents,
+			Currency:            "USD",
+			RiskScore:           fraudVerdict.RiskScore,
+			Decision:            string(fraudVerdict.Decision),
+			FraudSource:         fraudVerdict.Source,
+			BreakerState:        string(fraudVerdict.BreakerState),
+			InferenceMs:         fraudVerdict.InferenceMs,
+			GatewayMs:           gatewayMs,
+			ShapBaseValue:       fraudVerdict.ShapBaseValue,
+			ShapBaselineRiskPct: fraudVerdict.ShapBaselineRiskPct,
+			ExplanationFactors:  fraudVerdict.ExplanationFactors,
+			ExplanationSummary:  fraudVerdict.ExplanationSummary,
+			ExplanationMs:       fraudVerdict.ExplanationMs,
+			FallbackRules:       fraudVerdict.FallbackRules,
+			CreatedAt:           evt.Timestamp,
+		})
+	}
 }
 
 // SetFraudScorer installs the active Phase 4 Circuit-Breaker-protected Fraud Scorer.
@@ -502,6 +601,8 @@ func rootHandler(cfg Config) http.HandlerFunc {
 				"websocket_stream":   "/ws (Full-Duplex RFC 6455 Live Transaction & Fraud Telemetry Stream)",
 				"websocket_status":   "/v1/ws/status (WebSocket Hub Metrics & Active Client Count)",
 				"ops_metrics":        "/v1/ops/metrics (Live Day 60 Throughput TPS & P50/P95/P99 Latency Snapshot)",
+				"triage_queue":       "/v1/triage/queue (Day 61 Flagged REVIEW/DECLINED Queue + TreeSHAP Factors)",
+				"triage_case":        "/v1/triage/cases/{id} (Inspect Single Case SHAP Drivers or Submit Verdict)",
 				"payments_protected": "/v1/payments (Protected - Requires JWT Auth + Token-Bucket Rate Limiter [10 burst, 2/s] + HMAC-SHA256 Anti-Tamper + Idempotency Deduplication + OCC Settlement)",
 				"transaction_flow":   "/v1/transactions (PostgreSQL Double-Entry Ledger Ingestion)",
 			},
@@ -1024,6 +1125,11 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	mux.HandleFunc("/v1/ws/probe", wsProbeHandler())
 	mux.HandleFunc("/v1/ops/metrics", opsMetricsHandler())
 
+	// 2d. Day 61 Analyst Triage & Explainable SHAP Routes
+	mux.HandleFunc("/v1/triage/queue", triageQueueHandler())
+	mux.HandleFunc("/v1/triage/probe", triageProbeHandler())
+	mux.HandleFunc("/v1/triage/cases/", triageCaseHandler(dbConn))
+
 	// 3. Protected Routes (Stacked Defense-in-Depth Middleware Pipeline)
 	// Execution order:
 	//   1. JWTMiddleware: Answers "WHO ARE YOU?" (authenticates Bearer token, injects claims).
@@ -1179,6 +1285,163 @@ func opsMetricsHandler() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(snap)
+	}
+}
+
+// triageQueueHandler lists Day 61 flagged REVIEW/DECLINED transactions with optional status/decision filters.
+func triageQueueHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		statusFilter := r.URL.Query().Get("status")
+		decisionFilter := r.URL.Query().Get("decision")
+		summary := EnsureTriageStore().List(statusFilter, decisionFilter)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(summary)
+	}
+}
+
+// triageProbeHandler seeds realistic SHAP-explained REVIEW/DECLINED triage cases & pushes them live via WS.
+func triageProbeHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		store := EnsureTriageStore()
+		hub := EnsureWebSocketHub()
+		probes := triage.BuildDiagnosticProbeCases()
+		for _, fc := range probes {
+			store.RecordFlagged(fc)
+			scoreCopy := fc.RiskScore
+			hub.BroadcastEvent(ws.LiveTelemetryEvent{
+				EventType:           "novaris.tx.triage_probe",
+				TransactionID:       fc.TransactionID,
+				MerchantID:          fc.MerchantID,
+				PayerID:             fc.PayerID,
+				PayeeID:             fc.PayeeID,
+				AmountCents:         fc.AmountCents,
+				Currency:            fc.Currency,
+				Status:              strings.ToLower(fc.Decision),
+				FraudRiskScore:      &scoreCopy,
+				FraudDecision:       fc.Decision,
+				FraudSource:         fc.FraudSource,
+				BreakerState:        fc.BreakerState,
+				InferenceMs:         fc.InferenceMs,
+				GatewayMs:           fc.GatewayMs,
+				ShapBaseValue:       fc.ShapBaseValue,
+				ShapBaselineRiskPct: fc.ShapBaselineRiskPct,
+				ExplanationFactors:  fc.ExplanationFactors,
+				ExplanationSummary:  fc.ExplanationSummary,
+				IsProbe:             true,
+				Message:             fc.ExplanationSummary,
+				Timestamp:           fc.CreatedAt,
+			})
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"status": "triage_probes_seeded",
+			"count":  len(probes),
+			"cases":  probes,
+		})
+	}
+}
+
+// triageCaseHandler serves single-case TreeSHAP detail (`GET /v1/triage/cases/{id}`) and records
+// human analyst verdicts (`POST /v1/triage/cases/{id}/verdict`) cleanly to fraud_reviews + WS.
+func triageCaseHandler(dbConn *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		rest := strings.TrimPrefix(r.URL.Path, "/v1/triage/cases/")
+		rest = strings.Trim(rest, "/")
+		if rest == "" {
+			http.Error(w, `{"error":"missing_transaction_id"}`, http.StatusBadRequest)
+			return
+		}
+
+		// Route 1: POST /v1/triage/cases/{id}/verdict
+		if strings.HasSuffix(rest, "/verdict") {
+			if r.Method != http.MethodPost {
+				http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+				return
+			}
+			txID := strings.TrimSuffix(rest, "/verdict")
+			txID = strings.TrimSuffix(txID, "/")
+			var req triage.VerdictRequest
+			if r.Body != nil {
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					http.Error(w, `{"error":"invalid_json"}`, http.StatusBadRequest)
+					return
+				}
+			}
+			updated, err := EnsureTriageStore().SubmitVerdict(r.Context(), dbConn, txID, req)
+			if err != nil {
+				if errors.Is(err, triage.ErrInvalidVerdict) {
+					http.Error(w, fmt.Sprintf(`{"error":"invalid_verdict","message":%q}`, err.Error()), http.StatusBadRequest)
+					return
+				}
+				if errors.Is(err, triage.ErrCaseNotFound) {
+					http.Error(w, `{"error":"case_not_found"}`, http.StatusNotFound)
+					return
+				}
+				http.Error(w, fmt.Sprintf(`{"error":"verdict_failed","message":%q}`, err.Error()), http.StatusInternalServerError)
+				return
+			}
+
+			// Broadcast analyst determination live over RFC 6455 WebSocket Hub cleanly:
+			if hub := GetWebSocketHub(); hub != nil {
+				scoreCopy := updated.RiskScore
+				hub.BroadcastEvent(ws.LiveTelemetryEvent{
+					EventType:           "novaris.fraud.triaged",
+					TransactionID:       updated.TransactionID,
+					MerchantID:          updated.MerchantID,
+					PayerID:             updated.PayerID,
+					PayeeID:             updated.PayeeID,
+					AmountCents:         updated.AmountCents,
+					Currency:            updated.Currency,
+					Status:              strings.ToLower(string(updated.Status)),
+					FraudRiskScore:      &scoreCopy,
+					FraudDecision:       updated.Decision,
+					FraudSource:         "analyst-triage-verdict",
+					BreakerState:        updated.BreakerState,
+					InferenceMs:         updated.InferenceMs,
+					GatewayMs:           updated.GatewayMs,
+					ShapBaseValue:       updated.ShapBaseValue,
+					ShapBaselineRiskPct: updated.ShapBaselineRiskPct,
+					ExplanationFactors:  updated.ExplanationFactors,
+					ExplanationSummary:  updated.ExplanationSummary,
+					IsProbe:             updated.IsProbe,
+					Message:             fmt.Sprintf("Analyst determination recorded: %s (%s)", updated.Status, updated.AnalystID),
+					Timestamp:           time.Now().UTC(),
+				})
+			}
+
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_ = json.NewEncoder(w).Encode(updated)
+			return
+		}
+
+		// Route 2: GET /v1/triage/cases/{id}
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		found, err := EnsureTriageStore().Get(r.Context(), rest)
+		if err != nil {
+			if errors.Is(err, triage.ErrCaseNotFound) {
+				http.Error(w, `{"error":"case_not_found"}`, http.StatusNotFound)
+				return
+			}
+			http.Error(w, fmt.Sprintf(`{"error":"triage_fetch_failed","message":%q}`, err.Error()), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(found)
 	}
 }
 
