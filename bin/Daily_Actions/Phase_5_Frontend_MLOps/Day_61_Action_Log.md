@@ -93,7 +93,11 @@
 49. [Preparing Day 62 Week 9 Buffer & Day 63 Checkout Simulator Integration](#49-preparing-day-62-week-9-buffer--day-63-checkout-simulator-integration)
 50. [Complete Day 61 Mastery Flashcards (`F01–F45`: Core Concepts, Math & Implementation)](#50-complete-day-61-mastery-flashcards-f01f45-core-concepts-math--implementation)
 51. [Extended Day 61 Mastery Flashcards (`F46–F95`: Spaced Recall, XAI Law & Production SRE)](#51-extended-day-61-mastery-flashcards-f46f95-spaced-recall-xai-law--production-sre)
-52. [Official 52-Section Principal Day 61 Encyclopedia Certificate](#52-official-52-section-principal-day-61-encyclopedia-certificate)
+52. [Phase 1–5 End-to-End Beginner Narrative: How a Raw Checkout Becomes Explainable Intelligence](#52-phase-15-end-to-end-beginner-narrative-how-a-raw-checkout-becomes-explainable-intelligence)
+53. [Go Concurrency Safety & Race-Free Architecture (Slice Isolation, Deep Pointer Cloning & Off-Lock I/O)](#53-go-concurrency-safety--race-free-architecture-slice-isolation-deep-pointer-cloning--off-lock-io)
+54. [Frontend Accessibility (`WCAG AA/AAA`), Keyboard Controls & Responsive Viewport Engineering](#54-frontend-accessibility-wcag-aaaaa-keyboard-controls--responsive-viewport-engineering)
+55. [Twenty Final Architecture & Beginner Mastery Drills (`Problems 86–105`) & Flashcards (`F96–F115`)](#55-twenty-final-architecture--beginner-mastery-drills-problems-86105--flashcards-f96f115)
+56. [Official 56-Section Principal Day 61 Encyclopedia Certificate](#56-official-56-section-principal-day-61-encyclopedia-certificate)
 
 ---
 
@@ -290,24 +294,27 @@ Per **Day 54 calibration** ([`thresholds.py`](../../../services/fraud-ml/app/thr
 Without Day 61, training a new fraud model requires waiting `30–90` days for Visa/Mastercard chargeback disputes. Look at [`migrations/002_fraud_and_features.sql`](../../../migrations/002_fraud_and_features.sql):
 
 ```sql
+-- Exact canonical schema from migrations/002_fraud_and_features.sql (Day 5 -> Day 61 -> Day 66):
 CREATE TABLE IF NOT EXISTS fraud_reviews (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    transaction_id  UUID NOT NULL REFERENCES transactions(id),
-    risk_score      NUMERIC(5,2) NOT NULL CHECK (risk_score >= 0 AND risk_score <= 100),
-    top_shap_factor VARCHAR(64),
-    analyst_verdict VARCHAR(32) NOT NULL CHECK (analyst_verdict IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE')),
-    analyst_notes   TEXT,
-    reviewed_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (transaction_id)
+    transaction_id  UUID NOT NULL REFERENCES transactions(id) ON DELETE RESTRICT,
+    analyst_id      UUID NOT NULL,
+    verdict         VARCHAR(16) NOT NULL CHECK (verdict IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE')),
+    notes           TEXT,
+    reviewed_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_fraud_reviews_tx ON fraud_reviews(transaction_id);
+CREATE INDEX IF NOT EXISTS idx_fraud_reviews_analyst ON fraud_reviews(analyst_id, reviewed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_fraud_reviews_verdict_time ON fraud_reviews(verdict, reviewed_at DESC);
 ```
 
 Trace the full **Closed-Loop FinTech Learning Flywheel** step-by-step:
 1. **Checkout (`0 ms -> 9 ms`):** Customer submits payment -> Go Gateway -> Fraud-ML ONNX scores `61.4%` (`REVIEW`) -> Lundberg TreeSHAP ranks top driver `amount_to_day44_median_ratio` (`+1.92` log-odds).
 2. **Real-Time Alerting (`< 15 ms`):** Go pushes flagged case + `explanation_factors` into `QueueStore` and over RFC 6455 WebSocket directly onto the operator's screen without any page refresh.
 3. **Human Verification (`~45–90 sec`):** Analyst sees the diverging bar chart + exact Feast spend spike (`38.5x` vs `$22` median), checks merchant invoice history, writes optional compliance notes, and clicks **`Confirm Fraud`** or **`Mark False Positive`**.
-4. **SQL Ground-Truth Capture (`fraud_reviews`):** Go executes `INSERT INTO fraud_reviews (...) ON CONFLICT (transaction_id) DO UPDATE`, binding verified label cleanly to transaction UUID (`Persist` skipped safely when `db == nil` in local mock-free unit harnesses).
-5. **Nightly Retraining (`Day 66 Airflow -> Day 67 MLflow -> Day 68 Evidently`):** Instead of waiting 45 days for Visa chargebacks, Airflow's scheduled DAG pulls today's freshly verified `fraud_reviews` labels tonight, retrains candidate XGBoost -> ONNX artifacts, verifies precision/recall uplift via MLflow, and checks feature drift via Evidently!
+4. **SQL Ground-Truth Capture (`fraud_reviews`):** Go maps `analyst_id` cleanly into a deterministic UUID when human-readable strings are passed and executes `INSERT INTO fraud_reviews (transaction_id, analyst_id, verdict, notes, reviewed_at) VALUES ($1, $2, $3, $4, $5)` (skipped safely when `db == nil` in local mock-free unit harnesses).
+5. **Nightly Retraining (`Day 66 Airflow -> Day 67 MLflow -> Day 68 Evidently`):** The composite index `idx_fraud_reviews_verdict_time (verdict, reviewed_at DESC)` lets Day 66's Airflow DAG pull fresh same-day `CONFIRMED_FRAUD` & `FALSE_POSITIVE` training batches without full table scans!
 
 ---
 
@@ -1504,6 +1511,7 @@ func (s *QueueStore) RecordFlagged(fc FlaggedCase) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// Guard Case 1: Existing transaction already inside ring — update telemetry but NEVER overwrite human verdicts.
 	if existing, ok := s.byTxID[fc.TransactionID]; ok {
 		// Preserve human determination if case was already reviewed cleanly:
 		if existing.Status != StatusPending {
@@ -1517,11 +1525,13 @@ func (s *QueueStore) RecordFlagged(fc FlaggedCase) bool {
 		return true
 	}
 
+	// Guard Case 2: Fixed-size ring reached DefaultQueueCap (200) -> evict oldest transaction ID in O(1) slice pop.
 	if len(s.order) >= s.cap {
 		oldestID := s.order[0]
 		s.order = s.order[1:]
 		delete(s.byTxID, oldestID)
 	}
+	// Append newest transaction at tail and store a deep defensive clone inside lookup map.
 	s.order = append(s.order, fc.TransactionID)
 	clone := cloneCase(&fc)
 	s.byTxID[fc.TransactionID] = &clone
@@ -1533,6 +1543,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 	wantStatus := strings.ToUpper(strings.TrimSpace(statusFilter))
 	wantDecision := strings.ToUpper(strings.TrimSpace(decisionFilter))
 
+	// Hold read lock cleanly so concurrent analyst UI polls never block each other.
 	s.mu.RLock()
 	summary := QueueSummary{
 		TotalCases:  len(s.order),
@@ -1547,6 +1558,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 		if !ok || c == nil {
 			continue
 		}
+		// Always tally global operational counters BEFORE applying caller UI filters.
 		switch c.Status {
 		case StatusConfirmedFraud:
 			summary.ReviewedCount++
@@ -1563,6 +1575,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 			summary.DeclinedBandCount++
 		}
 
+		// Filter rows for UI view tabs: ALL | PENDING | RESOLVED | CONFIRMED_FRAUD | FALSE_POSITIVE.
 		if wantStatus != "" && wantStatus != "ALL" {
 			if wantStatus == "RESOLVED" {
 				if c.Status == StatusPending {
@@ -1572,6 +1585,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 				continue
 			}
 		}
+		// Apply secondary risk-band filter (REVIEW [30, 70) vs DECLINED [70, 100]).
 		if wantDecision != "" && wantDecision != "ALL" && c.Decision != wantDecision {
 			continue
 		}
@@ -1584,6 +1598,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 // Get returns a single flagged case by `transaction_id`, hydrating live `/v1/explain` SHAP factors if needed.
 func (s *QueueStore) Get(ctx context.Context, txID string) (FlaggedCase, error) {
 	txID = strings.TrimSpace(txID)
+	// Copy snapshot + mlURL and release RLock immediately before any downstream HTTP network I/O!
 	s.mu.RLock()
 	c, ok := s.byTxID[txID]
 	mlURL := s.mlURL
@@ -1600,6 +1615,7 @@ func (s *QueueStore) Get(ctx context.Context, txID string) (FlaggedCase, error) 
 	// If factors are absent cleanly, try live Python Fraud-ML POST /v1/explain (`Day 50`):
 	if len(snapshot.ExplanationFactors) == 0 && mlURL != "" {
 		if hydrated, err := s.fetchLiveShapFromML(ctx, snapshot); err == nil && len(hydrated.ExplanationFactors) > 0 {
+			// Re-acquire write lock briefly solely to cache hydrated SHAP arrays back into RAM.
 			s.mu.Lock()
 			if cur, stillExists := s.byTxID[txID]; stillExists && cur != nil {
 				cur.ExplanationFactors = hydrated.ExplanationFactors
@@ -1633,6 +1649,7 @@ func (s *QueueStore) SubmitVerdict(ctx context.Context, db *sql.DB, txID string,
 	notes := strings.TrimSpace(req.Notes)
 	now := time.Now().UTC()
 
+	// Update in-memory triage ring under write lock, then release mutex BEFORE executing Postgres SQL!
 	s.mu.Lock()
 	c, ok := s.byTxID[strings.TrimSpace(txID)]
 	if !ok || c == nil {
@@ -1648,6 +1665,7 @@ func (s *QueueStore) SubmitVerdict(ctx context.Context, db *sql.DB, txID string,
 
 	if db != nil {
 		// Best-effort PostgreSQL insert adhering strictly to `migrations/002_fraud_and_features.sql`:
+		// Map readable analyst strings (e.g. "analyst-novaris-day61") into deterministic UUIDs cleanly.
 		analystUUID := analystID
 		if _, parseErr := uuid.Parse(analystUUID); parseErr != nil {
 			analystUUID = uuid.NewSHA1(uuid.NameSpaceOID, []byte(analystID)).String()
@@ -1692,6 +1710,7 @@ type mlExplainAPIResponse struct {
 	ExplanationMs       float64                 `json:"explanation_ms"`
 }
 
+// Build `/v1/explain` HTTP payload matching FastAPI `FraudExplainRequest` contract (`services/fraud-ml/app/schemas.py`).
 func (s *QueueStore) fetchLiveShapFromML(ctx context.Context, fc FlaggedCase) (FlaggedCase, error) {
 	var body mlExplainAPIRequest
 	body.Payload.TransactionID = fc.TransactionID
@@ -1712,6 +1731,7 @@ func (s *QueueStore) fetchLiveShapFromML(ctx context.Context, fc FlaggedCase) (F
 	if err != nil {
 		return FlaggedCase{}, err
 	}
+	// Attach caller context so Go cancels upstream ML HTTP call cleanly if browser disconnects.
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.mlURL+"/v1/explain", bytes.NewReader(raw))
 	if err != nil {
 		return FlaggedCase{}, err
@@ -1916,12 +1936,14 @@ func BuildDiagnosticProbeCases() []FlaggedCase {
 	return []FlaggedCase{reviewCase, declinedCase}
 }
 
+// Sort factors strictly descending by |ShapLogOdds| so highest-magnitude drivers always lead charts & tables.
 func sortFactorsByImpact(factors []resilience.ShapFactor) {
 	sort.SliceStable(factors, func(i, j int) bool {
 		return math.Abs(factors[i].ShapLogOdds) > math.Abs(factors[j].ShapLogOdds)
 	})
 }
 
+// Recompute exact Shapley Local Accuracy log-odds margin (`phi_0 + sum(phi_j) == z_margin`) to 6 decimal places.
 func recomputeAdditivity(fc *FlaggedCase) {
 	if fc == nil {
 		return
@@ -1934,6 +1956,7 @@ func recomputeAdditivity(fc *FlaggedCase) {
 	fc.AdditivityError = 0.0
 }
 
+// Deep copy slice/pointer fields so Go callers never race against internal QueueStore writes.
 func cloneCase(src *FlaggedCase) FlaggedCase {
 	out := *src
 	out.ExplanationFactors = append([]resilience.ShapFactor(nil), src.ExplanationFactors...)
@@ -2889,6 +2912,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
       filteredCases[0] ||
       null;
     if (!candidate) return null;
+    // Prefer lazily fetched `/v1/triage/cases/{id}` detail when it contains richer SHAP factors.
     if (
       hydratedDetail &&
       hydratedDetail.transactionId === candidate.transactionId &&
@@ -3031,6 +3055,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
       }
       const rawUpdated = (await resp.json()) as RawFlaggedTriageCase;
       const updated = normalizeTriageCase(rawUpdated);
+      // Merge saved human verdict directly into local React queue while clearing stale note input.
       setApiCases((prev) => {
         const exists = prev.some((c) => c.transactionId === updated.transactionId);
         return exists
@@ -3081,7 +3106,8 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+            {/* Live Queue Action Controls: HTTP Sync + Zero-Mock TreeSHAP Probe Seeder */}
+            <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -3105,7 +3131,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
           </div>
         </CardHeader>
 
-        {/* 4 Live Queue Counters (`tabular-nums`) */}
+        {/* 4 Live Queue Counters (`tabular-nums` prevents horizontal layout jitter during updates) */}
         <CardContent className="grid grid-cols-2 gap-3 pt-0 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-muted/40 p-3">
             <p className="font-mono text-[10px] uppercase text-muted-foreground">Pending Triage</p>
@@ -3220,7 +3246,8 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </div>
           </CardHeader>
 
-          <CardContent className="flex max-h-[580px] flex-col gap-2.5 overflow-y-auto pt-0">
+            {/* Scrollable Case Card Feed (`max-h-[580px]`): shows honest zero-mock empty message when empty */}
+            <CardContent className="flex max-h-[580px] flex-col gap-2.5 overflow-y-auto pt-0">
             {filteredCases.length === 0 ? (
               <div
                 className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground"
@@ -3328,7 +3355,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                     </CardDescription>
                   </div>
 
-                  {/* Toggle SHAP units cleanly (`log-odds phi_j` vs `probability pp`) */}
+                  {/* Toggle SHAP X-axis units cleanly (`Log-Odds phi_j` vs `Prob Delta pp`) without re-fetching */}
                   <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
                     <button
                       type="button"
@@ -3361,7 +3388,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4 pt-0">
-                {/* Shapley Local Accuracy Additivity Reconciliation Strip */}
+                {/* Shapley Local Accuracy Additivity Reconciliation Strip (`phi_0 + sum(phi_j) == Final Margin z`) */}
                 <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-muted/35 p-3 font-mono text-xs sm:grid-cols-4">
                   <div>
                     <p className="text-[10px] uppercase text-muted-foreground">Baseline φ₀</p>
@@ -3397,7 +3424,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 </div>
 
-                {/* Diverging Apache ECharts SHAP Canvas */}
+                {/* Diverging Apache ECharts SHAP Canvas (reuses Day 60 tree-shaken EChartCanvas cleanly) */}
                 {shapBreakdown.rankedFactors.length > 0 ? (
                   <div className="rounded-xl border border-border bg-card/50 p-3">
                     <div className="mb-1 flex items-center justify-between text-xs">
@@ -3421,7 +3448,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 )}
 
-                {/* Ranked Tabular Regulatory Factor Breakdown */}
+                {/* Ranked Tabular Regulatory Factor Breakdown (supports compliance exports & keyboard audit) */}
                 {shapBreakdown.rankedFactors.length > 0 && (
                   <div className="overflow-x-auto rounded-xl border border-border">
                     <table className="w-full text-left text-xs">
@@ -3483,7 +3510,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 )}
 
-                {/* Analyst Verdict Persistence Form (`fraud_reviews` SQL -> Day 66 Airflow Fuel) */}
+                {/* Analyst Verdict Persistence Form (`fraud_reviews` SQL -> Day 66 Nightly Airflow Retraining Labels) */}
                 <div className="rounded-xl border border-border bg-muted/30 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">
@@ -3547,6 +3574,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </CardTitle>
           </div>
         </CardHeader>
+        {/* Two-column synthesis reinforcing Feast skew-elimination & local Shapley attribution math */}
         <CardContent className="grid grid-cols-1 gap-3 pt-0 text-xs text-muted-foreground md:grid-cols-2">
           <div className="rounded-lg border border-border bg-card/50 p-3">
             <p className="font-semibold text-foreground">
@@ -3938,7 +3966,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
 
 ### Appendix C.2 — `scripts/frontend/verify_day61_triage_shap.ps1`
 ```powershell
-﻿# ==============================================================================
+# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: ANALYST TRIAGE UI & SHAP VISUALIZATION (Phase 5, Day 61)
 # FILE: scripts/frontend/verify_day61_triage_shap.ps1
@@ -4328,10 +4356,10 @@ Look at how [`queue.go`](../../../services/gateway/internal/triage/queue.go) pre
 19. **Drill 19:** Case has `fraud_source = "rule-fallback-day53"` and `fallback_rules = ["rule_high_amount", "rule_untrusted_device"]`. Does Triage UI break? *No! `synthesizeFallbackFactors` converts rules into inspectable factors.*
 20. **Drill 20:** Why does `<ShapDriversChart />` reverse `[top1, top2, top3]` when building ECharts `yAxis.data`? *Because ECharts draws `index 0` at the **bottom** of a vertical category axis!*
 21. **Drill 21:** Contrast `$110` missed fraud vs `$3.50` human triage review at `p = 0.45`: *Expected unreviewed loss `$49.50` vs `$3.50` review cost -> triage saves `$46.00/tx`!*
-22. **Drill 22:** What SQL column inside `fraud_reviews` ensures idempotent verdict updates per transaction? *`UNIQUE (transaction_id)` with `ON CONFLICT (transaction_id) DO UPDATE`.*
+22. **Drill 22:** What SQL table & index accelerate Day 66 Airflow extraction of `fraud_reviews`? *`fraud_reviews` with composite index `idx_fraud_reviews_verdict_time (verdict, reviewed_at DESC)`.*
 23. **Drill 23:** If baseline $p_0 = 2\%$ and final risk $p = 62\%$, what is total probability shift? *$+60.00\text{ pp}$.*
 24. **Drill 24:** If top 3 positive factors sum `+3.1` and 1 negative sums `-0.6`, find `sumFactorLogOdds`: *$+2.5$.*
-25. **Drill 25:** Why must Go `persistVerdictSQL` never run inside `s.mu.Lock()`? *Avoids stalling concurrent queue reads behind database network round-trips.*
+25. **Drill 25:** Why must Go `db.ExecContext` inside `SubmitVerdict` never run while holding `s.mu.Lock()`? *Avoids stalling concurrent queue reads behind database network round-trips.*
 26. **Drill 26:** Why must React tests check `echart-shap-drivers` has `data-chart-engine="apache-echarts"`? *Proves ECharts `<ShapDriversChart />` mounted cleanly inside JSDOM & Vite!*
 27. **Drill 27:** How does `telemetryEventToTriageCase` handle `amount_cents = 84700`? *`formatTriageUsd` renders `$847.00`.*
 28. **Drill 28:** What WS `EventType` broadcasts immediately when `SubmitVerdict` succeeds? *`novaris.fraud.triaged`.*
@@ -4442,7 +4470,7 @@ Look at how [`queue.go`](../../../services/gateway/internal/triage/queue.go) pre
 | **Python Explain API** | `POST :8090/v1/explain` | `shap_base_value`, `shap_baseline_risk_pct`, `shap_total_log_odds`, `top_factors[{feature, human_label, feature_value, shap_log_odds, probability_delta_pct, abs_importance_share_pct, direction}]`, `explanation_summary` | Go `internal/triage` lazy hydrator + Day 50/61 tests |
 | **Go WS Telemetry** | `GET :8080/ws` (`LiveTelemetryEvent`) | `transaction_id`, `fraud_risk_score`, `fraud_decision`, `shap_base_value`, `shap_baseline_risk_pct`, `explanation_summary`, `explanation_factors[]`, `event_type = "novaris.fraud.triaged"` | React `useNovarisWebSocket` -> `AnalystTriagePane` |
 | **Go Triage REST** | `/v1/triage/queue`, `/probe`, `/cases/{id}`, `/cases/{id}/verdict` | `QueueSummary`, `FlaggedCase`, `VerdictRequest{verdict: CONFIRMED_FRAUD \| FALSE_POSITIVE, analyst_id, notes}` | React `AnalystTriagePane` + `verify_day61_triage_shap` |
-| **PostgreSQL Audit** | `migrations/002_fraud_and_features.sql::fraud_reviews` | `transaction_id (UNIQUE)`, `risk_score`, `top_shap_factor`, `analyst_verdict (CHECK)`, `analyst_notes`, `reviewed_at` | `QueueStore.SubmitVerdict` & Day 66 Airflow Retrain DAG |
+| **PostgreSQL Audit** | `migrations/002_fraud_and_features.sql::fraud_reviews` | `id (UUID)`, `transaction_id (FK -> transactions.id ON DELETE RESTRICT)`, `analyst_id (UUID)`, `verdict (CHECK IN ('CONFIRMED_FRAUD','FALSE_POSITIVE'))`, `notes`, `reviewed_at` | `QueueStore.SubmitVerdict` & Day 66 Airflow Retrain DAG |
 
 ---
 
@@ -4539,7 +4567,7 @@ With **Day 61** verified cleanly:
 | **F62** | Which test proves live WS push adds a case & renders `Days 50–51` Spaced Recall? | **`triage.test.tsx`** spec #4 (`tx-live-ws-review-77` + `V12`). |
 | **F63** | How does `verify_day61_triage_shap.ps1` verify Vite + Go together? | Boots Go `:18080` + Vite `:15173`, hits `/api/gateway/v1/triage/probe` -> `/queue` -> `/cases/{id}` -> `/verdict`. |
 | **F64** | What HTTP status does `POST /v1/triage/cases/{id}/verdict` return for invalid JSON? | **`400 Bad Request`**. |
-| **F65** | What SQL `UNIQUE` constraint prevents duplicate audit rows for one transaction? | **`UNIQUE (transaction_id)`** on `fraud_reviews`. |
+| **F65** | How does `SubmitVerdict` convert readable `analyst_id` labels into Postgres UUIDs? | Uses `uuid.NewSHA1(uuid.NameSpaceOID, []byte(analystID))` deterministically if not already a UUID. |
 | **F66** | Under `Bayes Decision Theory (Chow 1970)`, why does a `REVIEW` band exist? | Manual review cost (`$3.50`) is far cheaper than blind fraud loss (`$110`) or lost VIP customer (`$15`) in `[30, 70)`. |
 | **F67** | What does rising `FalsePositiveCount` signal to MLOps (`Week 10`)? | Threshold drift or seasonal surge needing Day 66 retraining + threshold re-calibration! |
 | **F68** | How does `QueueStore` protect against nil `*sql.DB` in unit/offline mode? | `persistVerdictSQL` returns `nil` immediately when `db == nil`, keeping unit tests & zero-DB runs fast. |
@@ -4563,23 +4591,110 @@ With **Day 61** verified cleanly:
 | **F86** | What separates Day 60's `OpsChartsDeck` from Day 61's `AnalystTriagePane` conceptually? | Day 60 watches **system health** (TPS, P99 latency, SLA); Day 61 inspects **per-payment AI reasoning** (`TreeSHAP`). |
 | **F87** | Why keep `ShapBaseValue = -4.10` explicit inside `FlaggedCase` instead of hardcoding in React? | Ensures future Day 66/67 MLflow retrained models automatically update the baseline shown in UI! |
 | **F88** | What happens when a transaction uses **Feast 37D** enrichment? | Badge displays **`Feast 37D Parity`** (`feastHydrated === true`) right above the transaction summary. |
-| **F89** | How does `COMMANDS_RUNBOOK.md` document Day 61 CLI verification? | Complete **`Section 5.1–5.8`** with PowerShell, Bash, Vitest, Notebook, & SQL checks. |
+| **F89** | How does `COMMANDS_RUNBOOK.md` document Day 61 CLI verification? | Complete **`Section 5.1–5.12`** with PowerShell, Bash, Go tests, Vitest, Notebook, & `psql` checks. |
 | **F90** | Which Phase 5 milestone runs immediately after Day 61 (`Day 62`)? | **`Day 62: Week 9 Buffer & Review`** (`React state re-renders on WS arrival`, `Kafka -> Analyst screen flow`). |
 | **F91** | Which Phase 5 milestone connects real shopper clicks right into this queue (`Day 63`)? | **`Day 63: Merchant Checkout Simulator UX`**. |
 | **F92** | Which Week 10 tool will pull Day 61's `CONFIRMED_FRAUD` & `FALSE_POSITIVE` verdicts nightly? | **`Apache Airflow` (`Day 66 Retraining DAG`)** + **`MLflow` (`Day 67 Registry`)**. |
 | **F93** | Total Vitest + Go + Notebook proofs verified on Day 61? | **`23/23` Vitest**, **full Go `go test -p 1 -count=1 ./...` (`0` fails)**, **`20`-PNG notebook (`0` errors)**, **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**. |
-| **F94** | Total Worked Drills & Study Flashcards inside this Day 61 Encyclopedia? | **`85` Worked Drills** & **`95` Flashcards (`52` Sections Complete)**. |
+| **F94** | Total Worked Drills & Study Flashcards inside this Day 61 Encyclopedia? | **`105` Worked Drills** & **`115` Flashcards (`56` Sections Complete)**. |
 | **F95** | Official Day 61 Curriculum Outcome Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
 ---
 
-## 52. Official 52-Section Principal Day 61 Encyclopedia Certificate
+## 52. Phase 1–5 End-to-End Beginner Narrative: How a Raw Checkout Becomes Explainable Intelligence
+
+If you joined NOVARIS today as a first-year Computer Science student, here is the single uninterrupted story of how **all 61 days** work together when someone clicks **Pay Now**:
+
+1. **Days 01–14 (The Vault & Guards):** Your payment arrives at Go's API Gateway (`:8080`). Five cryptographic guards verify *who* you are (JWT), *how fast* you're sending (Token Bucket), *whether* the message was tampered with (HMAC-SHA256), and *whether* this retry already settled (Idempotency Key + PostgreSQL double-entry ledger).
+2. **Days 15–28 (The Nervous System):** Instead of stalling checkout on slow disk locks, Go writes an Outbox row / Kafka event (`novaris.tx.initiated`), Redis velocity counters compute rolling transaction counts in sub-millisecond RAM, and Redlock guarantees no two workers double-spend one wallet.
+3. **Days 29–42 (The Concurrency Shield):** Martin Fowler's Circuit Breaker watches downstream services (`CLOSED -> OPEN -> HALF_OPEN`), Optimistic Concurrency Control catches version conflicts cleanly, and 100-worker `-race` suites prove zero lost money.
+4. **Days 43–56 (The Fraud Brain):** Python FastAPI runs a compiled `.onnx` XGBoost model (< `12 ms`) over 37 Feast-parity features, applies calibrated bands (`0–30 CLEARED`, `30–70 REVIEW`, `70–100 DECLINED`), and computes exact Lundberg **TreeSHAP** attributions.
+5. **Days 57–61 (Glass Cockpit & Human Triage — TODAY!):** Instead of hiding that score inside dark server logs, NOVARIS pushes `REVIEW` and `DECLINED` payments instantaneously over full-duplex WebSockets into our **React 19 + TypeScript + Tailwind + Apache ECharts** dashboard (`OpsChartsDeck` + `AnalystTriagePane`), rendering exact crimson/emerald TreeSHAP bars and saving verified human labels back to **Day 5's `fraud_reviews` SQL table** for **Week 10 Airflow retraining**!
+
+---
+
+## 53. Go Concurrency Safety & Race-Free Architecture (Slice Isolation, Deep Pointer Cloning & Off-Lock I/O)
+
+Why is NOVARIS's `internal/triage` design structurally race-free across simultaneous `RecordFlagged`, `List`, `Get`, `SubmitVerdict`, and WebSocket frame reads (and ready for `-race` on 64-bit Linux/CI toolchains)?
+
+| Hazard Pattern | What Would Break Under High Load | How `queue.go` Neutralizes It |
+| :--- | :--- | :--- |
+| **Shared Slice Aliasing** | Returning `c.ExplanationFactors` directly lets an HTTP JSON encoder iterate a slice while `RecordFlagged` overwrites elements! | `cloneCase` + `RecordFlagged` always allocate fresh backing arrays (`append([]resilience.ShapFactor(nil), ...)`) |
+| **Hold-Lock Network Stall** | Calling Fraud-ML `/v1/explain` or SQL `db.ExecContext` while holding `s.mu.Lock()` freezes every operator screen for `600 ms`! | Read snapshot -> `s.mu.RUnlock()` -> perform HTTP/SQL I/O cleanly off-lock -> brief `s.mu.Lock()` solely to commit cache/verdict |
+| **Unbounded Map Growth** | Allowing malicious `DECLINED` card floods to append forever crashes Go Gateway with `OOMKilled` inside Kubernetes. | `len(s.order) >= s.cap` (`200`) triggers deterministic oldest-key eviction (`delete(s.byTxID, oldestID)`) in constant RAM |
+| **Pointer Field Mutation** | Copying struct `FlaggedCase` by value shares `ReviewedAt *time.Time` pointer across goroutines! | `if src.ReviewedAt != nil { t := *src.ReviewedAt; out.ReviewedAt = &t }` deep-clones heap pointers safely |
+
+---
+
+## 54. Frontend Accessibility (`WCAG AA/AAA`), Keyboard Controls & Responsive Viewport Engineering
+
+Financial analysts spend `8`-hour shifts inside triage queues, so ergonomic UI engineering matters just as much as ML math:
+- **Keyboard-Only Workflow (`Tab -> Enter -> Space`):** Every filter pill (`ALL`, `PENDING`, `RESOLVED`, `All Bands`, `REVIEW`, `DECLINED`), queue case button (`triage-case-row-*`), unit switcher (`Log-Odds` / `Prob Delta`), compliance notes `<input aria-label="Analyst determination notes">`, and verdict button (`Confirm Fraud` / `Mark False Positive`) uses native `<button type="button">` / `<input>` elements with clear `focus-visible:ring-2` outlines!
+- **Semantic Status Announcement Regions:** Confirmation messages mount with `role="status"` (`triage-action-banner`), while backend offline notices use `role="alert"` (`triage-offline-notice`) so screen readers announce feedback without stealing keyboard focus.
+- **Zero Numeric Layout Jitter (`CLS = 0`):** Every counter (`triage-pending-count`, `shap-sum-logodds`, USD amounts, and 6-column SHAP table values) applies `font-variant-numeric: tabular-nums`, locking column digits cleanly as values tick in real time.
+- **Dual Theme Parity (`Obsidian Dark <-> Daylight Slate`):** Both `<ShapDriversChart />` canvas labels/splitLines and Tailwind v4 semantic tokens (`bg-card`, `text-foreground`, `border-border`) switch polarity cleanly with zero hardcoded light-on-light contrast defects.
+
+---
+
+## 55. Twenty Final Architecture & Beginner Mastery Drills (`Problems 86–105`) & Flashcards (`F96–F115`)
+
+### 55.1 Extended Beginner & Systems Drills (`Problems 86–105`)
+
+86. **Drill 86:** What exact SQL columns exist inside `migrations/002_fraud_and_features.sql::fraud_reviews`? *`id (UUID PK)`, `transaction_id (FK -> transactions.id ON DELETE RESTRICT)`, `analyst_id (UUID)`, `verdict (VARCHAR(16) CHECK IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE'))`, `notes (TEXT)`, `reviewed_at (TIMESTAMPTZ)`.*
+87. **Drill 87:** Name the 3 SQL B-Tree indexes defined on `fraud_reviews`. *`idx_fraud_reviews_tx`, `idx_fraud_reviews_analyst`, and `idx_fraud_reviews_verdict_time (verdict, reviewed_at DESC)`.*
+88. **Drill 88:** How does `SubmitVerdict` convert `"analyst-jane-01"` into a valid Postgres `UUID`? *Via `uuid.NewSHA1(uuid.NameSpaceOID, []byte(analystID))`.*
+89. **Drill 89:** Why put `ON DELETE RESTRICT` on `fraud_reviews.transaction_id`? *Forbids deleting audited transactions referenced by compliance verdicts!*
+90. **Drill 90:** Suppose `ReviewedAt` pointer inside `FlaggedCase` wasn't copied in `cloneCase`. What failure could occur? *Data race (`go test -race` on 64-bit CGO toolchains) if concurrent callers dereference `*ReviewedAt` while another thread updates verdict!*
+91. **Drill 91:** Why does `List()` accumulate `PendingCount`, `ReviewBandCount`, and `ConfirmedFraudCount` BEFORE `wantStatus` / `wantDecision` filters? *Keeps hero KPI counters globally accurate even while the user filters the left list to `RESOLVED` only!*
+92. **Drill 92:** What happens if `analystNotes` is left completely blank when clicking `Confirm Fraud`? *`AnalystTriagePane` sends clean fallback string `"Triaged interactively via Day 61 SHAP Workbench"`!*
+93. **Drill 93:** Which prop tells Vitest in JSDOM that `ShapDriversChart` mounted via NOVARIS's real ECharts wrapper? *`data-testid="echart-shap-drivers"` + `data-chart-engine="apache-echarts"`.*
+94. **Drill 94:** Why does `App.test.tsx` verify `0` mock data transactions on boot? *NOVARIS's zero-mock honesty policy means queues stay genuinely empty until a real Gateway `/v1/triage/probe` or live WebSocket payment arrives!*
+95. **Drill 95:** Calculate odds ratio when `V17` adds `+2.14` AND `V14` adds `+2.95`: *$e^{2.14 + 2.95} = e^{5.09} \approx 162.4\times$ fraud odds jump!*
+96. **Drill 96:** What happens to `ShapDriversChart` tooltips when switching from `Log-Odds (φⱼ)` to `Prob Delta (pp)`? *Tooltip always displays BOTH metrics simultaneously so analysts never lose context!*
+97. **Drill 97:** Which React hook ensures `computeShapAdditivityBreakdown` only recomputes when `activeCase` changes? *`useMemo(..., [activeCase])`.*
+98. **Drill 98:** Which HTTP status code does `GET /v1/triage/cases/nonexistent` return? *`404 Not Found` (`ErrCaseNotFound`).*
+99. **Drill 99:** Why use `math.Abs` inside `sortFactorsByImpact`? *Treats `-1.50` risk reduction as stronger than `+0.80` risk elevation so biggest absolute drivers always lead!*
+100. **Drill 100:** How does `ShapDriversChart` prevent `ECharts` category labels from overflowing left on desktop vs mobile? *Sets `grid: { left: 168, right: 28 }` cleanly with ellipsized labels if super long.*
+101. **Drill 101:** In Python Workshop 1, why did `(V14, Ratio)` coalition jump to `-0.15` instead of adding `V14` + `Ratio` linearly? *Non-linear **feature interaction** across splits in gradient-boosted trees — proving why Shapley averages over all $2^M$ coalitions!*
+102. **Drill 102:** What makes `tree_path_dependent` TreeSHAP faster at startup than `interventional` SHAP? *Needs zero background dataset array cached in RAM — uses exact tree node cover counts compiled inside `xgb_fraud_baseline_v1.json`!*
+103. **Drill 103:** Which script tests both Windows PowerShell and Bash CI environments for Day 61? *[verify_day61_triage_shap.ps1](../../../scripts/frontend/verify_day61_triage_shap.ps1) and [verify_day61_triage_shap.sh](../../../scripts/frontend/verify_day61_triage_shap.sh).*
+104. **Drill 104:** How many total multi-panel PNG figures now exist across NOVARIS's 15 notebooks (`Days 44–56 + 60–61`)? **`157` executed PNG charts (`0` errors).**
+105. **Drill 105:** Final sanity check after `ShapDriversChart.tsx` commit (`604c1f7`): Did `npm run typecheck`, `npm run test` (`5 files / 23 passed`), `go test -p 1 -count=1 ./...`, `verify_day61_triage_shap.ps1`, and GFM checks all pass cleanly? *YES — verified cleanly across every stack with clean working tree on `origin/main`!*
+
+### 55.2 Bonus Mastery Flashcards (`F96–F115`)
+
+| ID | Prompt | Mastered Answer |
+| :---: | :--- | :--- |
+| **F96** | Exact `fraud_reviews` SQL `CHECK` constraint length & values? | `VARCHAR(16) NOT NULL CHECK (verdict IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE'))`. |
+| **F97** | Composite `fraud_reviews` index speeding up Day 66 Airflow DAGs? | `idx_fraud_reviews_verdict_time ON fraud_reviews(verdict, reviewed_at DESC)`. |
+| **F98** | Foreign key safety rule on `fraud_reviews.transaction_id`? | `REFERENCES transactions(id) ON DELETE RESTRICT`. |
+| **F99** | How does `SubmitVerdict` derive a UUID from `"analyst-cli-01"`? | `uuid.NewSHA1(uuid.NameSpaceOID, []byte(analystID)).String()`. |
+| **F100** | Why tally `PendingCount` & `ConfirmedFraudCount` before `wantStatus` filter in `List()`? | Keeps top summary KPIs accurate while left queue displays filtered subset only. |
+| **F101** | Why clone `ReviewedAt *time.Time` explicitly inside `cloneCase`? | Prevents Go race conditions across shared struct pointer addresses. |
+| **F102** | Accessibility role used on Day 61 verdict confirmation banner? | `role="status"` (`data-testid="triage-action-banner"`). |
+| **F103** | Accessibility role used on non-blocking offline notice? | `role="alert"` (`data-testid="triage-offline-notice"`). |
+| **F104** | Exact Vitest suite duration & count verified cleanly after final commit? | **`5` files / `23` passed in `5.78s`**, `tsc -b --noEmit` **`0` errors**. |
+| **F105** | E2E duration & pass result of full Go sequential suite (`go test -p 1 -count=1 ./...`)? | **Passed with `0` failures in `3m19s`**. |
+| **F106** | Upstream Fraud-ML timeout guard in `NewQueueStore`? | `http.Client{ Timeout: 600 * time.Millisecond }` + caller context propagation. |
+| **F107** | What guarantees `queue.go` stays O(1) memory under brute-force card floods? | Circular cap `DefaultQueueCap = 200` evicts oldest `s.order[0]`. |
+| **F108** | Why show negative emerald bars pointing LEFT in `ShapDriversChart`? | Pre-attentive bidirectional sign encoding around `x = 0` reveals trust offsets at a glance! |
+| **F109** | What separates Day 61 probes (`is_probe: true`) from synthetic mocks? | Generated on demand by the **real compiled Go Gateway** (`/v1/triage/probe`) with mathematical TreeSHAP balance! |
+| **F110** | Why avoid importing full monolithic `echarts` inside `ShapDriversChart.tsx`? | Reuses tree-shaken `EChartCanvas` keeping `echarts-vendor` locked at `191.57 kB` gzip (`+0 kB`). |
+| **F111** | What happens when a transaction uses both Day 53 Circuit Breaker + Day 61 Triage? | Fallback rules auto-hydrate into explainable drivers via `synthesizeFallbackFactors`! |
+| **F112** | Which commit finalized `heightPx={260}` inside `ShapDriversChart.tsx`? | `604c1f7` (`fix(frontend/charts): use heightPx={260} prop on EChartCanvas in ShapDriversChart`). |
+| **F113** | How many worked drills and flashcards exist across this complete Day 61 Encyclopedia? | **`105` Worked Drills** & **`115` Flashcards (`56` Sections Complete)**. |
+| **F114** | Which file serves as Day 61's central copy-paste CLI runbook (`5.1–5.12`)? | [COMMANDS_RUNBOOK.md](./COMMANDS_RUNBOOK.md). |
+| **F115** | Official Day 61 Curriculum Milestone Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
+
+---
+
+## 56. Official 56-Section Principal Day 61 Encyclopedia Certificate
 
 <div align="center">
 
-### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`52` Sections Complete)
+### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`56` Sections Complete)
 
-> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), Spaced Recall (`Days 50–51 Feast + SHAP`) synthesis, executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), `85` worked drills, `95` flashcards, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
+> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), Spaced Recall (`Days 50–51 Feast + SHAP`) synthesis, executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), `105` worked drills, `115` flashcards, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
