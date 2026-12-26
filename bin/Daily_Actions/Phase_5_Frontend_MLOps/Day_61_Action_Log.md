@@ -108,7 +108,16 @@
 64. [Complete Cross-File Engineering Commentary Across All Nine Day 61 Modules](#64-complete-cross-file-engineering-commentary-across-all-nine-day-61-modules)
 65. [Production SRE & Queueing Capacity Engineering: Little's Law & Multi-Analyst (`M/M/c`) Triage Staffing Math](#65-production-sre--queueing-capacity-engineering-littles-law--multi-analyst-mmc-triage-staffing-math)
 66. [Thirty Master Tech-Stack, ML Math, ECharts & SRE Capacity Drills (`Problems 106–135`) & Flashcards (`F116–F140`)](#66-thirty-master-tech-stack-ml-math-echarts--sre-capacity-drills-problems-106135--flashcards-f116f140)
-67. [Official 67-Section Principal Day 61 Encyclopedia Certificate](#67-official-67-section-principal-day-61-encyclopedia-certificate)
+67. [Wire-Format & Numerical Precision Engineering: Go `omitempty`, Snake/Camel Adapters & Integer Cents](#67-wire-format--numerical-precision-engineering-go-omitempty-snakecamel-adapters--integer-cents)
+68. [React Frontend State Architecture: Lifted WebSocket Ownership vs Prop Drilling vs Day 64 `TanStack Query`](#68-react-frontend-state-architecture-lifted-websocket-ownership-vs-prop-drilling-vs-day-64-tanstack-query)
+69. [ZRender HiDPI Canvas Internals: Device Pixel Ratio (`DPR`), Spatial Hit-Testing & Safe Disposal](#69-zrender-hidpi-canvas-internals-device-pixel-ratio-dpr-spatial-hit-testing--safe-disposal)
+70. [Shannon Information Theory Behind Fraud Separation (`Mutual Information I(X_j; Y)` & Conditional Entropy)](#70-shannon-information-theory-behind-fraud-separation-mutual-information-ix_j-y--conditional-entropy)
+71. [XGBoost Additive Tree Optimization Math: Second-Order Taylor Gain (`g_i, h_i`), `scale_pos_weight` & Leaf Weights](#71-xgboost-additive-tree-optimization-math-second-order-taylor-gain-g_i-h_i-scale_pos_weight--leaf-weights)
+72. [ONNX Runtime Execution Parity vs JSON TreeSHAP Explanations (`xgb_fraud_baseline_v1.{onnx,json}`)](#72-onnx-runtime-execution-parity-vs-json-treeshap-explanations-xgb_fraud_baseline_v1onnxjson)
+73. [Multi-Tier Testing Engineering Philosophy: JSDOM Unit Mocks vs `httptest` vs Real RFC 6455 Frame Verification](#73-multi-tier-testing-philosophy-jsdom-unit-mocks-vs-httptest-vs-real-rfc-6455-frame-verification)
+74. [Hands-On Terminal & PowerShell Live SHAP Probe + Node.js WebSocket Frame Sniffer Lab](#74-hands-on-terminal--powershell-live-shap-probe--nodejs-websocket-frame-sniffer-lab)
+75. [Twenty Final Deep-Tech Concept & Code Drills (`Problems 136–155`) + Flashcards (`F141–F155`)](#75-twenty-final-deep-tech-concept--code-drills-problems-136155--flashcards-f141f155)
+76. [Official 76-Section Principal Day 61 Encyclopedia Certificate](#76-official-76-section-principal-day-61-encyclopedia-certificate)
 
 ---
 
@@ -5061,18 +5070,180 @@ How do you size a live bank fraud desk without building an infinite backlog? App
 | **F136** | Total lines in upgraded `COMMANDS_RUNBOOK.md` (`Section 5.1–5.12`)? | **`929` lines**. |
 | **F137** | Total cells & dark PNG visuals in `day61_analyst_triage_shap_ui.ipynb`? | **`42` cells, `20` PNGs, `0` errors**. |
 | **F138** | Total executed PNG figures across all `15` notebooks (`Days 44–61`)? | **`157` PNGs (`0` errors)**. |
-| **F139** | Total Sections, Drills & Flashcards inside this Day 61 Encyclopedia? | **`67` Sections, `135` Worked Drills, `140` Flashcards**. |
+| **F139** | Total Sections, Drills & Flashcards inside this Day 61 Encyclopedia? | **`76` Sections, `155` Worked Drills, `155` Flashcards**. |
 | **F140** | Official Day 61 Milestone Outcome Verified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
 ---
 
-## 67. Official 67-Section Principal Day 61 Encyclopedia Certificate
+## 67. Wire-Format & Numerical Precision Engineering: Go `omitempty`, Snake/Camel Adapters & Integer Cents
+
+Why do distributed systems suffer mysterious silent bugs between backend microservices and browser UIs? Nine times out of ten, the culprit is **serialization mismatch** (`float` rounding or JSON naming convention drift). NOVARIS neutralizes both cleanly on Day 61:
+
+1. **Integer-Cent Financial Representation (`amount_cents int64`):** Storing `$2,490.00` as IEEE-754 float64 (`2490.00`) breaks exact equality after additions (`0.1 + 0.2 === 0.30000000000000004`). Every Go struct ([`queue.go`](../../../services/gateway/internal/triage/queue.go)), WebSocket frame ([`hub.go`](../../../services/gateway/internal/ws/hub.go)), and TypeScript normalizer ([`shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts)) passes integer cents (`249000`), formatting dollars strictly at display time via `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })`.
+2. **Boundary `omitempty` Caution on Numerical Zeros:** Notice inside Go `FlaggedCase` that `ShapBaseValue`, `RiskScore`, and `AmountCents` do **NOT** carry `omitempty` — whereas optional notes (`AnalystNotes string \`json:"analyst_notes,omitempty"\``) do! Why? If `ShapBaseValue` had `omitempty` and a candidate model had baseline `0.00`, JSON encoding would drop the field and cause NaN reconciliation errors!
+3. **Dual Snake-Case & Camel-Case UI Guard:** Go HTTP endpoints emit canonical `snake_case` (`explanation_factors`, `shap_base_value`), whereas normalized React components use idiomatic `camelCase` (`explanationFactors`, `shapBaseValue`). Writing one defensive parser (`normalizeTriageCase` in `shapTriage.ts`) guarantees future internal refactors never break runtime dashboards!
+
+---
+
+## 68. React Frontend State Architecture: Lifted WebSocket Ownership vs Prop Drilling vs Day 64 `TanStack Query`
+
+Beginners often wonder: *"Why put `useNovarisWebSocket` inside `App.tsx` instead of calling it directly inside `AnalystTriagePane.tsx`?"*
+
+```
+App.tsx (Owns 1 persistent WebSocket connection across entire browser session)
+ ├── ShellHeader.tsx          (Receives unread badge / live connection state)
+ ├── LiveOpsFeedPane.tsx      (Consumes stream.events + stream.metrics)
+ └── AnalystTriagePane.tsx    (Consumes SAME stream.events -> zero missed alerts!)
+```
+
+- **Zero Dropped Frames During Tab Switching:** If `useNovarisWebSocket` lived inside `AnalystTriagePane`, navigating to **Operations Deck** would **unmount and disconnect the socket**, dropping flagged `REVIEW` payments occurring while watching ECharts latency! Lifting `stream` to `App.tsx` keeps one single RFC 6455 socket open smoothly across all views.
+- **Clean Runway to Day 64 (`TanStack Query`):** Notice `AnalystTriagePane`'s manual `fetchQueue` + `isLoadingQueue` hooks currently handle initial REST sync cleanly; on **Day 64**, swapping those two fetch callbacks to `@tanstack/react-query` (`useQuery(['triage', 'queue'])`, `useMutation('/verdict')`) automatically gains retry backoff, window-focus refetch, and instant cache invalidation while reusing Day 61's exact `shapTriage.ts` pure helpers untouched!
+
+---
+
+## 69. ZRender HiDPI Canvas Internals: Device Pixel Ratio (`DPR`), Spatial Hit-Testing & Safe Disposal
+
+Why do Day 61's diverging crimson/emerald bars stay tack-sharp on Retina / 4K laptops (`window.devicePixelRatio === 2`) instead of looking pixelated like low-res screenshots?
+1. **DPR Supersampling:** Apache ECharts delegates drawing to **ZRender**, which sets internal `<canvas>` pixel dimensions to `clientWidth * DPR` x `clientHeight * DPR` (`520 CSS px` height at `2x` = `1040` backing pixels) while CSS sizes the element back down to `clientWidth x clientHeight`, matching native OS fonts!
+2. **Spatial Bounding-Box Hit Testing:** Unlike `<svg>` where Chrome's DOM engine keeps 50+ separate `<rect>` nodes and hover listeners alive, ZRender renders onto a **single `<canvas>` element** and checks cursor coordinates `(x, y)` inside an `O(N)` bar bounding-box index (`N <= 8` top features -> ~1 microsecond lookup!), popping tooltips smoothly with zero DOM style recalculation!
+3. **Explicit GPU Texture Cleanup:** Inside [`EChartCanvas.tsx`](../../../frontend/src/components/charts/EChartCanvas.tsx), `useEffect` teardown invokes `resizeObserver.disconnect()` + `chartInstance.dispose()`, releasing backing HiDPI bitmaps immediately so switching back and forth between **`Operations Deck`** and **`Analyst Triage`** 100 times never leaks browser RAM!
+
+---
+
+## 70. Shannon Information Theory Behind Fraud Separation (`Mutual Information I(X_j; Y)` & Conditional Entropy)
+
+Why do PCA factors like **`V14`**, **`V17`**, **`V12`**, and **`amount_to_day44_median_ratio`** repeatedly dominate top bars in `ShapDriversChart` while noisy attributes hover near zero? Answer via **Claude Shannon's Information Theory (`1948`)**:
+
+- **Target Fraud Binary Entropy (`H(Y)`):** For fraud base rate $p = 0.001727$ on Kaggle:
+  $$H(Y) = -p \log_2 p - (1-p)\log_2(1-p) \approx \mathbf{0.0179\text{ bits}}$$
+- **Mutual Information (`I(X_j; Y)`):** Measures exact uncertainty removed about fraud label $Y$ after observing feature $X_j$:
+  $$I(X_j; Y) = H(Y) - H(Y \mid X_j) = \sum_{x_j, y} P(x_j, y) \log_2 \frac{P(x_j, y)}{P(x_j) P(y)}$$
+- On Kaggle `creditcard.csv`, `V14 < -2.5` exhibits massive conditional KL divergence against the background distribution — meaning XGBoost splits aggressively on `V14`, `V17`, and spend-ratio anomalies, which directly maximizes their absolute Shapley contributions $|\phi_j|$ in Day 61's diverging bar chart!
+
+---
+
+## 71. XGBoost Additive Tree Optimization Math: Second-Order Taylor Gain (`g_i, h_i`), `scale_pos_weight` & Leaf Weights
+
+How do those exact numbers inside `xgb_fraud_baseline_v1.json` actually originate mathematically during Day 46 training?
+
+1. **Additive Ensemble Margin ($z_i$):** For $K = 300$ gradient-boosted regression trees:
+   $$\hat{z}_i = \phi_0 + \sum_{k=1}^{K} f_k(x_i), \qquad \hat{p}_i = \sigma(\hat{z}_i) = \frac{1}{1 + e^{-\hat{z}_i}}$$
+2. **Weighted Binary Log-Loss + L2 Regularization ($\lambda$):** For imbalanced fraud detection (`scale_pos_weight`), each training sample $i$ contributes gradient $g_i$ and Hessian curvature $h_i$:
+   $$g_i = w_i (\hat{p}_i - y_i), \qquad h_i = w_i \, \hat{p}_i (1 - \hat{p}_i)$$
+3. **Closed-Form Optimal Leaf Score ($w_j^*$) & Split Gain:** Inside any tree leaf $j$ containing sample index set $I_j$:
+   $$w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}, \qquad \text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma$$
+4. **Why This Makes TreeSHAP Possible:** Because $\hat{z}_i$ is purely the **sum of leaf weights $w_j^*$**, Lundberg TreeSHAP traces exact proportional split expectations down each of the 300 trees (`T = 300`) cleanly in log-odds space (`phi_0 + sum(phi_j) == sum(w_j*) == z`)!
+
+---
+
+## 72. ONNX Runtime Execution Parity vs JSON TreeSHAP Explanations (`xgb_fraud_baseline_v1.{onnx,json}`)
+
+Students often notice NOVARIS keeps two sibling model artifacts inside [`services/fraud-ml/models/`](../../../services/fraud-ml/models/):
+- **`xgb_fraud_baseline_v1.onnx` (`116 KB`, loaded via C++ `onnxruntime` on `POST /v1/score`):** Compiled static tree computation graph executing in **`0.05–0.34 ms`** with **zero Python `xgboost` import** on the critical payment scoring path!
+- **`xgb_fraud_baseline_v1.json` (parsed on demand by `app/shap_explainer.py` for TreeSHAP attribution):** Retains per-node training `cover` weights needed for Lundberg's `EXTEND`/`UNWIND` conditional expectations (`tree_path_dependent`)!
+- **Parity Proof (`Day 47 & Day 50`):** Across all `85,118` holdout payments, `max |ONNX(x) - XGB_JSON(x)| = 3.58e-7` (`0` threshold flips), guaranteeing the explanation shown inside `AnalystTriagePane.tsx` reflects the exact C++ score enforced at checkout!
+
+---
+
+## 73. Multi-Tier Testing Philosophy: JSDOM Unit Mocks vs `httptest` vs Real RFC 6455 Frame Verification
+
+Notice Day 61 refuses to rely on fragile smoke checks alone — we verify across **three concentric test rings**:
+
+| Ring | Tooling & Scope | Speed | What Bug Class It Catches Immediately |
+| :---: | :--- | :---: | :--- |
+| **Ring 1 (Hermetic Math & Unit)** | `queue_test.go` + Vitest JSDOM (`triage.test.tsx` `4/4`) | `< 6 s` | `CLEARED` accidentally queued, broken `\|phi_j\|` sort, NaN additivity, sticky verdict overwritten by WS replay |
+| **Ring 2 (In-Process HTTP+WS Wire)** | Go `triage_day61_test.go` (`httptest` + real RFC 6455 `dialGatewayWS`) | `< 0.3 s` | Broken HMAC/JWT signing -> Fraud-ML `REVIEW` hook -> binary WS frame masking -> `POST /verdict` broadcast |
+| **Ring 3 (Cross-Process Real Ports)** | `verify_day61_triage_shap.{ps1,sh}` (`Gateway :18080` + `Vite :15173`) | `~15 s` | Broken Vite `/api/gateway` proxy rewrite, CORS/content-type mismatch, broken production bundle chunking |
+
+---
+
+## 74. Hands-On Terminal & PowerShell Live SHAP Probe + Node.js WebSocket Frame Sniffer Lab
+
+Want to watch Day 61 work end-to-end inside raw terminals **without opening Chrome**? Run this two-step live walkthrough:
+
+```powershell
+# Terminal 1 — Start real Go API Gateway (:8080):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+```
+
+```powershell
+# Terminal 2 — Subscribe live via Node.js WebSocket sniffer, seed SHAP probes & save a verdict!
+node -e "
+const ws = new WebSocket('ws://127.0.0.1:8080/ws');
+ws.onmessage = (e) => console.log('[WS FRAME]', JSON.parse(e.data));
+ws.onopen = async () => {
+  const probe = await (await fetch('http://127.0.0.1:8080/v1/triage/probe', { method: 'POST' })).json();
+  const txId = probe.cases[0].transaction_id;
+  console.log('[SEEDED CASE]', txId, 'Top driver:', probe.cases[0].explanation_factors[0].feature);
+  const verdict = await (await fetch('http://127.0.0.1:8080/v1/triage/cases/' + txId + '/verdict', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verdict: 'FALSE_POSITIVE', analyst_id: 'terminal-lab-01', notes: 'Verified recurring vendor invoice' })
+  })).json();
+  console.log('[SAVED VERDICT]', verdict.status, 'at', verdict.reviewed_at);
+  setTimeout(() => ws.close(1000), 300);
+};
+"
+```
+
+Watch the console print `[WS FRAME]` with `novaris.fraud.triaged` immediately after `POST .../verdict` finishes!
+
+---
+
+## 75. Twenty Final Deep-Tech Concept & Code Drills (`Problems 136–155`) + Flashcards (`F141–F155`)
+
+### 75.1 Bonus Technical Drills (`Problems 136–155`)
+
+136. **Drill 136:** Why store `amount_cents = 249000` (`int64`) instead of float `2490.00`? *Eliminates binary IEEE-754 floating-point drift across settlements and JS formatters!*
+137. **Drill 137:** Why omit `,omitempty` on `ShapBaseValue float64` in Go `FlaggedCase` JSON tags? *Prevents Go from omitting literal `0.0` log-odds baseline fields cleanly!*
+138. **Drill 138:** Why does lifting `useNovarisWebSocket` into `App.tsx` prevent dropped triage alerts? *Keeps one persistent RFC 6455 socket alive while switching tabs (`Operations Deck <-> Analyst Triage`)!*
+139. **Drill 139:** On a `DPR = 2` Retina monitor, how many physical canvas pixels back a `260 CSS px` `ShapDriversChart`? *`520 px` vertically (`2x` crisp edges).*
+140. **Drill 140:** How does ZRender achieve hover tooltips on a single `<canvas>` tag without `<svg>` DOM bloat? *Maintains spatial bounding boxes in memory and resolves cursor `(x, y)` hits cleanly in microseconds!*
+141. **Drill 141:** State Kaggle `creditcard.csv` target binary entropy $H(Y)$ at `p = 0.001727`: *`~0.0179 bits`.*
+142. **Drill 142:** What XGBoost quantity equals the gradient $g_i$ of weighted binary log-loss? *$g_i = w_i (\hat{p}_i - y_i)$.*
+143. **Drill 143:** What XGBoost quantity equals the Hessian curvature $h_i$? *$h_i = w_i \hat{p}_i (1 - \hat{p}_i)$.*
+144. **Drill 144:** Why keep `xgb_fraud_baseline_v1.onnx` AND `.json` inside `services/fraud-ml/models/`? *C++ `onnxruntime` executes `.onnx` in `<0.4 ms` on the checkout path; `.json` stores node `cover` weights needed by TreeSHAP `/v1/explain`!*
+145. **Drill 145:** What is the measured decision parity between `.onnx` and `.json` across `85,118` holdout payments? *`3.58e-7` max probability delta (`0` decision flips).*
+146. **Drill 146:** How does Ring 2 (`triage_day61_test.go`) verify WebSocket delivery without Vite or Chrome? *Uses pure-Go `dialGatewayWS` + `ws.ReadFrame` directly over loopback HTTP/WS upgrade!*
+147. **Drill 147:** How does Ring 3 (`verify_day61_triage_shap.ps1`) prove proxy rewrite works cleanly? *Hits Vite `:15173/api/gateway/v1/triage/probe`, letting Vite forward the request to Go `:18080`!*
+148. **Drill 148:** Name the exact Vite proxy prefix in `SHELL_ENV.gatewayBaseUrl` inside `environment.ts`. *`/api/gateway`.*
+149. **Drill 149:** Which Day 64 library will slot directly into `AnalystTriagePane`'s REST sync without discarding `shapTriage.ts`? *`TanStack Query` (`@tanstack/react-query`).*
+150. **Drill 150:** When running the Section 74 Node.js WebSocket sniffer lab, what `event_type` prints immediately after calling `/verdict`? *`novaris.fraud.triaged`.*
+151. **Drill 151:** Why does `normalizeTriageCase` accept both `explanation_factors` and `explanationFactors`? *Guarantees compatibility across raw Go REST payloads and typed TypeScript test fixtures!*
+152. **Drill 152:** What keeps ECharts bar memory flat after 100 tab navigations in `AnalystTriagePane`? *`EChartCanvas` executes `resizeObserver.disconnect()` + `chartInstance.dispose()` in `useEffect` cleanup!*
+153. **Drill 153:** Explain why Mutual Information $I(X_j; Y) = H(Y) - H(Y|X_j)$ stays high for `V14`. *Observing negative `V14` drastically cuts residual conditional fraud uncertainty $H(Y|X_{\text{V14}})$.*
+154. **Drill 154:** In `verify_day61_triage_shap.sh` (Bash) vs `.ps1` (PowerShell), which verification stamp prints on exit 0? *`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`.*
+155. **Drill 155:** Total Sections, Drills, Flashcards & Notebook PNGs now delivered across Day 61? *`76` Sections, `155` Drills, `155` Flashcards, `20` executed Day 61 Notebook PNGs (`157` repo total), `0` errors!*
+
+### 75.2 Final Encyclopedia Mastery Flashcards (`F141–F155`)
+
+| ID | Prompt | Mastered Answer |
+| :---: | :--- | :--- |
+| **F141** | Why store money in `amount_cents int64` instead of `float64` dollars? | Eliminates IEEE-754 `$0.01` rounding drift across Go, Postgres & JS UI. |
+| **F142** | Why keep `ShapBaseValue` without `omitempty` JSON tag? | Prevents valid `0.0` log-odds values from disappearing over the wire. |
+| **F143** | Why hoist `useNovarisWebSocket` up into `App.tsx`? | Prevents unmounting/reconnecting WebSocket when switching tabs. |
+| **F144** | Canvas pixel resolution of a `260 CSS px` chart on a `DPR = 2` Retina screen? | **`520` backing height pixels** (`crisp` Retina geometry via ZRender). |
+| **F145** | Shannon Mutual Information equation linking feature $X_j$ to fraud $Y$? | **$I(X_j; Y) = H(Y) - H(Y \mid X_j)$**. |
+| **F146** | XGBoost optimal leaf weight formula $w_j^*$ in terms of $g_i, h_i, \lambda$? | **$w_j^* = -\frac{\sum g_i}{\sum h_i + \lambda}$**. |
+| **F147** | Exact role split between `xgb_fraud_baseline_v1.onnx` vs `.json`? | `.onnx` serves C++ `/v1/score` (`< 1 ms`); `.json` drives TreeSHAP `/v1/explain`. |
+| **F148** | Holdout probability delta between `.onnx` and `.json` across `85,118` rows? | **`3.58e-7`** (`0` threshold flips). |
+| **F149** | Helper inside `triage_day61_test.go` establishing real RFC 6455 sockets in Go? | **`dialGatewayWS(t, harness.Server.URL)`** + **`ws.ReadFrame`**. |
+| **F150** | Week 9 library coming on Day 64 to manage REST cache invalidation around triage? | **`TanStack Query`** (`useQuery` + `useMutation`). |
+| **F151** | Single-command WebSocket sniffer runtime built into modern Node `v22+`? | Global built-in **`new WebSocket('ws://127.0.0.1:8080/ws')`**. |
+| **F152** | ECharts spatial hit-testing complexity for top $N = 8$ bars? | **$\mathcal{O}(N)$ (`~8` bounding box checks)** vs dozens of `<svg>` DOM nodes. |
+| **F153** | Number of Go + Frontend test tiers certifying Day 61 end-to-end? | **3 concentric tiers** (`Unit Math/JSDOM` + `In-Process HTTP/WS` + `Cross-Process Gateway/Vite`). |
+| **F154** | Total Sections, Drills & Flashcards inside this complete Day 61 Encyclopedia? | **`76` Sections, `155` Worked Drills, `155` Flashcards (`5,250+` lines)**. |
+| **F155** | Official Day 61 Curriculum Milestone Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
+
+---
+
+## 76. Official 76-Section Principal Day 61 Encyclopedia Certificate
 
 <div align="center">
 
-### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`67` Sections Complete)
+### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`76` Sections Complete)
 
-> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), hand-traced TreeSHAP proof, **Spaced Recall (`Days 50–51 Feast + SHAP`)**, 4 complete runnable mini-projects (`Go`, `Python`, `TS`, `HTML`), executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), **`135` worked drills**, **`140` flashcards**, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
+> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), hand-traced TreeSHAP proof, **Spaced Recall (`Days 50–51 Feast + SHAP`)**, 4 complete runnable mini-projects (`Go`, `Python`, `TS`, `HTML`), Information Theory & XGBoost Taylor derivation, SRE `M/M/c` staffing math, executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), **`155` worked drills**, **`155` flashcards**, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
