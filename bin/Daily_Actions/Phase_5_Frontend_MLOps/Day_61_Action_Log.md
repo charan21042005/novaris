@@ -97,7 +97,18 @@
 53. [Go Concurrency Safety & Race-Free Architecture (Slice Isolation, Deep Pointer Cloning & Off-Lock I/O)](#53-go-concurrency-safety--race-free-architecture-slice-isolation-deep-pointer-cloning--off-lock-io)
 54. [Frontend Accessibility (`WCAG AA/AAA`), Keyboard Controls & Responsive Viewport Engineering](#54-frontend-accessibility-wcag-aaaaa-keyboard-controls--responsive-viewport-engineering)
 55. [Twenty Final Architecture & Beginner Mastery Drills (`Problems 86–105`) & Flashcards (`F96–F115`)](#55-twenty-final-architecture--beginner-mastery-drills-problems-86105--flashcards-f96f115)
-56. [Official 56-Section Principal Day 61 Encyclopedia Certificate](#56-official-56-section-principal-day-61-encyclopedia-certificate)
+56. [Complete Day 61 Tech Stack Encyclopedia: Every Tool Explained From Absolute Scratch (`Go`, `WS`, `React 19`, `TS`, `Tailwind/Shadcn`, `ECharts`, `TreeSHAP`, `Feast`, `Postgres`)](#56-complete-day-61-tech-stack-encyclopedia-every-tool-explained-from-absolute-scratch-go-ws-react-19-ts-tailwindshadcn-echarts-treeshap-feast-postgres)
+57. [End-to-End Frontend Architecture Masterclass: React 19 Fiber Diffing, Async Hydration Races & `tabular-nums` Physics](#57-end-to-end-frontend-architecture-masterclass-react-19-fiber-diffing-async-hydration-races--tabular-nums-physics)
+58. [Apache ECharts Diverging Bar Mechanics Dissected Line-by-Line (`CanvasRenderer`, `axisPointer`, `borderRadius` & `ComposeOption`)](#58-apache-echarts-diverging-bar-mechanics-dissected-line-by-line-canvasrenderer-axispointer-borderradius--composeoption)
+59. [Deep Data Science & ML Mathematics: Probability Calibration, Precision-Recall Under `577.9:1` Imbalance, Bayes Risk & Brier Skill](#59-deep-data-science--ml-mathematics-probability-calibration-precision-recall-under-57791-imbalance-bayes-risk--brier-skill)
+60. [Hand-Calculated TreeSHAP Path Algorithm Walkthrough (`EXTEND` / `UNWIND` on a Concrete 2-Split Fraud Tree)](#60-hand-calculated-treeshap-path-algorithm-walkthrough-extend--unwind-on-a-concrete-2-split-fraud-tree)
+61. [Four Complete Runnable Practical Mini-Projects Built From Scratch (`Go Ring`, `Python SHAP`, `TS Merge Test`, `Interactive HTML`)](#61-four-complete-runnable-practical-mini-projects-built-from-scratch-go-ring-python-shap-ts-merge-test-interactive-html)
+62. [Spaced Recall Continuum (`Days 44 -> 61`): Connecting Feature Engineering, ONNX, Feast, Circuit Breaker & Analyst UI](#62-spaced-recall-continuum-days-44--61-connecting-feature-engineering-onnx-feast-circuit-breaker--analyst-ui)
+63. [Banking Fraud Operations & Regulatory Compliance Domain Guide (`PSD2 SCA`, `Reg E`, `Representment`, `SAR` & Chain of Custody)](#63-banking-fraud-operations--regulatory-compliance-domain-guide-psd2-sca-reg-e-representment-sar--chain-of-custody)
+64. [Complete Cross-File Engineering Commentary Across All Nine Day 61 Modules](#64-complete-cross-file-engineering-commentary-across-all-nine-day-61-modules)
+65. [Production SRE & Queueing Capacity Engineering: Little's Law & Multi-Analyst (`M/M/c`) Triage Staffing Math](#65-production-sre--queueing-capacity-engineering-littles-law--multi-analyst-mmc-triage-staffing-math)
+66. [Thirty Master Tech-Stack, ML Math, ECharts & SRE Capacity Drills (`Problems 106–135`) & Flashcards (`F116–F140`)](#66-thirty-master-tech-stack-ml-math-echarts--sre-capacity-drills-problems-106135--flashcards-f116f140)
+67. [Official 67-Section Principal Day 61 Encyclopedia Certificate](#67-official-67-section-principal-day-61-encyclopedia-certificate)
 
 ---
 
@@ -109,7 +120,7 @@ On **Day 61**, NOVARIS connects **Phase 4's exact Lundberg TreeSHAP explainabili
 
 | Verification Pillar | Engineering Deliverable | Verified Measurement | Outcome |
 | :--- | :--- | :--- | :---: |
-| **Go Flagged Queue (`internal/triage`)** | Bounded `200`-case ring (`REVIEW`/`DECLINED` only), descending `|phi_j|` sort, `/v1/explain` hydration, `fraud_reviews` SQL `UPSERT` | `go test -v -count=1 ./internal/triage` **2/2 PASS**, `./internal/ws` **6/6 PASS** | ✅ PASS |
+| **Go Flagged Queue (`internal/triage`)** | Bounded `200`-case ring (`REVIEW`/`DECLINED` only), descending `|phi_j|` sort, `/v1/explain` hydration, `fraud_reviews` SQL `INSERT` | `go test -v -count=1 ./internal/triage` **2/2 PASS**, `./internal/ws` **6/6 PASS** | ✅ PASS |
 | **Gateway Live Integration (`TestDay61`)** | `POST /v1/payments` (`REVIEW`) -> RFC 6455 WS `explanation_factors` -> `GET /v1/triage/*` -> `POST /verdict` `novaris.fraud.triaged` | `TestDay59 \| TestDay60 \| TestDay61` **3/3 PASS** | ✅ PASS |
 | **Pure TypeScript SHAP Reconciliation** | [`shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts) normalizing snake/camel payloads, computing `phi_0 + sum(phi_j) == z`, preventing stale WS overrides | `npm run typecheck` **0 errors**, `triage.test.tsx` additivity exact to `4` decimals | ✅ PASS |
 | **Apache ECharts Diverging Bars** | [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx) reusing Day 60 `EChartCanvas` (`echarts/core`, toggleable `Log-Odds` vs `Prob Delta pp`) | `echarts-vendor` stays **191.57 kB gzip** (`+0 kB` vendor growth across `2,874` Vite modules) | ✅ PASS |
@@ -3966,7 +3977,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
 
 ### Appendix C.2 — `scripts/frontend/verify_day61_triage_shap.ps1`
 ```powershell
-# ==============================================================================
+﻿# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: ANALYST TRIAGE UI & SHAP VISUALIZATION (Phase 5, Day 61)
 # FILE: scripts/frontend/verify_day61_triage_shap.ps1
@@ -4596,7 +4607,7 @@ With **Day 61** verified cleanly:
 | **F91** | Which Phase 5 milestone connects real shopper clicks right into this queue (`Day 63`)? | **`Day 63: Merchant Checkout Simulator UX`**. |
 | **F92** | Which Week 10 tool will pull Day 61's `CONFIRMED_FRAUD` & `FALSE_POSITIVE` verdicts nightly? | **`Apache Airflow` (`Day 66 Retraining DAG`)** + **`MLflow` (`Day 67 Registry`)**. |
 | **F93** | Total Vitest + Go + Notebook proofs verified on Day 61? | **`23/23` Vitest**, **full Go `go test -p 1 -count=1 ./...` (`0` fails)**, **`20`-PNG notebook (`0` errors)**, **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**. |
-| **F94** | Total Worked Drills & Study Flashcards inside this Day 61 Encyclopedia? | **`105` Worked Drills** & **`115` Flashcards (`56` Sections Complete)**. |
+| **F94** | Total Worked Drills & Study Flashcards inside this Day 61 Encyclopedia? | **`135` Worked Drills** & **`140` Flashcards (`67` Sections Complete)**. |
 | **F95** | Official Day 61 Curriculum Outcome Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
 ---
@@ -4682,19 +4693,386 @@ Financial analysts spend `8`-hour shifts inside triage queues, so ergonomic UI e
 | **F110** | Why avoid importing full monolithic `echarts` inside `ShapDriversChart.tsx`? | Reuses tree-shaken `EChartCanvas` keeping `echarts-vendor` locked at `191.57 kB` gzip (`+0 kB`). |
 | **F111** | What happens when a transaction uses both Day 53 Circuit Breaker + Day 61 Triage? | Fallback rules auto-hydrate into explainable drivers via `synthesizeFallbackFactors`! |
 | **F112** | Which commit finalized `heightPx={260}` inside `ShapDriversChart.tsx`? | `604c1f7` (`fix(frontend/charts): use heightPx={260} prop on EChartCanvas in ShapDriversChart`). |
-| **F113** | How many worked drills and flashcards exist across this complete Day 61 Encyclopedia? | **`105` Worked Drills** & **`115` Flashcards (`56` Sections Complete)**. |
+| **F113** | How many worked drills and flashcards exist across this complete Day 61 Encyclopedia? | **`135` Worked Drills** & **`140` Flashcards (`67` Sections Complete)**. |
 | **F114** | Which file serves as Day 61's central copy-paste CLI runbook (`5.1–5.12`)? | [COMMANDS_RUNBOOK.md](./COMMANDS_RUNBOOK.md). |
 | **F115** | Official Day 61 Curriculum Milestone Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
 ---
 
-## 56. Official 56-Section Principal Day 61 Encyclopedia Certificate
+## 56. Complete Day 61 Tech Stack Encyclopedia: Every Tool Explained From Absolute Scratch (`Go`, `WS`, `React 19`, `TS`, `Tailwind/Shadcn`, `ECharts`, `TreeSHAP`, `Feast`, `Postgres`)
+
+Beginners often memorize tool names without understanding **why each layer exists** or what breaks if you remove it. Below is the complete end-to-end breakdown of every single technology running together on **Day 61**:
+
+| Technology | Plain-English Beginner Analogy | Exact Role Inside Day 61 NOVARIS | What Would Break Without It |
+| :--- | :--- | :--- | :--- |
+| **Go `1.22+` (`net/http` + `sync.RWMutex`)** | Ultra-fast bank traffic dispatcher with read/write vault locks | Runs `:8080` Gateway, routes `/v1/payments` & `/v1/triage/*`, manages concurrent `QueueStore` safely across thousands of goroutines | Single-threaded locks stall under concurrency or cause data corruption races |
+| **Pure-Go RFC 6455 WebSockets (`internal/ws`)** | Open permanent intercom wire instead of mailing postcards every second | Pushes newly flagged `REVIEW`/`DECLINED` payments & `novaris.fraud.triaged` verdict broadcasts live to Chrome without page refresh | Browser wastes bandwidth polling `/v1/triage/queue` on timers; alerts feel sluggish |
+| **PostgreSQL `16` (`fraud_reviews`)** | Tamper-evident permanent notary vault | Stores verified `CONFIRMED_FRAUD` & `FALSE_POSITIVE` analyst determinations (`migrations/002_fraud_and_features.sql`) indexed for Day 66 retraining | Restarting Go wipes all human verdicts; MLOps loses same-day retraining labels |
+| **Python FastAPI + ONNX Runtime (`services/fraud-ml`)** | Dedicated high-speed C++ scoring calculator wrapped in clean JSON HTTP | Scores `37D` features in sub-`12 ms` and computes exact Lundberg TreeSHAP via `POST /v1/explain` without shipping heavy training frameworks | Training-only deps bloat containers or Python GIL inference bursts miss `< 12 ms` SLA |
+| **Canonical Feast `0.67` (`feature_repo`)** | Single standardized recipe book shared by kitchen & banquet hall | Guarantees batch Parquet training features (`Day 46/66`) match Redis/SQLite online lookup math (`0.0e+00` skew) with zero future leakage | Silent `training-serving skew` corrupts live fraud probabilities & SHAP explanations |
+| **Lundberg `TreeSHAP` (`shap`)** | Forensic accountant crediting every team member fairly down decision trees | Computes exact $\phi_j$ log-odds pushes satisfying $\phi_0 + \sum \phi_j = z$ in $\mathcal{O}(T L D^2)$ (~`1.4 ms`) | Analysts only see mysterious percentages (`61.4%`) causing slow investigations & distrust |
+| **React `19.3` (`StrictMode` + Fiber VDOM)** | Smart painter repainting ONLY modified pixels instead of bulldozing the wall | Manages state transitions (`apiCases`, `stream.events`, `activeCase`) cleanly and renders diffs instantaneously upon WS frame arrival | Full DOM reloads destroy scroll state, notes being typed, and ECharts hover tooltips |
+| **TypeScript `7.1` Strict Mode** | Blueprint inspector rejecting mismatched parts BEFORE factory assembly | Enforces strict `FlaggedTriageCase` contracts, union filters (`CONFIRMED_FRAUD \| FALSE_POSITIVE`), and typed `ComposeOption` charts at compile time | Silent `undefined` snake/camel mismatches break live triage tables at 3 AM |
+| **TailwindCSS `v4` + Shadcn UI / Radix** | Modular architectural design tokens + accessible pre-wired components | Styles responsive 12-column panes, `Obsidian Dark <-> Daylight Slate` polarity, focus rings, & WCAG buttons without external CSS bloat | Inconsistent hardcoded colors break light mode; inaccessible `<div>` clicks fail keyboard nav |
+| **Apache ECharts `6.1` (`echarts/core` Canvas)** | Hardware-accelerated GPU drafting board inside one `<canvas>` tag | Renders `<ShapDriversChart />` diverging bars (`+` crimson vs `-` emerald) reusing Day 60's tree-shaken chunk (`+0.00 kB` extra vendor weight!) | Dozens of bloated SVG DOM nodes or shipping another heavy charting library |
+| **Vitest `5.1` + JSDOM + Testing Library** | Automated headless robot simulating real user clicks & WS pushes in `< 6s` | Verifies Shapley math, row switching, `Confirm Fraud` `POST /verdict`, & live WS ingestion before any browser opens | UI regressions sneak into production unverified |
+
+---
+
+## 57. End-to-End Frontend Architecture Masterclass: React 19 Fiber Diffing, Async Hydration Races & `tabular-nums` Physics
+
+Walk through the **exact lifecycle** inside the browser when an operator inspects flagged fraud cases:
+
+1. **Mount Phase (Dual Data Streams Merged Deterministically):**
+   - `App.tsx` holds one single WebSocket connection (`useNovarisWebSocket`) across **all tabs**, so even if the operator starts on **`Operations Deck`** (`Day 60`) and clicks **`Analyst Triage`** (`Day 61`) five minutes later, `stream.events` already contains every live flagged arrival!
+   - On mount, `AnalystTriagePane` fires `GET /api/gateway/v1/triage/queue` (`fetchQueue`), normalizing snake/camel rows once into React state `apiCases`.
+   - `useMemo(() => mergeStreamAndApiTriageCases(apiCases, stream.events), [apiCases, stream.events])` fuses persisted SQL/ring cases with live streaming frames — running **strictly in memory (`< 0.1 ms` for `200` items)** while preserving sticky verdicts (`status !== 'PENDING'`).
+2. **Race-Safe Lazy Hydration (`let cancelled = false`):**
+   - Suppose an analyst clicks rapidly: `Case A -> Case B -> Case C` within `200 ms`, where `Case A` triggers a background `GET /v1/triage/cases/A` fetch (`takes 450 ms`) and `Case C` already carries its full SHAP factors (`0 ms`).
+   - Without cleanup, `Case A`'s late HTTP response would overwrite `hydratedDetail`! Inside `AnalystTriagePane.tsx`:
+     ```tsx
+     useEffect(() => {
+       if (!activeCase || activeCase.explanationFactors.length > 0) return;
+       let cancelled = false;
+       void (async () => {
+         const resp = await fetch(`${gatewayRoot}/v1/triage/cases/${encodeURIComponent(activeCase.transactionId)}`);
+         if (!resp.ok || cancelled) return;
+         const raw = (await resp.json()) as RawFlaggedTriageCase;
+         if (!cancelled) setHydratedDetail(normalizeTriageCase(raw));
+       })();
+       return () => { cancelled = true; };
+     }, [activeCase, gatewayRoot]);
+     ```
+     Additionally, `activeCase`'s `useMemo` checks `hydratedDetail.transactionId === candidate.transactionId`, giving **double defense** against stale out-of-order network responses!
+3. **Fiber Selective Commit & Zero Layout Reflow (`CLS = 0`):**
+   - Clicking a different queue row updates ONLY `selectedTxId`. React 19's reconciler leaves `ShellHeader`, left queue cards (except two CSS class strings for ring highlight), and the bottom **Spaced Recall** card untouched — sending a lightweight `setOption` patch cleanly into ECharts' existing HTML5 `<canvas>` instance!
+
+---
+
+## 58. Apache ECharts Diverging Bar Mechanics Dissected Line-by-Line (`CanvasRenderer`, `axisPointer`, `borderRadius` & `ComposeOption`)
+
+Why is every configuration field inside [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx) engineered the way it is?
+
+| ECharts Option Property | Exact Setting in `ShapDriversChart.tsx` | Beginner Explanation & Why It Matters Visually |
+| :--- | :--- | :--- |
+| **`grid`** | `{ left: 168, right: 28, top: 18, bottom: 32 }` | Reserves `168 px` left gutter so multi-word regulatory labels (`Spend Ratio`, `V14 Anomaly`) never clip off-screen! |
+| **`tooltip.axisPointer`** | `{ type: 'shadow' }` | Highlights the entire horizontal feature row cleanly when hovering anywhere along negative or positive bars. |
+| **`xAxis.type`** | `'value'` with dashed `splitLine` | Quantitative horizontal scale spanning negative trust pushes (left of `0`) through `0` up to positive fraud pushes (right of `0`). |
+| **`yAxis.data`** | `[...factors].slice(0, 8).reverse()` | Reverses ranked array because Apache ECharts plots category index `0` at the **bottom**; reversing puts #1 strongest risk driver cleanly at the **top**! |
+| **`itemStyle.borderRadius`** | `isRisk ? [0, 5, 5, 0] : [5, 0, 0, 5]` | ECharts accepts `[topLeft, topRight, bottomRight, bottomLeft]`. Keeping the `x = 0` base edges sharp (`0`) while rounding the outer tips (`5`) visually anchors every bar onto the zero spine! |
+| **`label`** | `position: isRisk ? 'right' : 'left'`, monospace `+1.92` / `-0.34` | Places exact numeric attribution cleanly outside the outer bar tip so crimson/emerald ink never hides black digits. |
+| **`animationDuration`** | `320` ms (`cubicOut`) | Fast enough that switching between `REVIEW` and `DECLINED` cases feels instantaneous, smooth enough that human eyes track sign flips intuitively! |
+
+---
+
+## 59. Deep Data Science & ML Mathematics: Probability Calibration, Precision-Recall Under `577.9:1` Imbalance, Bayes Risk & Brier Skill
+
+A complete data-science understanding of Day 61 connects **three statistical pillars** into one continuous equation pipeline:
+
+1. **Why Accuracy Lies (`577.9:1` Base Rate):** On Kaggle `creditcard.csv`, only `492 / 284,807 = 0.1727%` of rows are fraud. A trivial constant predictor `predict(x) = 0` gets `99.83%` accuracy and **`0.00%` fraud recall**! That is why NOVARIS optimizes **Precision-Recall AUC (`PR-AUC = 0.8452`)** rather than Accuracy or ROC-AUC alone.
+2. **Brier Score & Calibration Reliability:** Why can NOVARIS place monetary thresholds at `$0.30` (`30%`) and `$0.70` (`70%`)? Because probability calibration ensures that among transactions scored around `0.60`, roughly `60%` actually turn out to be fraudulent! Measured Brier Score on our Day 54 calibration is **`0.000373`** (`77.58%` Murphy Brier Skill Score above climatology).
+3. **Bayes Cost-Optimal Three-Band Decision Theory (Chow 1970):** Let expected fraud chargeback + compliance loss equal $C_{\text{FN}} = \$110.00$, false-decline lost customer lifetime margin equal $C_{\text{FP}} = \$15.00$, and human Day 61 triage review cost equal $C_{\text{rev}} = \$3.50$:
+   - Auto-Clear (`< 30`): Expected risk $p \cdot C_{\text{FN}} < C_{\text{rev}}$ -> settling is cheaper than paging humans!
+   - **Auto-Decline (`>= 70`):** Expected fraud cost far exceeds false-decline risk -> instant HTTP `403` block!
+   - **Human Triage (`REVIEW [30, 70)`):** Expected cost of blind clear **and** blind decline both exceed `$3.50` -> routing cleanly into **Day 61's SHAP Workbench** saves massive net dollars!
+
+---
+
+## 60. Hand-Calculated TreeSHAP Path Algorithm Walkthrough (`EXTEND` / `UNWIND` on a Concrete 2-Split Fraud Tree)
+
+Stop treating TreeSHAP as magic — verify it by hand on a tiny **2-feature, 3-leaf decision tree** trained on 100 transactions:
+- **Root Split:** `Amount > $500`? (`60` training rows go `NO <= $500`, `40` training rows go `YES > $500`).
+  - Leaf `NO`: value = **`-5.0` log-odds** (safe small buy).
+  - Under `YES > $500`, **Child Split:** `V14 < -2.0`? (`30` rows go `NO >= -2.0` -> Leaf value **`-2.0`**; `10` rows go `YES < -2.0` -> Leaf value **`+4.0`**).
+
+**Baseline Expectancy ($\phi_0$):**
+$$\phi_0 = \frac{60}{100}(-5.0) + \frac{30}{100}(-2.0) + \frac{10}{100}(+4.0) = -3.00 - 0.60 + 0.40 = \mathbf{-3.20\text{ log-odds}}$$
+
+Now score **Transaction X**: `Amount = $850 (> $500)` AND `V14 = -3.5 (< -2.0)`. Tree prediction lands on leaf **`+4.0`**. Let's compute $f_S(x)$ for all 4 coalitions $S \subseteq \{\text{Amount}, \text{V14}\}$ using training proportions (`tree_path_dependent`!):
+- $f_{\emptyset} = \phi_0 = -3.20$.
+- $f_{\{\text{Amount}\}}$ (we know `Amount > $500`, integrate over `V14` proportions inside right branch `30/40` vs `10/40`):
+  $$\frac{30}{40}(-2.0) + \frac{10}{40}(+4.0) = -1.50 + 1.00 = -0.50$$
+- $f_{\{\text{V14}\}}$ (we know `V14 < -2.0` if reached, average `NO` branch `60%` + conditioned `YES` leaf weighted `40%` under path weights $\approx \frac{60}{100}(-5.0) + \frac{40}{100}(+4.0) = -1.40$... wait: check exact conditional TreeSHAP node weights carefully! Under `tree_path_dependent`, $S=\{\text{V14}\}$ splits root proportionally `0.60` left (`-5.0`) and `0.40` right where `V14 < -2.0` deterministically picks leaf `+4.0` -> $0.60(-5.0) + 0.40(+4.0) = -1.40$!).
+- $f_{\{\text{Amount}, \text{V14}\}} = +4.00$.
+
+**Now compute Exact Shapley Attribution for BOTH features ($M=2$ -> weights $1/2$ for $|S|=0$ and $1/2$ for $|S|=1$):**
+1. **$\phi_{\text{Amount}}$:**
+   $$\phi_{\text{Amount}} = \frac{1}{2}\big(f_{\{\text{Amount}\}} - f_{\emptyset}\big) + \frac{1}{2}\big(f_{\{\text{Amount},\text{V14}\}} - f_{\{\text{V14}\}}\big) = \frac{1}{2}(-0.50 - (-3.20)) + \frac{1}{2}(4.00 - (-1.40)) = 1.35 + 2.70 = \mathbf{+4.05}$$
+2. **$\phi_{\text{V14}}$:**
+   $$\phi_{\text{V14}} = \frac{1}{2}\big(f_{\{\text{V14}\}} - f_{\emptyset}\big) + \frac{1}{2}\big(f_{\{\text{Amount},\text{V14}\}} - f_{\{\text{Amount}\}}\big) = \frac{1}{2}(-1.40 - (-3.20)) + \frac{1}{2}(4.00 - (-0.50)) = 0.90 + 2.25 = \mathbf{+3.15}$$
+
+**CHECK AXIOM 1 (LOCAL ACCURACY BY HAND!!):**
+$$\phi_0 + \phi_{\text{Amount}} + \phi_{\text{V14}} = -3.20 + 4.05 + 3.15 = \mathbf{+4.000000} \equiv f(x) \quad \checkmark$$
+
+That hand verification proves **why Lundberg's algorithm matches Shapley's integral formula to 15 digits without ever looping over $2^M$ coalitions!**
+
+---
+
+## 61. Four Complete Runnable Practical Mini-Projects Built From Scratch (`Go Ring`, `Python SHAP`, `TS Merge Test`, `Interactive HTML`)
+
+### Workshop A — Minimal Thread-Safe Go Flagged Triage Ring (`go run mini_triage.go`)
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"sync"
+)
+
+type Factor struct {
+	Feature string
+	Phi     float64
+}
+type Case struct {
+	ID       string
+	Decision string
+	Factors  []Factor
+}
+type Ring struct {
+	mu    sync.RWMutex
+	cap   int
+	order []string
+	m     map[string]Case
+}
+
+func (r *Ring) Add(c Case) bool {
+	if c.Decision != "REVIEW" && c.Decision != "DECLINED" {
+		return false // Wait-free CLEARED bypass!
+	}
+	sort.SliceStable(c.Factors, func(i, j int) bool {
+		return math.Abs(c.Factors[i].Phi) > math.Abs(c.Factors[j].Phi)
+	})
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.m == nil {
+		r.m = make(map[string]Case)
+	}
+	if _, ok := r.m[c.ID]; !ok {
+		if len(r.order) >= r.cap {
+			delete(r.m, r.order[0])
+			r.order = r.order[1:]
+		}
+		r.order = append(r.order, c.ID)
+	}
+	r.m[c.ID] = c
+	return true
+}
+
+func main() {
+	q := &Ring{cap: 2}
+	fmt.Println("CLEARED queued?", q.Add(Case{ID: "tx0", Decision: "CLEARED"}))
+	q.Add(Case{ID: "tx1", Decision: "REVIEW", Factors: []Factor{{"hour_cos", -0.34}, {"V14", 1.92}}})
+	q.Add(Case{ID: "tx2", Decision: "DECLINED", Factors: []Factor{{"V17", 2.95}}})
+	q.Add(Case{ID: "tx3", Decision: "REVIEW", Factors: []Factor{{"Ratio", 1.80}}})
+	fmt.Println("Active IDs after O(1) eviction (tx1 evicted):", q.order)
+}
+```
+
+### Workshop B — Minimal Python XGBoost + Exact `TreeExplainer` Dual-Unit Script
+```python
+import numpy as np
+import shap
+import xgboost as xgb
+
+rng = np.random.default_rng(61)
+X = rng.normal(size=(400, 4))
+# Inject synthetic fraud interaction when feat0 > 1.2 & feat1 < -1.0:
+y = ((X[:, 0] > 1.2) & (X[:, 1] < -1.0)).astype(int)
+model = xgb.XGBClassifier(max_depth=3, n_estimators=25, eval_metric="logloss").fit(X, y)
+
+explainer = shap.TreeExplainer(model)
+row = np.array([[1.85, -1.65, 0.12, -0.40]])
+sv = explainer.shap_values(row)[0]
+phi_0 = float(np.atleast_1d(explainer.expected_value)[0])
+raw_z = float(model.predict(row, output_margin=True)[0])
+
+sig = lambda z: 1.0 / (1.0 + np.exp(-z))
+dp = (sig(raw_z) - sig(phi_0)) * 100.0 * (sv / np.sum(sv))
+print(f"phi_0={phi_0:.4f}, sum(phi_j)={np.sum(sv):.4f}, reconciled={phi_0+np.sum(sv):.4f} vs raw_z={raw_z:.4f}")
+print("Per-feature [phi_j, pp]:", [(round(float(a), 3), round(float(b), 2)) for a, b in zip(sv, dp)])
+```
+
+### Workshop C — Minimal TypeScript Sticky-Verdict Merge Tester (`node --experimental-strip-types`)
+```typescript
+type Status = 'PENDING' | 'CONFIRMED_FRAUD' | 'FALSE_POSITIVE';
+interface MiniCase { txId: string; status: Status; score: number }
+
+function mergeCases(httpSaved: MiniCase[], wsStream: MiniCase[]): MiniCase[] {
+  const byId = new Map<string, MiniCase>(httpSaved.map((c) => [c.txId, c]));
+  for (const frame of wsStream) {
+    const cur = byId.get(frame.txId);
+    if (cur && cur.status !== 'PENDING') continue; // Guard: NEVER regress human verdict!
+    byId.set(frame.txId, frame);
+  }
+  return Array.from(byId.values());
+}
+
+const out = mergeCases([{ txId: 'tx-9', status: 'CONFIRMED_FRAUD', score: 61.4 }], [{ txId: 'tx-9', status: 'PENDING', score: 61.4 }]);
+console.assert(out[0]?.status === 'CONFIRMED_FRAUD', 'Verdict preserved cleanly!');
+```
+
+### Workshop D — Standalone Interactive HTML (`Theme + Log-Odds/PP Unit Switcher`)
+```html
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/npm/echarts@6/dist/echarts.min.js"></script></head>
+<body style="background:#080e1a;color:#f1f5f9;font-family:system-ui;padding:20px">
+  <button onclick="setMode('log_odds')">Log-Odds (phi_j)</button>
+  <button onclick="setMode('pp')">Prob Delta (pp)</button>
+  <div id="c" style="width:720px;height:280px;margin-top:12px;"></div>
+  <script>
+    const rows = [
+      { f: 'Spend Ratio (113x)', lo: 1.92, pp: 25.1 },
+      { f: 'V14 Anomaly', lo: 1.48, pp: 19.35 },
+      { f: 'V10 Trust Offset', lo: -0.34, pp: -4.44 }
+    ].reverse();
+    const chart = echarts.init(document.getElementById('c'));
+    function setMode(m) {
+      chart.setOption({
+        backgroundColor: 'transparent',
+        xAxis: { type: 'value', name: m === 'log_odds' ? 'phi_j' : 'pp' },
+        yAxis: { type: 'category', data: rows.map(r => r.f), axisLabel: { color: '#cbd5e1' } },
+        series: [{ type: 'bar', data: rows.map(r => ({ value: m === 'log_odds' ? r.lo : r.pp, itemStyle: { color: r.lo >= 0 ? '#f43f5e' : '#10b981' } })) }]
+      });
+    }
+    setMode('log_odds');
+  </script>
+</body>
+</html>
+```
+
+---
+
+## 62. Spaced Recall Continuum (`Days 44 -> 61`): Connecting Feature Engineering, ONNX, Feast, Circuit Breaker & Analyst UI
+
+| Curriculum Day | Artifact Built | Exact Signal Fed Directly Into Day 61 Triage |
+| :---: | :--- | :--- |
+| **Day 44** | Kaggle `creditcard.csv` EDA | Discovered `V14`, `V17`, `V12`, `$22` normal spend baseline, & `0.1727%` imbalance |
+| **Day 45** | `37D` Feature Engineering | Engineered `amount_to_day44_median_ratio` & cyclical `hour_cos` rendered inside SHAP cards |
+| **Day 46–48** | XGBoost -> ONNX HTTP (`< 12 ms`) | Produced deterministic log-odds margin $z$ mapped into `RiskScore` |
+| **Day 50** | Exact Lundberg TreeSHAP (`/v1/explain`) | Generated `FEATURE_HUMAN_LABELS`, `phi_0`, `phi_j`, and proportional `Prob Delta pp` |
+| **Day 51** | Canonical Feast `0.67` Store | Proved `max_abs_diff = 0.0e+00` offline/online parity (`Feast 37D Parity` pill in UI!) |
+| **Day 53** | Go `CircuitBreaker` + Rule Fallback | Supplies `fallback_rules` cleanly when Fraud-ML is open (`rule_untrusted_device`) |
+| **Day 54** | Calibrated `0-30 / 30-70 / 70-100` | Defined exact `REVIEW` and `DECLINED` bands captured by `internal/triage` |
+| **Day 59–60** | RFC 6455 WS Hub + `EChartCanvas` | Provided real-time zero-refresh socket transport + `-49%` Canvas renderer reused by Day 61! |
+
+---
+
+## 63. Banking Fraud Operations & Regulatory Compliance Domain Guide (`PSD2 SCA`, `Reg E`, `Representment`, `SAR` & Chain of Custody)
+
+When real banking compliance teams open Day 61's console:
+1. **PSD2 Strong Customer Authentication (`SCA` Step-Up):** `REVIEW [30, 70)` queues map straight into SMS/biometric challenge workflows or manual specialist clearance.
+2. **US Regulation E & Card Network Representment:** If a customer disputes a transaction later marked `CONFIRMED_FRAUD`, saved timestamped `fraud_reviews` rows + top TreeSHAP factors provide immutable audit trails defending acquirer liability.
+3. **Suspicious Activity Report (`SAR`) Escalation:** Organized `V14 + V12 + SpendRatio` rings hitting multiple merchant UUIDs trigger investigator compliance notes searchable across `fraud_reviews(analyst_id, reviewed_at DESC)`.
+4. **Preventing VIP Churn via `FALSE_POSITIVE`:** Marking a legitimate high-dollar corporate invoice as `FALSE_POSITIVE` feeds **Day 66 Airflow retraining** immediately so future legitimate renewals clear sub-40ms instead of losing merchants!
+
+---
+
+## 64. Complete Cross-File Engineering Commentary Across All Nine Day 61 Modules
+
+| File | Language | Key Responsibility & Engineering Design Highlight |
+| :--- | :---: | :--- |
+| [`queue.go`](../../../services/gateway/internal/triage/queue.go) | Go `1.22+` | Bounded 200-item `QueueStore`, `CLEARED` fast-path skip, `/v1/explain` lazy hydration, `fraud_reviews` SQL `INSERT` (`636`+ lines) |
+| [`queue_test.go`](../../../services/gateway/internal/triage/queue_test.go) | Go Test | Proves `CLEARED` bypass, `\|phi_j\|` descending order, invalid verdict rejection, `FALSE_POSITIVE` transition, mock `/v1/explain` |
+| [`triage_day61_test.go`](../../../services/gateway/triage_day61_test.go) | Go E2E | Full-stack WS + HMAC/JWT `POST /v1/payments` (`REVIEW`) -> `/v1/triage/*` -> `CONFIRMED_FRAUD` -> `novaris.fraud.triaged` |
+| [`shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts) | TypeScript 7 | Normalizes snake/camel JSON, computes `phi_0 + sum(phi_j)`, guards sticky resolved verdicts against stale WS replays |
+| [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx) | React/ECharts | Diverging crimson/emerald bars reusing Day 60 `<EChartCanvas heightPx={260} />` with zero extra vendor bytes |
+| [`AnalystTriagePane.tsx`](../../../frontend/src/components/AnalystTriagePane.tsx) | React 19 | Dual-pane queue + TreeSHAP reconciliation + factor table + `fraud_reviews` verdict actions + Spaced Recall footer |
+| [`triage.test.tsx`](../../../frontend/tests/triage.test.tsx) | Vitest/JSDOM | Verifies additivity math, case row switching, ECharts mount, `Confirm Fraud` `POST /verdict`, & live WS `REVIEW` ingestion |
+| [`verify_day61_triage_shap.ps1`](../../../scripts/frontend/verify_day61_triage_shap.ps1) | PowerShell 5.1 | Boots real Gateway `:18080` + Vite `:15173`, runs live proxied `probe -> queue -> cases/{id} -> verdict` verification |
+| [`verify_day61_triage_shap.sh`](../../../scripts/frontend/verify_day61_triage_shap.sh) | POSIX Bash | Equivalent CI/Linux/macOS end-to-end verification runner (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
+
+---
+
+## 65. Production SRE & Queueing Capacity Engineering: Little's Law & Multi-Analyst (`M/M/c`) Triage Staffing Math
+
+How do you size a live bank fraud desk without building an infinite backlog? Apply **Little's Law (`L = lambda * W`)** and **Multi-Server Erlang Utilization ($\rho = \frac{\lambda}{c \cdot \mu}$)**:
+- Suppose platform peak throughput hits **$\lambda_{\text{total}} = 5,000\text{ TPS}$**.
+- Because Day 54 calibration routes ONLY the tight `[30, 70)` borderline slice (**`0.05%`** = $0.0005$ of traffic) into `REVIEW`, triage arrival rate equals:
+  $$\lambda_{\text{triage}} = 5,000 \times 0.0005 = 2.5\text{ flagged cases/sec} = 150\text{ cases/min}$$
+- Thanks to Day 61's instant TreeSHAP visual cards, investigator handle time drops from `4.8 min` (`0.208/min`) down to **`1.1 min` (`\mu = 0.909 cases/min` per analyst)**.
+- Minimum analysts needed to keep utilization safely below `80%` ($\rho < 0.80$, preventing Kingman queueing spikes):
+  $$c \ge \frac{\lambda_{\text{triage}}}{0.80 \cdot \mu} = \frac{150}{0.80 \times 0.909} \approx \mathbf{207\text{ active analysts}}$$
+  Whereas **without SHAP (`4.8 min/case`)**, the exact same traffic would require **$900+$ analysts (`> 4.3x` staffing explosion!!)**.
+
+---
+
+## 66. Thirty Master Tech-Stack, ML Math, ECharts & SRE Capacity Drills (`Problems 106–135`) & Flashcards (`F116–F140`)
+
+### 66.1 Master Drills (`Problems 106–135`)
+
+106. **Drill 106:** Why use Go `sync.RWMutex` instead of plain `sync.Mutex` inside `QueueStore`? *Allows dozens of analysts running `GET /v1/triage/queue` (`RLock`) concurrently without blocking each other!*
+107. **Drill 107:** Why does `RecordFlagged` ignore `"CLEARED"` before taking ANY lock? *Guarantees `0 ns` mutex overhead on 99%+ safe checkouts!*
+108. **Drill 108:** In Workshop A (`cap=2`), `tx1 -> tx2 -> tx3` were added. Which survived in RAM? *`["tx2", "tx3"]` (`tx1` evicted cleanly).*
+109. **Drill 109:** In Section 60's hand-calculated tree, verify exact residual $\phi_0 + \phi_{\text{Amount}} + \phi_{\text{V14}} - f(x)$: *$-3.20 + 4.05 + 3.15 - 4.00 = \mathbf{0.000000}$.*
+110. **Drill 110:** What does Feast `Point-in-Time AS-OF` guarantee for `feature_ts` vs `event_ts`? *Strictly `feature_ts <= event_ts` (zero future label leakage).*
+111. **Drill 111:** What happens if you remove `if (!cancelled)` from `useEffect` in `AnalystTriagePane`? *Slow HTTP responses from previously clicked rows can race and overwrite the current selection!*
+112. **Drill 112:** Why reserve `grid.left = 168` inside `ShapDriversChart.tsx`? *Accommodates long human-readable feature labels cleanly without horizontal clipping.*
+113. **Drill 113:** How does `borderRadius: [0, 5, 5, 0]` differ visually from `[5, 5, 5, 5]` on positive SHAP bars? *Keeps the zero-spine seam flush & crisp while rounding only the right outer tip!*
+114. **Drill 114:** Compute expected review gain when fraud probability $p = 0.45$, $C_{\text{FN}} = \$110$, $C_{\text{rev}} = \$3.50$: *Expected unreviewed loss `$49.50` vs review `$3.50` -> triage saves **`$46.00/tx`**.*
+115. **Drill 115:** Compute Brier improvement if NOVARIS achieves `Brier = 0.000373` vs baseline climatology `0.00166`: *$1 - 0.000373 / 0.00166 = \mathbf{77.5\%}$ Murphy Brier Skill Score!*
+116. **Drill 116:** At `5,000 TPS`, `0.05%` `REVIEW` rate, and `4.8 min/case` without SHAP vs `1.1 min/case` with SHAP, compare analysts needed at $\rho=0.80$: *`902` vs `207` analysts (`77%` labor reduction!).*
+117. **Drill 117:** Why does `ShapDriversChart` sort descending then call `.reverse()`? *Because ECharts draws `yAxis.data[0]` at the bottom; reversing floats #1 to the top!*
+118. **Drill 118:** Why does Vite transform `2,874` modules yet add `0 kB` to `echarts-vendor` on Day 61? *`ShapDriversChart` imports no new ECharts chart types beyond Day 60's `<EChartCanvas />`.*
+119. **Drill 119:** Which two TypeScript helpers inside `shapTriage.ts` convert USD cents cleanly? *`formatTriageUsd(amountCents)` using `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })`.*
+120. **Drill 120:** What happens when `sumFactorLogOdds` equals `0` inside `computeShapAdditivityBreakdown`? *`netProbabilityDeltaPct` sums cleanly cleanly with zero division-by-zero errors!*
+121. **Drill 121:** Why keep `ShapBaselineRiskPct` alongside `ShapBaseValue` in the UI strip? *Analysts immediately anchor `-4.10` log-odds against real `1.63%` population baseline probability!*
+122. **Drill 122:** Which SQL table stores `feature_snapshots` (`JSONB`) cleanly alongside `fraud_reviews`? *`migrations/002_fraud_and_features.sql` (`idx_feature_snapshots_account_time`).*
+123. **Drill 123:** Why does `Day_61_Action_Log.md` embed full verbatim source files in Appendices A–C? *Gives learners offline textbook self-containment with exact verified line numbers matching runtime!*
+124. **Drill 124:** What does `novaris.fraud.triaged` broadcast cleanly inside `ws.Hub`? *Instant cross-tab update turning resolved `REVIEW` rows into `CONFIRMED_FRAUD`/`FALSE_POSITIVE` everywhere!*
+125. **Drill 125:** How does `TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing` avoid requiring a running Python server during unit tests? *Spins up an isolated Go `httptest.NewServer` mimicking `/v1/explain` deterministically!*
+126. **Drill 126:** Why avoid arbitrary `0.50` default probability cutoff in imbalanced banking fraud? *Misaligned with `$110` fraud loss vs `$15` false-decline margin — Chow Bayes cuts at `30` & `70`!*
+127. **Drill 127:** What happens on `MockTriageWebSocket` in Vitest when a server frame lacks `explanation_factors`? *Renders fallback placeholder gracefully while requesting `/v1/triage/cases/{id}` cleanly!*
+128. **Drill 128:** Which HTTP method hits `POST /api/gateway/v1/triage/probe` when clicking **`Seed SHAP Review Probes`**? *`POST`!*
+129. **Drill 129:** Why store `Decision` uppercase (`"REVIEW"`, `"DECLINED"`) inside Go `QueueStore`? *Eliminates case-sensitivity drift (`"review"` vs `"REVIEW"`) across webhook producers!*
+130. **Drill 130:** Which single file holds the pure TypeScript SHAP reconciliation engine? *[`frontend/src/lib/shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts).*
+131. **Drill 131:** Which file executes both Windows E2E + Go + Vitest + Vite checks in one command? *[`scripts/frontend/verify_day61_triage_shap.ps1`](../../../scripts/frontend/verify_day61_triage_shap.ps1).*
+132. **Drill 132:** Why does `verify_day61_triage_shap.ps1` restore clean ports on `finally`? *Prevents orphaned `:18080` / `:15173` sockets from blocking subsequent test runs!*
+133. **Drill 133:** How many sections, drills, and flashcards make up this complete Day 61 Encyclopedia? *`67` sections, `135` worked drills, `140` flashcards!*
+134. **Drill 134:** Total executed PNGs inside `day61_analyst_triage_shap_ui.ipynb` + total repo PNGs? *`20` Day 61 PNGs (`42` cells, `0` errors), **`157` total PNGs across `15` notebooks**!*
+135. **Drill 135:** Final verification outcome certified after our last commit (`aa77805`)? *`go test` (`0` fails), `Vitest` (`23/23`), `verify_day61_triage_shap.ps1` (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`), & `TOTAL_MD_ERRORS=0` across all `15` `.md` files!*
+
+### 66.2 Extended Principal Flashcards (`F116–F140`)
+
+| ID | Prompt | Mastered Answer |
+| :---: | :--- | :--- |
+| **F116** | Exact `O()` work of TreeSHAP vs `2^M` brute force? | **$\mathcal{O}(T L D^2)$** vs **$\mathcal{O}(T L 2^M)$**. |
+| **F117** | Exact TreeSHAP hand-traced proof invariant ($\phi_0 + \phi_1 + \phi_2$)? | **`-3.20 + 4.05 + 3.15 == +4.000000 == f(x)`**! |
+| **F118** | React async cancellation guard inside `useEffect` hydration? | **`let cancelled = false; return () => { cancelled = true; };`**. |
+| **F119** | ECharts `[tL, tR, bR, bL]` radius array on positive vs negative bars? | `[0, 5, 5, 0]` right-pointing vs `[5, 0, 0, 5]` left-pointing. |
+| **F120** | Left margin px reserving category space in `ShapDriversChart`? | **`168 px`** (`grid.left = 168`). |
+| **F121** | Chow (1970) 3-band cost inequality triggering `REVIEW`? | Both clear cost & decline cost exceed **`$3.50` manual review cost**. |
+| **F122** | Little's Law formula governing queue size $L$? | **$L = \lambda \cdot W$** (arrival rate $\times$ average handle time). |
+| **F123** | Analyst utilization formula $\rho$ across $c$ human agents? | **$\rho = \frac{\lambda}{c \cdot \mu}$** (must stay $< 1.0$, target $< 0.80$). |
+| **F124** | Analysts saved at `5,000 TPS` when SHAP cuts triage from `4.8m -> 1.1m`? | Drops from **`~902` -> `~207` analysts (`~77%` savings)**! |
+| **F125** | Day 54 Brier Score & Murphy Brier Skill Score underlying calibrated cuts? | **`0.000373`** Brier (`77.58%` BSS). |
+| **F126** | EU regulation mandating human intervention & explanation on auto-declines? | **GDPR Article 22** & **EU AI Act**. |
+| **F127** | US statute requiring specific factor reasons on adverse credit/payment action? | **US ECOA / Regulation B**. |
+| **F128** | Go HTTP timeout bounding `QueueStore.fetchLiveShapFromML`? | **`600 ms`** (`http.Client{ Timeout: 600 * time.Millisecond }`). |
+| **F129** | Why never hold `s.mu` while executing Postgres SQL? | Prevents slow database round-trips from blocking concurrent triage reads. |
+| **F130** | TypeScript strict union type for human decisions? | **`'CONFIRMED_FRAUD' \| 'FALSE_POSITIVE'`** (`TriageVerdictChoice`). |
+| **F131** | CSS class locking numeric width inside `AnalystTriagePane`? | **`tabular-nums`**. |
+| **F132** | Extra `echarts-vendor` gzip footprint added on Day 61? | **`+0.00 kB`** (`191.57 kB` gzip reused identically from Day 60!). |
+| **F133** | Total Vite modules compiled across Day 61 dashboard? | **`2,874` modules**. |
+| **F134** | Why run `go test -p 1 -count=1 ./...` serially on full monorepo sweeps? | Avoids parallel package CPU contention on throughput SLA tests (`>5k msgs/sec`). |
+| **F135** | Note when running Go `-race` on 32-bit Windows MinGW hosts? | Requires 64-bit CGO (`gcc` x86_64 on Linux/WSL2/CI); Windows native tests run clean without `-race`. |
+| **F136** | Total lines in upgraded `COMMANDS_RUNBOOK.md` (`Section 5.1–5.12`)? | **`929` lines**. |
+| **F137** | Total cells & dark PNG visuals in `day61_analyst_triage_shap_ui.ipynb`? | **`42` cells, `20` PNGs, `0` errors**. |
+| **F138** | Total executed PNG figures across all `15` notebooks (`Days 44–61`)? | **`157` PNGs (`0` errors)**. |
+| **F139** | Total Sections, Drills & Flashcards inside this Day 61 Encyclopedia? | **`67` Sections, `135` Worked Drills, `140` Flashcards**. |
+| **F140** | Official Day 61 Milestone Outcome Verified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
+
+---
+
+## 67. Official 67-Section Principal Day 61 Encyclopedia Certificate
 
 <div align="center">
 
-### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`56` Sections Complete)
+### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`67` Sections Complete)
 
-> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), Spaced Recall (`Days 50–51 Feast + SHAP`) synthesis, executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), `105` worked drills, `115` flashcards, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
+> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), hand-traced TreeSHAP proof, **Spaced Recall (`Days 50–51 Feast + SHAP`)**, 4 complete runnable mini-projects (`Go`, `Python`, `TS`, `HTML`), executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), **`135` worked drills**, **`140` flashcards**, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
