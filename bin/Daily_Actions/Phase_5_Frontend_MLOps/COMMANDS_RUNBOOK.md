@@ -770,12 +770,12 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/triage/cases/$txId
 
 ---
 
-### 5.6 Executing & Validating Day 61 TreeSHAP + Feast Spaced Recall Notebook (`20` PNG Charts)
+### 5.6 Executing & Validating Day 61 TreeSHAP + Feast Spaced Recall Notebook (`25` PNG Charts)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 
-# Re-execute all 42 cells on the novaris-fraud-ml kernel (Py 3.12 + onnxruntime + xgboost + shap):
+# Re-execute all 52 cells on the novaris-fraud-ml kernel (Py 3.12 + onnxruntime + xgboost + shap):
 .\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace `
   --ExecutePreprocessor.kernel_name=novaris-fraud-ml `
   services\fraud-ml\notebooks\day61_analyst_triage_shap_ui.ipynb

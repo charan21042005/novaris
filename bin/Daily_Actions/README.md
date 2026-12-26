@@ -194,7 +194,7 @@ bin/Daily_Actions/
 | **Phase 5** | **Day 58** | **UI Foundation (`TailwindCSS v4.3.5 + Shadcn UI + Radix`, Collapsible Nav Rail, Mobile Drawer & Dark/Light Polarity, `10/10` Vitest)** | [Day_58_Action_Log.md](./Phase_5_Frontend_MLOps/Day_58_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 59** | **WebSocket Basics (Go RFC 6455 Hub + React `LiveOpsFeedPane`, Zero Polling, `15/15` Vitest)** | [Day_59_Action_Log.md](./Phase_5_Frontend_MLOps/Day_59_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 60** | **Ops Dashboard (Tree-Shaken `echarts/core` 4-Panel Deck, Go `O(1)` Quantiles, `20`-PNG NB, `19/19` Vitest)** | [Day_60_Action_Log.md](./Phase_5_Frontend_MLOps/Day_60_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 5** | **Day 61** | **Analyst Triage UI (Go `internal/triage`, Diverging TreeSHAP ECharts, `fraud_reviews` Verdict, `20`-PNG NB, `23/23` Vitest)** | [Day_61_Action_Log.md](./Phase_5_Frontend_MLOps/Day_61_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 61** | **Analyst Triage UI (Go `internal/triage`, Diverging TreeSHAP ECharts, `fraud_reviews` Verdict, `25`-PNG NB, `23/23` Vitest)** | [Day_61_Action_Log.md](./Phase_5_Frontend_MLOps/Day_61_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Days 62–70** | **Frontend + MLOps (`Buffer Review`, `Checkout Simulator`, `TanStack Query`, `Airflow`, `MLflow`, `Evidently AI`)** | [Phase 5 Vault](./Phase_5_Frontend_MLOps/README.md) • [Runbook](./Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) | 🔄 *IN PROGRESS (Day 62 Next)* |
 
 ---
