@@ -65,23 +65,33 @@ interface AnalystTriagePaneProps {
   readonly theme: ShellThemeMode;
 }
 
+// Maps internal triage verdict & model decision bands to consistent Shadcn semantic badge colors.
 function verdictBadgeVariant(
   status: FlaggedTriageCase['status'],
   decision: FlaggedTriageCase['decision'],
 ): 'amber' | 'destructive' | 'emerald' {
+  // Resolved fraud stays rose/destructive; cleared false positives turn emerald/green for analyst clarity.
   if (status === 'CONFIRMED_FRAUD') return 'destructive';
   if (status === 'FALSE_POSITIVE') return 'emerald';
+  // Pending cases use amber for uncertain [30, 70) REVIEW band and destructive red for >= 70 DECLINED.
   return decision === 'DECLINED' ? 'destructive' : 'amber';
 }
 
 export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps) {
+  // Strip any trailing slash on VITE/env gateway base URL so `/v1/triage/*` joins cleanly.
   const gatewayRoot = env.gatewayBaseUrl.replace(/\/+$/, '');
+  // Persisted queue cases returned from Go `/v1/triage/queue` (contains SQL + ring state).
   const [apiCases, setApiCases] = useState<readonly FlaggedTriageCase[]>([]);
+  // Active transaction ID highlighted in the right-hand TreeSHAP inspector pane.
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+  // Lazily fetched `/v1/triage/cases/{id}` payload when a streaming row lacked SHAP drivers.
   const [hydratedDetail, setHydratedDetail] = useState<FlaggedTriageCase | null>(null);
+  // Filter states for status tabs (`ALL`/`PENDING`/`RESOLVED`) and risk band (`REVIEW`/`DECLINED`).
   const [statusFilter, setStatusFilter] = useState<TriageStatusFilter>('ALL');
   const [decisionFilter, setDecisionFilter] = useState<TriageDecisionFilter>('ALL');
+  // Toggle SHAP X-axis bars between additive log-odds (`phi_j`) and probability points (`pp`).
   const [shapMetricMode, setShapMetricMode] = useState<'log_odds' | 'probability'>('log_odds');
+  // Compliance rationale input sent alongside `CONFIRMED_FRAUD` or `FALSE_POSITIVE` verdict.
   const [analystNotes, setAnalystNotes] = useState<string>('');
   const [isLoadingQueue, setIsLoadingQueue] = useState<boolean>(false);
   const [isSubmittingVerdict, setIsSubmittingVerdict] = useState<boolean>(false);
@@ -135,6 +145,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     return candidate;
   }, [filteredCases, selectedTxId, hydratedDetail]);
 
+  // Compute live operational triage counters (Pending, REVIEW [30, 70), Confirmed, False Positive).
   const queueCounts = useMemo(() => {
     let pending = 0;
     let confirmed = 0;
@@ -155,6 +166,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     };
   }, [mergedCases]);
 
+  // Synchronizes flagged queue state from Go Gateway HTTP API (`GET /v1/triage/queue`).
   const fetchQueue = useCallback(async () => {
     setIsLoadingQueue(true);
     setActionError(null);
@@ -203,6 +215,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     };
   }, [activeCase, gatewayRoot]);
 
+  // Seeds realistic REVIEW + DECLINED TreeSHAP cases via Gateway `POST /v1/triage/probe` (zero client mocks).
   async function handleSeedDiagnosticProbes(): Promise<void> {
     setIsLoadingQueue(true);
     setActionError(null);
@@ -215,6 +228,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
       const body = (await resp.json()) as { cases?: readonly RawFlaggedTriageCase[] };
       const seeded = (body.cases ?? []).map(normalizeTriageCase);
       if (seeded.length > 0) {
+        // Prepend freshly seeded probes while deduplicating any matching transaction IDs cleanly.
         setApiCases((prev) => {
           const seen = new Set(seeded.map((s) => s.transactionId));
           return [...seeded, ...prev.filter((p) => !seen.has(p.transactionId))];
@@ -231,6 +245,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     }
   }
 
+  // Dispatches verified human label (`CONFIRMED_FRAUD` or `FALSE_POSITIVE`) to Gateway + `fraud_reviews` SQL.
   async function handleSubmitVerdict(verdict: TriageVerdictChoice): Promise<void> {
     if (!activeCase) return;
     setIsSubmittingVerdict(true);
@@ -273,6 +288,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     }
   }
 
+  // Derive Shapley Local Accuracy breakdown (`phi_0 + sum(phi_j) == final_margin_z`) for active case.
   const shapBreakdown = useMemo(() => {
     if (!activeCase) return null;
     return computeShapAdditivityBreakdown(
@@ -369,6 +385,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
         </CardContent>
       </Card>
 
+      {/* Conditional feedback banners: emerald on verdict/probe success, amber on offline fallback */}
       {actionBanner && (
         <div
           role="status"
@@ -485,6 +502,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                       </Badge>
                     </div>
 
+                    {/* Risk Score Probability Bar (Rose >= 70% DECLINED vs Amber [30%, 70%) REVIEW) */}
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <div className="flex-1">
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -658,6 +676,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border font-mono text-[11px]">
+                        {/* Render sorted SHAP attributions with sign-colored log-odds and probability shifts */}
                         {shapBreakdown.rankedFactors.map((f) => {
                           const isUp = f.shap_log_odds >= 0;
                           return (

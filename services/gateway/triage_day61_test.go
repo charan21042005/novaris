@@ -24,6 +24,7 @@ import (
 )
 
 func TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts(t *testing.T) {
+	// Snapshot and restore global Gateway singletons so Day 61 integration runs cleanly alongside Day 27/59/60 tests.
 	prevHub := GetWebSocketHub()
 	prevTriage := GetTriageStore()
 	prevScorer := GetFraudScorer()
@@ -87,12 +88,14 @@ func TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts(t
 	}))
 	defer mlMock.Close()
 
+	// Wire live Resilience CircuitBreaker against our mock SHAP ML server and bind an isolated Triage QueueStore.
 	httpClient, _, err := WireLiveFraudMLCircuitBreaker(mlMock.URL, resilience.DefaultConfig("day61-test"), 150*time.Millisecond)
 	if err != nil {
 		t.Fatalf("WireLiveFraudMLCircuitBreaker failed: %v", err)
 	}
 	defer httpClient.Close()
 
+	// Create dedicated WS hub + bounded 50-case triage ring and enable async Kafka settlement mode.
 	hub := ws.NewHub()
 	defer hub.Close()
 	store := triage.NewQueueStore(50, mlMock.URL)
@@ -101,10 +104,11 @@ func TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts(t
 	SetEventDrivenSettlement(true)
 	SetEventProducer(streaming.NewMockProducer())
 
+	// Boot in-process Go HTTP/WebSocket test server with seeded $100 payer/payee ledger wallets.
 	harness := newTestServerHarness(t, 100.0, 100.0)
 	defer harness.Server.Close()
 
-	// 1. Dial real RFC 6455 WebSocket client cleanly:
+	// 1. Dial real RFC 6455 WebSocket client cleanly and consume initial greeting frame:
 	conn, rdr := dialGatewayWS(t, harness.Server.URL)
 	defer conn.Close()
 	if _, err := ws.ReadFrame(rdr, false); err != nil {
@@ -184,6 +188,7 @@ func TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts(t
 	}
 	vResp.Body.Close()
 
+	// Read back the exact triaged WebSocket broadcast frame confirming real-time multi-tab analyst sync:
 	triagedFrame, err := ws.ReadFrame(rdr, false)
 	if err != nil {
 		t.Fatalf("reading triaged WS broadcast: %v", err)

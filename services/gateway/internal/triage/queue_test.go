@@ -25,6 +25,7 @@ func TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict(t *tes
 		t.Fatalf("expected CLEARED transaction to be ignored by triage queue")
 	}
 
+	// Seed built-in REVIEW + DECLINED diagnostic probe cases and assert band breakdown counters.
 	probes := BuildDiagnosticProbeCases()
 	for _, p := range probes {
 		if !store.RecordFlagged(p) {
@@ -32,6 +33,7 @@ func TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict(t *tes
 		}
 	}
 
+	// Verify PENDING filter returns both flagged cases partitioned evenly across REVIEW and DECLINED bands.
 	summary := store.List("PENDING", "ALL")
 	if summary.TotalCases != 2 || summary.PendingCount != 2 || summary.ReviewBandCount != 1 || summary.DeclinedBandCount != 1 {
 		t.Fatalf("unexpected triage summary counts: %+v", summary)
@@ -67,6 +69,7 @@ func TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict(t *tes
 		t.Fatalf("expected FALSE_POSITIVE status with timestamp, got %+v", updated)
 	}
 
+	// Verify pending count drops by 1 and reviewed / false_positive counters increment atomically.
 	after := store.List("PENDING", "ALL")
 	if after.PendingCount != 1 || after.ReviewedCount != 1 || after.FalsePositiveCount != 1 {
 		t.Fatalf("unexpected counts post-verdict: %+v", after)
@@ -74,6 +77,7 @@ func TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict(t *tes
 }
 
 func TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing(t *testing.T) {
+	// Spin up an isolated Fraud-ML `/v1/explain` mock to verify on-demand TreeSHAP hydration.
 	mockML := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/explain" {
 			http.NotFound(w, r)

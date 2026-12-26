@@ -28,6 +28,7 @@ import {
 } from '@/lib/shapTriage';
 import type { LiveTelemetryEvent } from '@/types/telemetry';
 
+// Lightweight browser WebSocket mock so Vitest verifies zero-refresh WS ingestion deterministically.
 class MockTriageWebSocket {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
@@ -48,6 +49,7 @@ class MockTriageWebSocket {
   onclose: ((ev: CloseEvent) => void) | null = null;
 
   constructor(url: string) {
+    // Capture every created socket so tests can simulate server pushes directly.
     this.url = url;
     MockTriageWebSocket.instances.push(this);
   }
@@ -58,16 +60,19 @@ class MockTriageWebSocket {
     this.readyState = MockTriageWebSocket.CLOSED;
   }
 
+  // Transition socket to OPEN and invoke React hook `onopen` handler.
   triggerOpen(): void {
     this.readyState = MockTriageWebSocket.OPEN;
     this.onopen?.(new Event('open'));
   }
 
+  // Simulate an inbound JSON telemetry frame arriving from Go `ws.Hub`.
   triggerMessage(payload: Record<string, unknown>): void {
     this.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent<string>);
   }
 }
 
+// Representative Day 61 borderline [30, 70) REVIEW fixture with opposing SHAP drivers (V14 risk vs V10 trust).
 const SAMPLE_CASE_REVIEW = {
   transaction_id: 'tx-review-6101',
   merchant_id: 'merchant_fx_01',
@@ -111,6 +116,7 @@ const SAMPLE_CASE_REVIEW = {
   ],
 };
 
+// High-severity >= 70% DECLINED fixture proving queue inspection across both flagged risk bands.
 const SAMPLE_CASE_DECLINED = {
   transaction_id: 'tx-declined-6102',
   merchant_id: 'merchant_crypto_99',
@@ -161,9 +167,11 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
   });
 
   it('computes exact Shapley Local Accuracy additivity and preserves reviewed queue status on WS merge', () => {
+    // Normalize raw snake_case API fixture and confirm strict |phi_j| descending factor rank.
     const normalized = normalizeTriageCase(SAMPLE_CASE_REVIEW);
     expect(normalized.explanationFactors[0]?.feature).toBe('V14'); // |1.92| > |-0.34|
 
+    // Assert exact Shapley Local Accuracy invariant: sum(phi_j) == 1.92 - 0.34 = +1.58, final z = -2.52.
     const breakdown = computeShapAdditivityBreakdown(
       normalized.explanationFactors,
       normalized.shapBaseValue,
@@ -174,6 +182,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
     expect(breakdown.riskIncreasingFactors).toHaveLength(1);
     expect(breakdown.riskDecreasingFactors).toHaveLength(1);
 
+    // Verify stale WS frames never clobber an analyst's saved CONFIRMED_FRAUD status during merge.
     const reviewed = { ...normalized, status: 'CONFIRMED_FRAUD' as const };
     const wsDuplicate: LiveTelemetryEvent = {
       kind: 'tx.event',
@@ -199,6 +208,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
   });
 
   it('displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click', async () => {
+    // Stub Gateway `/v1/triage/queue` returning one REVIEW case and one DECLINED case.
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith('/v1/triage/queue')) {
@@ -238,6 +248,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
   });
 
   it('submits CONFIRMED_FRAUD verdict via POST /verdict and updates pending/confirmed counters cleanly', async () => {
+    // Stub queue + POST `/verdict` so test proves end-to-end human determination state update.
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/v1/triage/queue')) {
@@ -300,6 +311,7 @@ describe('NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainabili
     const sock = MockTriageWebSocket.instances[0];
     if (!sock) throw new Error('Expected live WS socket instance');
 
+    // Push an unpersisted REVIEW event over WebSocket and confirm zero-reload triage visibility + Spaced Recall footer.
     act(() => {
       sock.triggerOpen();
       sock.triggerMessage({

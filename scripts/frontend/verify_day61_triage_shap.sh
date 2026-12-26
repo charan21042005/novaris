@@ -19,6 +19,7 @@ TEMP_GW_BIN="/tmp/novaris_gateway_day61_verify"
 GW_PID=""
 VITE_PID=""
 
+# Ensure Vite dev server and Go Gateway child processes always terminate cleanly on exit or error.
 cleanup() {
   if [[ -n "${VITE_PID}" ]] && kill -0 "${VITE_PID}" 2>/dev/null; then
     kill "${VITE_PID}" 2>/dev/null || true
@@ -32,15 +33,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# 1. Run Go unit + integration proofs for WebSocket hub, Triage QueueStore, and Day 59-61 Gateway suite.
 cd "${GATEWAY_DIR}"
 go test -v -count=1 ./internal/ws ./internal/triage
 go test -v -count=1 -run "TestDay59|TestDay60|TestDay61" .
 
+# 2. Verify React/TypeScript type safety, Vitest unit/UI tests, and production Vite bundle.
 cd "${FRONTEND_DIR}"
 npm run typecheck
 npm run test
 npm run build
 
+# 3. Compile and boot standalone Go Gateway on ephemeral port 18080 for full-stack HTTP probing.
 cd "${GATEWAY_DIR}"
 go build -o "${TEMP_GW_BIN}" .
 PORT="${GATEWAY_PORT}" "${TEMP_GW_BIN}" >/dev/null 2>&1 &
@@ -53,6 +57,7 @@ for _ in $(seq 1 40); do
   fi
 done
 
+# 4. Launch Vite proxy server forwarding `/api/gateway/*` to Go Gateway on port 18080.
 cd "${FRONTEND_DIR}"
 VITE_PROXY_GATEWAY_URL="${GATEWAY_URL}" VITE_PROXY_WS_URL="ws://127.0.0.1:${GATEWAY_PORT}" \
   node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port "${VITE_PORT}" --strictPort >/dev/null 2>&1 &
@@ -65,6 +70,7 @@ for _ in $(seq 1 40); do
   fi
 done
 
+# 5. Exercise live `/v1/triage/probe` -> `/queue` -> `/cases/{id}` -> `/verdict` (`CONFIRMED_FRAUD`) flow via Vite proxy.
 VITE_CHECK_URL="${VITE_URL}" node -e '
 const baseUrl = process.env.VITE_CHECK_URL;
 (async () => {
