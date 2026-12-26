@@ -42,6 +42,19 @@ export type WsConnectionState =
 export type WsProbeScenario = 'cleared' | 'review' | 'declined';
 
 /**
+ * Single ranked Lundberg TreeSHAP feature attribution returned by Go Gateway / FastAPI Fraud-ML.
+ */
+export interface ShapFactorItem {
+  readonly feature: string;
+  readonly human_label: string;
+  readonly feature_value: number;
+  readonly shap_log_odds: number;
+  readonly probability_delta_pct: number;
+  readonly abs_importance_share_pct: number;
+  readonly direction: string;
+}
+
+/**
  * Canonical normalized live transaction event rendered inside `LiveOpsFeedPane`
  * without refreshing the page (mirrors Go Gateway `ws.LiveTelemetryEvent`).
  */
@@ -63,6 +76,10 @@ export interface LiveTelemetryEvent {
   readonly breakerState?: string;
   readonly inferenceMs?: number;
   readonly gatewayMs?: number;
+  readonly shapBaseValue?: number;
+  readonly shapBaselineRiskPct?: number;
+  readonly shapFactors?: readonly ShapFactorItem[];
+  readonly explanationSummary?: string;
   readonly isProbe: boolean;
   readonly message: string;
   readonly timestamp: string;
@@ -91,6 +108,10 @@ export interface RawGatewayTelemetryFrame {
   readonly breaker_state?: string;
   readonly inference_ms?: number;
   readonly gateway_ms?: number;
+  readonly shap_base_value?: number;
+  readonly shap_baseline_risk_pct?: number;
+  readonly explanation_factors?: readonly ShapFactorItem[];
+  readonly explanation_summary?: string;
   readonly is_probe?: boolean;
   readonly message?: string;
   readonly timestamp?: string;
