@@ -45,6 +45,7 @@ interface ShellHeaderProps {
 const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
   { id: 'telemetry', label: 'Live WS Stream' },
+  { id: 'triage', label: 'Analyst Triage' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },
   { id: 'blueprint', label: 'Proxy & Architecture' },
 ];

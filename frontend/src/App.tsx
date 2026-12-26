@@ -18,6 +18,7 @@
 // ==============================================================================
 
 import { useEffect, useState } from 'react';
+import { AnalystTriagePane } from '@/components/AnalystTriagePane';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
 import { LiveOpsFeedPane } from '@/components/LiveOpsFeedPane';
@@ -107,13 +108,14 @@ export function App() {
             <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
           )}
           {activeView === 'telemetry' && <LiveOpsFeedPane stream={wsStream} theme={theme} />}
+          {activeView === 'triage' && (
+            <AnalystTriagePane stream={wsStream} env={env} theme={theme} />
+          )}
           {activeView === 'vdom-probe' && <VirtualDomProbe />}
           {activeView === 'blueprint' && (
             <ArchitectureBlueprintPane env={env} theme={theme} />
           )}
-          {(activeView === 'triage' ||
-            activeView === 'checkout' ||
-            activeView === 'mlops') &&
+          {(activeView === 'checkout' || activeView === 'mlops') &&
             activeNavItem && (
               <ScheduledModulePlaceholder
                 item={activeNavItem}

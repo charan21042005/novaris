@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 60 Ops ECharts Live',
+    buildPhase: 'Phase 5 • Day 61 SHAP Triage Live',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -49,7 +49,7 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
   {
     id: 'triage',
     label: 'Analyst SHAP Triage',
-    shortBadge: 'D61',
+    shortBadge: 'SHAP',
     section: 'Scheduled Modules',
     description: 'Calibrated [30, 70) flagged transaction queue with ranked TreeSHAP reasons.',
   },
@@ -130,12 +130,12 @@ export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object
   {
     id: 'shap-triage',
     route: 'triage',
-    dayLabel: 'DAY 61 • NEXT',
+    dayLabel: 'DAY 61 • LIVE NOW',
     title: 'Analyst Triage & SHAP Workbench',
     stack: 'TreeSHAP Attribution • 30-70 Queue',
     summary:
       'Human-in-the-loop queue rendering ranked SHAP drivers to persist confirmed fraud_reviews labels.',
-    status: 'NEXT_DAY_61',
+    status: 'ACTIVE',
   },
   {
     id: 'checkout-wire',

@@ -75,9 +75,13 @@ describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dua
     fireEvent.click(screen.getByRole('button', { name: /Expand sidebar navigation/i }));
     expect(desktopAside).toHaveAttribute('data-collapsed', 'false');
 
-    // Navigate via desktop sidebar to scheduled Day 61 Triage UI route:
+    // Navigate via desktop sidebar to live Day 61 Analyst SHAP Triage route:
     fireEvent.click(within(desktopAside).getByRole('button', { name: /Analyst SHAP Triage/i }));
-    expect(screen.getByTestId('scheduled-route-triage')).toBeInTheDocument();
+    expect(screen.getByTestId('analyst-triage-pane')).toBeInTheDocument();
+
+    // Navigate via desktop sidebar to scheduled Day 63-64 Checkout route & confirm placeholder:
+    fireEvent.click(within(desktopAside).getByRole('button', { name: /Checkout Simulator/i }));
+    expect(screen.getByTestId('scheduled-route-checkout')).toBeInTheDocument();
 
     // Navigate back cleanly via placeholder footer button:
     fireEvent.click(screen.getByRole('button', { name: /Return to UI Foundation Shell/i }));
