@@ -156,6 +156,9 @@ flowchart TD
 * 👉 **[internal/streaming/ README](./streaming/README.md):** In-depth documentation covering Apache Kafka KRaft cluster architecture, deterministic Murmur2 partition routing, topic provisioning, and pure-Go administration.
 * 👉 **[internal/outbox/ README](./outbox/README.md):** In-depth documentation covering the Transactional Outbox pattern, single-transaction dual-write elimination, non-blocking `FOR UPDATE SKIP LOCKED` polling, and simulated crash recovery.
 * 👉 **[internal/redis/ README](./redis/README.md):** In-depth documentation covering in-memory key-value caching, atomic mutual exclusion (`SETNX`), Time-To-Live (`TTL`) lifecycle, and virtual clock testing mechanics.
+* 👉 **[internal/resilience/ README](./resilience/README.md):** Phase 3 Martin Fowler `CircuitBreaker`, keep-alive `HTTPFraudScoringClient`, and Day 53 deterministic `RuleFallbackPolicy`.
+* 👉 **[internal/ws/ README](./ws/README.md):** Phase 5 Days 59–60 pure-Go RFC 6455 codec, concurrent WebSocket Hub (`GET /ws`, `POST /v1/ws/probe`), and sliding `O(1)` P50/P95/P99 latency metrics (`GET /v1/ops/metrics`).
+* 👉 **[internal/triage/ README](./triage/README.md):** Phase 5 Day 61 thread-safe flagged `REVIEW`/`DECLINED` queue (`QueueStore`), `/v1/explain` TreeSHAP hydration, and `fraud_reviews` SQL persistence.
 
 ---
 

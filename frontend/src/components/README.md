@@ -9,10 +9,10 @@
 ### Declarative React 19 Functional Components With Zero-Mock Honesty & Interactive Virtual DOM Reconciliation (`Day 57+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_60_VERIFIED_(ECharts_%2B_Shadcn_%2B_WS)-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 60" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_61_VERIFIED_(SHAP_Triage_%2B_ECharts_%2B_WS)-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 61" />
   <img src="https://img.shields.io/badge/React-19.3.1_Automatic_JSX-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/Accessibility-ARIA_Tablist_%2B_Radix_UI-00E676?style=flat-square&logo=accessibility&logoColor=white" alt="Accessibility" />
-  <img src="https://img.shields.io/badge/Vitest-19%2F19_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Vitest-23%2F23_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
 </p>
 
 ---
@@ -30,7 +30,8 @@
 | File | Component Export | Role in Operations Shell | Link |
 | :--- | :--- | :--- | :---: |
 | **`ui/`** | Owned Shadcn UI accessible component primitives | `button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx` | [`ui/README.md`](./ui/README.md) |
-| **`charts/`** | Apache ECharts tree-shaken live telemetry deck | `EChartCanvas.tsx`, `OpsChartsDeck.tsx` (Throughput, `P50/P95/P99` vs 12ms SLA, Histogram, Donut) | [`charts/README.md`](./charts/README.md) |
+| **`charts/`** | Apache ECharts tree-shaken live telemetry & SHAP deck | `EChartCanvas.tsx`, `OpsChartsDeck.tsx`, `ShapDriversChart.tsx` (Throughput, P99 SLA, Histogram, Donut, Diverging SHAP) | [`charts/README.md`](./charts/README.md) |
+| **`AnalystTriagePane.tsx`** | `AnalystTriagePane` | Dual-pane Day 61 fraud triage console (`REVIEW`/`DECLINED` queue, Shapley local-accuracy bar, diverging ECharts drivers, `Confirm Fraud`/`False Positive` audit actions, Spaced Recall card) | [`AnalystTriagePane.tsx`](./AnalystTriagePane.tsx) |
 | **`LiveOpsFeedPane.tsx`** | `LiveOpsFeedPane` | Unified Day 59/60 live command console combining `OpsChartsDeck` + zero-refresh WS event stream table, RTT ping & burst probes | [`LiveOpsFeedPane.tsx`](./LiveOpsFeedPane.tsx) |
 | **`SidebarNav.tsx`** | `SidebarNav` | Collapsible desktop sticky rail (`276px <-> 76px`) + accessible `<1024px` mobile drawer with active route highlighting | [`SidebarNav.tsx`](./SidebarNav.tsx) |
 | **`ScheduledModulePlaceholder.tsx`** | `ScheduledModulePlaceholder` | Clean Shadcn placeholder frame for scheduled Day `59–70` views (`telemetry`, `triage`, `checkout`, `mlops`) with zero mock data | [`ScheduledModulePlaceholder.tsx`](./ScheduledModulePlaceholder.tsx) |

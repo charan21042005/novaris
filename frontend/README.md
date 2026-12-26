@@ -10,12 +10,12 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_60_ECharts_Deck_VERIFIED-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 60" />
+  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_61_SHAP_Triage_VERIFIED-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 61" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_Virtual_DOM)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(Strict_Mode)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM_HMR)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/TailwindCSS_%2B_Shadcn-v4.3.5_%2B_Radix_UI_(Dual_Theme)-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind v4" />
-  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(19%2F19_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 19/19" />
+  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(23%2F23_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 23/23" />
 </p>
 
 ---
@@ -31,7 +31,7 @@ The **`/frontend`** workspace is NOVARIS's real-time human visibility and interv
 2. **Day 58 — UI Foundation (`TailwindCSS v4 + Shadcn UI` — `LIVE NOW`):** `@tailwindcss/vite` `@theme inline` styling, `components.json` + owned `src/components/ui/*` primitives (`Button`, `Badge`, `Card`, `Tabs`, `Separator`), `cn()` utility (`lib/utils.ts`), collapsible desktop `SidebarNav` + mobile drawer, scheduled `Days 59–70` placeholders, and instant Dark Obsidian <-> Daylight Slate polarity (`10/10` Vitest specs).
 3. **Day 59 — Full-Duplex WebSocket Stream (`VERIFIED`):** Persistent `ws://` (`useNovarisWebSocket` + `LiveOpsFeedPane`) pushing live `/v1/payments` & probe decisions with zero polling (`DAY_59_WEBSOCKET_LIVE_VERIFIED`).
 4. **Day 60 — Live Telemetry (`Apache ECharts` — `LIVE NOW`):** Tree-shaken `echarts/core` 4-panel command deck (`30s TPS Stacked Bar+Spline`, `P50/P95/P99 vs 12.0ms SLA MarkLine`, `6-Bin Latency Histogram`, `Verdict Exposure Donut` — `19/19` Vitest specs + `DAY_60_ECHARTS_DASHBOARD_VERIFIED`).
-5. **Day 61 — Analyst Triage Workbench:** Interactive `[30, 70)` `REVIEW` queue visualizing per-case **TreeSHAP** risk drivers.
+5. **Day 61 — Analyst Triage Workbench (`SHAP Visualization` — `LIVE NOW`):** Interactive `[30, 70)` `REVIEW` & `>= 70` `DECLINED` inspection queue (`AnalystTriagePane` + `ShapDriversChart` diverging ECharts + `shapTriage.ts`) visualizing exact Lundberg TreeSHAP risk drivers ($\phi_0 + \sum \phi_j = z$), zero-refresh WebSocket flagged sync, and `CONFIRMED_FRAUD`/`FALSE_POSITIVE` persistence (`23/23` Vitest specs + `DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`).
 6. **Days 63–64 — Merchant Checkout Simulator & `TanStack Query` Wiring:** End-to-end zero-mock payment submission -> scoring -> triage workflow.
 
 ---
@@ -62,7 +62,8 @@ frontend/
 │   ├── App.test.tsx                     # 5 automated DOM, Virtual DOM & config specs
 │   ├── ui.test.tsx                      # 5 Tailwind + Shadcn UI & theme specs
 │   ├── websocket.test.tsx               # 5 Day 59 WebSocket push, ring-buffer & backoff specs
-│   └── echarts.test.tsx                 # 4 Day 60 Apache ECharts quantile, EWMA & burst specs
+│   ├── echarts.test.tsx                 # 4 Day 60 Apache ECharts quantile, EWMA & burst specs
+│   └── triage.test.tsx                  # 4 Day 61 SHAP additivity math, ECharts bar & verdict specs
 ├── dist/                                # [Gitignored] Compiled production bundle (`npm run build`)
 └── node_modules/                        # [Gitignored] Installed npm packages (`npm install`)
 ```
@@ -73,7 +74,7 @@ frontend/
 | :--- | :--- | :---: |
 | **`components.json`** | Shadcn UI CLI & path-alias schema manifest (`new-york`, `rsc: false`, `lucide`) | [`components.json`](./components.json) |
 | **`src/`** | Application source (`App.tsx`, `main.tsx`, `hooks/`, `lib/`, `components/charts/`, `components/ui/`, `config/`, `styles/`, `types/`) | [`src/README.md`](./src/README.md) |
-| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`19/19` passed) | [`tests/README.md`](./tests/README.md) |
+| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`23/23` passed) | [`tests/README.md`](./tests/README.md) |
 | **`index.html`** | Single-root HTML5 entry template + inline SVG favicon | [`index.html`](./index.html) |
 | **`package.json`** | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`) & pinned React 19 / Vite 8 / TS 7 deps | [`package.json`](./package.json) |
 | **`package-lock.json`** | Exact resolved npm package lockfile (`0` audit vulnerabilities) | [`package-lock.json`](./package-lock.json) |
@@ -104,13 +105,14 @@ npm run build
 npm run dev
 ```
 
-Or execute the full cross-platform **Days 57–60 Live Verification Gates** (typecheck + `19/19` Vitest + Vite build + live Go-to-Vite WebSocket & ECharts E2E) from repo root:
+Or execute the full cross-platform **Days 57–61 Live Verification Gates** (typecheck + `23/23` Vitest + Vite build + live Go-to-Vite WebSocket, ECharts & Analyst SHAP Triage E2E) from repo root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
 ```
 
 ---

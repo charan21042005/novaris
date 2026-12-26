@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Completed" />
   <img src="https://img.shields.io/badge/Phase_3-Zero--Race_Safety-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Completed" />
   <img src="https://img.shields.io/badge/Phase_4-Fraud_AI_Engine-00E676?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Completed" />
-  <img src="https://img.shields.io/badge/Phase_5-Days_57--60_(Live_ECharts)-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Phase 5 Days 57-60 Verified" />
+  <img src="https://img.shields.io/badge/Phase_5-Days_57--61_(SHAP_Triage)-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Phase 5 Days 57-61 Verified" />
   <br />
   <img src="https://img.shields.io/badge/Throughput-3%2C500%2B_TPS-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/P99_Latency-%3C_40ms-0288D1?style=flat-square&logo=clockify&logoColor=white" alt="Latency" />
@@ -231,18 +231,18 @@ novaris/
 │   ├── adr/                          # Architecture Decision Records (`ADR-0001` .. `ADR-0018`)
 │   ├── ADR-002-concurrency-design-decisions.md
 │   └── README.md
-├── frontend/                         # [Phase 5 Active: Days 57–60 Verified] React 19 + TS + Tailwind v4 + Shadcn UI + WS + ECharts
+├── frontend/                         # [Phase 5 Active: Days 57–61 Verified] React 19 + TS + Tailwind v4 + Shadcn UI + WS + ECharts + SHAP Triage
 │   ├── components.json               # Shadcn UI CLI config (`new-york`, `rsc: false`, Lucide)
-│   ├── src/                          # App, LiveOpsFeedPane, charts/{EChartCanvas,OpsChartsDeck}, hooks/useNovarisWebSocket, lib/opsMetrics
-│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library specs (`19/19 PASSED` across Days 57–60)
+│   ├── src/                          # App, LiveOpsFeedPane, AnalystTriagePane, charts/{EChartCanvas,OpsChartsDeck,ShapDriversChart}, hooks/, lib/{opsMetrics,shapTriage}
+│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library specs (`23/23 PASSED` across Days 57–61)
 │   └── vite.config.ts                # Native ESM dev server (:5173), @tailwindcss/vite, /api & /ws proxies, echarts-vendor (-49%)
 ├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
 ├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
 ├── scripts/                          # PowerShell & Bash runners (frontend/verify_day57..60, chaos, pprof, regression)
 ├── services/
-│   ├── gateway/                      # Ingestion API, RFC 6455 WS Hub (`/ws`, `/v1/ops/metrics`) & Core Ledger (Go 1.22+, HTTP 8080)
+│   ├── gateway/                      # Ingestion API, RFC 6455 WS Hub (`/ws`, `/v1/ops/metrics`, `/v1/triage/*`) & Core Ledger (Go 1.22+, HTTP 8080)
 │   │   ├── cmd/                      # 35+ audit, verifier, token & benchmark CLI entrypoints
-│   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming, ws (`O(1)` ring)
+│   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming, ws (`O(1)` ring), triage (SHAP queue)
 │   ├── settlement/                   # Async Kafka Settlement Worker (main.go, consumer.go, pprof.go)
 │   ├── enrichment/                   # Real-Time Kafka -> Redis Feast Feature Enricher (Dockerfile, consumer.go)
 │   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, Feast, ONNX Runtime, TreeSHAP)
@@ -250,7 +250,7 @@ novaris/
 │       ├── feature_repo/             # Canonical Feast Feature Store (Entities, FileSources, @on_demand UDF, SQLite/Redis)
 │       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
 │       ├── models/                   # Serialized xgb_fraud_baseline_v1.{json,onnx} + SHA-256 .meta.json
-│       ├── notebooks/                # Executed notebooks (Days 44–56 & Day 60: 14 notebooks, 137 PNG multi-panel visuals, err=0)
+│       ├── notebooks/                # Executed notebooks (Days 44–56 & Days 60–61: 15 notebooks, 157 PNG multi-panel visuals, err=0)
 │       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX/SHAP/Feast/Kafka/Breaker/Threshold/Load reports
 │       ├── tests/                    # Automated pytest suite (66/66 tests across Days 43–55)
 │       ├── Dockerfile                # Unprivileged runtime container bundling app/ + models/
@@ -295,7 +295,7 @@ curl -X GET http://localhost:8080/healthz
 curl -X GET http://localhost:8080/v1/ops/metrics
 ```
 
-### 4. Launch the Live Phase 5 Operations Dashboard (`Days 57–60`)
+### 4. Launch the Live Phase 5 Operations & SHAP Triage Dashboard (`Days 57–61`)
 ```bash
 # Terminal 1 — Go API Gateway + RFC 6455 WebSocket Hub (:8080):
 cd services/gateway && go run .
@@ -316,10 +316,10 @@ Every milestone across the 84-day curriculum is documented with textbook-grade d
 | **Phase 2** | Days 15–28 | Distributed Streaming Core, Apache Kafka KRaft, Transactional Outbox Relay, DLQ Routing, Redlock & Event-Driven Settlement | [Phase 2 Vault](bin/Daily_Actions/Phase_2_Streaming_Core/README.md) • [Runbook](bin/Daily_Actions/Phase_2_Streaming_Core/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 3** | Days 29–42 | Concurrency Safety (`CAP`, 5-Node Redlock, MVCC OCC, Circuit Breaker, Live `k6` 10x Load, Red-Team Double-Spend Block, Chaos Recovery, `pprof`, `ADR-002`) | [Phase 3 Vault](bin/Daily_Actions/Phase_3_Concurrency_Safety/README.md) • [Runbook](bin/Daily_Actions/Phase_3_Concurrency_Safety/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
 | **Phase 4** | Days 43–56 | Real-Time Adaptive Fraud Intelligence Engine (FastAPI, XGBoost $\to$ ONNX `<12ms`, TreeSHAP, Canonical Feast `0.67.0` Store, Kafka `segmentio/kafka-go`, Live Go `CircuitBreaker` Fallback, Calibrated `0-30/30-70/70-100` Bands, Grafana `k6` `HTTP P99 = 9.54ms`, Go `phase4audit` `6.88ms`, `71/71` Pytest, `13/13` Notebooks & [`ADR-0018`](docs/adr/0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md)) | [Phase 4 Vault](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/README.md) • [Runbook](bin/Daily_Actions/Phase_4_Fraud_AI_Engine/COMMANDS_RUNBOOK.md) | ✅ *Completed (100% Certified)* |
-| **Phase 5** | Days 57–70 | **Days 57–60 Verified (`React 19`, `Vite 8`, `TailwindCSS v4`, `Shadcn UI`, Pure-Go RFC 6455 `WebSockets`, Tree-Shaken `Apache ECharts 6.1` `-49%`, Go `O(1)` `OpsMetricsTracker`, `19/19` Vitest, `20`-PNG EDA Notebook)** • *Upcoming Days 61–70:* `TreeSHAP` Analyst Triage UI, Checkout Simulator (`TanStack Query`), `Airflow` Retraining DAGs, `MLflow` Registry & `Evidently AI` Drift Monitoring | [Phase 5 Vault](bin/Daily_Actions/Phase_5_Frontend_MLOps/README.md) • [Runbook](bin/Daily_Actions/Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) • [Day 60 Log](bin/Daily_Actions/Phase_5_Frontend_MLOps/Day_60_Action_Log.md) | 🚧 *Active (Days 57–60 Verified)* |
+| **Phase 5** | Days 57–70 | **Days 57–61 Verified (`React 19`, `Vite 8`, `TailwindCSS v4`, `Shadcn UI`, Pure-Go RFC 6455 `WebSockets`, Tree-Shaken `Apache ECharts 6.1` `-49%`, Go `O(1)` `OpsMetricsTracker`, Explainable `TreeSHAP` Analyst Triage Queue + `fraud_reviews` Verdicts, `23/23` Vitest, `40` Days 60–61 Notebook PNGs)** • *Upcoming Days 62–70:* `Week 9 Review`, Checkout Simulator (`TanStack Query`), `Airflow` Retraining DAGs, `MLflow` Registry & `Evidently AI` Drift Monitoring | [Phase 5 Vault](bin/Daily_Actions/Phase_5_Frontend_MLOps/README.md) • [Runbook](bin/Daily_Actions/Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) • [Day 61 Log](bin/Daily_Actions/Phase_5_Frontend_MLOps/Day_61_Action_Log.md) | 🚧 *Active (Days 57–61 Verified)* |
 | **Phase 6** | Days 71–84 | Production Cloud Infrastructure, Chaos Engineering, Failure Injections & Production Capstone | `bin/Daily_Actions/Phase_6_Capstone/` | 📅 *Upcoming* |
 
-> 💡 **Detailed Day-by-Day Logs:** Consult the [Phase 5 Daily Action Logs (`Days 57–60`)](bin/Daily_Actions/Phase_5_Frontend_MLOps/README.md), [Day 60 Action Log](bin/Daily_Actions/Phase_5_Frontend_MLOps/Day_60_Action_Log.md), [Phase 1 Action Logs Index](bin/Daily_Actions/Phase_1_Design_and_Ledger/README.md#-phase-1-daily-action-logs-index-days-0114), or the [Master Daily Actions Index](bin/Daily_Actions/README.md).
+> 💡 **Detailed Day-by-Day Logs:** Consult the [Phase 5 Daily Action Logs (`Days 57–61`)](bin/Daily_Actions/Phase_5_Frontend_MLOps/README.md), [Day 61 Action Log](bin/Daily_Actions/Phase_5_Frontend_MLOps/Day_61_Action_Log.md), [Phase 1 Action Logs Index](bin/Daily_Actions/Phase_1_Design_and_Ledger/README.md#-phase-1-daily-action-logs-index-days-0114), or the [Master Daily Actions Index](bin/Daily_Actions/README.md).
 
 ---
 
