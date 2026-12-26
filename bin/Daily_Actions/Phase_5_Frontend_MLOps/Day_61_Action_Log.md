@@ -6,7 +6,7 @@
 </p>
 
 # 🕵️ NOVARIS • Engineering Action Log — DAY 61
-## Analyst Triage UI: Explainable TreeSHAP Diverging Visualization, Go `internal/triage` Bounded Queue, Live WebSocket Review Sync, `fraud_reviews` Verdict Persistence, Spaced Recall (`Days 50–51`) & 20-PNG Notebook (`Zero Mock Data`)
+## Analyst Triage UI: Explainable TreeSHAP Diverging Visualization, Go `internal/triage` Bounded Queue, Live WebSocket Review Sync, `fraud_reviews` Verdict Persistence, Spaced Recall (`Days 50–51`) & 25-PNG Notebook (`Zero Mock Data`)
 ### Phase 5 (`Week 9, Day 61`): Giving Human Fraud Analysts the Exact Same Additive Shapley Explainability Computed by NOVARIS's Sub-12ms Fraud AI Model
 
 <p align="center">
@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Go_Backend-internal%2Ftriage_(%2Fv1%2Ftriage%2F*)-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go Triage" />
   <img src="https://img.shields.io/badge/SQL_Target-fraud__reviews_(Day_66_Airflow)-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="SQL Target" />
   <img src="https://img.shields.io/badge/Spaced_Recall-Days_50--51_(SHAP_%2B_Feast)-9C27B0?style=flat-square&logo=redis&logoColor=white" alt="Spaced Recall" />
-  <img src="https://img.shields.io/badge/Notebook-20_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
+  <img src="https://img.shields.io/badge/Notebook-25_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
   <img src="https://img.shields.io/badge/Vitest-23%2F23_Specs_PASSED_(App_%2B_UI_%2B_WS_%2B_Charts_%2B_Triage)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 23/23" />
   <img src="https://img.shields.io/badge/Outcome-Analyst_can_see_risk_factors_per_case.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
 </p>
@@ -31,8 +31,8 @@
 > **Topic:** `Analyst Triage UI` (`SHAP visualization — give a human reviewer the same explainability the model computes.`)  
 > **Resources, Labs & Spaced Recall Completed:**  
 > * **R1 (Resource):** *Apache ECharts Documentation ([`echarts.apache.org/en/option.html`](https://echarts.apache.org/en/option.html) — horizontal diverging `bar` charts anchored around zero baseline for positive risk-increasing vs. negative risk-reducing TreeSHAP vectors inside React 19 `EChartCanvas` without inflating Vite chunks).*  
-> * **L2 (Flagged Queue + SHAP Lab):** *Implemented thread-safe Go flagged-case ring [`queue.go`](../../../services/gateway/internal/triage/queue.go) + REST endpoints (`GET /v1/triage/queue`, `GET /v1/triage/cases/{id}`, `POST /v1/triage/cases/{id}/verdict`, `POST /v1/triage/probe`) + RFC 6455 WebSocket flagged hooks ([`hub.go`](../../../services/gateway/internal/ws/hub.go), [`main.go`](../../../services/gateway/main.go)); engineered TypeScript Shapley normalization & local-accuracy verification [`shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts), diverging [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx), dual-pane [`AnalystTriagePane.tsx`](../../../frontend/src/components/AnalystTriagePane.tsx), & executed 20-visual notebook [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb).*  
-> * **L3 (Per-Case Risk Factor Verification):** *Executed Go `internal/triage` (`2/2`) + `internal/ws` (`6/6`), Gateway `TestDay59|TestDay60|TestDay61` (`3/3`), strict TypeScript (`0` errors), Vitest (`23/23`), tree-shaken Vite build (`2,874` modules, `echarts-vendor` unchanged at `191.57 kB` gzip), `42`-cell notebook (`20` PNGs, `0` errors), full Go monorepo sequential suite (`go test -p 1 -count=1 ./...`), & full-stack Week 9 E2E runner [`verify_day61_triage_shap.ps1`](../../../scripts/frontend/verify_day61_triage_shap.ps1).*  
+> * **L2 (Flagged Queue + SHAP Lab):** *Implemented thread-safe Go flagged-case ring [`queue.go`](../../../services/gateway/internal/triage/queue.go) + REST endpoints (`GET /v1/triage/queue`, `GET /v1/triage/cases/{id}`, `POST /v1/triage/cases/{id}/verdict`, `POST /v1/triage/probe`) + RFC 6455 WebSocket flagged hooks ([`hub.go`](../../../services/gateway/internal/ws/hub.go), [`main.go`](../../../services/gateway/main.go)); engineered TypeScript Shapley normalization & local-accuracy verification [`shapTriage.ts`](../../../frontend/src/lib/shapTriage.ts), diverging [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx), dual-pane [`AnalystTriagePane.tsx`](../../../frontend/src/components/AnalystTriagePane.tsx), & executed 25-visual notebook [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb).*  
+> * **L3 (Per-Case Risk Factor Verification):** *Executed Go `internal/triage` (`2/2`) + `internal/ws` (`6/6`), Gateway `TestDay59|TestDay60|TestDay61` (`3/3`), strict TypeScript (`0` errors), Vitest (`23/23`), tree-shaken Vite build (`2,874` modules, `echarts-vendor` unchanged at `191.57 kB` gzip), `52`-cell notebook (`25` PNGs, `0` errors), full Go monorepo sequential suite (`go test -p 1 -count=1 ./...`), & full-stack Week 9 E2E runner [`verify_day61_triage_shap.ps1`](../../../scripts/frontend/verify_day61_triage_shap.ps1).*  
 > * **Spaced Recall — After Day 61 (`Revisit Days 50–51: SHAP Explainability & the Feast Feature Store`):**  
 >   1. *Explain what problem Feast solves that a plain Python function computing features would not (`Canonical Feature Registry + Point-in-Time AS-OF Anti-Leakage Joins + Offline/Online 0.0e+00 Skew Parity`).*  
 >   2. *Describe what a SHAP value actually represents for one prediction (`Exact game-theoretic Shapley marginal contribution phi_j(x) in log-odds satisfying Local Accuracy phi_0 + sum(phi_j) == model_margin(x)`).*  
@@ -59,7 +59,7 @@
 15. [Line-by-Line Walkthrough: Pure TypeScript `shapTriage.ts` Reconciliation and Verdict Merging](#15-line-by-line-walkthrough-pure-typescript-shaptriagets-reconciliation-and-verdict-merging)
 16. [Line-by-Line Walkthrough: Modular `ShapDriversChart.tsx` Extending Day 60 `EChartCanvas`](#16-line-by-line-walkthrough-modular-shapdriverscharttsx-extending-day-60-echartcanvas)
 17. [Line-by-Line Walkthrough: `AnalystTriagePane.tsx` Dual-Pane Workbench and Accessibility](#17-line-by-line-walkthrough-analysttriagepanetsx-dual-pane-workbench-and-accessibility)
-18. [Executed Visualization Notebook Walkthrough (`day61_analyst_triage_shap_ui.ipynb` — 20 PNGs)](#18-executed-visualization-notebook-walkthrough-day61_analyst_triage_shap_uiipynb--20-pngs)
+18. [Executed Visualization Notebook Walkthrough (`day61_analyst_triage_shap_ui.ipynb` — 25 PNGs)](#18-executed-visualization-notebook-walkthrough-day61_analyst_triage_shap_uiipynb--25-pngs)
 19. [Practical Standalone Workshop 1: Build Exact Brute-Force `2^M` Shapley Values in Python](#19-practical-standalone-workshop-1-build-exact-brute-force-2m-shapley-values-in-python)
 20. [Practical Standalone Workshop 2: Build Sigmoid Probability Delta Converter in TypeScript](#20-practical-standalone-workshop-2-build-sigmoid-probability-delta-converter-in-typescript)
 21. [Practical Standalone Workshop 3: Build Standalone ECharts Diverging Waterfall HTML Widget](#21-practical-standalone-workshop-3-build-standalone-echarts-diverging-waterfall-html-widget)
@@ -135,7 +135,7 @@ On **Day 61**, NOVARIS connects **Phase 4's exact Lundberg TreeSHAP explainabili
 | **Apache ECharts Diverging Bars** | [`ShapDriversChart.tsx`](../../../frontend/src/components/charts/ShapDriversChart.tsx) reusing Day 60 `EChartCanvas` (`echarts/core`, toggleable `Log-Odds` vs `Prob Delta pp`) | `echarts-vendor` stays **191.57 kB gzip** (`+0 kB` vendor growth across `2,874` Vite modules) | ✅ PASS |
 | **Automated Frontend UI Suite** | [`triage.test.tsx`](../../../frontend/tests/triage.test.tsx) (`4/4` specs) + Days 57–60 suites | `npm run test`: **5 files / 23 specs PASSED** | ✅ PASS |
 | **Live Gateway <-> Vite Proxy E2E** | [`verify_day61_triage_shap.ps1`](../../../scripts/frontend/verify_day61_triage_shap.ps1) + `.sh` | Stamped **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`** | ✅ PASS |
-| **Executed EDA & XAI Notebook** | [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb) (`novaris-fraud-ml` kernel) | **`42` cells, `20` dark-obsidian multi-panel PNGs, `0` errors** (`157` total repo PNGs) | ✅ PASS |
+| **Executed EDA & XAI Notebook** | [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb) (`novaris-fraud-ml` kernel) | **`52` cells, `25` dark-obsidian multi-panel PNGs, `0` errors** (`162` total repo PNGs) | ✅ PASS |
 | **Full Monorepo Sequential Safety** | `go test -p 1 -count=1 ./...` across every Go package (`Phase 1–5`) | **0 failures across all packages** | ✅ PASS |
 
 ```mermaid
@@ -442,9 +442,9 @@ Look closely at how [`ShapDriversChart.tsx`](../../../frontend/src/components/ch
 
 ---
 
-## 18. Executed Visualization Notebook Walkthrough (`day61_analyst_triage_shap_ui.ipynb` — 20 PNGs)
+## 18. Executed Visualization Notebook Walkthrough (`day61_analyst_triage_shap_ui.ipynb` — 25 PNGs)
 
-We authored and executed [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb) (`42` cells: `21` Markdown tutorials + `21` beginner-commented Python code cells) on the real `Python (novaris-fraud-ml)` kernel scoring `xgb_fraud_baseline_v1.{json,onnx}` via `app.shap_explainer` with **20 high-resolution dark-obsidian visualizations** and **`0` execution errors**:
+We authored and executed [`day61_analyst_triage_shap_ui.ipynb`](../../../services/fraud-ml/notebooks/day61_analyst_triage_shap_ui.ipynb) (`52` cells: `26` Markdown tutorials + `26` beginner-commented Python code cells) on the real `Python (novaris-fraud-ml)` kernel scoring `xgb_fraud_baseline_v1.{json,onnx}` via `app.shap_explainer` with **25 high-resolution dark-obsidian visualizations** and **`0` execution errors**:
 
 | Visual # | Chart Title & Topic Covered | Core Engineering / Data Science Insight Proven |
 | :---: | :--- | :--- |
@@ -467,7 +467,12 @@ We authored and executed [`day61_analyst_triage_shap_ui.ipynb`](../../../service
 | **Visual 17** | **Analyst Queue Precision & Investigation Time Reduction (`Plain Score` vs `SHAP Workbench`)** | Models investigation speedup (`~4.8 min -> ~1.1 min` per case) when root causes appear upfront. |
 | **Visual 18** | **SHAP Grouping Axiom & PCA (`V1–V28`) Co-Attribution Concentration (`Lorenz / Gini`)** | Shows top `5` drivers typically capture `> 85%` of total `sum(|phi_j|)`, validating compact 8-bar ECharts charts. |
 | **Visual 19** | **PostgreSQL `fraud_reviews` Feedback Matrix (Confusion-Aware Label Yield)** | Tracks `CONFIRMED_FRAUD` recall recovery and `FALSE_POSITIVE` merchant threshold feedback. |
-| **Visual 20** | **Verified Day 61 Multi-Layer Audit Scorecard (`Go + React + ECharts + SHAP + Notebook`)** | Prints live measured pass matrix summarizing all Day 61 gates cleanly. |
+| **Visual 20** | **Verified Day 61 Multi-Layer Audit Scorecard (`Go + React + ECharts + SHAP + Notebook`)** | Prints live measured pass matrix summarizing all Day 61 baseline gates cleanly. |
+| **Visual 21** | **Shannon Mutual Information $I(X_j; Y)$ vs Global `mean(\|TreeSHAP\|)` Magnitude** | Connects Claude Shannon conditional entropy reduction (`0.0179` bits $H(Y)$) linearly to top fraud drivers. |
+| **Visual 22** | **XGBoost 2nd-Order Taylor Curvature ($h = p(1-p)$) & Optimal Leaf Score `w*`** | Shows gradient Hessian curvature peaking inside `REVIEW [30, 70)` and L2 $\lambda$ shrinkage slopes. |
+| **Visual 23** | **Hand-Traced 2-Split Fraud Tree `EXTEND/UNWIND` Coalition Decomposition Proof** | Proves $\phi_0 (-3.20) + \phi_{\text{Amount}} (+4.05) + \phi_{\text{V14}} (+3.15) \equiv +4.000000$ visually across all 4 subsets. |
+| **Visual 24** | **Multi-Analyst `M/M/c` & Little's Law Staffing Knee (`5,000 TPS` Peak)** | Proves `-77%` staffing compression (`902` -> `207` analysts @ $\rho = 0.80$) when SHAP drops triage time `4.8m -> 1.1m`. |
+| **Visual 25** | **ZRender HiDPI Pixel Budget (`DPR 1x/2x/3x`) & 3-Ring Verification Sign-Off** | Audits `2x`/`3x` Canvas Retina megapixels (`0.15 -> 1.36 MP`) alongside Day 61's complete 25-Visual certification (`DAY_61_ALL_25_VISUALS_VERIFIED`). |
 
 ## 19. Practical Standalone Workshop 1: Build Exact Brute-Force `2^M` Shapley Values in Python
 
@@ -1291,10 +1296,10 @@ redis: 2026/12/26 10:41:24 pool.go:914: redis: connection pool: failed to dial a
 2026/12/26 10:41:26 [HTTP] POST /v1/triage/cases/triage-probe-9a50a1c5/verdict from 127.0.0.1:56901 in 419.2µs
 ```
 
-### 26.4 Executed 20-PNG Day 61 Notebook Count Audit (`day61_analyst_triage_shap_ui.ipynb`)
+### 26.4 Executed 25-PNG Day 61 Notebook Count Audit (`day61_analyst_triage_shap_ui.ipynb`)
 
 ```text
-NB_FILE=day61_analyst_triage_shap_ui.ipynb NB_CELLS=42 NB_PNGS=20 NB_ERRORS=0
+NB_FILE=day61_analyst_triage_shap_ui.ipynb NB_CELLS=52 NB_PNGS=25 NB_ERRORS=0
 ```
 
 ---
@@ -1315,7 +1320,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
 
-# 3. Execute Day 61 Jupyter notebook on novaris-fraud-ml kernel (20 PNGs):
+# 3. Execute Day 61 Jupyter notebook on novaris-fraud-ml kernel (25 PNGs):
 .\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml services\fraud-ml\notebooks\day61_analyst_triage_shap_ui.ipynb
 ```
 
@@ -4547,8 +4552,8 @@ With **Day 61** verified cleanly:
 | **F29** | Total React/Vitest specs passing across Days 57–61? | **`23/23` PASS** across `5` files (`triage.test.tsx` adds `4/4`). |
 | **F30** | Exact Day 61 Vite build module count? | **`2,874` modules transformed**. |
 | **F31** | Command prefix selecting NOVARIS ML Python virtual environment? | **`services\fraud-ml\.venv\Scripts\python.exe`** (`novaris-fraud-ml` Jupyter kernel). |
-| **F32** | Number of cells & PNGs inside `day61_analyst_triage_shap_ui.ipynb`? | **`42` cells, `20` multi-panel dark PNGs, `0` errors**. |
-| **F33** | Total embedded PNG visuals across all 15 repo notebooks? | **`157` PNGs**. |
+| **F32** | Number of cells & PNGs inside `day61_analyst_triage_shap_ui.ipynb`? | **`52` cells, `25` multi-panel dark PNGs, `0` errors**. |
+| **F33** | Total embedded PNG visuals across all 15 repo notebooks? | **`162` PNGs**. |
 | **F34** | Official Day 61 live end-to-end verification stamp? | **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**. |
 | **F35** | Why keep `persistVerdictSQL` outside `s.mu.Lock()`? | Never block in-memory queue reads behind synchronous database network I/O. |
 | **F36** | Why copy `ExplanationFactors` inside `RecordFlagged`? | Prevents external slice mutation races under `-race`. |
@@ -4615,7 +4620,7 @@ With **Day 61** verified cleanly:
 | **F90** | Which Phase 5 milestone runs immediately after Day 61 (`Day 62`)? | **`Day 62: Week 9 Buffer & Review`** (`React state re-renders on WS arrival`, `Kafka -> Analyst screen flow`). |
 | **F91** | Which Phase 5 milestone connects real shopper clicks right into this queue (`Day 63`)? | **`Day 63: Merchant Checkout Simulator UX`**. |
 | **F92** | Which Week 10 tool will pull Day 61's `CONFIRMED_FRAUD` & `FALSE_POSITIVE` verdicts nightly? | **`Apache Airflow` (`Day 66 Retraining DAG`)** + **`MLflow` (`Day 67 Registry`)**. |
-| **F93** | Total Vitest + Go + Notebook proofs verified on Day 61? | **`23/23` Vitest**, **full Go `go test -p 1 -count=1 ./...` (`0` fails)**, **`20`-PNG notebook (`0` errors)**, **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**. |
+| **F93** | Total Vitest + Go + Notebook proofs verified on Day 61? | **`23/23` Vitest**, **full Go `go test -p 1 -count=1 ./...` (`0` fails)**, **`25`-PNG notebook (`0` errors)**, **`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`**. |
 | **F94** | Total Worked Drills & Study Flashcards inside this Day 61 Encyclopedia? | **`135` Worked Drills** & **`140` Flashcards (`67` Sections Complete)**. |
 | **F95** | Official Day 61 Curriculum Outcome Certified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
@@ -4678,7 +4683,7 @@ Financial analysts spend `8`-hour shifts inside triage queues, so ergonomic UI e
 101. **Drill 101:** In Python Workshop 1, why did `(V14, Ratio)` coalition jump to `-0.15` instead of adding `V14` + `Ratio` linearly? *Non-linear **feature interaction** across splits in gradient-boosted trees — proving why Shapley averages over all $2^M$ coalitions!*
 102. **Drill 102:** What makes `tree_path_dependent` TreeSHAP faster at startup than `interventional` SHAP? *Needs zero background dataset array cached in RAM — uses exact tree node cover counts compiled inside `xgb_fraud_baseline_v1.json`!*
 103. **Drill 103:** Which script tests both Windows PowerShell and Bash CI environments for Day 61? *[verify_day61_triage_shap.ps1](../../../scripts/frontend/verify_day61_triage_shap.ps1) and [verify_day61_triage_shap.sh](../../../scripts/frontend/verify_day61_triage_shap.sh).*
-104. **Drill 104:** How many total multi-panel PNG figures now exist across NOVARIS's 15 notebooks (`Days 44–56 + 60–61`)? **`157` executed PNG charts (`0` errors).**
+104. **Drill 104:** How many total multi-panel PNG figures now exist across NOVARIS's 15 notebooks (`Days 44–56 + 60–61`)? **`162` executed PNG charts (`0` errors).**
 105. **Drill 105:** Final sanity check after `ShapDriversChart.tsx` commit (`604c1f7`): Did `npm run typecheck`, `npm run test` (`5 files / 23 passed`), `go test -p 1 -count=1 ./...`, `verify_day61_triage_shap.ps1`, and GFM checks all pass cleanly? *YES — verified cleanly across every stack with clean working tree on `origin/main`!*
 
 ### 55.2 Bonus Mastery Flashcards (`F96–F115`)
@@ -5068,8 +5073,8 @@ How do you size a live bank fraud desk without building an infinite backlog? App
 | **F134** | Why run `go test -p 1 -count=1 ./...` serially on full monorepo sweeps? | Avoids parallel package CPU contention on throughput SLA tests (`>5k msgs/sec`). |
 | **F135** | Note when running Go `-race` on 32-bit Windows MinGW hosts? | Requires 64-bit CGO (`gcc` x86_64 on Linux/WSL2/CI); Windows native tests run clean without `-race`. |
 | **F136** | Total lines in upgraded `COMMANDS_RUNBOOK.md` (`Section 5.1–5.12`)? | **`929` lines**. |
-| **F137** | Total cells & dark PNG visuals in `day61_analyst_triage_shap_ui.ipynb`? | **`42` cells, `20` PNGs, `0` errors**. |
-| **F138** | Total executed PNG figures across all `15` notebooks (`Days 44–61`)? | **`157` PNGs (`0` errors)**. |
+| **F137** | Total cells & dark PNG visuals in `day61_analyst_triage_shap_ui.ipynb`? | **`52` cells, `25` PNGs, `0` errors**. |
+| **F138** | Total executed PNG figures across all `15` notebooks (`Days 44–61`)? | **`162` PNGs (`0` errors)**. |
 | **F139** | Total Sections, Drills & Flashcards inside this Day 61 Encyclopedia? | **`76` Sections, `155` Worked Drills, `155` Flashcards**. |
 | **F140** | Official Day 61 Milestone Outcome Verified End-to-End? | **`Analyst can see risk factors per case.`** (`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`) |
 
@@ -5213,7 +5218,7 @@ Watch the console print `[WS FRAME]` with `novaris.fraud.triaged` immediately af
 152. **Drill 152:** What keeps ECharts bar memory flat after 100 tab navigations in `AnalystTriagePane`? *`EChartCanvas` executes `resizeObserver.disconnect()` + `chartInstance.dispose()` in `useEffect` cleanup!*
 153. **Drill 153:** Explain why Mutual Information $I(X_j; Y) = H(Y) - H(Y|X_j)$ stays high for `V14`. *Observing negative `V14` drastically cuts residual conditional fraud uncertainty $H(Y|X_{\text{V14}})$.*
 154. **Drill 154:** In `verify_day61_triage_shap.sh` (Bash) vs `.ps1` (PowerShell), which verification stamp prints on exit 0? *`DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`.*
-155. **Drill 155:** Total Sections, Drills, Flashcards & Notebook PNGs now delivered across Day 61? *`76` Sections, `155` Drills, `155` Flashcards, `20` executed Day 61 Notebook PNGs (`157` repo total), `0` errors!*
+155. **Drill 155:** Total Sections, Drills, Flashcards & Notebook PNGs now delivered across Day 61? *`76` Sections, `155` Drills, `155` Flashcards, `25` executed Day 61 Notebook PNGs (`162` repo total), `0` errors!*
 
 ### 75.2 Final Encyclopedia Mastery Flashcards (`F141–F155`)
 
@@ -5243,7 +5248,7 @@ Watch the console print `[WS FRAME]` with `novaris.fraud.triaged` immediately af
 
 ### 🏆 Official Day 61 Principal Engineering Encyclopedia Seal (`76` Sections Complete)
 
-> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), hand-traced TreeSHAP proof, **Spaced Recall (`Days 50–51 Feast + SHAP`)**, 4 complete runnable mini-projects (`Go`, `Python`, `TS`, `HTML`), Information Theory & XGBoost Taylor derivation, SRE `M/M/c` staffing math, executed `20`-PNG dark-obsidian notebook (`42` cells, `0` errors), **`155` worked drills**, **`155` flashcards**, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
+> **Certified:** **Day 61 (`Phase 5 — Week 9, Analyst Triage UI`)** delivers verified Go `internal/triage` bounded flagged queueing (`/v1/triage/*` + `fraud_reviews` SQL), live RFC 6455 WebSocket TreeSHAP streaming (`SetOnFlaggedEvent` + `novaris.fraud.triaged`), pure TypeScript `shapTriage.ts` Shapley Local Accuracy math, modular Apache ECharts diverging driver visualization (`+0.00 kB` vendor bundle growth), hand-traced TreeSHAP proof, **Spaced Recall (`Days 50–51 Feast + SHAP`)**, 4 complete runnable mini-projects (`Go`, `Python`, `TS`, `HTML`), Information Theory & XGBoost Taylor derivation, SRE `M/M/c` staffing math, executed `25`-PNG dark-obsidian notebook (`52` cells, `0` errors), **`155` worked drills**, **`155` flashcards**, complete verbatim Source Appendices A–C, and zero-failure verification across Go, Vitest (`23/23`), Vite (`2,874` modules), and GFM documentation (**`Analyst can see risk factors per case.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
