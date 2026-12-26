@@ -135,7 +135,7 @@ export function ShapDriversChart({
   return (
     <EChartCanvas
       option={option}
-      heightClassName="h-[260px]"
+      heightPx={260}
       testId="echart-shap-drivers"
       ariaLabel="TreeSHAP diverging feature attribution chart"
     />
