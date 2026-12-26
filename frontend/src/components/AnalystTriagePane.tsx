@@ -129,6 +129,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
       filteredCases[0] ||
       null;
     if (!candidate) return null;
+    // Prefer lazily fetched `/v1/triage/cases/{id}` detail when it contains richer SHAP factors.
     if (
       hydratedDetail &&
       hydratedDetail.transactionId === candidate.transactionId &&
@@ -271,6 +272,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
       }
       const rawUpdated = (await resp.json()) as RawFlaggedTriageCase;
       const updated = normalizeTriageCase(rawUpdated);
+      // Merge saved human verdict directly into local React queue while clearing stale note input.
       setApiCases((prev) => {
         const exists = prev.some((c) => c.transactionId === updated.transactionId);
         return exists
@@ -321,7 +323,8 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+            {/* Live Queue Action Controls: HTTP Sync + Zero-Mock TreeSHAP Probe Seeder */}
+            <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -345,7 +348,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
           </div>
         </CardHeader>
 
-        {/* 4 Live Queue Counters (`tabular-nums`) */}
+        {/* 4 Live Queue Counters (`tabular-nums` prevents horizontal layout jitter during updates) */}
         <CardContent className="grid grid-cols-2 gap-3 pt-0 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-muted/40 p-3">
             <p className="font-mono text-[10px] uppercase text-muted-foreground">Pending Triage</p>
@@ -460,7 +463,8 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </div>
           </CardHeader>
 
-          <CardContent className="flex max-h-[580px] flex-col gap-2.5 overflow-y-auto pt-0">
+            {/* Scrollable Case Card Feed (`max-h-[580px]`): shows honest zero-mock empty message when empty */}
+            <CardContent className="flex max-h-[580px] flex-col gap-2.5 overflow-y-auto pt-0">
             {filteredCases.length === 0 ? (
               <div
                 className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground"
@@ -568,7 +572,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                     </CardDescription>
                   </div>
 
-                  {/* Toggle SHAP units cleanly (`log-odds phi_j` vs `probability pp`) */}
+                  {/* Toggle SHAP X-axis units cleanly (`Log-Odds phi_j` vs `Prob Delta pp`) without re-fetching */}
                   <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
                     <button
                       type="button"
@@ -601,7 +605,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4 pt-0">
-                {/* Shapley Local Accuracy Additivity Reconciliation Strip */}
+                {/* Shapley Local Accuracy Additivity Reconciliation Strip (`phi_0 + sum(phi_j) == Final Margin z`) */}
                 <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-muted/35 p-3 font-mono text-xs sm:grid-cols-4">
                   <div>
                     <p className="text-[10px] uppercase text-muted-foreground">Baseline φ₀</p>
@@ -637,7 +641,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 </div>
 
-                {/* Diverging Apache ECharts SHAP Canvas */}
+                {/* Diverging Apache ECharts SHAP Canvas (reuses Day 60 tree-shaken EChartCanvas cleanly) */}
                 {shapBreakdown.rankedFactors.length > 0 ? (
                   <div className="rounded-xl border border-border bg-card/50 p-3">
                     <div className="mb-1 flex items-center justify-between text-xs">
@@ -661,7 +665,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 )}
 
-                {/* Ranked Tabular Regulatory Factor Breakdown */}
+                {/* Ranked Tabular Regulatory Factor Breakdown (supports compliance exports & keyboard audit) */}
                 {shapBreakdown.rankedFactors.length > 0 && (
                   <div className="overflow-x-auto rounded-xl border border-border">
                     <table className="w-full text-left text-xs">
@@ -723,7 +727,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
                   </div>
                 )}
 
-                {/* Analyst Verdict Persistence Form (`fraud_reviews` SQL -> Day 66 Airflow Fuel) */}
+                {/* Analyst Verdict Persistence Form (`fraud_reviews` SQL -> Day 66 Nightly Airflow Retraining Labels) */}
                 <div className="rounded-xl border border-border bg-muted/30 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">
@@ -787,6 +791,7 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
             </CardTitle>
           </div>
         </CardHeader>
+        {/* Two-column synthesis reinforcing Feast skew-elimination & local Shapley attribution math */}
         <CardContent className="grid grid-cols-1 gap-3 pt-0 text-xs text-muted-foreground md:grid-cols-2">
           <div className="rounded-lg border border-border bg-card/50 p-3">
             <p className="font-semibold text-foreground">

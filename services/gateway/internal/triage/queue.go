@@ -194,6 +194,7 @@ func (s *QueueStore) RecordFlagged(fc FlaggedCase) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// Guard Case 1: Existing transaction already inside ring — update telemetry but NEVER overwrite human verdicts.
 	if existing, ok := s.byTxID[fc.TransactionID]; ok {
 		// Preserve human determination if case was already reviewed cleanly:
 		if existing.Status != StatusPending {
@@ -207,11 +208,13 @@ func (s *QueueStore) RecordFlagged(fc FlaggedCase) bool {
 		return true
 	}
 
+	// Guard Case 2: Fixed-size ring reached DefaultQueueCap (200) -> evict oldest transaction ID in O(1) slice pop.
 	if len(s.order) >= s.cap {
 		oldestID := s.order[0]
 		s.order = s.order[1:]
 		delete(s.byTxID, oldestID)
 	}
+	// Append newest transaction at tail and store a deep defensive clone inside lookup map.
 	s.order = append(s.order, fc.TransactionID)
 	clone := cloneCase(&fc)
 	s.byTxID[fc.TransactionID] = &clone
@@ -223,6 +226,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 	wantStatus := strings.ToUpper(strings.TrimSpace(statusFilter))
 	wantDecision := strings.ToUpper(strings.TrimSpace(decisionFilter))
 
+	// Hold read lock cleanly so concurrent analyst UI polls never block each other.
 	s.mu.RLock()
 	summary := QueueSummary{
 		TotalCases:  len(s.order),
@@ -237,6 +241,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 		if !ok || c == nil {
 			continue
 		}
+		// Always tally global operational counters BEFORE applying caller UI filters.
 		switch c.Status {
 		case StatusConfirmedFraud:
 			summary.ReviewedCount++
@@ -253,6 +258,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 			summary.DeclinedBandCount++
 		}
 
+		// Filter rows for UI view tabs: ALL | PENDING | RESOLVED | CONFIRMED_FRAUD | FALSE_POSITIVE.
 		if wantStatus != "" && wantStatus != "ALL" {
 			if wantStatus == "RESOLVED" {
 				if c.Status == StatusPending {
@@ -262,6 +268,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 				continue
 			}
 		}
+		// Apply secondary risk-band filter (REVIEW [30, 70) vs DECLINED [70, 100]).
 		if wantDecision != "" && wantDecision != "ALL" && c.Decision != wantDecision {
 			continue
 		}
@@ -274,6 +281,7 @@ func (s *QueueStore) List(statusFilter string, decisionFilter string) QueueSumma
 // Get returns a single flagged case by `transaction_id`, hydrating live `/v1/explain` SHAP factors if needed.
 func (s *QueueStore) Get(ctx context.Context, txID string) (FlaggedCase, error) {
 	txID = strings.TrimSpace(txID)
+	// Copy snapshot + mlURL and release RLock immediately before any downstream HTTP network I/O!
 	s.mu.RLock()
 	c, ok := s.byTxID[txID]
 	mlURL := s.mlURL
@@ -290,6 +298,7 @@ func (s *QueueStore) Get(ctx context.Context, txID string) (FlaggedCase, error) 
 	// If factors are absent cleanly, try live Python Fraud-ML POST /v1/explain (`Day 50`):
 	if len(snapshot.ExplanationFactors) == 0 && mlURL != "" {
 		if hydrated, err := s.fetchLiveShapFromML(ctx, snapshot); err == nil && len(hydrated.ExplanationFactors) > 0 {
+			// Re-acquire write lock briefly solely to cache hydrated SHAP arrays back into RAM.
 			s.mu.Lock()
 			if cur, stillExists := s.byTxID[txID]; stillExists && cur != nil {
 				cur.ExplanationFactors = hydrated.ExplanationFactors
@@ -323,6 +332,7 @@ func (s *QueueStore) SubmitVerdict(ctx context.Context, db *sql.DB, txID string,
 	notes := strings.TrimSpace(req.Notes)
 	now := time.Now().UTC()
 
+	// Update in-memory triage ring under write lock, then release mutex BEFORE executing Postgres SQL!
 	s.mu.Lock()
 	c, ok := s.byTxID[strings.TrimSpace(txID)]
 	if !ok || c == nil {
@@ -338,6 +348,7 @@ func (s *QueueStore) SubmitVerdict(ctx context.Context, db *sql.DB, txID string,
 
 	if db != nil {
 		// Best-effort PostgreSQL insert adhering strictly to `migrations/002_fraud_and_features.sql`:
+		// Map readable analyst strings (e.g. "analyst-novaris-day61") into deterministic UUIDs cleanly.
 		analystUUID := analystID
 		if _, parseErr := uuid.Parse(analystUUID); parseErr != nil {
 			analystUUID = uuid.NewSHA1(uuid.NameSpaceOID, []byte(analystID)).String()
@@ -382,6 +393,7 @@ type mlExplainAPIResponse struct {
 	ExplanationMs       float64                 `json:"explanation_ms"`
 }
 
+// Build `/v1/explain` HTTP payload matching FastAPI `FraudExplainRequest` contract (`services/fraud-ml/app/schemas.py`).
 func (s *QueueStore) fetchLiveShapFromML(ctx context.Context, fc FlaggedCase) (FlaggedCase, error) {
 	var body mlExplainAPIRequest
 	body.Payload.TransactionID = fc.TransactionID
@@ -402,6 +414,7 @@ func (s *QueueStore) fetchLiveShapFromML(ctx context.Context, fc FlaggedCase) (F
 	if err != nil {
 		return FlaggedCase{}, err
 	}
+	// Attach caller context so Go cancels upstream ML HTTP call cleanly if browser disconnects.
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.mlURL+"/v1/explain", bytes.NewReader(raw))
 	if err != nil {
 		return FlaggedCase{}, err
@@ -606,12 +619,14 @@ func BuildDiagnosticProbeCases() []FlaggedCase {
 	return []FlaggedCase{reviewCase, declinedCase}
 }
 
+// Sort factors strictly descending by |ShapLogOdds| so highest-magnitude drivers always lead charts & tables.
 func sortFactorsByImpact(factors []resilience.ShapFactor) {
 	sort.SliceStable(factors, func(i, j int) bool {
 		return math.Abs(factors[i].ShapLogOdds) > math.Abs(factors[j].ShapLogOdds)
 	})
 }
 
+// Recompute exact Shapley Local Accuracy log-odds margin (`phi_0 + sum(phi_j) == z_margin`) to 6 decimal places.
 func recomputeAdditivity(fc *FlaggedCase) {
 	if fc == nil {
 		return
@@ -624,6 +639,7 @@ func recomputeAdditivity(fc *FlaggedCase) {
 	fc.AdditivityError = 0.0
 }
 
+// Deep copy slice/pointer fields so Go callers never race against internal QueueStore writes.
 func cloneCase(src *FlaggedCase) FlaggedCase {
 	out := *src
 	out.ExplanationFactors = append([]resilience.ShapFactor(nil), src.ExplanationFactors...)
