@@ -932,7 +932,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 
 ---
 
-### 6.5 Executing & Validating Day 62 Week 9 Stability Notebook (`20` PNG Visuals)
+### 6.5 Executing & Validating Day 62 Week 9 Stability Notebook (`25` PNG Visuals)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"

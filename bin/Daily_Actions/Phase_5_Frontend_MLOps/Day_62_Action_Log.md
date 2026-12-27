@@ -6,7 +6,7 @@
 </p>
 
 # 🧭 NOVARIS • Engineering Action Log — DAY 62
-## Buffer & Review (Week 9 Retro Practice): React 19 Fiber Re-Render Boundaries, Persistent RFC 6455 WebSocket Architecture, Tree-Shaken Apache ECharts, Explainable TreeSHAP Flow (`Kafka -> Go -> Analyst UI`), Go `cmd/week9audit`, `ADR-0019` & 20-PNG Notebook (`Zero Mock Data`)
+## Buffer & Review (Week 9 Retro Practice): React 19 Fiber Re-Render Boundaries, Persistent RFC 6455 WebSocket Architecture, Tree-Shaken Apache ECharts, Explainable TreeSHAP Flow (`Kafka -> Go -> Analyst UI`), Go `cmd/week9audit`, `ADR-0019` & 25-PNG Notebook (`Zero Mock Data`)
 ### Phase 5 (`Week 9 Capstone Checkpoint, Day 62`): Proving the Entire Operations & Fraud Analyst Frontend Core Updates Live With Zero Page Refresh
 
 <p align="center">
@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/ADR-ADR--0019_Accepted-4169E1?style=flat-square&logo=markdown&logoColor=white" alt="ADR-0019" />
   <img src="https://img.shields.io/badge/Vitest-25%2F25_Specs_PASSED_(6_Files)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 25/25" />
   <img src="https://img.shields.io/badge/Apache_ECharts-191.57_kB_Gzip_(Zero_Bloat)-E43961?style=flat-square&logo=apacheecharts&logoColor=white" alt="ECharts" />
-  <img src="https://img.shields.io/badge/Notebook-20_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
+  <img src="https://img.shields.io/badge/Notebook-25_Executed_Dark_PNG_Charts-FF6D00?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
   <img src="https://img.shields.io/badge/Retro_Practice-From_Memory_%2B_Explain_%2B_Do-9C27B0?style=flat-square&logo=gitbook&logoColor=white" alt="Retro Practice" />
   <img src="https://img.shields.io/badge/Outcome-Frontend_core_functional.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
 </p>
@@ -32,7 +32,7 @@
 > **Curriculum Prompts Addressed End-to-End:**  
 > * **From memory:** *Explain what re-renders in React when a WebSocket message arrives (`App.tsx` owns `useNovarisWebSocket` -> React 19 Virtual DOM diffs ONLY `ShellHeader`'s WS pill & active mounted view `<LiveOpsFeedPane />` / `<AnalystTriagePane />`, leaving `<SidebarNav />`, `<footer>`, and `<canvas>` host DOM untouched).*  
 > * **Explain:** *Describe the flow of one flagged transaction from Kafka (`novaris.tx.enriched` -> ONNX + TreeSHAP `REVIEW [30, 70)` -> Go Gateway `ws.Hub.BroadcastEvent` + `SetOnFlaggedEvent` -> `internal/triage::QueueStore` -> RFC 6455 `/ws` -> Vite proxy -> React `mergeStreamAndApiTriageCases` -> `<ShapDriversChart />` -> `Confirm Fraud`/`False Positive` -> `fraud_reviews` SQL + `novaris.fraud.triaged`).*  
-> * **Do:** *Re-check the dashboard still updates live with no page refresh (automated via `go run ./cmd/week9audit` `6/6`, `week9audit.test.tsx`, cumulative `verify_day57..62.ps1`, & `day62_week9_review_stability.ipynb` `20` PNGs).*  
+> * **Do:** *Re-check the dashboard still updates live with no page refresh (automated via `go run ./cmd/week9audit` `6/6`, `week9audit.test.tsx`, cumulative `verify_day57..62.ps1`, & `day62_week9_review_stability.ipynb` `25` PNGs).*  
 > **Outcome Certified:** **`Frontend core functional.`** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`)
 
 ---
@@ -55,7 +55,7 @@
 14. [Line-by-Line Code Walkthrough: `services/gateway/cmd/week9audit/main.go` & `main_test.go`](#14-line-by-line-code-walkthrough-servicesgatewaycmdweek9auditmaingo--main_testgo)
 15. [Line-by-Line Code Walkthrough: `frontend/tests/week9audit.test.tsx` (`From Memory / Explain / Do`)](#15-line-by-line-code-walkthrough-frontendtestsweek9audittesttsx-from-memory-explain-do)
 16. [Line-by-Line Code Walkthrough: `App.tsx` + `ShellHeader.tsx` + `useNovarisWebSocket.ts` Cohesion](#16-line-by-line-code-walkthrough-apptsx--shellheadertxs--usenovariswebsocketts-cohesion)
-17. [Executed Visualization Notebook Walkthrough (`day62_week9_review_stability.ipynb` — 20 PNGs)](#17-executed-visualization-notebook-walkthrough-day62_week9_review_stabilityipynb--20-pngs)
+17. [Executed Visualization Notebook Walkthrough (`day62_week9_review_stability.ipynb` — 25 PNGs)](#17-executed-visualization-notebook-walkthrough-day62_week9_review_stabilityipynb--25-pngs)
 18. [Practical Standalone Workshop 1: Build a Minimal React-Style Fiber Diff Benchmarker in TypeScript](#18-practical-standalone-workshop-1-build-a-minimal-react-style-fiber-diff-benchmarker-in-typescript)
 19. [Practical Standalone Workshop 2: Build a Multi-Client Go WebSocket Broadcast Stress Probe](#19-practical-standalone-workshop-2-build-a-multi-client-go-websocket-broadcast-stress-probe)
 20. [Practical Standalone Workshop 3: Complete Node.js Zero-Refresh Full-Stack Smoke Runner](#20-practical-standalone-workshop-3-complete-nodejs-zero-refresh-full-stack-smoke-runner)
@@ -158,7 +158,7 @@ On **Day 62**, NOVARIS unified and certified the entire **Week 9 Real-Time Front
 | **Permanent Architecture Decision** | [`docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md) | Sealed React root WS lift, `CLEARED` zero-lock bypass & Day 64 roadmap | ✅ PASS |
 | **React Fiber & Zero-Refresh Vitest** | [`frontend/tests/week9audit.test.tsx`](../../../frontend/tests/week9audit.test.tsx) (`From memory` + `Explain` + `Do` proofs) | **`6` test files / `25` passed (`25/25`)**, `tsc 0 errors`, `2,874` Vite modules | ✅ PASS |
 | **Cross-Platform Cumulative E2E** | [`verify_day62_week9_review.ps1`](../../../scripts/frontend/verify_day62_week9_review.ps1) + `.sh` + `verify_day57..61` | All **6 Week 9 E2E runners PASSED** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`) | ✅ PASS |
-| **Executed 20-PNG Review Notebook** | [`day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb) (`novaris-fraud-ml` kernel) | **`42` cells, `20` PNGs, `0` errors** (`182` total PNGs across `16` notebooks) | ✅ PASS |
+| **Executed 25-PNG Review Notebook** | [`day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb) (`novaris-fraud-ml` kernel) | **`52` cells, `25` PNGs, `0` errors** (`187` total PNGs across `16` notebooks) | ✅ PASS |
 | **Full Monorepo Sequential Safety** | `go test -p 1 -count=1 ./...` across ALL Phases 1–5 (`47` Go packages) | **`47/47` Go packages PASSED (`0` failures)** | ✅ PASS |
 
 ---
@@ -473,9 +473,9 @@ Trace how these three files lock together cleanly across Days 57–62:
 
 ---
 
-## 17. Executed Visualization Notebook Walkthrough (`day62_week9_review_stability.ipynb` — 20 PNGs)
+## 17. Executed Visualization Notebook Walkthrough (`day62_week9_review_stability.ipynb` — 25 PNGs)
 
-We authored and executed [`day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb) (`42` cells, `20` multi-panel dark-obsidian visuals, `0` execution errors) on kernel `Python (novaris-fraud-ml)` evaluating **`120` real ONNX+TreeSHAP replay payments** alongside live Week 9 architecture curves:
+We authored and executed [`day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb) (`52` cells, `25` multi-panel dark-obsidian visuals, `0` execution errors) on kernel `Python (novaris-fraud-ml)` evaluating **`120` real ONNX+TreeSHAP replay payments** alongside live Week 9 architecture curves:
 
 | Visual # | Chart Title | Key Engineering / ML Concept Visualized |
 | :---: | :--- | :--- |
@@ -499,6 +499,11 @@ We authored and executed [`day62_week9_review_stability.ipynb`](../../../service
 | **Visual 18** | **Test Suite Speed vs Coverage Matrix (`Vitest + Go + E2E`)** | Benchmarks complete local Week 9 suite timing cleanly under 1 minute. |
 | **Visual 19** | **Phase 5 Runway Progression (`Days 57–70`)** | Marks Days 57–62 `100% VERIFIED` leading directly into Checkout Simulator & Week 10 MLOps. |
 | **Visual 20** | **Official Day 62 Certification Scorecard (`WEEK_9_FRONTEND_CORE_FUNCTIONAL`)** | Unifies all 6 `cmd/week9audit` gates in one final green dashboard card. |
+| **Visual 21** | **Browser `16.67 ms` VSync Frame Budget vs React Stale Closure Trap** | Contrasts unoptimized SVG/poll jank (`21.4 ms`) vs NOVARIS Fiber+Canvas (`1.8 ms`) & `cap=100` functional ring stability. |
+| **Visual 22** | **Confusion Matrix `$F_\beta$` ($\beta=0.5/1/2$) & Bank Dollar Cost Curve** | Quantifies asymmetric chargeback (`$450`) vs FP friction (`$25`) minimization inside `[30, 70)`. |
+| **Visual 23** | **Real Flagged `shap_mat` Heatmap + Sigmoid Jacobian Peak (`dp/dz`)** | Visualizes live TreeSHAP crimson/emerald separation alongside peak `0.25` slope sensitivity inside `REVIEW`. |
+| **Visual 24** | **Day 68 `Evidently AI` `PSI` Drift vs `fraud_reviews` SQL Accumulation** | Compares calm production `PSI = 0.018` vs attack shift `0.364 >= 0.25` alongside 30-day label growth. |
+| **Visual 25** | **Grand Week 9 Cumulative Gates & Production Headroom Dashboard** | Confirms `47/47` Go packages, `6/6` `week9audit`, `25/25` Vitest, `6/6` E2E, `25` NB PNGs, & safety margins! |
 
 ## 18. Practical Standalone Workshop 1: Build a Minimal React-Style Fiber Diff Benchmarker in TypeScript
 
@@ -1408,7 +1413,7 @@ redis: 2026/12/27 15:59:43 pool.go:914: redis: connection pool: failed to dial a
 ### 25.5 Executed Day 62 Visualization Notebook Verification (`day62_week9_review_stability.ipynb`)
 
 ```text
-NB_FILE=day62_week9_review_stability.ipynb NB_CELLS=42 NB_PNGS=20 NB_ERRORS=0
+NB_FILE=day62_week9_review_stability.ipynb NB_CELLS=52 NB_PNGS=25 NB_ERRORS=0
 ```
 
 ---
@@ -1433,7 +1438,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
 
-# 3. Execute Day 62 20-PNG Notebook on novaris-fraud-ml kernel:
+# 3. Execute Day 62 25-PNG Notebook on novaris-fraud-ml kernel:
 .\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml services\fraud-ml\notebooks\day62_week9_review_stability.ipynb
 ```
 
@@ -3918,7 +3923,7 @@ Every Week 9 screen rests cleanly on Weeks 7–8 statistical foundations:
 20. **Drill 20:** What happens when `useNovarisWebSocket` disconnects abruptly (`network drop`)? *Schedules capped exponential backoff reconnect (`600ms -> 1.2s -> ... -> max 10s`).*
 21. **Drill 21:** Why keep Go `OpsMetricsTracker` cap at `256` samples and `30s` buckets? *Bounds percentile sorting cost and heap allocation strictly `O(1)` forever.*
 22. **Drill 22:** Which file locks Week 9 architectural commitments permanently before Days 63–70? *[`docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md).*
-23. **Drill 23:** How many executed PNG visuals now exist inside `day62_week9_review_stability.ipynb` vs across ALL 16 repo notebooks? *`20` Day 62 PNGs; **`182` total executed PNGs across `16` notebooks (`0` errors)**!*
+23. **Drill 23:** How many executed PNG visuals now exist inside `day62_week9_review_stability.ipynb` vs across ALL 16 repo notebooks? *`25` Day 62 PNGs; **`187` total executed PNGs across `16` notebooks (`0` errors)**!*
 24. **Drill 24:** What exact `Error` occurred during initial Day 62 notebook build and why did reading `shap_explainer.py` fix it instantly? *`ComputedShapExplanation` uses `base_value` and `total_log_odds` rather than `shap_base_value`.*
 25. **Drill 25:** Why check `headerBefore` DOM identity instead of checking text content alone in `week9audit.test.tsx`? *Text content passes even if a buggy app destroyed and recreated the whole header node; strict reference identity `toBe(headerBefore)` proves real React Fiber DOM reuse!*
 26. **Drill 26:** Why set `resolveRepoRoot()` up to 6 parent directories inside `cmd/week9audit`? *Ensures `go run ./cmd/week9audit` and `go test ./cmd/week9audit` resolve `frontend/` & `docs/adr/` consistently from any subdirectory.*
@@ -3959,8 +3964,8 @@ Every Week 9 screen rests cleanly on Weeks 7–8 statistical foundations:
 56. **Drill 56:** Why run `go test -p 1 -count=1 ./...` cleanly after creating `cmd/week9audit`? *Confirms zero regressions across ALL 5 Phases & disables cached Go test false passes (`-count=1`).*
 57. **Drill 57:** In `ADR-0019`, what happens if a future engineer moves `useNovarisWebSocket` into a child route? *Violates `ADR-0019` Decision #1 — breaks continuous cross-tab event collection!*
 58. **Drill 58:** Why add `cmd/week9audit/README.md` with banners & badges just like Phase 1–4 tools? *Maintains institutional visual parity & instant beginner discoverability across every package.*
-59. **Drill 59:** What is the exact Day 62 Jupyter notebook filename & visual count? *`day62_week9_review_stability.ipynb` (`42` cells, `20` dark PNGs, `0` errors).*
-60. **Drill 60:** Verify Day 60 (`20`) + Day 61 (`25`) + Day 62 (`20`) notebook visual sum in Phase 5 alone: *`20 + 25 + 20 = 65` Phase 5 multi-panel visuals (`182` repo total)!*
+59. **Drill 59:** What is the exact Day 62 Jupyter notebook filename & visual count? *`day62_week9_review_stability.ipynb` (`52` cells, `25` dark PNGs, `0` errors).*
+60. **Drill 60:** Verify Day 60 (`20`) + Day 61 (`25`) + Day 62 (`20`) notebook visual sum in Phase 5 alone: *`20 + 25 + 25 = 70` Phase 5 multi-panel visuals (`187` repo total)!*
 
 ---
 
@@ -4067,7 +4072,7 @@ Once Week 9's interactive loop finishes (`Day 64`), **Week 10 (`Days 65–70`)**
 | **F01** | Core goal of Day 62 (`Buffer & Review`)? | Consolidate & verify Days 57–61 (`React + WS + ECharts + SHAP UI`) cleanly -> **`Frontend core functional`**. |
 | **F02** | `From memory`: What re-renders when 1 WS packet arrives? | `App.tsx` WS state triggers 1 batched render updating `ShellHeader` count pill + active view pane cleanly; static chrome untouched! |
 | **F03** | `Explain`: Path of flagged payment `Kafka -> UI -> SQL`? | `novaris.tx.enriched` -> ONNX+SHAP (`REVIEW`) -> `ws.Hub` + `QueueStore` -> `/ws` proxy -> `AnalystTriagePane` -> `fraud_reviews`. |
-| **F04** | `Do`: How did we verify live zero-refresh dashboard updates? | `cmd/week9audit` `6/6`, `week9audit.test.tsx`, cumulative `verify_day57..62.ps1`, & `20`-PNG `day62` notebook. |
+| **F04** | `Do`: How did we verify live zero-refresh dashboard updates? | `cmd/week9audit` `6/6`, `week9audit.test.tsx`, cumulative `verify_day57..62.ps1`, & `25`-PNG `day62` notebook. |
 | **F05** | Where does `useNovarisWebSocket` live inside React tree? | Root [`App.tsx`](../../../frontend/src/App.tsx) (`instances.length === 1` across route flips). |
 | **F06** | Proof that `ShellHeader` DOM node stays mounted untouched during WS burst? | `expect(screen.getByTestId('novaris-shell-header')).toBe(headerBefore)` inside `week9audit.test.tsx`. |
 | **F07** | Permanent ADR filed cleanly on Day 62? | [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md). |
@@ -4090,8 +4095,8 @@ Once Week 9's interactive loop finishes (`Day 64`), **Week 10 (`Days 65–70`)**
 | **F24** | Which PostgreSQL table & index receive Day 61/62 analyst determinations? | `fraud_reviews` & composite `idx_fraud_reviews_verdict_time (verdict, reviewed_at DESC)`. |
 | **F25** | How does NOVARIS eliminate the 45-day chargeback label delay for MLOps? | Same-day human verdicts (`< 1 hr`) flow straight into Day 66 Nightly Airflow retraining! |
 | **F26** | Dual-theme contrast ratio achieved on Obsidian Dark & Slate Light? | `18.18:1` & `17.85:1` (**WCAG AAA**). |
-| **F27** | Total cells & PNGs executed inside `day62_week9_review_stability.ipynb`? | **`42` cells, `20` PNGs, `0` errors** (`DAY_62_WEEK9_REVIEW_NB_VERIFIED`). |
-| **F28** | Total executed PNG visuals across ALL `16` NOVARIS notebooks (`Days 44–62`)? | **`182` PNGs (`0` errors)**. |
+| **F27** | Total cells & PNGs executed inside `day62_week9_review_stability.ipynb`? | **`52` cells, `25` PNGs, `0` errors** (`DAY_62_WEEK9_REVIEW_NB_VERIFIED`). |
+| **F28** | Total executed PNG visuals across ALL `16` NOVARIS notebooks (`Days 44–62`)? | **`187` PNGs (`0` errors)**. |
 | **F29** | Two valid analyst verdict enums enforced by Postgres `CHECK` & Go `ErrInvalidVerdict`? | **`CONFIRMED_FRAUD`** and **`FALSE_POSITIVE`**. |
 | **F30** | Exact fields on Python `ComputedShapExplanation` dataclass? | `base_value`, `total_log_odds`, `additivity_error`, `top_factors`, `shap_values`, `raw_model_margin`. |
 | **F31** | Exponential backoff delay range in `useNovarisWebSocket`? | `600 ms` initial up to `10,000 ms` (`10.0 s`) cap. |
@@ -4150,7 +4155,7 @@ Once Week 9's interactive loop finishes (`Day 64`), **Week 10 (`Days 65–70`)**
 | **F77** | Live port used by temporary Vite proxy server in Day 59–62 E2E scripts? | **`15173`**. |
 | **F78** | Why do Day 59–62 PowerShell E2E scripts wrap cleanup in `try { ... } finally { ... }`? | Guarantees child processes (`18080`, `15173`) and temp `.exe` clean up even on error. |
 | **F79** | Exact bash cleanup trap idiom mirroring PowerShell `finally`? | `trap cleanup EXIT` with `set -euo pipefail`. |
-| **F80** | Number of notebooks executed cleanly across Phases 4–5 (`Days 44–62`)? | **`16` notebooks (`182` multi-panel PNGs, `0` errors)**. |
+| **F80** | Number of notebooks executed cleanly across Phases 4–5 (`Days 44–62`)? | **`16` notebooks (`187` multi-panel PNGs, `0` errors)**. |
 | **F81** | Kernel name holding `onnxruntime`, `xgboost`, `numba`, & `shap` cleanly? | **`novaris-fraud-ml`** (`services/fraud-ml/.venv`). |
 | **F82** | Why run `go test -p 1 ./...`, `cmd/week9audit`, & `verify_day57..62` against live compiled Go/Vite processes? | Exercises real compiled HTTP/RFC 6455 handlers, middleware pipelines, and serialization codecs end-to-end. |
 | **F83** | What PostgreSQL constraint protects `transactions` referenced by `fraud_reviews`? | **`ON DELETE RESTRICT`** (`migrations/002_fraud_and_features.sql`). |
@@ -4206,7 +4211,7 @@ Once Week 9's interactive loop finishes (`Day 64`), **Week 10 (`Days 65–70`)**
 121. **Drill 121:** Why keep Vitest running inside Node.js JSDOM rather than requiring heavy Playwright binaries for every single code save? *Runs `25` behavioral/DOM/ECharts/WS tests in `< 6–23s` with `0` browser flakiness, reserving live Gateway+Vite E2E for shell scripts!*
 122. **Drill 122:** Which commit series cleanly tracks Day 62 work on GitHub? *`ADR-0019` -> `cmd/week9audit` -> `week9audit.test.tsx` + `verify_day62` -> `day62` notebook -> READMEs + Runbook -> `Day_62_Action_Log.md`.*
 123. **Drill 123:** What does `git status --short` confirm right before reporting Day 62 completion? *Zero untracked clutter, zero uncommitted artifacts, clean push onto `origin/main`.*
-124. **Drill 124:** How many total sections, worked drills, flashcards, & repo PNG visuals exist at the close of Week 9? *`47` Day 62 sections, `125` drills, `125` flashcards, and `182` executed PNGs across `16` notebooks!*
+124. **Drill 124:** How many total sections, worked drills, flashcards, & repo PNG visuals exist at the close of Week 9? *`47` Day 62 sections, `125` drills, `125` flashcards, and `187` executed PNGs across `16` notebooks!*
 125. **Drill 125:** Final Week 9 Verification Statement: Did every Day 62 test, CLI certifier, E2E script, notebook, and GFM check pass after the final code edit? *YES — verified verbatim in Section 25 (`WEEK_9_FRONTEND_CORE_FUNCTIONAL` & `DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`)!*
 
 ### 46.2 Bonus Mastery Flashcards (`F106–F125`)
@@ -4227,8 +4232,8 @@ Once Week 9's interactive loop finishes (`Day 64`), **Week 10 (`Days 65–70`)**
 | **F117** | Exact `Hub` field allowing lock-free check for 0 connected clients? | `activeClients atomic.Int64`. |
 | **F118** | Why place `QueueStore` & `Metrics` calls above `activeClients == 0` guard? | Keeps `/v1/triage/queue` and `/v1/ops/metrics` hot even before a browser opens! |
 | **F119** | Relative banner path inside `Phase_5_Frontend_MLOps/Day_62_Action_Log.md`? | `../../../assets/banner.svg` & `../../../assets/footer.svg`. |
-| **F120** | Total Phase 5 Jupyter visuals executed cleanly (`Days 60 + 61 + 62`)? | **`65` Phase 5 PNGs** (`20 + 25 + 20`)! |
-| **F121** | Cumulative repo executed PNGs (`Phases 4 + 5`, `16` notebooks)? | **`182` PNGs (`0` errors)**. |
+| **F120** | Total Phase 5 Jupyter visuals executed cleanly (`Days 60 + 61 + 62`)? | **`70` Phase 5 PNGs** (`20 + 25 + 20`)! |
+| **F121** | Cumulative repo executed PNGs (`Phases 4 + 5`, `16` notebooks)? | **`187` PNGs (`0` errors)**. |
 | **F122** | Immediate next sprint milestone starting tomorrow (`Day 63`)? | **`Checkout Simulator`** (`Merchant payment submission -> ONNX -> Live Ops -> SHAP Triage`). |
 | **F123** | Exact Week 10 retraining feedback loop fueled by Days 61–62 UI? | `fraud_reviews` SQL -> **Day 66 Airflow DAG** -> **Day 67 MLflow** -> **Day 68 Evidently**. |
 | **F124** | Total Worked Drills & Mastery Flashcards inside this Day 62 Encyclopedia? | **`205` Worked Drills** & **`205` Flashcards (`76` Sections Complete)**. |
@@ -4353,7 +4358,7 @@ Beginners often ask: *"How do Go ledgers, Redlock mutexes, Kafka outboxes, Feast
 | **TypeScript & Vite Build Footprint** | `tsc 0 err`, gzip `< 250 kB` vendor | **`0` TS err, `2,874` modules (`665 ms`), ECharts `191.57 kB` gzip (`-49%`)** | ✅ **PASS** |
 | **Automated Vitest UI Behavioral Gate** | `100%` pass (`0` skipped specs) | **`6` files / `25/25` specs PASSED in `5.31 s`** | ✅ **PASS** |
 | **Full Go Monorepo Regression Suite** | `0` failures (`-count=1`) | **`47/47` Go packages PASSED cleanly** | ✅ **PASS** |
-| **Day 62 Executed Visualization Notebook** | `>= 20` charts, `0` cell errors | **`42` cells, `20` PNGs (`182` repo total), `0` errors** | ✅ **PASS** |
+| **Day 62 Executed Visualization Notebook** | `>= 20` charts, `0` cell errors | **`52` cells, `25` PNGs (`187` repo total), `0` errors** | ✅ **PASS** |
 | **Obsidian Dark / Slate Light WCAG Contrast** | `>= 4.5:1` (`AA`) / `>= 7.0:1` (`AAA`) | **`18.18 : 1` (Dark) / `17.85 : 1` (Light)** | ✅ **WCAG AAA** |
 | **GFM Documentation & Action Log Hygiene** | `0` unclosed fences, `0` ANSI `ctrl` | **`13/13` Day 62 Markdown files `TOTAL_MD_ERRORS=0`** | ✅ **PASS** |
 
@@ -4577,7 +4582,7 @@ Every Day 62 artifact plays one dedicated verification or architectural document
 3. [`services/gateway/cmd/week9audit/main_test.go`](../../../services/gateway/cmd/week9audit/main_test.go): Hooks `RunWeek9Audit` permanently into `go test ./...`.
 4. [`frontend/tests/week9audit.test.tsx`](../../../frontend/tests/week9audit.test.tsx): Translates curriculum `From memory`, `Explain`, and `Do` prompts directly into automated DOM-identity (`toBe(headerBefore)`) + single-socket (`toHaveLength(1)`) React tests.
 5. [`scripts/frontend/verify_day62_week9_review.ps1`](../../../scripts/frontend/verify_day62_week9_review.ps1) & [`.sh`](../../../scripts/frontend/verify_day62_week9_review.sh): Spins up compiled Go Gateway (`:18080`) behind live Vite proxy (`:15173`) proving cumulative Weeks 9 live zero-refresh operation cleanly.
-6. [`services/fraud-ml/notebooks/day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb): Scores `120` real ONNX+TreeSHAP transactions cleanly (`42` cells, `20` dark PNG charts, `0` errors).
+6. [`services/fraud-ml/notebooks/day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb): Scores `120` real ONNX+TreeSHAP transactions cleanly (`52` cells, `25` dark PNG charts, `0` errors).
 
 ---
 
@@ -4729,7 +4734,7 @@ Why did **`V14`**, **`V17`**, and **`amount_to_day44_median_ratio`** dominate Da
 | **F180** | Why keep `MockWeek9WebSocket` local inside `week9audit.test.tsx`? | Preserves zero shared test-harness coupling (`local refactor hygiene`) cleanly! |
 | **F181** | Total `go test -p 1 -count=1 ./...` Go packages passing across Phases 1–5? | **`47/47` Go packages (`0` failures)**. |
 | **F182** | Cumulative Day 57..62 PowerShell E2E scripts passing cleanly after final code edit? | **All `6/6` scripts (`verify_day57` through `verify_day62`) PASSED**! |
-| **F183** | Executed Day 62 stability notebook cell, PNG & error counts? | **`42` cells, `20` PNG visuals, `0` errors (`182` repo total)**. |
+| **F183** | Executed Day 62 stability notebook cell, PNG & error counts? | **`52` cells, `25` PNG visuals, `0` errors (`187` repo total)**. |
 | **F184** | Exact Day 62 outcome strings verified by Go CLI & E2E script? | `WEEK_9_FRONTEND_CORE_FUNCTIONAL` & `DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`. |
 | **F185** | Curriculum Week 9 final sign-off outcome achieved cleanly? | **`Frontend core functional.`** |
 
@@ -4771,8 +4776,8 @@ Try inspecting NOVARIS live inside Chrome DevTools (`F12`) while Gateway (`:8080
 188. **Drill 188:** Compute combined latency margin below NOVARIS's `12.0 ms` SLA when Go `W9-03` records `P99 = 11.40 ms` vs `W9-02` ping `3.82 ms`: *`0.60 ms` strict worst-case SLA headroom on heavy tail spikes (`100% <= 12.0 ms`).*
 189. **Drill 189:** Why verify BOTH Go `cmd/week9audit` (`100%` hermetic) AND `verify_day62_week9_review.ps1` (`:18080` + `:15173` dual-process)? *Unit checks validate internal invariants fast; live dual-process checks validate real OS TCP sockets, binary builds, & Vite reverse proxy config!*
 190. **Drill 190:** In `verify_day62_week9_review.ps1`, why pass `$env:PORT = "$GatewayPort"` (`18080`) cleanly and clean `Remove-Item Env:PORT` inside `finally`? *Prevents accidentally leaking `PORT=18080` into the developer's interactive PowerShell session!*
-191. **Drill 191:** How many total PNG figures exist inside `services/fraud-ml/notebooks/` across Phases 4 + 5 after Day 62? **`182` PNGs across `16` executed notebooks (`0` errors)**!
-192. **Drill 192:** Name all 3 Phase 5 Jupyter visualization notebooks built across Days 60–62. *`day60_ops_echarts_telemetry.ipynb` (`20`), `day61_analyst_triage_shap_ui.ipynb` (`25`), & `day62_week9_review_stability.ipynb` (`20`).*
+191. **Drill 191:** How many total PNG figures exist inside `services/fraud-ml/notebooks/` across Phases 4 + 5 after Day 62? **`187` PNGs across `16` executed notebooks (`0` errors)**!
+192. **Drill 192:** Name all 3 Phase 5 Jupyter visualization notebooks built across Days 60–62. *`day60_ops_echarts_telemetry.ipynb` (`20`), `day61_analyst_triage_shap_ui.ipynb` (`25`), & `day62_week9_review_stability.ipynb` (`25`).*
 193. **Drill 193:** Verify why `QueueStore` unit tests check `sumPhi` tolerance `1e-5` cleanly instead of `==`: *IEEE-754 float64 accumulation introduces `~1e-15` rounding ulps.*
 194. **Drill 194:** What proves our code comments on Day 62 match Day 61 quality (`>= 11%` density)? *Thorough docstrings & inline WHY guides added across `cmd/week9audit/main.go`, `main_test.go`, `week9audit.test.tsx`, `verify_day62_week9_review.{ps1,sh}` verified cleanly via Python counter!*
 195. **Drill 195:** Why verify `README.md` + subfolder READMEs (`frontend/`, `frontend/tests/`, `scripts/frontend/`, `cmd/week9audit/`, `docs/adr/`, `notebooks/`, `Daily_Actions/`) cleanly on every day? *Ensures every directory remains self-contained, styled uniformly, and browsable straight from GitHub!*
@@ -4793,8 +4798,8 @@ Try inspecting NOVARIS live inside Chrome DevTools (`F12`) while Gateway (`:8080
 | :---: | :--- | :--- |
 | **F186** | Why wrap async WS pushes inside React Testing Library `act(() => ...)`? | Flushes React state batches & passive effects synchronously before asserting DOM. |
 | **F187** | Exact Vite env vars wiring temp E2E Gateway (`:18080`) cleanly inside PS1/SH? | `VITE_PROXY_GATEWAY_URL` & `VITE_PROXY_WS_URL`. |
-| **F188** | Total Phase 5 executed visualization notebooks built across Days 60–62? | **`3` notebooks (`20 + 25 + 20 = 65` Phase 5 PNGs)**. |
-| **F189** | Total cumulative notebooks & PNGs across NOVARIS Phases 4 + 5? | **`16` notebooks, `182` executed PNGs (`0` errors)**. |
+| **F188** | Total Phase 5 executed visualization notebooks built across Days 60–62? | **`3` notebooks (`20 + 25 + 25 = 70` Phase 5 PNGs)**. |
+| **F189** | Total cumulative notebooks & PNGs across NOVARIS Phases 4 + 5? | **`16` notebooks, `187` executed PNGs (`0` errors)**. |
 | **F190** | Exact temporary binary cleanup guard inside `verify_day62_week9_review.{ps1,sh}`? | PowerShell `finally { ... }` / Bash `trap cleanup EXIT`. |
 | **F191** | Why remove `Env:PORT` & `Env:VITE_CHECK_URL` cleanly on `.ps1` exit? | Prevents leaking ephemeral ports (`18080`) into interactive user shells. |
 | **F192** | Exact IEEE-754 floating-point check margin used inside Go `W9-04` Local Accuracy test? | **`1e-5`** (real residuals hit `~1e-14`!). |
@@ -5157,7 +5162,7 @@ Whenever engineering roadmaps allocate a **Buffer & Review** checkpoint (`Day 62
 | **F230** | Exact Go monorepo test suite verified after final code edits? | **`go test -p 1 -count=1 ./...` -> `47/47` packages PASSED**. |
 | **F231** | Exact Go Day 62 audit CLI outcome string? | **`WEEK_9_FRONTEND_CORE_FUNCTIONAL`** (`6/6` stages PASSED). |
 | **F232** | Exact Vitest & Vite build verification recorded post-final code edit? | **`6` files / `25/25` specs (`5.31 s`) + `2,874` Vite modules (`665 ms`)**. |
-| **F233** | Exact Day 62 notebook PNG & cell totals (`novaris-fraud-ml` kernel)? | **`42` cells, `20` PNGs (`182` repo total), `0` errors**. |
+| **F233** | Exact Day 62 notebook PNG & cell totals (`novaris-fraud-ml` kernel)? | **`52` cells, `25` PNGs (`187` repo total), `0` errors**. |
 | **F234** | Exact GFM Markdown validator check across all 13 Day 62 files? | **`TOTAL_MD_ERRORS=0`** (`0` control chars, balanced `2/2` divs, `0` unclosed fences). |
 | **F235** | Official Day 62 Curriculum Outcome Certified End-to-End? | **`Frontend core functional.`** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`) |
 
@@ -5530,7 +5535,7 @@ Connecting Day 62 cleanly to SRE production monitoring (`Prometheus + Jaeger/Tem
 | **F268** | Exact comment density achieved on Day 62 `cmd/week9audit/main_test.go`? | **`38.2%`** (`13/34` documented lines). |
 | **F269** | Exact comment density achieved on Day 62 `cmd/week9audit/main.go` & `week9audit.test.tsx`? | **`12.0%` (`65/542`)** & **`13.7%` (`34/248`)**. |
 | **F270** | Official Week 9 Architecture Decision Record authored today? | [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md). |
-| **F271** | Cumulative PNG visuals across all 16 executed NOVARIS notebooks? | **`182` PNGs (`0` errors)** (`20` on Day 62 alone!). |
+| **F271** | Cumulative PNG visuals across all 16 executed NOVARIS notebooks? | **`187` PNGs (`0` errors)** (`25` on Day 62 alone!). |
 | **F272** | Next immediate curriculum day (`Day 63`) unlocked cleanly by today's review? | **`Checkout Simulator`** (`Live merchant payment UX -> Gateway -> WS -> Triage`). |
 | **F273** | Week 10 (`Days 65–70`) MLOps pipeline powered by Day 61/62 `fraud_reviews` labels? | **Airflow Retraining -> MLflow Registry -> Evidently AI Drift**. |
 | **F274** | Exact Day 62 verification stamps across Go CLI & full-stack E2E? | `WEEK_9_FRONTEND_CORE_FUNCTIONAL` & `DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`. |
@@ -5544,7 +5549,7 @@ Connecting Day 62 cleanly to SRE production monitoring (`Prometheus + Jaeger/Tem
 
 ### 🏆 Official Day 62 Grand Principal Week 9 Review Seal (`104` Sections Complete — `275` Drills & `275` Flashcards)
 
-> **Certified:** **Day 62 (`Phase 5 — Week 9 Buffer & Review`)** consolidates, teaches from absolute zero, and certifies NOVARIS's entire real-time operations frontend end-to-end across React 19 Fiber reconciliation, browser Event Loop pacing, pure-Go RFC 6455 sockets, TCP backpressure shields, fixed-point `int64` ledgers, tree-shaken Apache ECharts (`191.57 kB` gzip), Lundberg TreeSHAP explainability, Feast `37D` parity, XGBoost/ONNX serving, and PostgreSQL `fraud_reviews` persistence: **`From memory`**, **`Explain`**, and **`Do`** (`go run ./cmd/week9audit` `6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`, [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), **`25/25` Vitest (`5.31 s`)**, `2,874` Vite modules (`665 ms`), full sequential `go test -p 1 -count=1 ./...` **`47/47` Go packages (`0` failures)**, all `6` Week 9 E2E scripts passing -> **`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`**, executed `20`-PNG stability notebook **`182` total repo PNGs (`0` errors)**, **`275` worked drills**, **`275` flashcards**, full verbatim logs & Source Appendices A–C, enriched inline commentary across all Day 62 code files, expanded 12-part `COMMANDS_RUNBOOK.md`, and **`0` GFM documentation errors** — **`Frontend core functional.`**).
+> **Certified:** **Day 62 (`Phase 5 — Week 9 Buffer & Review`)** consolidates, teaches from absolute zero, and certifies NOVARIS's entire real-time operations frontend end-to-end across React 19 Fiber reconciliation, browser Event Loop pacing, pure-Go RFC 6455 sockets, TCP backpressure shields, fixed-point `int64` ledgers, tree-shaken Apache ECharts (`191.57 kB` gzip), Lundberg TreeSHAP explainability, Feast `37D` parity, XGBoost/ONNX serving, and PostgreSQL `fraud_reviews` persistence: **`From memory`**, **`Explain`**, and **`Do`** (`go run ./cmd/week9audit` `6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`, [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), **`25/25` Vitest (`5.31 s`)**, `2,874` Vite modules (`665 ms`), full sequential `go test -p 1 -count=1 ./...` **`47/47` Go packages (`0` failures)**, all `6` Week 9 E2E scripts passing -> **`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`**, executed `25`-PNG stability notebook **`187` total repo PNGs (`0` errors)**, **`275` worked drills**, **`275` flashcards**, full verbatim logs & Source Appendices A–C, enriched inline commentary across all Day 62 code files, expanded 12-part `COMMANDS_RUNBOOK.md`, and **`0` GFM documentation errors** — **`Frontend core functional.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
