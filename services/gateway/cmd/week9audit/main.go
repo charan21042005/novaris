@@ -52,6 +52,8 @@ const (
 )
 
 // StageReport captures deterministic verification telemetry for one Week 9 pillar.
+// Each stage maps straight onto a curriculum milestone (Days 57 -> 62) so a failing
+// gate immediately pinpoints which layer (UI files, RFC 6455, ECharts metrics, SHAP, or ADR) regressed.
 type StageReport struct {
 	StageID  string `json:"stage_id"`
 	DayRef   string `json:"day_ref"`
@@ -62,6 +64,7 @@ type StageReport struct {
 }
 
 // Week9AuditReport summarizes the consolidated Day 62 certification certificate.
+// Exported identically in terminal ANSI color mode or `-json` CI pipeline mode.
 type Week9AuditReport struct {
 	TimestampUTC       string        `json:"timestamp_utc"`
 	OutcomeCertificate string        `json:"outcome_certificate"`
@@ -73,6 +76,7 @@ type Week9AuditReport struct {
 }
 
 func main() {
+	// Support `-json` so CI runners or automated docs scripts parse stage telemetry cleanly.
 	jsonOut := flag.Bool("json", false, "Emit machine-readable JSON Week 9 certification output")
 	flag.Parse()
 
@@ -86,12 +90,15 @@ func main() {
 		printTerminalReport(report)
 	}
 
+	// Non-zero exit enforces strict pass/fail semantics when invoked inside verify_day62 scripts.
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}
 }
 
 // RunWeek9Audit executes all 6 automated Week 9 verification gates hermetically.
+// Hermetic design: runs without external Postgres/Kafka/Fraud-ML processes by using
+// real Go loopback sockets (`httptest`), pure-Go RFC 6455 framing, and `QueueStore`.
 func RunWeek9Audit(ctx context.Context) Week9AuditReport {
 	stages := []StageReport{
 		runStageFrontendFiles(),
@@ -127,6 +134,8 @@ func RunWeek9Audit(ctx context.Context) Week9AuditReport {
 	}
 }
 
+// resolveRepoRoot locates the NOVARIS monorepo root reliably whether the CLI
+// runs inside `novaris/`, `services/gateway/`, or deep inside `go test ./cmd/week9audit`.
 func resolveRepoRoot() string {
 	// Walk upward cleanly until both `frontend/package.json` and `docs/adr` resolve.
 	wd, err := os.Getwd()
@@ -147,9 +156,12 @@ func resolveRepoRoot() string {
 	return wd
 }
 
+// runStageFrontendFiles executes Stage W9-01: verifies all 10 core TypeScript, React 19,
+// Apache ECharts, and Analyst Triage modules from Days 57–61 are physically present on disk.
 func runStageFrontendFiles() StageReport {
 	t0 := time.Now()
 	root := resolveRepoRoot()
+	// Exact Week 9 runtime modules backing Blank Shell, WS Hook, Ops Charts, and SHAP Triage:
 	required := []string{
 		"frontend/package.json",
 		"frontend/src/App.tsx",
@@ -184,6 +196,8 @@ func runStageFrontendFiles() StageReport {
 	}
 }
 
+// dialWS opens a real raw TCP socket to the test Gateway HTTP server and performs a
+// zero-dependency RFC 6455 HTTP/1.1 Upgrade handshake, proving Sec-WebSocket-Accept parity.
 func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 	u, err := url.Parse(serverURL)
 	if err != nil {
@@ -193,10 +207,12 @@ func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	// RFC 6455 §4.1 requires a fresh 16-byte cryptographic nonce base64-encoded per dial:
 	var rawKey [16]byte
 	_, _ = rand.Read(rawKey[:])
 	secKey := base64.StdEncoding.EncodeToString(rawKey[:])
 
+	// Construct explicit RFC 6455 HTTP/1.1 Upgrade headers (version 13):
 	req := "GET /ws HTTP/1.1\r\n" +
 		"Host: " + u.Host + "\r\n" +
 		"Upgrade: websocket\r\n" +
@@ -207,6 +223,7 @@ func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 		_ = conn.Close()
 		return nil, nil, err
 	}
+	// Read raw HTTP response header and verify 101 Switching Protocols + SHA-1 accept signature:
 	rdr := bufio.NewReader(conn)
 	resp, err := http.ReadResponse(rdr, &http.Request{Method: http.MethodGet})
 	if err != nil {
@@ -220,6 +237,8 @@ func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 	return conn, rdr, nil
 }
 
+// runStageLiveRFC6455HandshakeAndPing executes Stage W9-02 (Day 59): upgrades a real WebSocket
+// connection, reads unsolicited `ws.hello`, sends masked `client.ping`, and verifies `server.pong` RTT echo.
 func runStageLiveRFC6455HandshakeAndPing() StageReport {
 	t0 := time.Now()
 	hub := ws.NewHub()
@@ -271,6 +290,8 @@ func runStageLiveRFC6455HandshakeAndPing() StageReport {
 	}
 }
 
+// runStageOpsMetricsQuantiles executes Stage W9-03 (Day 60): streams a 12-event telemetry burst
+// through `ws.Hub` into `OpsMetricsTracker` and asserts Nearest-Rank monotonicity (`P50 <= P95 <= P99`) + 12ms SLA.
 func runStageOpsMetricsQuantiles() StageReport {
 	t0 := time.Now()
 	hub := ws.NewHub()
@@ -282,6 +303,7 @@ func runStageOpsMetricsQuantiles() StageReport {
 		hub.BroadcastEvent(ev)
 	}
 
+	// Verify ring aggregation invariant matching Day 60 ECharts (`P50 <= P95 <= P99` & >= 99% <= 12.0 ms SLA):
 	snap := hub.MetricsSnapshot()
 	if snap.TotalEvents != 12 || snap.P50Ms <= 0 || snap.P50Ms > snap.P95Ms || snap.P95Ms > snap.P99Ms || snap.SLACompliancePct < 99.0 {
 		return StageReport{
@@ -304,6 +326,9 @@ func runStageOpsMetricsQuantiles() StageReport {
 	}
 }
 
+// runStageFlaggedTriageSHAPAndVerdict executes Stage W9-04 (Day 61): hooks `QueueStore` onto
+// `ws.Hub.SetOnFlaggedEvent`, proves wait-free `CLEARED` bypass, validates `|phi_j|` ordering + exact
+// Shapley additivity (`phi_0 + sum(phi_j) == z`), saves `CONFIRMED_FRAUD`, and asserts sticky verdict immunity.
 func runStageFlaggedTriageSHAPAndVerdict(ctx context.Context) StageReport {
 	t0 := time.Now()
 	hub := ws.NewHub()
@@ -390,6 +415,9 @@ func runStageFlaggedTriageSHAPAndVerdict(ctx context.Context) StageReport {
 	}
 }
 
+// runStageMultiClientBurstFanOut executes Stage W9-05 (Day 62 Do): opens 3 simultaneous
+// WebSocket browser tabs, waits for initial greetings, broadcasts 30 mixed frames, and
+// confirms 90/90 zero-drop real-time fan-out without refreshing or polling.
 func runStageMultiClientBurstFanOut() StageReport {
 	t0 := time.Now()
 	hub := ws.NewHub()
@@ -414,7 +442,7 @@ func runStageMultiClientBurstFanOut() StageReport {
 			}
 			return StageReport{StageID: "W9-05", DayRef: "Day 62", Title: "Multi-Tab Live Zero-Refresh Fan-Out", Passed: false, Duration: time.Since(t0).String(), Details: err.Error()}
 		}
-		// Consume initial ws.hello before counting tx frames:
+		// Consume initial ws.hello before counting tx frames (deterministic barrier so zero early broadcasts miss):
 		if _, err := ws.ReadFrame(r, false); err != nil {
 			_ = c.Close()
 			return StageReport{StageID: "W9-05", DayRef: "Day 62", Title: "Multi-Tab Live Zero-Refresh Fan-Out", Passed: false, Duration: time.Since(t0).String(), Details: err.Error()}
@@ -427,6 +455,7 @@ func runStageMultiClientBurstFanOut() StageReport {
 		}
 	}()
 
+	// Launch one reader goroutine per simulated browser tab collecting its exact 30 frames:
 	var wg sync.WaitGroup
 	errs := make(chan error, clientsCount)
 	for idx, cl := range clients {
@@ -448,6 +477,7 @@ func runStageMultiClientBurstFanOut() StageReport {
 		}(idx, cl)
 	}
 
+	// Emit 30 mixed CLEARED + REVIEW transactions synchronously into ws.Hub:
 	for j := 0; j < eventCount; j++ {
 		scenario := "cleared"
 		if j%5 == 0 {
@@ -474,6 +504,8 @@ func runStageMultiClientBurstFanOut() StageReport {
 	}
 }
 
+// runStageADR0019SignOffArtifact executes Stage W9-06: ensures permanent Week 9 Architecture Decision Record
+// (`docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md`) exists with non-stub documentation.
 func runStageADR0019SignOffArtifact() StageReport {
 	t0 := time.Now()
 	root := resolveRepoRoot()
@@ -492,6 +524,7 @@ func runStageADR0019SignOffArtifact() StageReport {
 	}
 }
 
+// printTerminalReport renders a human-readable ANSI certificate summarizing all 6 Week 9 gates.
 func printTerminalReport(r Week9AuditReport) {
 	fmt.Println(ansiBold + ansiCyan + "================================================================================" + ansiReset)
 	fmt.Println(ansiBold + ansiCyan + " NOVARIS DAY 62 • WEEK 9 FRONTEND CORE REVIEW & ZERO-REFRESH AUDIT" + ansiReset)

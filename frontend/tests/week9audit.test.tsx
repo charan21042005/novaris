@@ -13,11 +13,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 
+// Hermetic WebSocket harness capturing live instances so Day 62 tests can inspect:
+// 1. Exact socket connection count (`=== 1`, proving zero disconnects across tab switches)
+// 2. Programmatic server -> browser event pushes (`triggerMessage`) inside React `act(...)`
 class MockWeek9WebSocket {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
   static readonly CLOSED = 3;
+  // Records every `new WebSocket(...)` invocation made by mounted React components:
   static instances: MockWeek9WebSocket[] = [];
 
   readonly CONNECTING = 0;
@@ -37,17 +41,21 @@ class MockWeek9WebSocket {
     MockWeek9WebSocket.instances.push(this);
   }
 
+  // No-op outbound frame sender for hermetic JSDOM verification:
   send(_data: string): void {}
 
+  // Simulates clean WebSocket teardown when root `<App />` unmounts:
   close(): void {
     this.readyState = MockWeek9WebSocket.CLOSED;
   }
 
+  // Simulates TCP + RFC 6455 HTTP 101 completion so header badge transitions STANDBY -> WS LIVE:
   triggerOpen(): void {
     this.readyState = MockWeek9WebSocket.OPEN;
     this.onopen?.(new Event('open'));
   }
 
+  // Delivers a JSON telemetry or triage push straight into `useNovarisWebSocket`:
   triggerMessage(payload: Record<string, unknown>): void {
     this.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent<string>);
   }
@@ -57,11 +65,13 @@ describe('NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP F
   const OriginalWebSocket = globalThis.WebSocket;
   const OriginalFetch = globalThis.fetch;
 
+  // Reset instance tracker & install hermetic WebSocket before every spec:
   beforeEach(() => {
     MockWeek9WebSocket.instances = [];
     globalThis.WebSocket = MockWeek9WebSocket as unknown as typeof WebSocket;
   });
 
+  // Always restore global browser APIs cleanly so neighboring Vitest files remain isolated:
   afterEach(() => {
     globalThis.WebSocket = OriginalWebSocket;
     globalThis.fetch = OriginalFetch;
@@ -69,20 +79,24 @@ describe('NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP F
   });
 
   it('From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical', async () => {
+    // Serve empty initial triage queue cleanly (Zero-Mock default state on startup):
     globalThis.fetch = vi.fn(async () =>
       new Response(JSON.stringify({ total_cases: 0, cases: [] }), { status: 200 }),
     ) as typeof fetch;
 
     render(<App />);
 
-    // Snapshot DOM element identity BEFORE live WebSocket frame arrives:
+    // Snapshot DOM element identity BEFORE live WebSocket frame arrives.
+    // Proving `.toBe(headerBefore)` ensures React Fiber patched ONLY changed text rather
+    // than destroying and rebuilding static shell HTML elements:
     const headerBefore = screen.getByTestId('novaris-shell-header');
     const footerBefore = screen.getByTestId('novaris-shell-footer');
 
+    // Because `useNovarisWebSocket` lives cleanly inside root `App.tsx`, instance #0 opens immediately:
     const sock = MockWeek9WebSocket.instances[0];
     if (!sock) throw new Error('Expected persistent root WebSocket instance in App.tsx');
 
-    // Open socket and navigate to Day 59/60 Live WS Stream pane:
+    // Open socket and navigate to Day 59/60 Live WS Stream pane inside one React render flow:
     fireEvent.click(screen.getByRole('tab', { name: 'Live WS Stream' }));
     act(() => {
       sock.triggerOpen();
@@ -116,6 +130,7 @@ describe('NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP F
   });
 
   it('Explain & Do: Enriched REVIEW frame flows seamlessly into Analyst SHAP Triage & updates FALSE_POSITIVE live without page reload', async () => {
+    // Wire fetch mock handling initial empty triage queue AND Day 61 `POST /verdict` submission:
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/v1/triage/queue')) {
@@ -207,13 +222,16 @@ describe('NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP F
       });
     });
 
+    // Verify flagged transaction automatically surfaced as the active inspection card:
     await waitFor(() => {
       expect(screen.getByTestId('triage-active-txid')).toHaveTextContent('tx-w9-flagged-777');
     });
+    // Assert modular Apache ECharts SHAP horizontal bar canvas rendered without errors:
     expect(screen.getByTestId('echart-shap-drivers')).toHaveAttribute(
       'data-chart-engine',
       'apache-echarts',
     );
+    // Top breakdown row must preserve exact highest |ShapLogOdds| driver cleanly:
     expect(screen.getAllByTestId('shap-factor-row')[0]).toHaveTextContent(
       'amount_to_day44_median_ratio',
     );
@@ -223,6 +241,7 @@ describe('NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP F
     await waitFor(() => {
       expect(screen.getByTestId('triage-fp-count')).toHaveTextContent('1');
     });
+    // Confirm Pending count decremented cleanly and root WS connection NEVER disconnected:
     expect(screen.getByTestId('triage-pending-count')).toHaveTextContent('0');
     expect(MockWeek9WebSocket.instances).toHaveLength(1);
   });

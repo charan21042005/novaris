@@ -3,11 +3,14 @@
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: WEEK 9 REVIEW & FRONTEND CORE SIGN-OFF (Phase 5, Day 62)
 # FILE: scripts/frontend/verify_day62_week9_review.sh
-# PURPOSE: Cumulative Week 9 Verification: cmd/week9audit + 26/26 Vitest + Live
+# PURPOSE: Cumulative Week 9 Verification: cmd/week9audit + 25/25 Vitest + Live
 #          Zero-Refresh WS -> ECharts OpsMetrics -> TreeSHAP Triage Verdict E2E
 # ==============================================================================
 
+# Strict shell failure propagation so any broken Go, TypeScript, Vitest, or WS assertion halts immediately:
 set -euo pipefail
+
+# Isolate test servers onto ports :18080 & :15173 so developer workflows on :8080/:5173 stay untouched:
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 GATEWAY_DIR="${REPO_ROOT}/services/gateway"
@@ -20,6 +23,7 @@ TEMP_GW_BIN="/tmp/novaris_gateway_day62_verify"
 GW_PID=""
 VITE_PID=""
 
+# Always tear down background Gateway/Vite PIDs & temp binaries cleanly on script exit:
 cleanup() {
   if [[ -n "${VITE_PID}" ]] && kill -0 "${VITE_PID}" 2>/dev/null; then
     kill "${VITE_PID}" 2>/dev/null || true

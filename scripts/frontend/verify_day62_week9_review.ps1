@@ -2,12 +2,14 @@
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 5: WEEK 9 REVIEW & FRONTEND CORE SIGN-OFF (Phase 5, Day 62)
 # FILE: scripts/frontend/verify_day62_week9_review.ps1
-# PURPOSE: Cumulative Week 9 Verification: cmd/week9audit + 26/26 Vitest + Live
+# PURPOSE: Cumulative Week 9 Verification: cmd/week9audit + 25/25 Vitest + Live
 #          Zero-Refresh WS -> ECharts OpsMetrics -> TreeSHAP Triage Verdict E2E
 # ==============================================================================
 
+# Halt immediately if any PowerShell cmdlet throws an unhandled exception:
 $ErrorActionPreference = "Stop"
 
+# Resolve workspace directories & isolated verification ports (never clobbering user :8080/:5173):
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $GatewayDir = Join-Path $RepoRoot "services\gateway"
 $FrontendDir = Join-Path $RepoRoot "frontend"
@@ -62,9 +64,11 @@ try {
 $gwProc = $null
 $viteProc = $null
 try {
+    # Launch compiled Go Gateway on isolated port :18080 cleanly inside background process:
     $env:PORT = "$GatewayPort"
     $gwProc = Start-Process -FilePath $TempGwExe -WorkingDirectory $GatewayDir -PassThru -WindowStyle Hidden
 
+    # Poll /healthz up to 8 seconds before handing traffic over to Vite proxy:
     $gwReady = $false
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 200
@@ -75,6 +79,7 @@ try {
     }
     if (-not $gwReady) { throw "Go Gateway failed health check on $GatewayUrl/healthz" }
 
+    # Configure Vite reverse proxy (`--strictPort` prevents silent port fallback hiding conflicts):
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = "node"
     $psi.Arguments = "./node_modules/vite/bin/vite.js --host 127.0.0.1 --port $VitePort --strictPort"
@@ -85,6 +90,7 @@ try {
     $psi.EnvironmentVariables["VITE_PROXY_WS_URL"] = "ws://127.0.0.1:$GatewayPort"
     $viteProc = [System.Diagnostics.Process]::Start($psi)
 
+    # Wait until Vite serves React index shell cleanly on :15173:
     $viteReady = $false
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 250
@@ -169,6 +175,7 @@ const wsUrl = baseUrl.replace(/^http/, 'ws') + '/ws';
     Write-Host "[5/5] Frontend core functional (Week 9 live charts & SHAP triage zero-refresh verified)." -ForegroundColor Green
     Write-Host "DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL" -ForegroundColor Green
 } finally {
+    # Always reap child processes, temp executable, and ephemeral env vars even on script failure:
     if ($viteProc -and -not $viteProc.HasExited) { Stop-Process -Id $viteProc.Id -Force -ErrorAction SilentlyContinue }
     if ($gwProc -and -not $gwProc.HasExited) { Stop-Process -Id $gwProc.Id -Force -ErrorAction SilentlyContinue }
     if (Test-Path $TempGwExe) { Remove-Item $TempGwExe -Force -ErrorAction SilentlyContinue }
