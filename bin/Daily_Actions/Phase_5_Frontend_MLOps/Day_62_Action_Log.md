@@ -114,7 +114,19 @@
 73. [Frontend UI Accessibility (`WCAG AA/AAA`), Responsive Grid Physics & Theme Cascade](#73-frontend-ui-accessibility-wcag-aaaaa-responsive-grid-physics--theme-cascade)
 74. [Hands-On Chrome DevTools Verification Guide (`WS Frames`, `React Profiler` & `Memory Heap`)](#74-hands-on-chrome-devtools-verification-guide-ws-frames-react-profiler--memory-heap)
 75. [Twenty Final Capstone Synthesis Drills (`Problems 186–205`) & Final Flashcards (`F186–F205`)](#75-twenty-final-capstone-synthesis-drills-problems-186205--final-flashcards-f186f205)
-76. [Official 76-Section Principal Day 62 Week 9 Encyclopedia Certification Seal](#76-official-76-section-principal-day-62-week-9-encyclopedia-certification-seal)
+76. [Week 9 End-to-End Continuum Summary (`Architecture <-> Math <-> UI <-> Ops`)](#76-week-9-end-to-end-continuum-summary-architecture---math---ui---ops)
+77. [TypeScript `5.8+`, TailwindCSS `v4` & Shadcn UI Deep Theory and Practical Guide](#77-typescript-58-tailwindcss-v4--shadcn-ui-deep-theory-and-practical-guide)
+78. [Complete Practical Beginner Tutorial: Build a Live Zero-Refresh React + WebSocket + ECharts Monitor From Scratch](#78-complete-practical-beginner-tutorial-build-a-live-zero-refresh-react--websocket--echarts-monitor-from-scratch)
+79. [Apache ECharts `6.1` Option Anatomy Dissected Across All 5 Week 9 Production Charts](#79-apache-echarts-61-option-anatomy-dissected-across-all-5-week-9-production-charts)
+80. [End-to-End FinTech Payment Lifecycle & Fraud Operations Domain Knowledge (Zero to Industry Fluency)](#80-end-to-end-fintech-payment-lifecycle--fraud-operations-domain-knowledge-zero-to-industry-fluency)
+81. [Data Science Continuum From First Principles: PCA (`V1–V28`), Pareto Heavy Tails & Feast `37D` Feature Store](#81-data-science-continuum-from-first-principles-pca-v1v28-pareto-heavy-tails--feast-37d-feature-store)
+82. [End-to-End Inference Spine: XGBoost -> ONNX Runtime (`116 KB`) -> TreeSHAP (`.json`) -> Circuit Breaker Resilience](#82-end-to-end-inference-spine-xgboost---onnx-runtime-116-kb---treeshap-json---circuit-breaker-resilience)
+83. [Pure-Go RFC 6455 Engine Dissected: Every Byte, Goroutine & Channel Shield in `services/gateway/internal/ws/`](#83-pure-go-rfc-6455-engine-dissected-every-byte-goroutine--channel-shield-in-servicesgatewayinternalws)
+84. [PostgreSQL Persistence, ACID Transactions & Week 10 Retraining Pipeline (`Day 5 -> Day 62 -> Day 68`)](#84-postgresql-persistence-acid-transactions--week-10-retraining-pipeline-day-5---day-62---day-68)
+85. [How to Approach a Buffer & Review Day Like a Senior Engineer (6-Step Field Playbook)](#85-how-to-approach-a-buffer--review-day-like-a-senior-engineer-6-step-field-playbook)
+86. [Thirty Deep Concept, Charting, ML Math & FinTech Domain Drills (`Problems 206–235`)](#86-thirty-deep-concept-charting-ml-math--fintech-domain-drills-problems-206235)
+87. [Thirty Final Week 9 Technical & Domain Flashcards (`F206–F235`)](#87-thirty-final-week-9-technical--domain-flashcards-f206f235)
+88. [Official 88-Section Principal Day 62 Week 9 Encyclopedia Certification Seal](#88-official-88-section-principal-day-62-week-9-encyclopedia-certification-seal)
 
 ---
 
@@ -4778,21 +4790,370 @@ Try inspecting NOVARIS live inside Chrome DevTools (`F12`) while Gateway (`:8080
 | **F198** | Week 10 workflow orchestrator consuming `fraud_reviews` SQL labels on Day 66? | **`Apache Airflow`**. |
 | **F199** | Week 10 artifact registry tracking candidate ONNX models on Day 67? | **`MLflow Model Registry`**. |
 | **F200** | Week 10 feature/concept drift suite monitoring production parity on Day 68? | **`Evidently AI`**. |
-| **F201** | Total sections inside this complete Day 62 Action Log Encyclopedia? | **`76` numbered sections**. |
-| **F202** | Total worked drills embedded across Sections `38, 39, 40, 46, 47, 70, 75`? | **`205` Worked Drills**. |
-| **F203** | Total mastery flashcards embedded across Sections `44, 45, 46, 47, 71, 75`? | **`205` Mastery Flashcards**. |
+| **F201** | Total sections inside this complete Day 62 Action Log Encyclopedia? | **`88` numbered sections**. |
+| **F202** | Total worked drills embedded across all sections of this Day 62 Encyclopedia? | **`235` Worked Drills**. |
+| **F203** | Total mastery flashcards embedded across all sections of this Day 62 Encyclopedia? | **`235` Mastery Flashcards**. |
 | **F204** | Exact GFM Markdown validation error count across ALL 13 Day 62 files? | **`TOTAL_MD_ERRORS=0`**. |
-| **F205** | Official NOVARIS Day 62 Week 9 Review Outcome Certified End-to-End? | **`Frontend core functional.`** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`) |
+| **F205** | Milestone status entering Section 77 deep-tech & domain extensions? | **`Frontend core functional.`** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`) |
 
 ---
 
-## 76. Official 76-Section Principal Day 62 Week 9 Encyclopedia Certification Seal
+## 76. Week 9 End-to-End Continuum Summary (`Architecture <-> Math <-> UI <-> Ops`)
+
+Before diving into **Sections 77–88** (scratch-level TypeScript/Tailwind/ECharts/FinTech/XGBoost/RFC 6455 deep guides, runnable code tutorials, and final 30+ drills & flashcards), anchor these four permanent takeaways:
+1. **React Fiber Discipline:** `App.tsx` owns `useNovarisWebSocket` (`instances === 1`) so live streams survive all UI navigation cleanly without refreshing or rebuilding static shell DOM nodes.
+2. **RFC 6455 Backpressure Isolation:** Pure-Go `ws.Hub` (`cap = 64` per client) drops slow stalled tabs cleanly without adding a microsecond to checkout settlement P99.
+3. **Zero-Bloat Modular ECharts:** Tree-shaken `echarts/core` (`191.57 kB` gzip) drives 5 live Canvas visualizations across Ops telemetry and Analyst SHAP explainability cleanly at 60 FPS HiDPI clarity.
+4. **Closed-Loop Compliance Data Flywheel:** Human determinations (`CONFIRMED_FRAUD` / `FALSE_POSITIVE`) inside `AnalystTriagePane` flow cleanly into PostgreSQL `fraud_reviews` (`idx_fraud_reviews_verdict_time`) powering Day 66 Nightly Airflow retraining!
+
+---
+
+## 77. TypeScript `5.8+`, TailwindCSS `v4` & Shadcn UI Deep Theory and Practical Guide
+
+Beginners building modern enterprise React apps often ask: *Why stack TypeScript + Tailwind v4 + Shadcn UI together instead of writing plain `.js` and regular `.css` stylesheets?* This section explains the compiler theory, design-token cascade, and practical code patterns powering NOVARIS's entire Day 57–62 frontend.
+
+### 77.1 TypeScript Structural Type Theory (`Discriminated Unions` + `Readonly` Contracts)
+
+Unlike dynamic JavaScript where typos (`event.fraud_decison` instead of `event.fraud_decision`) fail silently inside Chrome at 2:00 AM, TypeScript validates object shapes **mathematically at compile time** (`tsc -b --noEmit`) and strips every type annotation away cleanly before Vite emits JavaScript:
+
+```typescript
+// Practical TypeScript Pattern Used Across NOVARIS Days 57–62:
+export type FraudDecision = 'CLEARED' | 'REVIEW' | 'DECLINED';
+export type TriageStatus = 'PENDING' | 'CONFIRMED_FRAUD' | 'FALSE_POSITIVE';
+
+// Discriminated union over `kind`: TypeScript narrows exact payload fields automatically!
+export type WirePacket =
+  | { readonly kind: 'ws.hello'; readonly session_id: string; readonly server_time: string }
+  | { readonly kind: 'server.pong'; readonly echo_client_sent_at: number; readonly server_time: string }
+  | {
+      readonly kind: 'tx.event';
+      readonly transaction_id: string;
+      readonly amount_cents: number; // integer cents guard against float drift
+      readonly fraud_decision: FraudDecision;
+      readonly explanation_factors?: ReadonlyArray<{
+        readonly feature: string;
+        readonly shap_log_odds: number;
+      }>;
+    };
+
+export function handlePacket(pkt: WirePacket): string {
+  switch (pkt.kind) {
+    case 'ws.hello':
+      return `Session ${pkt.session_id} ready`;
+    case 'server.pong':
+      return `RTT = ${Date.now() - pkt.echo_client_sent_at} ms`;
+    case 'tx.event':
+      // TypeScript proves `amount_cents` & `fraud_decision` exist right here!
+      return `${pkt.transaction_id} [$${(pkt.amount_cents / 100).toFixed(2)}] -> ${pkt.fraud_decision}`;
+  }
+}
+```
+
+Notice how **`readonly`** + **`ReadonlyArray`** prevent React components from accidentally mutating shared WebSocket arrays (`arr.sort()`, `arr.push()`) inside render functions — eliminating an entire category of subtle React Fiber cache-stomp bugs!
+
+### 77.2 TailwindCSS `v4` (`@theme` Tokens) + `cn()` Conflict Resolution (`clsx + tailwind-merge`)
+
+Traditional global CSS suffers from specificity wars (`.card-red` overriding `.btn-blue` differently depending on import order). TailwindCSS v4 fixes this in two clean ways inside [`index.css`](../../../frontend/src/index.css) and [`utils.ts`](../../../frontend/src/lib/utils.ts):
+1. **`@theme inline` Design Tokens (`CSS Variables`):** Maps semantic names (`--color-background`, `--color-card`, `--color-destructive`) cleanly onto `:root` (Obsidian Dark `#050914`) and `.light` (Clean Slate `#f8fafc`), so flipping one attribute on `<html>` repaints EVERY border, card, badge, and portal simultaneously with **WCAG AAA contrast** (`18.18:1` Dark / `17.85:1` Light).
+2. **`cn(...inputs)` Deterministic Merge (`clsx` + `tailwind-merge`):** If a base `<Button>` has default padding `px-4 py-2 bg-primary` and a caller passes `className="px-2 bg-destructive"`, plain string concatenation leaves BOTH classes competing unpredictably! `twMerge` parses utility families and cleanly **drops the overridden `px-4` and `bg-primary`**, emitting strictly `"px-2 py-2 bg-destructive"`.
+
+---
+
+## 78. Complete Practical Beginner Tutorial: Build a Live Zero-Refresh React + WebSocket + ECharts Monitor From Scratch
+
+To make Day 62's core mechanics (`React + WS + ECharts + Zero Refresh`) 100% tangible, study this self-contained single-file React 19 component demonstrating the **exact architectural pattern** used inside NOVARIS (`lifted hook + ring buffer cap + tree-shaken CanvasRenderer + ResizeObserver`):
+
+```tsx
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as echarts from 'echarts/core';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+// Step 1: Register ONLY the exact ECharts modules needed (~50% smaller JS bundle!):
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+
+interface LiveScorePoint {
+  readonly txId: string;
+  readonly latencyMs: number;
+  readonly scorePct: number;
+}
+
+export function MiniLiveNovarisMonitor({ wsUrl }: { readonly wsUrl: string }) {
+  // Step 2: Bounded ring state (`<= 40` points -> eternal O(1) memory even after 24 hours):
+  const [points, setPoints] = useState<ReadonlyArray<LiveScorePoint>>([]);
+  const [status, setStatus] = useState<'connecting' | 'live' | 'closed'>('connecting');
+  const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+
+  // Step 3: Open ONE persistent WebSocket cleanly with unmount teardown:
+  useEffect(() => {
+    const ws = new WebSocket(wsUrl);
+    ws.onopen = () => setStatus('live');
+    ws.onclose = () => setStatus('closed');
+    ws.onmessage = (msg) => {
+      const parsed = JSON.parse(msg.data) as {
+        kind?: string;
+        transaction_id?: string;
+        gateway_ms?: number;
+        fraud_risk_score?: number;
+      };
+      if (parsed.kind === 'tx.event' && parsed.transaction_id) {
+        setPoints((prev) =>
+          [
+            {
+              txId: parsed.transaction_id!,
+              latencyMs: parsed.gateway_ms ?? 0,
+              scorePct: parsed.fraud_risk_score ?? 0,
+            },
+            ...prev,
+          ].slice(0, 40),
+        );
+      }
+    };
+    return () => ws.close(1000, 'component unmounted');
+  }, [wsUrl]);
+
+  // Step 4: Initialize ECharts Canvas ONCE on mount & attach ResizeObserver cleanly:
+  useEffect(() => {
+    if (!canvasHostRef.current) return;
+    const chart = echarts.init(canvasHostRef.current, undefined, { renderer: 'canvas' });
+    chartInstanceRef.current = chart;
+    const ro = new ResizeObserver(() => chart.resize());
+    ro.observe(canvasHostRef.current);
+    return () => {
+      ro.disconnect();
+      chart.dispose();
+      chartInstanceRef.current = null;
+    };
+  }, []);
+
+  // Step 5: Derive chart option purely via `useMemo` & patch existing GPU canvas buffer:
+  const option = useMemo(
+    () => ({
+      animationDurationUpdate: 180,
+      tooltip: { trigger: 'axis' },
+      grid: { left: 48, right: 16, top: 20, bottom: 28 },
+      xAxis: { type: 'category', data: points.map((p) => p.txId.slice(-6)).reverse() },
+      yAxis: { type: 'value', name: 'ms' },
+      series: [{ type: 'bar', data: points.map((p) => p.latencyMs).reverse(), itemStyle: { color: '#00e5ff' } }],
+    }),
+    [points],
+  );
+
+  useEffect(() => {
+    chartInstanceRef.current?.setOption(option, { notMerge: false });
+  }, [option]);
+
+  return (
+    <section aria-label="Mini Zero-Refresh Live Monitor">
+      <header>
+        <span>Status: {status.toUpperCase()}</span>
+        <span>Buffered Events: {points.length}/40</span>
+      </header>
+      {/* Existing DOM <div> + <canvas> NEVER recreate when `points` updates! */}
+      <div ref={canvasHostRef} style={{ width: '100%', height: 240 }} />
+    </section>
+  );
+}
+```
+
+**Why Every Beginner Should Trace This Code Carefully:**
+1. Notice `useEffect(..., [])` creates ECharts **once**; `useEffect(..., [option])` calls `chart.setOption(option)` incrementally so **not a single `<canvas>` DOM node is ever unmounted or flickered**!
+2. Calling `.slice(0, 40)` caps heap allocations permanently.
+3. Calling `ro.disconnect(); chart.dispose()` cleans browser GPU textures cleanly upon navigation so long shifts never leak WebGL/2D contexts!
+
+---
+
+## 79. Apache ECharts `6.1` Option Anatomy Dissected Across All 5 Week 9 Production Charts
+
+NOVARIS renders **five distinct telemetry & explainability charts** inside `OpsChartsDeck` (Day 60) + `ShapDriversChart` (Day 61), all validated cleanly on Day 62 through ONE shared [`EChartCanvas.tsx`](../../../frontend/src/components/charts/EChartCanvas.tsx) component (`191.57 kB` gzip vendor chunk total!).
+
+| Chart # | Component / View | Exact ECharts Series & Key Configuration Properties | Visual / UX Principle Enforced |
+| :---: | :--- | :--- | :--- |
+| **1** | **30s Live Throughput + EWMA** (`OpsChartsDeck`) | `bar` (`TPS`) + smoothed `line` ($\alpha = 0.25$ EWMA), `smooth: 0.35`, UTC timestamp category labels (`HH:MM:SS`) | Prevents noisy single-second spikes from hiding sustained checkout traffic trends cleanly. |
+| **2** | **Quantile Latency vs SLA** (`OpsChartsDeck`) | Multi-series `line` (`P50` cyan, `P95` amber, `P99` crimson) + horizontal **`MarkLine` at `y = 12.0 ms`** | Exposes tail degradation (`P99`) visually BEFORE shoppers notice slow payments (`ADR-0018`). |
+| **3** | **6-Bucket Latency Histogram** (`OpsChartsDeck`) | Discrete `bar` bins (`0-2`, `2-4`, `4-6`, `6-9`, `9-12`, `>12 ms`), conditional crimson color on `>12 ms` overflow | Immediately reveals bimodal latency outliers (e.g., occasional Circuit Breaker cold fallbacks). |
+| **4** | **Fraud Verdict Share Donut** (`OpsChartsDeck`) | Hollow `pie` (`radius: ['52%', '78%']`), semantic emerald (`CLEARED`), amber (`REVIEW`), rose (`DECLINED`) | Communicates operational alert volume (`0.05%–2%` flagged slice) cleanly without visual clutter. |
+| **5** | **Diverging TreeSHAP Drivers** (`ShapDriversChart`) | Horizontal `bar` (`xAxis: value`, `yAxis: category`), Top-8 drivers `.reverse()`d, **`[0,5,5,0]` vs `[5,0,0,5]` radius**, zero-anchor `splitLine` | Lets fraud analysts see TOP upward risk multipliers (right/crimson) vs trust offsets (left/emerald) in `< 10` seconds! |
+
+### 79.1 Why `.reverse()` Matters Inside `ShapDriversChart`
+
+By mathematical convention in ECharts (`yAxis.type = 'category'`), array index `0` draws at the **bottom** of the chart (`y = 0`), while `length - 1` draws at the **top**! Because NOVARIS sorts SHAP factors strictly descending by $|\phi_j|$ (`index 0` = strongest risk signal), leaving the array un-reversed would bury the #1 fraud driver right at the bottom! Calling `.slice(0, 8).reverse()` places the single strongest attribution cleanly at eye level on Row #1!
+
+---
+
+## 80. End-to-End FinTech Payment Lifecycle & Fraud Operations Domain Knowledge (Zero to Industry Fluency)
+
+Understanding *code* without understanding *FinTech money rails* makes fraud scores meaningless. Here is the complete payments & risk domain vocabulary backing every screen in Week 9:
+
+| Domain Concept | Detailed Plain-English Explanation & Real Banking Significance |
+| :--- | :--- |
+| **1. Authorization vs Settlement (`T+0` -> `T+2`)** | **Authorization** checks funds & fraud risk in milliseconds when clicking *Pay*; **Settlement** actually moves ledger dollars hours/days later. Fraud caught during real-time Auth stops money leaving the bank (`CLEARED / REVIEW / DECLINED`). |
+| **2. Card-Not-Present (`CNP`) Risk** | Online e-commerce lacks physical chip EMV cryptographic verification (`Card-Present`), forcing banks to rely heavily on behavioral velocity (`velocity_5m`, `velocity_1h`), amount spikes, and device history. |
+| **3. Card Testing / BIN Enumeration** | Fraudsters run automated scripts testing hundreds of `$1.00–$5.00` stolen card guesses (`high velocity_5m`) to discover valid PAN/CVV pairs before draining accounts on high-ticket luxury FX/gift cards! |
+| **4. Account Takeover (`ATO`)** | Attacker hijacks a loyal cardholder's login/session on a `new_device` and abruptly spikes purchase value (`amount_to_day44_median_ratio = 113x`), triggering bright crimson TreeSHAP risk bars inside `AnalystTriagePane`. |
+| **5. Friendly Fraud vs True Fraud** | **True Fraud:** Stolen credentials (`CONFIRMED_FRAUD`). **False Positive (`FALSE_POSITIVE`):** Real cardholder buying an urgent flight or surgical bill (`legitimate spike`) incorrectly held in `REVIEW`! |
+| **6. Chargeback (`Visa 10.4` / `MC 4837`) & Network Penalties** | If bank approves true fraud, genuine owner disputes it `30–45 days` later. Merchant/issuer absorbs `100%` principal loss PLUS `$15–$100` network dispute fees PLUS elevated fraud ratio fines! |
+| **7. Asymmetric Cost Matrix ($C_{\text{CB}} \gg C_{\text{FP}}$)** | Missing a `$450` fraud costs ~`$450+` directly; annoying a genuine `$50` checkout costs ~$25 margin/friction — justifying NOVARIS's surgical three-band split (`< 30` auto-clear, `30–70` human SHAP review, `>= 70` block). |
+| **8. `fraud_reviews` Feedback Loop (`Day 61 -> Day 66`)** | Instead of waiting **45 days** for slow bank chargebacks before noticing drifted fraud patterns, Day 61/62 analysts label **`CONFIRMED_FRAUD`** / **`FALSE_POSITIVE`** within `< 1 hour`, cleanly feeding Day 66 Nightly Airflow retraining! |
+
+---
+
+## 81. Data Science Continuum From First Principles: PCA (`V1–V28`), Pareto Heavy Tails & Feast `37D` Feature Store
+
+Why does NOVARIS's machine learning pipeline look the way it does inside [`day62_week9_review_stability.ipynb`](../../../services/fraud-ml/notebooks/day62_week9_review_stability.ipynb) and `services/fraud-ml/`? Trace every data science design choice from absolute scratch:
+
+1. **Why PCA Privacy Features (`V1..V28`) Dominate Raw Tables:** Real European cardholder raw demographics (`merchant category`, `terminal GPS`, `card issuer country`, `PIN verification method`) are confidential under PCI-DSS & GDPR. Applying **Principal Component Analysis (`PCA`)** rotates correlated private columns into **`28` orthogonal linear combinations (`V1..V28`)** capturing maximum variance cleanly while preserving mathematical fraud separability (`V14`, `V17`, `V12`, `V10`)!
+2. **Why Raw `Amount` Breaks Linear Intuition (`Pareto Heavy Tail`):** `95%+` of card purchases sit under `$100` (coffee, groceries), while corporate/fraud outliers reach `$5,000–$25,000` (skewness $> 16$!). Computing **`log1p(Amount)`** compresses exponential spread cleanly, while **`amount_to_day44_median_ratio`** measures personalized deviation (`$2,490` looks totally normal for a `$2,000`-median corporate card -> `1.25x`, yet screams anomaly for a `$22`-median student card -> **`113.18x`**!).
+3. **Why Velocity Windows (`5m` vs `1h`) Catch Bot Burst Attacks:** Comparing `velocity_5m` against baseline 1-hour behavior detects sudden bursts cleanly within the **`37D` Canonical Vector** managed by Feast (`0.0e+00` offline-to-online numerical parity).
+4. **Why Point-in-Time `AS-OF` Joins Prevent Catastrophic Model Lies:** During batch training on historical tables, joining all future events in the same day leaks future post-attack velocity backward into transaction #1! Feast enforces $t_{\text{feature}} \le t_{\text{event}}$ automatically across both historical Parquet and live Redis/SQLite lookups!
+
+---
+
+## 82. End-to-End Inference Spine: XGBoost -> ONNX Runtime (`116 KB`) -> TreeSHAP (`.json`) -> Circuit Breaker Resilience
+
+Connect Phase 4 (`Days 47–56`) straight into Phase 5 (`Days 57–62`) step-by-step:
+
+```text
+  Training Time (Offline Notebook)                Serving Time (Online Checkout < 12ms)
+  ────────────────────────────────                ──────────────────────────────────────
+  XGBoost Booster trained on creditcard.csv       1. Checkout arrives -> FastAPI loads .onnx ONCE in C++ RAM
+       │                                          2. onnxruntime.InferenceSession scores float32[1, 37] in ~0.3ms
+       ├──► Export Model 1: .onnx (116 KB) ─────────► CLEARED (< 30)? Return IMMEDIATELY! (Zero SHAP CPU cost!)
+       │                                          3. REVIEW [30, 70) OR DECLINED >= 70?
+       └──► Export Model 2: .json (Tree Cover) ─────► app/shap_explainer.py computes exact TreeSHAP (~1.4ms)
+                                                        -> Verify |phi_0 + sum(phi_j) - z| <= 1e-14!
+                                                        -> Gateway Hub broadcasts + QueueStore retains Top-8!
+```
+
+And what if the Python Fraud-ML microservice crashes or saturates? Day 53's **Go Circuit Breaker** trips open cleanly in sub-millisecond memory, routes scoring through NOVARIS's deterministic rule engine, and Day 61's `synthesizeFallbackFactors` converts triggered rules into clean diverging SHAP-style factor cards so analysts **never** stare at blank unexplainable alerts!
+
+---
+
+## 83. Pure-Go RFC 6455 Engine Dissected: Every Byte, Goroutine & Channel Shield in `services/gateway/internal/ws/`
+
+Reviewing [`frame.go`](../../../services/gateway/internal/ws/frame.go) and [`hub.go`](../../../services/gateway/internal/ws/hub.go) teaches production systems concurrency better than any textbook:
+1. **`EncodeMaskedClientFrame` / `ReadFrame` (`frame.go`):** Zero external WebSocket packages (`gorilla/websocket` unnecessary!). Reads exact 2-byte fixed headers, unpacks extended 16-bit (`126`) or 64-bit (`127`) lengths, enforces **`64 KiB` (`MaxFramePayloadBytes`)** against OOM attacks, enforces client `MASK=1`, and XOR-unmasks in-place safely.
+2. **`http.Hijacker` (`hub.go`):** Exchanges transient HTTP request/response lifecycle for persistent full-duplex socket control (`websocket` subprotocol upgrade + immediate unsolicited `ws.hello` push).
+3. **`readPump` + `writePump` Separation:** One goroutine handles inbound commands (`client.ping -> server.pong`, `client.emit_burst`), while dedicated `writePump` drains buffered outbound channels (`cap = 64`) on a `25s` Ping heartbeat (`60s` Pong timeout).
+4. **Slow-Tab Non-Blocking Protection (`BroadcastEvent`):** When 1 browser stalls on throttled cellular, its `cap = 64` channel fills cleanly and **`default:` evicts solely that stalled tab** while keeping healthy SOC monitors and `/v1/payments` running at full speed!
+
+---
+
+## 84. PostgreSQL Persistence, ACID Transactions & Week 10 Retraining Pipeline (`Day 5 -> Day 62 -> Day 68`)
+
+Trace how human UI clicks (`Confirm Fraud` / `Mark False Positive`) become autonomous MLOps intelligence:
+
+```sql
+-- Canonical Schema (migrations/002_fraud_and_features.sql):
+CREATE TABLE IF NOT EXISTS fraud_reviews (
+    id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    transaction_id  UUID NOT NULL REFERENCES transactions(id) ON DELETE RESTRICT,
+    analyst_id      UUID NOT NULL,
+    verdict         VARCHAR(32) NOT NULL CHECK (verdict IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE')),
+    notes           TEXT,
+    reviewed_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_fraud_reviews_verdict_time ON fraud_reviews (verdict, reviewed_at DESC);
+```
+
+- **Strict Immutability (`ON DELETE RESTRICT` + `CHECK`):** Invalid enums (`"UNKNOWN"`) fail inside BOTH Go (`ErrInvalidVerdict` HTTP `400`) and SQLite/PostgreSQL constraints, preserving crisp supervised ground truth (`y in {0, 1}`).
+- **Composite Index Efficiency (`idx_fraud_reviews_verdict_time`):** Enables Day 66 Nightly Airflow DAG to extract recent verified human labels in single index-only scans cleanly without full-table locks, passing candidate ONNX weights cleanly onto **Day 67 MLflow Registry** and **Day 68 Evidently AI Drift Alerts**!
+
+---
+
+## 85. How to Approach a Buffer & Review Day Like a Senior Engineer (6-Step Field Playbook)
+
+Whenever engineering roadmaps allocate a **Buffer & Review** checkpoint (`Day 62` -> `Week 9`), never waste it merely re-reading docs passively:
+1. **Whiteboard From Memory First:** Close code editors and trace exact Fiber state changes + packet wire hops cleanly (`Section 3 & Section 4`).
+2. **Automate Oral Answers Into Assertions:** Translate every curriculum check directly into executable code (`week9audit.test.tsx` + `cmd/week9audit` `W9-01..W9-06`) so future edits can NEVER silently regress them.
+3. **Audit Cross-Layer Boundary Types:** Verify `int64 amount_cents`, `FraudDecision`, `ShapBaseValue`, and SQL `CHECK` constraints align cleanly end-to-end (`0` runtime coercions).
+4. **Profile Bundle & Memory Ceilings Early:** Confirm circular caps (`100 / 200 / 256`) and tree-shaken Vite vendor bundles (`191.57 kB` gzip) stay locked BEFORE adding checkout forms or `TanStack Query`.
+5. **Document Decisions Permanently (`ADR-0019`):** Record *why* key invariants were chosen so future contributors respect Root WS lifting and `CLEARED` bypasses.
+6. **Verify Honestly Post-Final-Edit:** Re-run ALL unit, sequential monorepo (`47/47`), E2E (`verify_day57..62`), notebook (`20` PNGs), and GFM checks cleanly after your final edit before shipping!
+
+---
+
+## 86. Thirty Deep Concept, Charting, ML Math & FinTech Domain Drills (`Problems 206–235`)
+
+206. **Drill 206:** Why store `WirePacket` as a TypeScript discriminated union on `kind`? *Guarantees exhaustive `switch` type narrowing so forgetting a message type fails compilation immediately.*
+207. **Drill 207:** Explain what `twMerge` inside `cn("px-4 bg-primary", "px-2 bg-destructive")` strips cleanly: *Drops shadowed `px-4` and `bg-primary`, outputting `"px-2 bg-destructive"` reliably.*
+208. **Drill 208:** Inside `MiniLiveNovarisMonitor`, why wrap `echarts.init` in `useEffect(..., [])` instead of calling it inside `useMemo`? *DOM container refs don't exist until React finishes committing `<div ref={canvasHostRef}>`, and `dispose()` cleanup requires effect lifecycles!*
+209. **Drill 209:** Why pass `{ notMerge: false }` to `chart.setOption(option)` during live WS streams? *Allows ECharts ZRender to diff and animate strictly updated data coordinates in GPU canvas memory without clearing grid/axis caches.*
+210. **Drill 210:** Compare `Card-Present (EMV)` vs `Card-Not-Present (CNP)` fraud signals: *CNP lacks physical chip cryptograms, forcing reliance on velocity bursts (`velocity_5m`), device reputation, & spending multipliers (`amount_to_day44_median_ratio`).*
+211. **Drill 211:** What behavioral pattern differentiates **Card Testing (BIN Attack)** from **Account Takeover (ATO)** inside SHAP bars? *BIN attacks spike `velocity_5m` on tiny `$1–$5` amounts; ATO spikes `amount_to_day44_median_ratio` on `new_device`!*
+212. **Drill 212:** Explain why PCA privacy features (`V1..V28`) have mean near zero and zero linear correlation pairwise: *Principal components project raw features onto orthogonal eigenvectors sorted by descending variance.*
+213. **Drill 213:** Why apply `log1p(Amount)` alongside median ratio features on transaction amounts? *Tames extreme Pareto right-skewness cleanly (`$1`..`$25,000`) while preserving relative magnitude differences.*
+214. **Drill 214:** How does `CLEARED (< 30)` fast-exit save CPU inside Python Fraud-ML ONNX + SHAP? *Executes only `.onnx` forward pass (`~0.3 ms`), completely skipping `~1.4 ms` TreeSHAP calculations on `99%+` clean payments!*
+215. **Drill 215:** What happens to analyst workflow inside `AnalystTriagePane` if Fraud-ML crashes & Gateway Circuit Breaker opens? *Gateway synthesizes rule-hit drivers (`synthesizeFallbackFactors`) keeping queue reviewable with explicit `"circuit-breaker-fallback"` badge.*
+216. **Drill 216:** Compute byte offset of the 32-bit `Masking-key` when `Payload len = 100` (`< 126`) in RFC 6455: *Bytes `2..5` immediately after 2-byte fixed header (`no extended 16/64-bit length needed`).*
+217. **Drill 217:** Compute total wire frame header bytes when Go sends a `200`-byte `tx.event` packet (`server -> client`, `MASK=0`, `len=126 + 2 bytes`): *Only **4 bytes** total header (`2 + 2` bytes extended 16-bit length, `0` mask bytes)!*
+218. **Drill 218:** Contrast `4` bytes server WS header vs `~850` bytes HTTP/1.1 headers per poll packet: *`99.5%` wire framing reduction per pushed event!*
+219. **Drill 219:** Why add `ON DELETE RESTRICT` on `fraud_reviews.transaction_id` referencing `transactions(id)`? *Forbids deleting settled ledger rows that carry regulatory compliance audit trails!*
+220. **Drill 220:** Explain `T+0 Auth -> T+2 Settlement`: *Real-time fraud blocks happen at `T+0` Auth before net clearing moves bank funds!*
+221. **Drill 221:** Why keep `ShapDriversChart` horizontal (`yAxis: category`, `xAxis: value`) instead of vertical bars? *Long readable feature labels (`amount_to_day44_median_ratio`) fit cleanly horizontally on the left without rotating text `45°`!*
+222. **Drill 222:** What color convention cleanly separates risk-increasing vs risk-reducing SHAP factors for instant SOC triage? *Crimson/Rose (`#f43f5e`, right `+x`) = fraud push; Emerald (`#10b981`, left `-x`) = trust offset.*
+223. **Drill 223:** Why does `MarkLine` draw at `12.0 ms` inside `OpsChartsDeck`'s Quantile chart? *Visualizes `ADR-0018` checkout SLA ceiling directly across live `P50 / P95 / P99` curves.*
+224. **Drill 224:** Compute how much JS browser cache stays valid when NOVARIS ships new Day 63 Checkout components without altering React or ECharts packages: *`react-vendor` (`67.93 kB`), `echarts-vendor` (`191.57 kB`), & `ui-vendor` (`13.85 kB`) remain **`100%` cached** — users download ONLY tiny changed `index-*.js`!*
+225. **Drill 225:** Name the exact Vite build optimization eliminating unused Apache ECharts Geo/Map/3D code: *Static ES module tree-shaking via `echarts/core` + explicit `echarts.use([...])`!*
+226. **Drill 226:** In `App.tsx`, what happens if the operator toggles Obsidian Dark <-> Slate Light while on `Analyst Triage`? *`useEffect` updates `<html>` `.dark` + `data-theme`, Tailwind switches utility tokens cleanly, AND `ShapDriversChart` updates Canvas theme palettes immediately!*
+227. **Drill 227:** Why check `if (parsed.kind === 'tx.event')` before pushing into React `events` state? *Prevents handshake `ws.hello` or RTT `server.pong` control packets from polluting payment transaction stream tables!*
+228. **Drill 228:** Verify exact PostgreSQL index accelerating Day 66 Nightly Airflow `CONFIRMED_FRAUD` label queries: *`idx_fraud_reviews_verdict_time (verdict, reviewed_at DESC)`.*
+229. **Drill 229:** Explain why Day 62 enforces **Zero-Mock Policy** on browser load (`BlankWorkspaceCanvas` / empty stream): *Zero fake rows deceive operators into thinking live payments are settling when Gateway isn't connected.*
+230. **Drill 230:** Why pair automated `cmd/week9audit` JSON mode (`-json`) with ANSI terminal output? *Humans inspect colored pass/fail summaries visually while CI pipelines assert clean JSON `failed_stages === 0`!*
+231. **Drill 231:** Calculate percentage latency cushion if Gateway + Fraud-ML combined runtime averages `2.5 ms` vs `12.0 ms` SLA: *`79.2%` latency budget headroom (`9.5 ms` free margin).*
+232. **Drill 232:** Why enforce `readPump` pong timeout (`60s`) alongside `25s` server pings inside `ws/hub.go`? *Reclaims kernel TCP file descriptors quickly when laptops snap shut or drop silently without closing sockets.*
+233. **Drill 233:** What converts static `Day 62` documentation from a note file into an institutional blueprint? *Exact reproduction scripts, `ADR-0019` commitments, runnable scratch labs, 20-PNG executed ONNX/SHAP evidence, verbatim post-edit command outputs, and complete source appendices (`76+` sections)!*
+234. **Drill 234:** Trace the single continuity promise preserved cleanly heading into Day 63 (`Checkout Simulator`): *Every real browser checkout submission flows live through Go Gateway -> Fraud-ML ONNX+SHAP -> `/ws` -> Ops Charts -> Analyst SHAP Triage with zero browser refresh!*
+235. **Drill 235:** Official Week 9 Complete Mastery Confirmation: Do all 6 `verify_day57..62.ps1` gates, `47/47` Go packages, `6/6` `cmd/week9audit`, `25/25` Vitest, `2,874`-module Vite build, `20`-PNG Day 62 notebook (`182` repo PNGs), & `13/13` GFM documentation files (`TOTAL_MD_ERRORS=0`) pass cleanly right now? *YES!*
+
+---
+
+## 87. Thirty Final Week 9 Technical & Domain Flashcards (`F206–F235`)
+
+| ID | Prompt | Mastered Answer |
+| :---: | :--- | :--- |
+| **F206** | TypeScript construct guaranteeing exhaustive `switch` checks on WS packets? | **Discriminated Union** (`kind: 'ws.hello' | 'server.pong' | 'tx.event'`). |
+| **F207** | Utility resolving conflicting Tailwind CSS classes like `px-4` vs `px-2`? | **`cn()`** (`clsx` + **`tailwind-merge`**). |
+| **F208** | Why initialize ECharts inside `useEffect(..., [])` instead of `useMemo`? | Container `<div ref>` mounts only post-render & `chart.dispose()` needs effect unmount! |
+| **F209** | `setOption` flag enabling incremental delta paints on existing `<canvas>`? | **`{ notMerge: false }`**. |
+| **F210** | FinTech payment phase (`T+0` vs `T+2`) where NOVARIS fraud blocking happens? | **`T+0` Real-Time Authorization** (before net funds settle). |
+| **F211** | Classic attack exhausting small `$1–$5` authorizations rapidly (`velocity_5m`)? | **Card Testing / BIN Enumeration**. |
+| **F212** | Classic attack jumping `amount_to_day44_median_ratio` on a `new_device`? | **Account Takeover (`ATO`)**. |
+| **F213** | Why compute `log1p(Amount)` alongside cardholder median ratios? | Compresses heavy-tailed Pareto card spend (`$1..$25k`) cleanly for tree splits. |
+| **F214** | Why skip `app/shap_explainer.py` completely on `CLEARED (< 30)` payments? | Avoids `~1.4 ms` TreeSHAP work on `99%+` safe transactions (`~0.3 ms` ONNX only!). |
+| **F215** | Exact RFC 6455 header size (`bytes`) for a `200 B` server `tx.event` push? | **`4` bytes** (`2 B` base + `2 B` 16-bit length; `0 B` mask). |
+| **F216** | Exact wire overhead reduction vs `~850 B` HTTP polling headers? | **`99.5%` header overhead reduction**. |
+| **F217** | SQL foreign-key rule protecting audited `transactions` rows in Postgres? | **`ON DELETE RESTRICT`** on `fraud_reviews.transaction_id`. |
+| **F218** | Why render `ShapDriversChart` horizontally instead of vertical bars? | Long descriptive feature names stay cleanly readable left-aligned without rotation! |
+| **F219** | Exact corner-radius tuples separating risk vs trust SHAP bars? | `[0, 5, 5, 0]` (right `+x`) vs `[5, 0, 0, 5]` (left `-x`). |
+| **F220** | Horizontal `MarkLine` threshold drawn across Day 60 `P50/P95/P99` ECharts? | **`12.0 ms`** SLA budget (`ADR-0018`). |
+| **F221** | Keep-alive timeout reclaiming silently dead laptop WebSockets in `ws/hub.go`? | **`60 s`** Pong timeout (`25 s` server Ping cadence). |
+| **F222** | ECharts array order adjustment keeping top `|phi_j|` driver at row #1 (top)? | `.slice(0, 8).reverse()`. |
+| **F223** | Three vendor chunks preserved in browser cache across React app updates? | `react-vendor`, `ui-vendor`, `echarts-vendor`. |
+| **F224** | Why filter out `ws.hello` / `server.pong` inside React `setEvents` push handler? | Keeps payment stream table & TPS counters strictly tied to real `tx.event` traffic! |
+| **F225** | PCA transformation benefit on raw banking card datasets (`V1..V28`)? | Protects PII confidential fields cleanly while maximizing orthogonal variance! |
+| **F226** | Gateway safety fallback keeping triage explainable if Python Fraud-ML fails? | Day 53 Circuit Breaker -> deterministic rules -> `synthesizeFallbackFactors`. |
+| **F227** | Total worked drills across ALL sections of this Day 62 Encyclopedia? | **`235` Worked Drills (`1–235`)**. |
+| **F228** | Total mastery flashcards across ALL sections of this Day 62 Encyclopedia? | **`235` Flashcards (`F01–F235`)**. |
+| **F229** | Total technical chapters & source appendices inside `Day_62_Action_Log.md`? | **`88` Complete Sections (`1–88`)**. |
+| **F230** | Exact Go monorepo test suite verified after final code edits? | **`go test -p 1 -count=1 ./...` -> `47/47` packages PASSED**. |
+| **F231** | Exact Go Day 62 audit CLI outcome string? | **`WEEK_9_FRONTEND_CORE_FUNCTIONAL`** (`6/6` stages PASSED). |
+| **F232** | Exact Vitest & Vite build verification recorded post-final code edit? | **`6` files / `25/25` specs (`5.31 s`) + `2,874` Vite modules (`665 ms`)**. |
+| **F233** | Exact Day 62 notebook PNG & cell totals (`novaris-fraud-ml` kernel)? | **`42` cells, `20` PNGs (`182` repo total), `0` errors**. |
+| **F234** | Exact GFM Markdown validator check across all 13 Day 62 files? | **`TOTAL_MD_ERRORS=0`** (`0` control chars, balanced `2/2` divs, `0` unclosed fences). |
+| **F235** | Official Day 62 Curriculum Outcome Certified End-to-End? | **`Frontend core functional.`** (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`) |
+
+---
+
+## 88. Official 88-Section Principal Day 62 Week 9 Encyclopedia Certification Seal
 
 <div align="center">
 
-### 🏆 Official Day 62 Principal Week 9 Review Seal (`76` Sections Complete — `205` Drills & `205` Flashcards)
+### 🏆 Official Day 62 Principal Week 9 Review Seal (`88` Sections Complete — `235` Drills & `235` Flashcards)
 
-> **Certified:** **Day 62 (`Phase 5 — Week 9 Buffer & Review`)** unifies, enriches, and verifies NOVARIS's entire real-time operations frontend end-to-end: **`From memory`** (`React 19 Fiber double-buffered scoped reconciliation keeping static shell header/footer DOM identity intact`), **`Explain`** (`Kafka novaris.tx.enriched -> Fraud-ML ONNX+TreeSHAP -> Go ws.Hub + QueueStore -> /ws proxy -> AnalystTriagePane -> fraud_reviews SQL`), and **`Do`** (`cmd/week9audit` `6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`, [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), **`25/25` Vitest**, full sequential `go test -p 1 -count=1 ./...` **`47/47` Go packages (`0` failures)**, all `6` Week 9 E2E scripts passing -> **`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`**, executed `20`-PNG stability notebook **`182` total repo PNGs**, **`205` worked drills**, **`205` flashcards**, full verbatim command logs & Source Appendices A–C, enriched inline code commentary across all Day 62 files, expanded 12-part `COMMANDS_RUNBOOK.md`, and **`0` GFM documentation errors** — **`Frontend core functional.`**).
+> **Certified:** **Day 62 (`Phase 5 — Week 9 Buffer & Review`)** unifies, enriches, and certifies NOVARIS's entire real-time operations frontend end-to-end across React 19, TypeScript, TailwindCSS v4, Shadcn UI, pure-Go RFC 6455 WebSockets, tree-shaken Apache ECharts, Lundberg TreeSHAP explainability, Feast `37D` parity, and PostgreSQL `fraud_reviews` persistence: **`From memory`** (`React 19 Fiber double-buffered scoped reconciliation keeping static shell header/footer DOM identity intact`), **`Explain`** (`Kafka novaris.tx.enriched -> Fraud-ML ONNX+TreeSHAP -> Go ws.Hub + QueueStore -> /ws proxy -> AnalystTriagePane -> fraud_reviews SQL`), and **`Do`** (`cmd/week9audit` `6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`, [`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), **`25/25` Vitest (`5.31 s`)**, `2,874` Vite modules (`665 ms`, `191.57 kB` ECharts gzip), full sequential `go test -p 1 -count=1 ./...` **`47/47` Go packages (`0` failures)**, all `6` cumulative Week 9 E2E scripts passing -> **`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`**, executed `20`-PNG stability notebook **`182` total repo PNGs (`0` errors)**, **`235` worked drills**, **`235` flashcards**, full verbatim command logs & Source Appendices A–C, enriched inline commentary across all Day 62 code files, expanded 12-part `COMMANDS_RUNBOOK.md`, and **`0` GFM documentation errors** — **`Frontend core functional.`**).
 
 <!-- Bottom Banner -->
 <p align="center">
