@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 61 SHAP Triage Live',
+    buildPhase: 'Phase 5 • Day 63 Checkout Simulator Live',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -56,9 +56,9 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
   {
     id: 'checkout',
     label: 'Checkout Simulator',
-    shortBadge: 'D63–64',
-    section: 'Scheduled Modules',
-    description: 'Merchant checkout UX executing real Gateway + Fraud-ML calls via TanStack Query.',
+    shortBadge: 'LIVE',
+    section: 'Workspace',
+    description: 'Merchant checkout UX executing real Gateway + Fraud-ML calls with zero mock data.',
   },
   {
     id: 'mlops',
@@ -140,11 +140,11 @@ export const PHASE5_CAPABILITY_SLOTS: readonly Phase5ModuleDescriptor[] = Object
   {
     id: 'checkout-wire',
     route: 'checkout',
-    dayLabel: 'DAYS 63–64',
+    dayLabel: 'DAY 63 • LIVE NOW',
     title: 'Merchant Checkout Simulator',
-    stack: 'TanStack Query • Zero Mock Data',
+    stack: 'React Events • JWT + HMAC BFF',
     summary:
-      'Live checkout UX firing authenticated payments through Go Gateway + ONNX scoring into live feeds.',
-    status: 'SCHEDULED',
+      'Live checkout UX firing authenticated payments through Go Gateway + ONNX/Rule scoring into live feeds.',
+    status: 'ACTIVE',
   },
 ]);

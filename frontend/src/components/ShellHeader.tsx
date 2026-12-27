@@ -44,6 +44,7 @@ interface ShellHeaderProps {
 // Hoisted static array avoiding per-render heap allocation across state toggles:
 const QUICK_TABS: ReadonlyArray<{ readonly id: ShellViewMode; readonly label: string }> = [
   { id: 'canvas', label: 'Blank Shell' },
+  { id: 'checkout', label: 'Checkout Simulator' },
   { id: 'telemetry', label: 'Live WS Stream' },
   { id: 'triage', label: 'Analyst Triage' },
   { id: 'vdom-probe', label: 'Virtual DOM Probe' },

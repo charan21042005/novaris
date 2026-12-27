@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { AnalystTriagePane } from '@/components/AnalystTriagePane';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
+import { CheckoutSimulatorPane } from '@/components/CheckoutSimulatorPane';
 import { LiveOpsFeedPane } from '@/components/LiveOpsFeedPane';
 import { ScheduledModulePlaceholder } from '@/components/ScheduledModulePlaceholder';
 import { ShellHeader } from '@/components/ShellHeader';
@@ -115,13 +116,15 @@ export function App() {
           {activeView === 'blueprint' && (
             <ArchitectureBlueprintPane env={env} theme={theme} />
           )}
-          {(activeView === 'checkout' || activeView === 'mlops') &&
-            activeNavItem && (
-              <ScheduledModulePlaceholder
-                item={activeNavItem}
-                onBackToShell={handleSelectView}
-              />
-            )}
+          {activeView === 'checkout' && (
+            <CheckoutSimulatorPane env={env} stream={wsStream} onNavigate={handleSelectView} />
+          )}
+          {activeView === 'mlops' && activeNavItem && (
+            <ScheduledModulePlaceholder
+              item={activeNavItem}
+              onBackToShell={handleSelectView}
+            />
+          )}
         </main>
       </div>
 
