@@ -32,6 +32,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -40,6 +41,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/signal"
 	"strconv"
@@ -52,6 +54,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"github.com/charan21042005/novaris/services/gateway/internal/auth"
+	"github.com/charan21042005/novaris/services/gateway/internal/checkout"
 	"github.com/charan21042005/novaris/services/gateway/internal/openapi"
 	"github.com/charan21042005/novaris/services/gateway/internal/outbox"
 	"github.com/charan21042005/novaris/services/gateway/internal/ratelimit"
@@ -1144,7 +1147,131 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 
 	mux.Handle("/v1/payments", fullPipeline)
 
+	// 2e. Day 63 Interactive Merchant Checkout Simulator Routes (`Zero Secret Browser Exposure`):
+	// Signs clean merchant checkout payloads server-side and drives them through `fullPipeline`!
+	mux.HandleFunc("/v1/checkout/presets", checkoutPresetsHandler())
+	mux.HandleFunc("/v1/checkout/simulate", checkoutSimulateHandler(fullPipeline))
+
 	return loggingMiddleware(mux)
+}
+
+// checkoutPresetsHandler serves the 4 curated Day 63 demo merchant checkout orders.
+func checkoutPresetsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"presets": checkout.MerchantPresets(),
+		})
+	}
+}
+
+// checkoutSimulateHandler acts as a server-side signing facade for Day 63 Merchant Checkout UX:
+// validates customer cart payloads, mints an ephemeral JWT + HMAC-SHA256 signature on the server,
+// dispatches directly into the real `/v1/payments` 5-layer middleware chain, and returns full receipts!
+func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, `{"error":"method_not_allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		start := time.Now()
+
+		var req checkout.SimulationRequest
+		if r.Body == nil || json.NewDecoder(r.Body).Decode(&req) != nil {
+			http.Error(w, `{"error":"invalid_json","message":"expected valid checkout simulation JSON payload"}`, http.StatusBadRequest)
+			return
+		}
+
+		valid, err := checkout.ValidateAndNormalizeRequest(req)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"validation_error","message":%q}`, err.Error()), http.StatusBadRequest)
+			return
+		}
+
+		idempKey := valid.IdempotencyKey
+		if idempKey == "" {
+			idempKey = "chk-" + uuid.New().String()
+		}
+
+		// Step 1: Mint genuine RFC 7519 HS256 JWT server-side (never exposing signing secret to React):
+		tokenStr, tokenErr := auth.GenerateToken(valid.MerchantID, "merchant_admin", 5*time.Minute)
+		if tokenErr != nil {
+			http.Error(w, `{"error":"jwt_sign_failed"}`, http.StatusInternalServerError)
+			return
+		}
+
+		// Step 2: Serialize canonical PaymentRequest body and sign with server HMAC-SHA256 + UNIX timestamp:
+		payReqBytes, _ := json.Marshal(PaymentRequest{
+			AmountCents: valid.AmountCents,
+			Recipient:   valid.Recipient,
+			Currency:    valid.Currency,
+			DeviceTrust: valid.DeviceTrust,
+		})
+		tsUnix := time.Now().Unix()
+		hmacSig := auth.ComputeHMACSignature(payReqBytes, tsUnix, auth.GetHMACSecret())
+
+		// Step 3: Dispatch signed HTTP request directly through NOVARIS's real 5-layer /v1/payments pipeline:
+		innerReq := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(payReqBytes))
+		innerReq = innerReq.WithContext(r.Context())
+		innerReq.Header.Set("Content-Type", "application/json")
+		innerReq.Header.Set("Authorization", "Bearer "+tokenStr)
+		innerReq.Header.Set(auth.HeaderNovarisTimestamp, strconv.FormatInt(tsUnix, 10))
+		innerReq.Header.Set(auth.HeaderNovarisSignature, hmacSig)
+		innerReq.Header.Set("Idempotency-Key", idempKey)
+		innerReq.Header.Set("X-Novaris-Mode", valid.ProcessingMode)
+
+		rec := httptest.NewRecorder()
+		paymentPipeline.ServeHTTP(rec, innerReq)
+
+		replayed := strings.EqualFold(rec.Header().Get("Idempotent-Replayed"), "true")
+		fraudDecision := rec.Header().Get("X-Novaris-Fraud-Decision")
+		breakerState := rec.Header().Get("X-Novaris-Breaker-State")
+
+		var rawPayment map[string]interface{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &rawPayment)
+		if fraudDecision == "" {
+			if decVal, ok := rawPayment["fraud_decision"].(string); ok {
+				fraudDecision = decVal
+			}
+		}
+		if breakerState == "" {
+			if bVal, ok := rawPayment["breaker_state"].(string); ok {
+				breakerState = bVal
+			}
+		}
+
+		maskedSig := checkout.MaskHMACSignature(hmacSig)
+		stages := checkout.BuildPipelineStages(rec.Code, replayed, fraudDecision, maskedSig, valid.ProcessingMode)
+
+		out := map[string]interface{}{
+			"ok":                   rec.Code >= 200 && rec.Code < 300,
+			"http_status":          rec.Code,
+			"item_title":           valid.ItemTitle,
+			"merchant_id":          valid.MerchantID,
+			"amount_cents":         valid.AmountCents,
+			"currency":             valid.Currency,
+			"device_trust":         valid.DeviceTrust,
+			"processing_mode":      valid.ProcessingMode,
+			"idempotency_key":      idempKey,
+			"idempotent_replayed":  replayed,
+			"hmac_signature_mask":  maskedSig,
+			"jwt_issuer":           "novaris-gateway",
+			"fraud_decision":       fraudDecision,
+			"breaker_state":        breakerState,
+			"gateway_ms":           float64(time.Since(start).Microseconds()) / 1000.0,
+			"pipeline_stages":      stages,
+			"payment":              rawPayment,
+			"executed_at":          time.Now().UTC(),
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(rec.Code)
+		_ = json.NewEncoder(w).Encode(out)
+	}
 }
 
 // velocityFeatureHandler handles queries for real-time sliding-window velocity metrics (Day 20).
