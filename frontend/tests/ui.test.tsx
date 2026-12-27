@@ -79,9 +79,13 @@ describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dua
     fireEvent.click(within(desktopAside).getByRole('button', { name: /Analyst SHAP Triage/i }));
     expect(screen.getByTestId('analyst-triage-pane')).toBeInTheDocument();
 
-    // Navigate via desktop sidebar to scheduled Day 63-64 Checkout route & confirm placeholder:
+    // Navigate via desktop sidebar to live Day 63 Checkout Simulator route:
     fireEvent.click(within(desktopAside).getByRole('button', { name: /Checkout Simulator/i }));
-    expect(screen.getByTestId('scheduled-route-checkout')).toBeInTheDocument();
+    expect(screen.getByTestId('checkout-simulator-pane')).toBeInTheDocument();
+
+    // Navigate via desktop sidebar to scheduled Week 10 MLOps & Drift route & confirm placeholder:
+    fireEvent.click(within(desktopAside).getByRole('button', { name: /MLOps & Drift Loop/i }));
+    expect(screen.getByTestId('scheduled-route-mlops')).toBeInTheDocument();
 
     // Navigate back cleanly via placeholder footer button:
     fireEvent.click(screen.getByRole('button', { name: /Return to UI Foundation Shell/i }));
@@ -102,8 +106,8 @@ describe('NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dua
     expect(drawer).toBeInTheDocument();
 
     // Selecting any route inside the mobile drawer navigates AND dismisses drawer cleanly:
-    fireEvent.click(within(drawer).getByRole('button', { name: /Checkout Simulator/i }));
+    fireEvent.click(within(drawer).getByRole('button', { name: /MLOps & Drift Loop/i }));
     expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
-    expect(screen.getByTestId('scheduled-route-checkout')).toBeInTheDocument();
+    expect(screen.getByTestId('scheduled-route-mlops')).toBeInTheDocument();
   });
 });
