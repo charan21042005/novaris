@@ -6,11 +6,11 @@
 </p>
 
 # 🧪 NOVARIS Frontend Automated Test Suite (`/frontend/tests`)
-### Vitest 5.1.2 + JSDOM + React Testing Library Component, ECharts & TreeSHAP Triage Verification (`25/25 PASSED`)
+### Vitest 5.1.2 + JSDOM + React Testing Library Component, ECharts, SHAP & Checkout Verification (`30/30 PASSED`)
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_62_25%2F25_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 25/25" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_63_30%2F30_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 30/30" />
   <img src="https://img.shields.io/badge/Environment-JSDOM_31.3.0_%2B_Testing_Library-7C4DFF?style=flat-square&logo=testinglibrary&logoColor=white" alt="Testing Library" />
   <img src="https://img.shields.io/badge/Zero_Refresh-Fiber_DOM_Identity_%2B_Live_WS-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Zero Refresh" />
 </p>
@@ -47,6 +47,7 @@ flowchart LR
 | **`echarts.test.tsx`** | Day 60 Apache ECharts quantile math & UI specs (`4/4 PASSED`) | Verifies nearest-rank `P50/P95/P99` percentiles, EWMA (`alpha=0.25`), `30s` TPS buckets, `12.0ms` SLA % compliance, 4 ECharts container mounts, & `client.emit_burst` dispatch | [`echarts.test.tsx`](./echarts.test.tsx) |
 | **`triage.test.tsx`** | Day 61 Analyst Triage & TreeSHAP visual specs (`4/4 PASSED`) | Verifies Shapley Local Accuracy additivity (`phi_0 + sum(phi_j)`), strict `\|phi_j\|` descending sort, `ShapDriversChart` diverging ECharts mount, live WS `REVIEW` ingestion, & `CONFIRMED_FRAUD` `POST /verdict` persistence | [`triage.test.tsx`](./triage.test.tsx) |
 | **`week9audit.test.tsx`** | Day 62 Week 9 Review specs (`2/2 PASSED`) | Verifies React Fiber selective DOM identity under WS pushes (`headerBefore`/`footerBefore` untouched), multi-tab single-socket continuity, & end-to-end `REVIEW -> FALSE_POSITIVE` live transition | [`week9audit.test.tsx`](./week9audit.test.tsx) |
+| **`checkout.test.tsx`** | Day 63 Merchant Checkout Simulator specs (`5/5 PASSED`) | Verifies USD->cents conversion, React `onClick`/`onChange`/`onSubmit` form validation, live 5-layer receipt + WS match, `Idempotent-Replayed: true` UI badge, & direct jumps into Ops ECharts / SHAP Triage | [`checkout.test.tsx`](./checkout.test.tsx) |
 
 ---
 

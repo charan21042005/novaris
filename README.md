@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Completed" />
   <img src="https://img.shields.io/badge/Phase_3-Zero--Race_Safety-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Completed" />
   <img src="https://img.shields.io/badge/Phase_4-Fraud_AI_Engine-00E676?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Completed" />
-  <img src="https://img.shields.io/badge/Phase_5-Days_57--62_(Week_9_Certified)-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Phase 5 Days 57-62 Verified" />
+  <img src="https://img.shields.io/badge/Phase_5-Days_57--63_(Checkout_Simulator_Live)-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Phase 5 Days 57-63 Verified" />
   <br />
   <img src="https://img.shields.io/badge/Throughput-3%2C500%2B_TPS-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/P99_Latency-%3C_40ms-0288D1?style=flat-square&logo=clockify&logoColor=white" alt="Latency" />
@@ -231,18 +231,18 @@ novaris/
 │   ├── adr/                          # Architecture Decision Records (`ADR-0001` .. `ADR-0019`)
 │   ├── ADR-002-concurrency-design-decisions.md
 │   └── README.md
-├── frontend/                         # [Phase 5 Active: Days 57–62 Week 9 Certified] React 19 + TS + Tailwind v4 + Shadcn UI + WS + ECharts + SHAP Triage
+├── frontend/                         # [Phase 5 Active: Days 57–63 Verified] React 19 + TS + Tailwind v4 + Shadcn UI + WS + ECharts + SHAP Triage + Checkout Simulator
 │   ├── components.json               # Shadcn UI CLI config (`new-york`, `rsc: false`, Lucide)
-│   ├── src/                          # App, LiveOpsFeedPane, AnalystTriagePane, charts/{EChartCanvas,OpsChartsDeck,ShapDriversChart}, hooks/, lib/{opsMetrics,shapTriage}
-│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library specs (`25/25 PASSED` across Days 57–62)
+│   ├── src/                          # App, CheckoutSimulatorPane, LiveOpsFeedPane, AnalystTriagePane, charts/{EChartCanvas,OpsChartsDeck,ShapDriversChart}, hooks/, lib/
+│   ├── tests/                        # Vitest 5.1.2 + JSDOM + Testing Library specs (`30/30 PASSED` across Days 57–63)
 │   └── vite.config.ts                # Native ESM dev server (:5173), @tailwindcss/vite, /api & /ws proxies, echarts-vendor (-49%)
 ├── loadtests/                        # Grafana k6 load & adversarial stress scripts + baselines
 ├── migrations/                       # PostgreSQL 16 ledger, fraud & idempotency SQL schemas
-├── scripts/                          # PowerShell & Bash runners (frontend/verify_day57..60, chaos, pprof, regression)
+├── scripts/                          # PowerShell & Bash runners (frontend/verify_day57..63, chaos, pprof, regression)
 ├── services/
-│   ├── gateway/                      # Ingestion API, RFC 6455 WS Hub (`/ws`, `/v1/ops/metrics`, `/v1/triage/*`) & Core Ledger (Go 1.22+, HTTP 8080)
+│   ├── gateway/                      # Ingestion API, RFC 6455 WS Hub, `/v1/checkout/simulate` (`/v1/ops/metrics`, `/v1/triage/*`) & Core Ledger (Go 1.22+, HTTP 8080)
 │   │   ├── cmd/                      # 36+ audit, verifier, token & benchmark CLI entrypoints (incl. `week9audit`)
-│   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming, ws (`O(1)` ring), triage (SHAP queue)
+│   │   └── internal/                 # auth, ratelimit, outbox, occ, redis/redlock, settlement, resilience, streaming, ws, triage, checkout
 │   ├── settlement/                   # Async Kafka Settlement Worker (main.go, consumer.go, pprof.go)
 │   ├── enrichment/                   # Real-Time Kafka -> Redis Feast Feature Enricher (Dockerfile, consumer.go)
 │   └── fraud-ml/                     # Adaptive ML Risk Engine (Python 3.10+, FastAPI, Feast, ONNX Runtime, TreeSHAP)
@@ -250,7 +250,7 @@ novaris/
 │       ├── feature_repo/             # Canonical Feast Feature Store (Entities, FileSources, @on_demand UDF, SQLite/Redis)
 │       ├── data/                     # Kaggle creditcard.csv (gitignored) & dataset docs
 │       ├── models/                   # Serialized xgb_fraud_baseline_v1.{json,onnx} + SHA-256 .meta.json
-│       ├── notebooks/                # Executed notebooks (Days 44–56 & Days 60–62: 16 notebooks, 187 PNG multi-panel visuals, err=0)
+│       ├── notebooks/                # Executed notebooks (Days 44–56 & Days 60–63: 17 notebooks, 212 PNG multi-panel visuals, err=0)
 │       ├── reports/                  # JSON telemetry manifests & Markdown EDA/ML/ONNX/SHAP/Feast/Kafka/Breaker/Threshold/Load reports
 │       ├── tests/                    # Automated pytest suite (66/66 tests across Days 43–55)
 │       ├── Dockerfile                # Unprivileged runtime container bundling app/ + models/

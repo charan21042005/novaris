@@ -9,7 +9,7 @@
 ### Zero-Runtime Immutable TypeScript Union & Interface Contracts Enforced by `tsc -b --noEmit` (`Day 57+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_57_VERIFIED_(Types)-00E5FF?style=flat-square&logo=typescript&logoColor=white" alt="Day 57" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_63_VERIFIED_(Types)-00E5FF?style=flat-square&logo=typescript&logoColor=white" alt="Day 63" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_Strict_%7C_Erasable-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TS 7.1" />
   <img src="https://img.shields.io/badge/Bundle_Overhead-0_Bytes_(Compile--Time_Erased)-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Zero Overhead" />
 </p>
@@ -30,6 +30,7 @@
 | :--- | :--- | :--- | :---: |
 | **`shell.ts`** | `ShellViewMode`, `ShellDensity`, `ModuleSlotStatus`, `Phase5ModuleDescriptor`, `ShellEnvironmentConfig`, `VirtualDomProbeState` | Closes shell tab identifiers, density modes, Week 9 slot rollout statuses, frozen runtime env config, and interactive Virtual DOM probe state shapes | [`shell.ts`](./shell.ts) |
 | **`telemetry.ts`** | `WsConnectionState`, `LiveTelemetryEvent`, `RawGatewayTelemetryFrame`, `OpsDashboardMetrics`, `OpsBucketPoint`, `LatencyHistogramBin` | Days 59–60 strict TypeScript wire contracts bridging Go Gateway `/ws` + `/v1/ops/metrics` cleanly to Apache ECharts & React 19 UI components | [`telemetry.ts`](./telemetry.ts) |
+| **`checkout.ts`** | `CheckoutDeviceTrust`, `CheckoutProcessingMode`, `CheckoutScenarioPreset`, `CheckoutFormState`, `CheckoutPipelineStage`, `CheckoutSimulationResult` | Day 63 strict immutable merchant storefront order payloads, 5-layer defense receipts & idempotency replay descriptors | [`checkout.ts`](./checkout.ts) |
 
 ---
 

@@ -1039,9 +1039,124 @@ git log -n 8 --oneline
 
 ---
 
-## 7. Day 63 — Merchant Checkout Simulator UX `[Pending]`
+## 7. Day 63 — Merchant Checkout Simulator UX `[VERIFIED]`
 
-*End-to-end visual checkout simulator probes and gateway payment dispatch checks will be added here on Day 63.*
+All commands below certify **Day 63 (`Checkout Simulator — Merchant-facing UX -> End-to-end demo flow works visually`)** across Go `internal/checkout`, `POST /v1/checkout/simulate`, React `CheckoutSimulatorPane` (`30/30` Vitest), live WebSocket + Analyst Triage integration, and the executed 25-PNG notebook.
+
+---
+
+### 7.1 Go `internal/checkout` Unit & Gateway Integration Suite (`TestDay63`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+
+# 1. Verify dollar/cent bounds, USD currency enforcement, preset coverage & 5-layer receipt stages:
+go test -v -count=1 ./internal/checkout
+
+# 2. Verify live POST /v1/checkout/simulate -> 5-layer JWT+RateLimit+HMAC+Idempotency+Fraud -> Triage/WS:
+go test -v -count=1 -run "TestDay63" .
+
+# 3. Run full sequential Go monorepo regression check:
+go test -p 1 -count=1 ./...
+```
+
+```bash
+# On 64-bit Linux / WSL2 / CI CGO toolchains:
+cd services/gateway && go test -v -race -count=1 ./internal/checkout && go test -v -race -count=1 -run "TestDay63" .
+```
+
+---
+
+### 7.2 React Strict TypeScript, `30/30` Vitest & Vite Production Bundle (`CheckoutSimulatorPane`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+
+npm run typecheck
+npx vitest run tests/checkout.test.tsx --reporter=verbose
+npm run test
+npm run build
+```
+
+---
+
+### 7.3 Full-Stack Live Checkout -> Gateway -> WS -> Triage E2E Gate (`verify_day63_checkout.ps1` / `.sh`)
+
+Boots compiled Go Gateway (`:18080`) + real Vite proxy (`:15173`), runs `internal/checkout` + `TestDay63` + `30/30` Vitest + Vite build, opens native `/ws`, fetches `/v1/checkout/presets`, fires `$48.50 CLEARED`, replays identical key (`idempotent_replayed: true`), probes `422` payload tamper check, submits `$6,250 REVIEW` (`event-driven`) & `$28,500 DECLINED` (`HTTP 403`), and confirms live WS pushes + `/v1/triage/queue` capture:
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day63_checkout.ps1
+```
+
+```bash
+bash ./scripts/frontend/verify_day63_checkout.sh
+```
+
+*Expected verification stamp:* **`DAY_63_CHECKOUT_SIMULATOR_VERIFIED`**
+
+---
+
+### 7.4 Interactive Merchant Storefront Browser Walkthrough (`:8080` + `:5173`)
+
+```powershell
+# Terminal 1 — Start Go Gateway (:8080):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+
+# Terminal 2 — Start Vite React Operations Console (`http://127.0.0.1:5173/` -> Checkout Simulator tab):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+
+# Terminal 3 — Optional CLI smoke dispatch hitting POST /v1/checkout/simulate directly:
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8080/v1/checkout/presets" | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/simulate" -ContentType "application/json" -Body '{"merchant_id":"merchant_novaris_hardware","item_title":"Workstation CLI","amount_cents":625000,"currency":"USD","device_trust":"new_device","processing_mode":"event-driven"}' | ConvertTo-Json -Depth 5
+```
+
+---
+
+### 7.5 Direct CLI Idempotency Replay & Payload Tamper Verification (`200 Replayed` vs `422`)
+
+```powershell
+$k = "cli-chk-" + [guid]::NewGuid().ToString("N").Substring(0,8)
+$body = @{ merchant_id="merchant_cafe"; item_title="Espresso"; amount_cents=4850; currency="USD"; device_trust="trusted"; idempotency_key=$k } | ConvertTo-Json
+# 1st call -> fresh write (idempotent_replayed = False):
+(Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/simulate" -ContentType "application/json" -Body $body).idempotent_replayed
+# 2nd identical retry -> cached replay (idempotent_replayed = True):
+(Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/simulate" -ContentType "application/json" -Body $body).idempotent_replayed
+# 3rd tampered amount -> HTTP 422 Unprocessable Entity!
+$bad = @{ merchant_id="merchant_cafe"; item_title="Espresso"; amount_cents=99999; currency="USD"; device_trust="trusted"; idempotency_key=$k } | ConvertTo-Json
+try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/simulate" -ContentType "application/json" -Body $bad } catch { $_.Exception.Response.StatusCode }
+```
+
+---
+
+### 7.6 Executing & Validating Day 63 Checkout Visualization Notebook (`25` PNG Visuals)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+.\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace `
+  --ExecutePreprocessor.kernel_name=novaris-fraud-ml `
+  services\fraud-ml\notebooks\day63_checkout_simulator_e2e.ipynb
+
+.\services\fraud-ml\.venv\Scripts\python.exe -c "import json; nb=json.load(open(r'services\fraud-ml\notebooks\day63_checkout_simulator_e2e.ipynb',encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); print('Cells:', len(nb['cells']), 'PNGs:', pngs)"
+```
+
+---
+
+### 7.7 Cumulative All-Days (`57–63`) Regression Verification & Day 63 Comment Density Check
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day57_react.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day58_ui.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day59_websocket.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day63_checkout.ps1
+```
 
 ---
 

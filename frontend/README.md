@@ -10,12 +10,12 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_62_Week_9_Certified-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 62" />
+  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_63_Checkout_Simulator_LIVE-00E5FF?style=flat-square&logo=apacheecharts&logoColor=white" alt="Day 63" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_Virtual_DOM)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(Strict_Mode)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM_HMR)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/TailwindCSS_%2B_Shadcn-v4.3.5_%2B_Radix_UI_(Dual_Theme)-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind v4" />
-  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(25%2F25_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 25/25" />
+  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(30%2F30_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 30/30" />
 </p>
 
 ---
@@ -33,7 +33,8 @@ The **`/frontend`** workspace is NOVARIS's real-time human visibility and interv
 4. **Day 60 — Live Telemetry (`Apache ECharts` — `LIVE NOW`):** Tree-shaken `echarts/core` 4-panel command deck (`30s TPS Stacked Bar+Spline`, `P50/P95/P99 vs 12.0ms SLA MarkLine`, `6-Bin Latency Histogram`, `Verdict Exposure Donut` — `19/19` Vitest specs + `DAY_60_ECHARTS_DASHBOARD_VERIFIED`).
 5. **Day 61 — Analyst Triage Workbench (`SHAP Visualization` — `LIVE NOW`):** Interactive `[30, 70)` `REVIEW` & `>= 70` `DECLINED` inspection queue (`AnalystTriagePane` + `ShapDriversChart` diverging ECharts + `shapTriage.ts`) visualizing exact Lundberg TreeSHAP risk drivers ($\phi_0 + \sum \phi_j = z$), zero-refresh WebSocket flagged sync, and `CONFIRMED_FRAUD`/`FALSE_POSITIVE` persistence (`23/23` Vitest specs + `DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED`).
 6. **Day 62 — Week 9 Buffer & Review (`VERIFIED`):** Go `cmd/week9audit` (`6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`), permanent [`ADR-0019`](../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), `week9audit.test.tsx` React Fiber re-render & zero-refresh socket continuity (`25/25` Vitest), & cumulative E2E (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`).
-7. **Days 63–64 — Merchant Checkout Simulator & `TanStack Query` Wiring:** End-to-end zero-mock payment submission -> scoring -> triage workflow.
+7. **Day 63 — Merchant Checkout Simulator (`LIVE NOW`):** Interactive storefront UX (`CheckoutSimulatorPane.tsx` + `Go POST /v1/checkout/simulate` server-side JWT+HMAC signer -> real `/v1/payments` 5-layer pipeline -> live WS confirmation -> Ops ECharts + SHAP Triage jump -> `30/30` Vitest + `DAY_63_CHECKOUT_SIMULATOR_VERIFIED`).
+8. **Day 64 — Full Wiring (`TanStack Query`):** Live query caching, retries & automatic mutation invalidation removing all remaining placeholders cleanly.
 
 ---
 
@@ -76,7 +77,7 @@ frontend/
 | :--- | :--- | :---: |
 | **`components.json`** | Shadcn UI CLI & path-alias schema manifest (`new-york`, `rsc: false`, `lucide`) | [`components.json`](./components.json) |
 | **`src/`** | Application source (`App.tsx`, `main.tsx`, `hooks/`, `lib/`, `components/charts/`, `components/ui/`, `config/`, `styles/`, `types/`) | [`src/README.md`](./src/README.md) |
-| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`25/25` passed) | [`tests/README.md`](./tests/README.md) |
+| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`30/30` passed across 7 files) | [`tests/README.md`](./tests/README.md) |
 | **`index.html`** | Single-root HTML5 entry template + inline SVG favicon | [`index.html`](./index.html) |
 | **`package.json`** | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`) & pinned React 19 / Vite 8 / TS 7 deps | [`package.json`](./package.json) |
 | **`package-lock.json`** | Exact resolved npm package lockfile (`0` audit vulnerabilities) | [`package-lock.json`](./package-lock.json) |
@@ -116,6 +117,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day60_echarts.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day63_checkout.ps1
 ```
 
 ---
