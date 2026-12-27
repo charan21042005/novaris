@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
   <img src="https://img.shields.io/badge/Phase_5-Day_62_25%2F25_Specs_PASSED-00E676?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 25/25" />
   <img src="https://img.shields.io/badge/Environment-JSDOM_31.3.0_%2B_Testing_Library-7C4DFF?style=flat-square&logo=testinglibrary&logoColor=white" alt="Testing Library" />
+  <img src="https://img.shields.io/badge/Zero_Refresh-Fiber_DOM_Identity_%2B_Live_WS-00E5FF?style=flat-square&logo=react&logoColor=black" alt="Zero Refresh" />
 </p>
 
 ---

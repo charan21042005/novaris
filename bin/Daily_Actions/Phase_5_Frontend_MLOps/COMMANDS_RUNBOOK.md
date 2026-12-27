@@ -959,6 +959,86 @@ Get-Content docs\adr\0019-week9-frontend-core-architecture-and-review-signoff.md
 
 ---
 
+### 6.7 Interactive Live Zero-Refresh Browser Audit (`:8080` + `:5173` Manual Walkthrough)
+
+```powershell
+# Terminal 1 — Start Go Gateway (:8080) with live RFC 6455 WebSocket Hub + /v1/ops/metrics + /v1/triage/*:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go run .
+
+# Terminal 2 — Start React 19 Vite Dev Proxy (:5173 -> :8080) and open http://127.0.0.1:5173/:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+
+# Terminal 3 — Watch both Live WS Stream (ECharts) & Analyst SHAP Triage update cleanly without page refresh:
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/ws/probe?scenario=burst&count=12"
+$seeded = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/triage/probe"
+$txId = $seeded.cases[0].transaction_id
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/triage/cases/$txId/verdict" `
+  -ContentType "application/json" `
+  -Body '{"verdict":"FALSE_POSITIVE","analyst_id":"day62-review-operator","notes":"Confirmed legitimate corporate FX wire"}'
+```
+
+---
+
+### 6.8 Go Concurrency & Multi-Tab Fan-Out Race Verification (`Linux/WSL2 amd64` & Windows Native)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 ./cmd/week9audit ./internal/ws ./internal/triage
+go test -v -count=1 -run "TestDay59|TestDay60|TestDay61" .
+```
+
+```bash
+# On 64-bit Linux / WSL2 / GitHub Actions CGO toolchains (runs ThreadSanitizer `-race` cleanly):
+cd services/gateway && go test -v -race -count=1 ./cmd/week9audit ./internal/ws ./internal/triage && go test -v -race -count=1 -run "TestDay59|TestDay60|TestDay61" .
+```
+
+---
+
+### 6.9 Direct Node.js Uninterrupted WebSocket + Proxy Loopback Health Probe
+
+```powershell
+# Quick standalone Node 20+ probe verifying /ws + /api/gateway/v1/ops/metrics + /v1/triage/* (while :8080 & :5173 run):
+node -e "const ws=new WebSocket('ws://127.0.0.1:5173/ws'); ws.onmessage=e=>console.log('WS:',JSON.parse(e.data).kind); ws.onopen=async()=>{ await fetch('http://127.0.0.1:5173/api/gateway/v1/ws/probe?scenario=burst&count=4',{method:'POST'}); setTimeout(()=>ws.close(1000),400); };"
+```
+
+---
+
+### 6.10 Tree-Shaken Apache ECharts Bundle Parity & Chunk Size Verification
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run build
+Get-ChildItem dist\assets\*.js,dist\assets\*.css | Select-Object Name, @{N='KB';E={[math]::Round($_.Length/1KB,2)}} | Format-Table -AutoSize
+```
+
+---
+
+### 6.11 PostgreSQL `fraud_reviews` Ground-Truth & `idx_fraud_reviews_verdict_time` Verification
+
+```powershell
+# Inspect persisted Week 9 analyst verdicts ready for Day 66 Nightly Airflow Retraining:
+docker exec -it novaris-postgres psql -U novaris_admin -d novaris -c "SELECT transaction_id, verdict, analyst_id, reviewed_at FROM fraud_reviews ORDER BY reviewed_at DESC LIMIT 10;"
+```
+
+---
+
+### 6.12 Day 62 Code Comment Density, GFM Integrity & Clean Git Push Verification
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Inspect Day 62 code file comment density across Go, TypeScript & E2E verification scripts:
+python -c "import pathlib; [print(f'{f}: {sum(1 for l in pathlib.Path(f).read_text(encoding=\"utf-8\").splitlines() if l.strip().startswith((\"//\",\"#\",\"/*\",\"*\")))}/{len(pathlib.Path(f).read_text(encoding=\"utf-8\").splitlines())} comments') for f in ['services/gateway/cmd/week9audit/main.go','services/gateway/cmd/week9audit/main_test.go','frontend/tests/week9audit.test.tsx','scripts/frontend/verify_day62_week9_review.ps1','scripts/frontend/verify_day62_week9_review.sh']]"
+
+# 2. Confirm clean git working tree & Day 62 commit spine:
+git status --short
+git log -n 8 --oneline
+```
+
+---
+
 ## 7. Day 63 — Merchant Checkout Simulator UX `[Pending]`
 
 *End-to-end visual checkout simulator probes and gateway payment dispatch checks will be added here on Day 63.*

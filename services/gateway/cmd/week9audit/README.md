@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/Stages-6%2F6_Automated_Checks-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="6/6 Stages" />
   <img src="https://img.shields.io/badge/Certificate-WEEK__9__FRONTEND__CORE__FUNCTIONAL-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Certificate" />
   <img src="https://img.shields.io/badge/ADR-ADR--0019_Accepted-7C4DFF?style=flat-square&logo=markdown&logoColor=white" alt="ADR-0019" />
+  <img src="https://img.shields.io/badge/Protocol-Pure__Go_RFC_6455_WS-FF6D00?style=flat-square&logo=webrtc&logoColor=white" alt="RFC 6455" />
 </p>
 
 ---
