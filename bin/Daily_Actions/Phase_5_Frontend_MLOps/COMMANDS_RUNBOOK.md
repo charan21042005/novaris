@@ -1041,7 +1041,7 @@ git log -n 8 --oneline
 
 ## 7. Day 63 — Merchant Checkout Simulator UX `[VERIFIED]`
 
-All commands below certify **Day 63 (`Checkout Simulator — Merchant-facing UX -> End-to-end demo flow works visually`)** across Go `internal/checkout`, `POST /v1/checkout/simulate`, React `CheckoutSimulatorPane` (`30/30` Vitest), live WebSocket + Analyst Triage integration, and the executed 25-PNG notebook.
+All commands below certify **Day 63 (`Checkout Simulator — Merchant-facing UX -> End-to-end demo flow works visually`)** across Go `internal/checkout`, `POST /v1/checkout/simulate`, React `CheckoutSimulatorPane` (`30/30` Vitest), live WebSocket + Analyst Triage integration, and the executed 35-PNG notebook.
 
 ---
 
@@ -1131,7 +1131,7 @@ try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/sim
 
 ---
 
-### 7.6 Executing & Validating Day 63 Checkout Visualization Notebook (`25` PNG Visuals)
+### 7.6 Executing & Validating Day 63 Checkout Visualization Notebook (`35` PNG Visuals)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"

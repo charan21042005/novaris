@@ -198,7 +198,7 @@ bin/Daily_Actions/
 | **Phase 5** | **Day 60** | **Ops Dashboard (Tree-Shaken `echarts/core` 4-Panel Deck, Go `O(1)` Quantiles, `20`-PNG NB, `19/19` Vitest)** | [Day_60_Action_Log.md](./Phase_5_Frontend_MLOps/Day_60_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 61** | **Analyst Triage UI (Go `internal/triage`, Diverging TreeSHAP ECharts, `fraud_reviews` Verdict, `25`-PNG NB, `23/23` Vitest)** | [Day_61_Action_Log.md](./Phase_5_Frontend_MLOps/Day_61_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 62** | **Buffer & Review (Week 9 `cmd/week9audit` `6/6`, `ADR-0019`, `25/25` Vitest Zero-Refresh Proof, `25`-PNG NB)** | [Day_62_Action_Log.md](./Phase_5_Frontend_MLOps/Day_62_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 5** | **Day 63** | **Checkout Simulator (React Events + Go BFF `POST /v1/checkout/simulate`, `25`-PNG NB, `30/30` Vitest)** | [Day_63_Action_Log.md](./Phase_5_Frontend_MLOps/Day_63_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 63** | **Checkout Simulator (React Events + Go BFF `POST /v1/checkout/simulate`, `35`-PNG NB, `30/30` Vitest)** | [Day_63_Action_Log.md](./Phase_5_Frontend_MLOps/Day_63_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Days 64–70** | **Frontend + MLOps (`TanStack Query / State`, `Airflow`, `MLflow`, `Evidently AI`)** | [Phase 5 Vault](./Phase_5_Frontend_MLOps/README.md) • [Runbook](./Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) | 🔄 *IN PROGRESS (Day 64 Next)* |
 
 ---

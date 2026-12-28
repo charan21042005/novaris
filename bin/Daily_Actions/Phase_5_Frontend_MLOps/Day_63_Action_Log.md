@@ -6400,3 +6400,22 @@ export function VerdictAriaAnnouncer({ txId, decision }: { txId: string; decisio
 </p>
 
 </div>
+
+---
+
+## 126. Notebook Expansion Update: Visualizations `V26–V35` (`35` Executed Dark PNGs in Day 63 / `222` Repo Total)
+
+[`services/fraud-ml/notebooks/day63_checkout_simulator_e2e.ipynb`](../../../services/fraud-ml/notebooks/day63_checkout_simulator_e2e.ipynb) was expanded cleanly from `52` to **`72` cells (`35` executed dark PNG charts, `0` execution errors; cumulative `17` notebooks / `222` dark PNGs across NOVARIS)**:
+
+| Visual | Title & Analytical Focus | Mathematical / Empirical Insight Verified |
+| :---: | :--- | :--- |
+| **V26** | Live ONNX Inference vs Exact TreeSHAP Compute | Side-by-side nanosecond timings across all 4 Storefront presets comfortably inside `12.0 ms` SLA |
+| **V27** | Reliability Diagram, Brier Score ($\text{BS}$) & $\text{ECE}$ | Contrasts calibrated `[30%, 70%)` curve against over-confident uncalibrated `scale_pos_weight` raw scores |
+| **V28** | Feature Log-Amount Drift ($\text{PSI} = 0.10 / 0.25$) | Detects Black Friday enterprise wire distribution shift triggering Day 66/68 Evidently + Airflow retrain |
+| **V29** | Cost-Sensitive Acquiring Portfolio Loss Curve | Proves combined missed-fraud + false-decline insult + triage cost minimizes squarely around `[30, 70)` |
+| **V30** | Haversine Impossible-Travel Speed Curve (`km/h`) | Great-circle velocity threshold ($>900\text{ km/h}$) behind `untrusted` credential-stuffing checks |
+| **V31** | Logistic Sigmoid Mapping $\sigma(z) = \frac{1}{1+e^{-z}}$ | Plots all 4 live Checkout scenarios on exact log-odds $z$ -> `%` risk probability regions |
+| **V32** | Cross-Origin CORS `OPTIONS` (`2× RTT`) vs Vite Proxy | Quantifies `50%` link RTT savings via `/api/gateway` same-origin proxy cleanly |
+| **V33** | HTTP Keep-Alive Socket Pool vs TCP Re-Dial Jitter | Visualizes `MaxIdleConnsPerHost=32` eliminating `SYN/ACK` + `TIME_WAIT` spikes across bursts |
+| **V34** | Live TreeSHAP Top-6 Drivers (`$6,250` vs `$28,500`) | Compares exact log-odds contributors splitting `REVIEW` vs pre-settled `DECLINED HTTP 403` |
+| **V35** | Phases 1–5 Architecture Convergence Scorecard | Certifies `JWT`, `Bucket`, `HMAC`, `Idemp`, `Kafka`, `Breaker`, `ONNX`, `SHAP`, `WS`, `ECharts`, & `Checkout` |
