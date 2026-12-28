@@ -1,8 +1,21 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–64)
 // FILE: frontend/src/components/BlankWorkspaceCanvas.tsx
 // PURPOSE: Styled & Responsive Tailwind + Shadcn UI Shell Workspace (Zero Mocks)
+// ==============================================================================
+//
+// 📚 DAY 64 ZERO-MOCK LIVE WIRING & PARTIAL AVAILABILITY DESIGN:
+//    1. Real Backend Discovery (`useFullBackendStatusQuery`):
+//       Rather than displaying static placeholder health cards when servers are
+//       stopped, Overview concurrently probes ALL 7 live endpoints across Go Gateway
+//       (`:8080`) & Python Fraud-ML (`:8090`) via same-origin Vite/Nginx proxies.
+//    2. Honest Failure Transparency:
+//       Every card stays amber `OFFLINE` (`0 / 7 Services Live`) when unreachable —
+//       strictly adhering to NOVARIS's Zero-Mock UI policy.
+//    3. Shared Normalized Cache (`NOVARIS_QUERY_KEYS.systemHealth`):
+//       Overview shares identical cache state with ArchitectureBlueprintPane,
+//       eliminating redundant TCP sockets during route transitions!
 // ==============================================================================
 
 import { ArrowRight, CheckCircle2, Layers, RefreshCw, Server, WifiOff } from 'lucide-react';
@@ -37,8 +50,11 @@ function toneForStatus(status: ModuleSlotStatus): 'emerald' | 'amber' | 'outline
  * Card, Badge, & Button primitives + Tailwind responsive grid layouts (`Zero Mock Data`).
  */
 export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasProps) {
+  // Subscribe to the deduplicated 7-endpoint probe cache (`['novaris', 'system-health']`).
+  // Default `probes` to `[]` while initial fetch runs so JSX maps cleanly with zero nulls.
   const statusQuery = useFullBackendStatusQuery(env);
   const probes = statusQuery.data?.probes ?? [];
+  // Count truly healthy live routes (`online === true`) rather than optimistic assumptions.
   const onlineCount = probes.filter((p) => p.online).length;
 
   return (

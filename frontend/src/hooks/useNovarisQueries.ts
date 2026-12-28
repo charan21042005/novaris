@@ -7,9 +7,16 @@
 // ==============================================================================
 //
 // 📚 CACHE INVALIDATION ARCHITECTURE:
-//    Every mutation (`Checkout Pay`, `Seed Probes`, `Persist Analyst Verdict`)
-//    updates normalized TanStack Query caches & invalidates downstream keys so
-//    ALL panes stay live in lockstep automatically across zero-refresh route tabs!
+//    1. `invalidateQueries` vs `setQueryData` Selection Rule:
+//       - Checkout submission alters server rolling latency histograms (`P50/P99`)
+//         and queues new SHAP rows across all clients -> invalidate downstream keys
+//         so Go Gateway recomputes authoritative server quantiles.
+//       - Analyst Verdict (`POST /verdict`) returns the exact updated `FlaggedTriageCase`
+//         row directly -> write `setQueryData` synchronously at `0 ms` with zero extra
+//         `GET /v1/triage/queue` round-trip!
+//    2. `retry: 0` on Interactive Probes:
+//       Financial ops terminals must expose offline states (`OFFLINE` / `Zero Mock Fallback`)
+//       immediately instead of hiding outages behind silent 2-second retry loops.
 // ==============================================================================
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -64,6 +71,7 @@ export function useCheckoutSimulationMutation(env: ShellEnvironmentConfig) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CheckoutSimulateSubmission) => submitCheckoutSimulation(env, payload),
+    // Fan out concurrent prefix invalidations once settlement/flagging finishes:
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.opsMetrics }),
@@ -93,6 +101,7 @@ export function useTriageCaseDetailQuery(
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.triageCase(transactionId ?? 'none'),
     queryFn: () => fetchTriageCaseDetail(env, transactionId!),
+    // Only hit `/v1/triage/cases/{id}` when full 37D SHAP attributions are absent cleanly:
     enabled: Boolean(transactionId && needsDetail),
     staleTime: 30_000,
     retry: 0,

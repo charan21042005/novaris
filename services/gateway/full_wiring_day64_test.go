@@ -6,6 +6,11 @@
 //          `/v1/resilience/status`, `/v1/ws/status`, `/v1/ops/metrics`,
 //          `/v1/checkout/presets`, `/v1/checkout/simulate`, `/v1/triage/queue`,
 //          `/v1/triage/cases/{id}`, & `/verdict`) Returns Live Zero-Mock Data!
+//
+// 📚 WHY TEST THIS IN-PROCESS INSIDE GO `httptest.NewRecorder`?
+//    Wiring `ws.Hub` + `triage.QueueStore` + `ResilientFraudScorer` + `mux`
+//    together in a deterministic Go test guarantees zero port races while testing
+//    the exact serialized JSON contracts expected by `novarisApi.ts`!
 // ==============================================================================
 
 package main
@@ -25,6 +30,7 @@ import (
 )
 
 func TestDay64_AllDashboardEndpointsReturnLiveZeroMockDataAndSyncVerdicts(t *testing.T) {
+	// Wire Hub -> Triage Queue hook identically to production `services/gateway/main.go`:
 	hub := ws.NewHub()
 	defer hub.Close()
 	SetWebSocketHub(hub)
@@ -35,6 +41,8 @@ func TestDay64_AllDashboardEndpointsReturnLiveZeroMockDataAndSyncVerdicts(t *tes
 	defer SetTriageStore(nil)
 	bindHubTriageHook(hub)
 
+	// Point ResilientFraudScorer at a closed port so Gateway deterministically exercises
+	// its CircuitBreaker + Risk Heuristic Engine without external Python dependencies:
 	client, err := resilience.NewHTTPFraudScoringClient(resilience.HTTPFraudScoringConfig{
 		BaseURL: "http://127.0.0.1:19998",
 		Timeout: 10 * time.Millisecond,

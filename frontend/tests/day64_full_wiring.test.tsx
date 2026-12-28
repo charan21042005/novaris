@@ -5,6 +5,14 @@
 // PURPOSE: Proves Every View (`Overview`, `Telemetry`, `Triage`, `Checkout`,
 //          `Proxy Blueprint`) Connects to Live Backend APIs via TanStack Query,
 //          Invalidates Caches Across Views Cleanly, & Contains Zero Mock Data!
+//
+// 📚 TEST HARNESS INVARIANTS VERIFIED BELOW:
+//    1. Factory Isolation: sequential `createNovarisQueryClient()` calls return
+//       distinct heap stores so tests never leak cache state across specs.
+//    2. Honest Failure (`ECONNREFUSED`): offline backends render `0 / 7 Services Live`
+//       and `Zero Mock Fallback` errors rather than static green fixtures.
+//    3. Cross-Pane Mutation Sync: Checkout Pay increments `/v1/ops/metrics` (`4 -> 5`)
+//       and Triage queue pending count (`1 -> 2`) automatically without reload!
 // ==============================================================================
 
 import '@testing-library/jest-dom/vitest';

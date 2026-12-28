@@ -1,8 +1,16 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–64)
 // FILE: frontend/src/components/ArchitectureBlueprintPane.tsx
-// PURPOSE: Inspectable Tailwind v4 Theme Polarity & Vite Same-Origin Proxy Spec
+// PURPOSE: Inspectable Tailwind v4 Theme Polarity & Live Proxy Health Spec
+// ==============================================================================
+//
+// 📚 DAY 64 REQUEST DEDUPLICATION IN ACTION:
+//    Both `BlankWorkspaceCanvas` (Overview) and `ArchitectureBlueprintPane`
+//    subscribe to `useFullBackendStatusQuery(env)` (`['novaris', 'system-health']`).
+//    Switching between Overview and Blueprint paints cached service status in
+//    `0 ms` via Stale-While-Revalidate (`staleTime: 10_000`) with ZERO extra HTTP
+//    requests unless the operator explicitly clicks `Verify Live Proxies`!
 // ==============================================================================
 
 import { RefreshCw, Server } from 'lucide-react';
@@ -23,6 +31,7 @@ interface ArchitectureBlueprintPaneProps {
  * live TanStack Query status probes for Go Gateway `:8080` & Fraud-ML `:8090`.
  */
 export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintPaneProps) {
+  // Reads normalized `systemHealth` probe cache without issuing duplicate concurrent fetches:
   const statusQuery = useFullBackendStatusQuery(env);
   const statusData = statusQuery.data;
 
