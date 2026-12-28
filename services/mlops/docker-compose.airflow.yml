@@ -1,0 +1,42 @@
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: CLOSED-LOOP MLOPS & ORCHESTRATION (Phase 5, Day 65: Airflow Setup)
+# FILE: services/mlops/docker-compose.airflow.yml
+# PURPOSE: Reproducible Standalone Containerized Apache Airflow Local Service
+# ==============================================================================
+#
+# 📚 ARCHITECTURAL NOTE:
+#    Mirrors our Day 65 WSL2 Airflow setup identically for Linux/macOS/Docker CI:
+#      1. Mounts `./airflow/dags` live into `/opt/airflow/dags` (hot DAG reload).
+#      2. Mounts `../fraud-ml` and `./reports` cleanly so Day 65 heartbeat tasks
+#         and Day 66 nightly retraining DAGs persist receipts onto the host repo.
+#      3. Exposes Airflow Web UI cleanly on http://127.0.0.1:8088 (avoiding port
+#         8080 collision with NOVARIS Go Gateway!).
+# ==============================================================================
+
+services:
+  novaris-airflow:
+    image: apache/airflow:2.10.4-python3.10
+    container_name: novaris-airflow-standalone
+    restart: unless-stopped
+    ports:
+      - "8088:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "15"
+      AIRFLOW__WEBSERVER__WEB_SERVER_PORT: "8080"
+      NOVARIS_REPO_ROOT: /opt/novaris
+      NOVARIS_GATEWAY_URL: http://host.docker.internal:8080
+      NOVARIS_FRAUD_ML_URL: http://host.docker.internal:8090
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./reports:/opt/novaris/services/mlops/reports
+      - ../fraud-ml:/opt/novaris/services/fraud-ml:ro
+      - airflow_db:/opt/airflow/logs
+    command: standalone
+
+volumes:
+  airflow_db:
+    name: novaris_airflow_data
