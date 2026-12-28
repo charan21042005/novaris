@@ -1,0 +1,145 @@
+// ==============================================================================
+// NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+// MODULE 5: TANSTACK QUERY & MUTATION HOOKS (Phase 5, Day 64)
+// FILE: frontend/src/hooks/useNovarisQueries.ts
+// PURPOSE: Declarative Server-State Hooks Replacing Imperative `useEffect(fetch)`
+//          Across Overview, Live Ops Charts, SHAP Triage, Checkout, & Proxy Views
+// ==============================================================================
+//
+// 📚 CACHE INVALIDATION ARCHITECTURE:
+//    Every mutation (`Checkout Pay`, `Seed Probes`, `Persist Analyst Verdict`)
+//    updates normalized TanStack Query caches & invalidates downstream keys so
+//    ALL panes stay live in lockstep automatically across zero-refresh route tabs!
+// ==============================================================================
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  fetchCheckoutPresets,
+  fetchFullBackendStatus,
+  fetchServerOpsMetrics,
+  fetchTriageCaseDetail,
+  fetchTriageQueueCases,
+  persistTriageVerdict,
+  seedGatewayTriageProbes,
+  submitCheckoutSimulation,
+  type CheckoutSimulateSubmission,
+  type TriageVerdictSubmission,
+} from '@/lib/novarisApi';
+import { NOVARIS_QUERY_KEYS } from '@/lib/queryClient';
+import type { FlaggedTriageCase } from '@/lib/shapTriage';
+import type { ShellEnvironmentConfig } from '@/types/shell';
+
+/** Probes all 7 live Go Gateway (:8080) & Python Fraud-ML (:8090) backend routes cleanly. */
+export function useFullBackendStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.systemHealth,
+    queryFn: () => fetchFullBackendStatus(env),
+    staleTime: 10_000,
+    retry: 0, // Instant offline transparency with zero stale delay
+  });
+}
+
+/** Hydrates Go Gateway server-side Ops metrics (`GET /v1/ops/metrics`) cleanly. */
+export function useOpsMetricsQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.opsMetrics,
+    queryFn: () => fetchServerOpsMetrics(env),
+    staleTime: 4_000,
+    retry: 0,
+  });
+}
+
+/** Loads authoritative checkout scenario presets directly from Go Gateway (`GET /v1/checkout/presets`). */
+export function useCheckoutPresetsQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.checkoutPresets,
+    queryFn: () => fetchCheckoutPresets(env),
+    staleTime: 60_000,
+    retry: 0,
+  });
+}
+
+/** Dispatches Checkout simulations (`POST /v1/checkout/simulate`) and invalidates live telemetry + triage! */
+export function useCheckoutSimulationMutation(env: ShellEnvironmentConfig) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CheckoutSimulateSubmission) => submitCheckoutSimulation(env, payload),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.opsMetrics }),
+        queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.triageQueueAll }),
+        queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.systemHealth }),
+      ]);
+    },
+  });
+}
+
+/** Queries the live Analyst Triage queue cleanly (`GET /v1/triage/queue`). */
+export function useTriageQueueQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.triageQueue('ALL', 'ALL'),
+    queryFn: () => fetchTriageQueueCases(env),
+    staleTime: 4_000,
+    retry: 0,
+  });
+}
+
+/** Lazily hydrates full SHAP attribution drivers when an active case omits them (`GET /v1/triage/cases/{id}`). */
+export function useTriageCaseDetailQuery(
+  env: ShellEnvironmentConfig,
+  transactionId: string | null,
+  needsDetail: boolean,
+) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.triageCase(transactionId ?? 'none'),
+    queryFn: () => fetchTriageCaseDetail(env, transactionId!),
+    enabled: Boolean(transactionId && needsDetail),
+    staleTime: 30_000,
+    retry: 0,
+  });
+}
+
+/** Seeds diagnostic REVIEW + DECLINED TreeSHAP cases cleanly (`POST /v1/triage/probe`). */
+export function useSeedTriageProbesMutation(env: ShellEnvironmentConfig) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => seedGatewayTriageProbes(env),
+    onSuccess: async (seeded) => {
+      queryClient.setQueryData<ReadonlyArray<FlaggedTriageCase>>(
+        NOVARIS_QUERY_KEYS.triageQueue('ALL', 'ALL'),
+        (prev = []) => {
+          const seen = new Set(seeded.map((s) => s.transactionId));
+          return [...seeded, ...prev.filter((p) => !seen.has(p.transactionId))];
+        },
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.opsMetrics }),
+        queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.systemHealth }),
+      ]);
+    },
+  });
+}
+
+/** Persists `CONFIRMED_FRAUD` or `FALSE_POSITIVE` analyst verdicts cleanly into cache & backend state. */
+export function useSubmitTriageVerdictMutation(env: ShellEnvironmentConfig) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (submission: TriageVerdictSubmission) => persistTriageVerdict(env, submission),
+    onSuccess: async (updatedCase, vars) => {
+      queryClient.setQueryData<ReadonlyArray<FlaggedTriageCase>>(
+        NOVARIS_QUERY_KEYS.triageQueue('ALL', 'ALL'),
+        (prev = []) => {
+          const exists = prev.some((c) => c.transactionId === updatedCase.transactionId);
+          return exists
+            ? prev.map((c) => (c.transactionId === updatedCase.transactionId ? updatedCase : c))
+            : [updatedCase, ...prev];
+        },
+      );
+      queryClient.setQueryData<FlaggedTriageCase>(
+        NOVARIS_QUERY_KEYS.triageCase(vars.transactionId),
+        updatedCase,
+      );
+      await queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.systemHealth });
+    },
+  });
+}
