@@ -41,7 +41,7 @@
 
 ---
 
-## 📑 Master Table of Contents (`42 Sections + 225 Drills + 225 Flashcards`)
+## 📑 Master Table of Contents (`70 Sections + 225 Drills + 225 Flashcards`)
 
 1. [Executive Summary](#1-executive-summary-removing-every-trace-of-mock-data-with-live-tanstack-query-full-stack-wiring)
 2. [Beginner's Guide & 25 Essential Terms](#2-absolute-beginners-guide-to-tanstack-query-client-server-state--25-essential-terms)
@@ -68,11 +68,13 @@
 23. [Readiness Handoff Into Day 65 (`MLflow Model Registry`)](#23-architecture-decision--readiness-handoff-into-day-65-mlflow-registry)
 24. [Complete Verbatim Executed Command Outputs (`go test -p 1`, `week9audit`, `verify_day57..64` & Notebook)](#24-complete-verbatim-executed-command-outputs-go-test-p-1-week9audit-verify_day5764--notebook)
 25. [Appendix A — Verbatim Day 64 Core Infrastructure (`queryClient.ts`, `novarisApi.ts`, `useNovarisQueries.ts`, `checkoutSimulator.ts`)](#25-appendix-a--verbatim-day-64-core-infrastructure-queryclientts-novarisapits-usenovarisqueriests-checkoutsimulatorts)
-26. [Appendix B — Verbatim Wired Components (`App.tsx`, `BlankWorkspaceCanvas.tsx`, `ArchitectureBlueprintPane.tsx`)](#26-appendix-b--verbatim-wired-components-apptsx-blankworkspacecanvastsx-architectureblueprintpanetsx)
+26. [Appendix B — Verbatim Wired Components (`App.tsx`, `BlankWorkspaceCanvas.tsx`, `ArchitectureBlueprintPane.tsx`, `LiveOpsFeedPane.tsx`, `AnalystTriagePane.tsx`, `CheckoutSimulatorPane.tsx`)](#26-appendix-b--verbatim-wired-components-apptsx-blankworkspacecanvastsx-architectureblueprintpanetsx-liveopsfeedpanetsx-analysttriagepanetsx-checkoutsimulatorpanetsx)
 27. [Appendix C — Verbatim Tests & CI Verifiers (`full_wiring_day64_test.go`, `day64_full_wiring.test.tsx`, `verify_day64_full_wiring.{ps1,sh}`)](#27-appendix-c--verbatim-tests--ci-verifiers-full_wiring_day64_testgo-day64_full_wiringtesttsx-verify_day64_full_wiringps1sh)
 28. [TanStack Query v5 Internals, Browser 6-Connection Physics & Phase 1–5 Lineage (`Sections 29–45`)](#29-tanstack-query-v5-internal-architecture-queryobserver-querycache--garbage-collection-state-machine)
-29. [`225` Worked Engineering & Wiring Drills (`Section 46`)](#46-225-worked-tanstack-query-zero-mock--full-stack-wiring-drills-day-64)
-30. [`225` Rapid-Recall Flashcards, Certification Seal & Footer (`Sections 47–49`)](#47-225-rapid-recall-tanstack-query-caching--full-stack-wiring-flashcards-day-64)
+29. [Frontend Architecture, ECharts Canvas, Proxy Calculus, 3 Coding Sandboxes & Payments Domain (`Sections 46–56`)](#46-from-zero-to-production-understanding-client-state-vs-normalized-server-cache-vs-live-pubsub-streams)
+30. [Data Science & ML Full-Stack Mathematics: Quantiles, EWMA, PR-AUC, TreeSHAP, Entropy, Feast & Queuing (`Sections 57–66`)](#57-data-science--ml-full-lifecycle-intuition-why-day-64-wiring-is-the-heart-of-production-ml)
+31. [`225` Worked Engineering & Wiring Drills (`Section 67`)](#67-225-worked-tanstack-query-zero-mock--full-stack-wiring-drills-day-64)
+32. [`225` Rapid-Recall Flashcards, Certification Seal & Footer (`Sections 68–70`)](#68-225-rapid-recall-tanstack-query-caching--full-stack-wiring-flashcards-day-64)
 
 ---
 
@@ -6212,7 +6214,512 @@ Because both HTTP (`POST /api/gateway/v1/checkout/simulate`) and WebSocket (`/ws
 ---
 
 
-## 46. `225` Worked TanStack Query, Zero-Mock & Full-Stack Wiring Drills (`Day 64`)
+## 46. From Zero to Production: Understanding Client State vs Normalized Server Cache vs Live Pub/Sub Streams
+
+To a computer science student or beginner frontend engineer, data inside a browser tab often feels like one generic pile of variables (`useState`). Once you build a mission-critical financial operations dashboard like NOVARIS, separating data strictly into **three orthogonal memory classes** prevents 90% of frontend bugs:
+
+| Memory Class | Owner of Truth | Lifecycle & Lifetime | Transport Mechanism | NOVARIS Day 64 Examples |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Ephemeral Client UI State** | Local Chrome Tab RAM | Exists strictly per tab; destroyed cleanly on refresh | Synchronous `React.useState` | `activeView`, `density` (`comfortable \| compact`), `theme` (`dark \| light`), `sidebarCollapsed`, `analystNotes` |
+| **2. Normalized Server Cache (`@tanstack/react-query`)** | Authoritative PostgreSQL / Go / Python servers | Asynchronous, shared across views, expires via `staleTime` & `gcTime` | Same-origin REST JSON (`/api/gateway/*`, `/api/fraud/*`) | `systemHealth` (7 probes), `opsMetrics` (`/v1/ops/metrics`), `checkoutPresets`, `triageQueue`, `triageCase(id)` |
+| **3. Append-Only Real-Time Push Stream** | Go Gateway RFC 6455 Hub (`ws.Hub`) | Monotonic sequence frames `#1, #2, ...` bounded in 100-row ring | Persistent full-duplex `/ws` WebSocket TCP frame | `tx.event`, `ws.hello`, `server.pong`, `wsStream.session.lastSequence` |
+
+Why is confusing **Class 2** with **Class 1** disastrous? Because when a developer puts HTTP JSON inside `React.useState` (`Class 1`), React has zero knowledge of staleness, zero request deduplication across tabs, zero cancellation of stale responses, and zero way to know when another component's mutation (`POST /v1/checkout/simulate`) invalidated metrics shown in a sibling pane! **TanStack Query promotes Server Cache into a first-class reactive state engine**, while `WebSocketQuerySyncBridge` couples **Class 3** push frames directly into **Class 2** cache invalidations cleanly.
+
+---
+
+## 47. React 19 Fiber Reconciliation, `StrictMode`, & `useSyncExternalStore` Under TanStack Query
+
+How does `useOpsMetricsQuery` actually notify React 19 to repaint `LiveOpsFeedPane` when background `/v1/ops/metrics` finishes downloading new bytes?
+
+1. **External Mutable Store Problem (React 18/19 Concurrent Tearing):** Because TanStack's `QueryCache` sits *outside* React's component tree (so multiple sibling tabs read the same data cleanly), concurrent background renders in React 19 could theoretically read old cache state in component A and new cache state in component B within one single frame (**UI Tearing**).
+2. **`useSyncExternalStore` Bridge:** Internally, `@tanstack/react-query` binds every `useQuery` hook through React's built-in `useSyncExternalStore(subscribe, getSnapshot)`. Whenever `QueryObserver` receives new validated JSON from `novarisApi.ts`, it invokes listeners synchronously so React guarantees every subscribed component reads an atomic snapshot!
+3. **`StrictMode` Resilience (`main.tsx`):** In development, React 19 `<StrictMode>` intentionally mounts -> unmounts -> remounts every component once to trap leaked timers or WebSocket sockets. Because `QueryClient` holds cached queries cleanly across brief component unmounts for `gcTime = 5 * 60 * 1000` (`5` minutes), `StrictMode`'s test remount reuses the exact in-flight network promise instead of hammering Go Gateway twice!
+
+---
+
+## 48. TypeScript 7 Strict Type Algebra Across Network Boundaries (`novarisApi.ts`)
+
+Writing `const data = await resp.json()` in unguarded JavaScript silently returns `any`, allowing subtle backend field renames (`totalEvents` vs `total_events`, or `undefined` array indexes) to crash runtime charts with `Cannot read properties of undefined (reading 'toFixed')`. Day 64 locks every HTTP boundary using three TypeScript compiler rules in `tsconfig.app.json`:
+
+1. **Explicit `unknown` Validation Before Narrowing:** Inside `normalizeCheckoutPresets(raw: unknown)`, TypeScript forbids property access on `raw` until runtime checks verify `typeof raw === 'object' && raw !== null`.
+2. **`noUncheckedIndexedAccess: true` Tuple Defense:** Look closely at lines `345–346` of `novarisApi.ts`:
+   ```ts
+   const gatewayOnline = probes[0]?.online ?? false;
+   const fraudMlOnline = probes[4]?.online ?? false;
+   ```
+   With `noUncheckedIndexedAccess`, indexing `probes[0]` produces `LiveEndpointProbe | undefined` instead of blindly trusting `probes[0]` exists. Optional chaining `?.` plus nullish coalescing `?? false` proves total crash immunity at compile time!
+3. **Immutable Domain Contracts (`readonly`):** Every property on `ServerOpsMetricsSnapshot`, `LiveEndpointProbe`, `FullBackendStatusSnapshot`, `CheckoutSimulateSubmission`, and `TriageVerdictSubmission` carries TypeScript `readonly`, preventing downstream UI components from mutating shared cached objects (which would silently corrupt React memoization & TanStack Structural Sharing!).
+
+---
+
+## 49. TailwindCSS v4 Zero-Runtime Design Tokens + Shadcn UI & Accessibility (`Overview` + `Blueprint`)
+
+Even live backend probe grids obey strict **zero-runtime styling** and **WAI-ARIA accessibility**:
+- **Root Semantic Cascade (`App.tsx` -> `:root`):** Toggling `theme` updates both `data-theme="dark|light"` and class `.dark` on `document.documentElement` (`<html>`), switching `--background`, `--card`, `--primary`, and `--border` CSS variables across all 7 live service cards in **1 browser style recalculation** with zero CSS-in-JS JavaScript overhead.
+- **Accessible Status Announcements (`role="alert"`, `aria-live`, `aria-labelledby`):** Failed preset endpoints render semantic `role="alert"` (`data-testid="checkout-presets-error"`), while live stream updates route through dynamic `aria-live="polite|assertive"` regions in `LiveOpsFeedPane`.
+- **Visual Consistency Across Partial Availability:** Online cards (`probe.online === true`) apply translucent emerald surfaces (`border-emerald-500/35 bg-emerald-500/5`), whereas downed nodes switch cleanly to high-contrast amber offline badges (`<WifiOff /> OFFLINE`) so an operator diagnosing a broken Fraud-ML node never misreads stale cache green!
+
+---
+
+## 50. Apache ECharts Canvas Engine + TanStack Query Structural Sharing (`Day 60 + Day 64` Synergy)
+
+Day 60 introduced **4 high-density Apache ECharts charts** inside `OpsChartsDeck.tsx` (Throughput & Fraud Trend, Sub-12ms P50/P95/P99 + EWMA Trajectory, 6-Bin Latency Histogram, and Decision Mix Donut) plus Day 61's diverging SHAP bar chart inside `ShapDriversChart.tsx`. Pairing **Canvas-rendered ECharts** cleanly with **TanStack Query** prevents two classic charting performance disasters:
+
+### 50.1 HTML5 `<canvas>` Rasterization vs SVG DOM Explosion
+Under high throughput bursts (`client.emit_burst` pushing 12+ tx/sec), rendering `1,000+` animated `<path>`, `<rect>`, and `<text>` SVG elements inside Chrome's DOM forces continuous layout recalculation and style invalidation. Apache ECharts defaults cleanly to the **`canvas` renderer**: every point, quantile curve, and markLine draws directly into GPU-backed bitmap pixels inside a single `<canvas>` DOM node — `O(1)` DOM size regardless of point count!
+
+### 50.2 Structural Sharing Eliminates Chart Flicker During Background Refetches
+Whenever `WebSocketQuerySyncBridge` invalidates `opsMetrics`, `GET /v1/ops/metrics` returns updated JSON. If numerical stats inside a subsection didn't change, TanStack Query's **`structuralSharing`** recursively preserves prior object references. Downstream `useMemo` hooks in React see identical array/object pointers, keeping Apache ECharts smooth `60 FPS` incremental updates running without unmounting/remounting `<canvas>` elements!
+
+### 50.3 Manual Chunk Budgeting (`echarts-vendor = 191.57 kB` Gzip)
+Installing `@tanstack/react-query` added only **`+48` total modules (`2,876 -> 2,924`)** cleanly into main app chunks (`51.40 kB` gzip) while leaving `vite.config.ts`'s isolated **`echarts-vendor`** chunk completely untouched at **`191.57 kB` gzip (`+0.00 kB` bloat)**!
+
+---
+
+## 51. HTTP/1.1 Socket Physics, CORS Preflight Penalties & Vite Reverse Proxy Mechanics
+
+Why does NOVARIS route browser fetches to relative paths `/api/gateway/*` and `/api/fraud/*` via `vite.config.ts` instead of calling `http://127.0.0.1:8080` and `http://127.0.0.1:8090` directly? Compare total network round-trip latency $T_{\text{RTT}}$ for a cross-origin `POST /v1/checkout/simulate`:
+
+$$
+T_{\text{CORS}} = \underbrace{\text{TCP+DNS}}_{\text{1 RTT}} + \underbrace{\text{HTTP OPTIONS Preflight}}_{\text{1 RTT}} + \underbrace{\text{HTTP POST}}_{\text{1 RTT}} \approx 3 \times \text{RTT}
+$$
+
+$$
+T_{\text{Proxy}} = \underbrace{\text{Same-Origin Multiplexed POST}}_{\text{1 RTT (0 CORS Preflight!)}} \approx 1 \times \text{RTT}
+$$
+
+Beyond saving **67% of network round trips** on local/staging hops:
+1. **Zero Mixed-Origin Cookie/Header Failure:** Browsers restrict cross-origin headers cleanly unless permissive `Access-Control-Allow-Origin: *` wildcards are opened globally. Same-origin reverse proxies keep production Nginx/Ingress rules strict while sharing exact code paths cleanly between dev (`vite dev`) and prod containers!
+2. **WebSocket `HTTP 101 Switching Protocols` Multiplexing (`ws: true`):** Vite forwards `GET /ws` (`Upgrade: websocket`, `Connection: Upgrade`) natively to Go Gateway (`:8080/ws`), bypassing separate CORS WebSocket origin rejections.
+
+---
+
+## 52. Complete API Contract Inventory Wired End-to-End on Day 64 (`13 Live Routes`)
+
+Every single HTTP & WebSocket path across Go (`:8080`) and Python Fraud-ML (`:8090`) connected on Day 64 is documented cleanly below:
+
+| # | Route & Method | Service Owner | Request / Payload Contract | Consuming TanStack Hook / Bridge |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | `GET /api/gateway/healthz` | Go Gateway | Health check returning `service`, `status`, `environment` | `useFullBackendStatusQuery` |
+| **2** | `GET /api/gateway/v1/resilience/status` | Go Gateway | Circuit Breaker `wired`, `stats.breaker.state`, `fallback_calls` | `useFullBackendStatusQuery` |
+| **3** | `GET /api/gateway/v1/ws/status` | Go Gateway | WebSocket Hub `connected_clients`, `broadcast_seq`, `protocol` | `useFullBackendStatusQuery` |
+| **4** | `GET /api/gateway/v1/ops/metrics` | Go Gateway | Rolling `30s` `total_events`, `p50_ms`, `p95_ms`, `p99_ms`, `sla_compliance_pct` | `useOpsMetricsQuery` + `useFullBackendStatusQuery` |
+| **5** | `GET /api/gateway/v1/checkout/presets` | Go Gateway | Authoritative array of storefront `CheckoutScenarioPreset` items | `useCheckoutPresetsQuery` |
+| **6** | `POST /api/gateway/v1/checkout/simulate` | Go Gateway | `merchant_id`, `item_title`, `amount_cents`, `device_trust`, `processing_mode`, `idempotency_key` | `useCheckoutSimulationMutation` |
+| **7** | `GET /api/gateway/v1/triage/queue` | Go Gateway | List of persisted flagged `REVIEW` / `DECLINED` SHAP cases | `useTriageQueueQuery` |
+| **8** | `GET /api/gateway/v1/triage/cases/{id}` | Go Gateway | Single `FlaggedTriageCase` with complete `explanation_factors` | `useTriageCaseDetailQuery` |
+| **9** | `POST /api/gateway/v1/triage/probe` | Go Gateway | Seeds authentic TreeSHAP diagnostic cases cleanly | `useSeedTriageProbesMutation` |
+| **10** | `POST /api/gateway/v1/triage/cases/{id}/verdict` | Go Gateway | `verdict` (`CONFIRMED_FRAUD`/`FALSE_POSITIVE`), `analyst_id`, `notes` | `useSubmitTriageVerdictMutation` |
+| **11** | `GET /api/fraud/ready` | Fraud-ML | FastAPI ONNX readiness `status`, `model_mode`, `onnx_loaded` | `useFullBackendStatusQuery` |
+| **12** | `GET /api/fraud/v1/thresholds/spec` | Fraud-ML | Calibrated cutoffs `approve_upper=30`, `decline_lower=70`, `pr_auc=0.8452` | `useFullBackendStatusQuery` |
+| **13** | `GET /api/fraud/v1/feast/status` | Fraud-ML | Feast `online_store_ready`, `entity='account_id'`, `feature_count=37` | `useFullBackendStatusQuery` |
+| **WS** | `WS /ws` (`tx.event`, `ws.hello`, `server.pong`) | Go WS Hub | Persistent RFC 6455 push frames advancing `lastSequence` | `useNovarisWebSocket` + `WebSocketQuerySyncBridge` |
+
+---
+
+## 53. Practical Teaching Sandbox 1 (TypeScript): Minimal Working `MicroQueryClient` From First Principles
+
+If you want to understand *exactly* what TanStack Query executes in RAM under `useQuery` and `invalidateQueries`, read and run this standalone `65`-line TypeScript model implementing **key hashing**, **`staleTime` freshness checks**, **request deduplication**, and **prefix invalidation**:
+
+```ts
+// Sandbox 1: Understanding TanStack Query's Normalized Cache & Request Deduplication
+type CacheEntry<T> = {
+  data?: T;
+  updatedAt: number;
+  inFlight?: Promise<T>;
+  listeners: Set<() => void>;
+};
+
+export class MicroQueryClient {
+  private readonly store = new Map<string, CacheEntry<unknown>>();
+  private readonly staleTimeMs: number;
+
+  constructor(staleTimeMs = 8_000) {
+    this.staleTimeMs = staleTimeMs;
+  }
+
+  private hash(key: readonly unknown[]): string {
+    return JSON.stringify(key);
+  }
+
+  public async fetchQuery<T>(key: readonly unknown[], fetcher: () => Promise<T>): Promise<T> {
+    const id = this.hash(key);
+    let entry = this.store.get(id) as CacheEntry<T> | undefined;
+    if (!entry) {
+      entry = { updatedAt: 0, listeners: new Set() };
+      this.store.set(id, entry);
+    }
+
+    // 1. Fresh Cache Hit -> Zero network sockets!
+    const ageMs = Date.now() - entry.updatedAt;
+    if (entry.data !== undefined && ageMs < this.staleTimeMs) {
+      return entry.data;
+    }
+
+    // 2. Request Deduplication -> Merge 3 simultaneous callers onto 1 single promise!
+    if (entry.inFlight) {
+      return entry.inFlight;
+    }
+
+    entry.inFlight = fetcher()
+      .then((res) => {
+        entry!.data = res;
+        entry!.updatedAt = Date.now();
+        entry!.listeners.forEach((notify) => notify());
+        return res;
+      })
+      .finally(() => {
+        entry!.inFlight = undefined;
+      });
+
+    return entry.inFlight;
+  }
+
+  // 3. Prefix Invalidation (['novaris', 'triage-queue'] matches ALL filter buckets!)
+  public invalidatePrefix(prefix: readonly unknown[]): void {
+    const prefixPrefix = JSON.stringify(prefix).slice(0, -1); // strip trailing ']'
+    for (const [hashedKey, entry] of this.store.entries()) {
+      if (hashedKey.startsWith(prefixPrefix)) {
+        entry.updatedAt = 0; // force STALE on next active read
+        entry.listeners.forEach((notify) => notify());
+      }
+    }
+  }
+}
+```
+
+Every rule of Day 64 mirrors that exact algorithm: fresh reads hit RAM directly, concurrent callers share `entry.inFlight`, and prefix invalidation marks matching slices `updatedAt = 0` so active observers synchronize smoothly!
+
+---
+
+## 54. Practical Teaching Sandbox 2 (TypeScript): Partial Resilience & Honest Offline Reporting (`runTimedProbe`)
+
+Below is the exact pattern distinguishing fragile UI scripts from resilient zero-mock production dashboards:
+
+```ts
+// Sandbox 2: Why `Promise.all(urls.map(fetchJsonStrict))` fails on partial restarts
+// ❌ FRAGILE: If `:8090` restarts, Fraud-ML throws and destroys Go `:8080` status cards!
+async function fragileAllOrNothing(urls: string[]) {
+  return Promise.all(urls.map(async (u) => (await fetch(u)).json()));
+}
+
+// ✅ NOVARIS DAY 64 ISOLATION: Every probe owns its stopwatch & catches failures cleanly!
+export async function resilientProbe(label: string, url: string) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const json = await r.json();
+    return { label, online: true as const, latencyMs: +(performance.now() - t0).toFixed(2), json };
+  } catch (err) {
+    return {
+      label,
+      online: false as const,
+      latencyMs: +(performance.now() - t0).toFixed(2),
+      error: err instanceof Error ? err.message : 'OFFLINE',
+    };
+  }
+}
+```
+
+---
+
+## 55. Practical Teaching Sandbox 3 (Go): Rolling Window Quantiles & `broadcast_seq` Event Counter
+
+On the backend (`services/gateway/internal/ws/metrics.go`), Go records every completed transaction inside a thread-safe ring buffer protected by `sync.RWMutex`, exposing both `GET /v1/ops/metrics` (for TanStack `useOpsMetricsQuery`) AND incrementing monotonic `broadcast_seq` inside `ws.Hub` (for `WebSocketQuerySyncBridge`):
+
+```go
+// Sandbox 3: Conceptual Go Metrics Snapshotting Feeding Both REST & WebSocket Bridges
+func ComputePercentilesMs(durations []float64, sloBudgetMs float64) (p50, p95, p99, slaPct float64) {
+    if len(durations) == 0 {
+        return 0, 0, 0, 100.0
+    }
+    sorted := append([]float64(nil), durations...)
+    sort.Float64s(sorted)
+    pick := func(q float64) float64 {
+        idx := int(math.Ceil((q/100.0)*float64(len(sorted)))) - 1
+        if idx < 0 { idx = 0 }
+        return sorted[idx]
+    }
+    withinSlo := 0
+    for _, d := range sorted {
+        if d <= sloBudgetMs { withinSlo++ }
+    }
+    return pick(50), pick(95), pick(99), 100.0 * float64(withinSlo) / float64(len(sorted))
+}
+```
+
+Notice why computing exact quantiles on **both Go server ring (`useOpsMetricsQuery`) AND browser sliding frame buffer (`OpsChartsDeck`)** matters: operators immediately spot if slowness occurs inside Go/ONNX backend inference versus client Chrome rendering or network hops!
+
+---
+
+## 56. Payment Acquiring & Fraud Risk Domain Knowledge Dictionary (`20 Core Industry Concepts`)
+
+Understanding fintech engineering requires fluency in **payments acquiring terminology** as well as React and Go:
+
+| # | Domain Concept | Plain-English Meaning Inside Production Fintech Systems | How NOVARIS Models It Live |
+| :---: | :--- | :--- | :--- |
+| **1** | **Card-Not-Present (CNP)** | Online/digital checkouts lacking physical EMV chip cryptography, driving higher spoof risk. | Simulated directly inside `CheckoutSimulatorPane` (`trusted`, `new_device`, `untrusted`). |
+| **2** | **Merchant Category Code (MCC)** | 4-digit ISO 18245 merchant industry classifier (`electronics`, `cafe`, `fx`, `bullion`). | Encoded across `merchant_novaris_cafe`, `hardware`, `fx`, and `bullion`. |
+| **3** | **Two-Phase Auth vs Capture** | Holding card funds cleanly on authorization prior to batch settlement capture. | Modelled via pre-settlement ML gate (`403 DECLINED` before SQL debit). |
+| **4** | **Chargeback (Dispute Cost)** | Cardholder bank reversing stolen purchases plus `$15–$100` acquirer penalty fees. | Justifies strict `>= 70%` automatic decline threshold in `thresholds/spec`. |
+| **5** | **Buyer Insult Rate (False Positive)** | Legitimate shoppers incorrectly declined (`FPR`), destroying lifetime customer value. | Minimized via `[30, 70)` grey-zone `REVIEW` routing instead of blind declines! |
+| **6** | **Manual Review Queue (`Ops Triage`)** | Compliance analysts auditing grey-zone `[30, 70)` orders before final disposition. | Wired cleanly in `AnalystTriagePane` via `useTriageQueueQuery`. |
+| **7** | **Velocity Burst Attack** | Bots testing 100+ stolen card PANs sequentially against a merchant checkout form. | Throttled at Layer 2 (`HTTP 429`) & flagged by Feast 10m/1h velocity features. |
+| **8** | **Idempotency Replay Safety** | Retrying spotty mobile network checkouts cleanly without double-charging cardholders. | Layer 4 SHA-256 `Idempotency-Key` (`Idempotent-Replayed: true` / `422` tamper). |
+| **9** | **Amount Spend Multiplier** | Current order divided by customer's historical median order size (`ratio >> 1`). | Top SHAP driver (`amount_to_day44_median_ratio`) highlighted inside `ShapDriversChart`. |
+| **10** | **Device Fingerprint Posture** | Evaluating cookie/TLS/hardware novelty (`trusted` vs `new_device` vs `untrusted`). | Controls synthetic feature elevation across checkout presets smoothly. |
+| **11** | **Ground-Truth Label Delay** | Real card chargebacks take 15–90 days; analyst triage yields ground-truth within minutes! | Captured instantaneously via `useSubmitTriageVerdictMutation` -> `fraud_reviews`. |
+| **12** | **Concept Drift** | Adversarial fraudsters changing behavior over weeks so frozen model weights decay. | Detected later via Day 68 Evidently AI & retrained via Day 66 Airflow DAGs. |
+| **13** | **Baseline Hazard Rate ($\sigma(\phi_0)$)** | Unconditional population fraud prevalence prior to inspecting features (`~1.63%`). | Rendered cleanly in SHAP Triage (`shapBaseValue: -4.1 -> 1.63%`). |
+| **14** | **Reason Codes (Reg B Compliance)** | Legal requirement explaining adverse credit/payment blocks cleanly to consumers/auditors. | Supplied directly via TreeSHAP ranked human-readable feature contributions! |
+| **15** | **SLA Tail Latency Budget (`12 ms`)** | Maximum acceptable p99 authorization time preventing shopping cart abandonment. | Measured continuously across `/v1/ops/metrics` & `OpsChartsDeck`. |
+| **16** | **Minor-Unit Integer Accounting** | Storing `int64 cents` cleanly (`625000 = $6,250.00`) eliminating binary rounding penny leaks. | Enforced end-to-end across SQL, Go, and `parseUsdInputToCents`. |
+| **17** | **Shadow / Fallback Heuristic Mode** | Deterministic rule scoring running seamlessly if neural/tree ML service restarts (`Circuit OPEN`). | Surfaced openly via `breaker_state` & `fallback_calls` telemetry probes! |
+| **18** | **Zero-Trust Client Principle** | Never shipping HMAC keys, JWT secrets, or unmasked risk weights into browser JavaScript. | Browser posts raw order -> Go signs server-side -> returns masked hash only. |
+| **19** | **Operational Single Pane of Glass** | Unifying real-time throughput, tail latency, checkout UX, and XAI triage cleanly without reloads. | Realized Day 64 across all `App.tsx` routes sharing unified caches. |
+| **20** | **Point-in-Time Feature Correctness** | Ensuring inference sees identical feature computation logic as historical offline training sets. | Guaranteed by Day 51 **Feast 37D** SQLite online store (`/v1/feast/status`). |
+
+
+---
+
+
+## 57. Data Science & ML Full-Lifecycle Intuition: Why Day 64 Wiring Is the Heart of Production ML
+
+Beginners studying machine learning often believe a project ends cleanly once `model.fit(X_train, y_train)` prints high accuracy on a static CSV inside Jupyter Notebook. In production systems handling real money, **training a model is only 20% of ML engineering**. The remaining 80% is an unbroken operational loop across real databases, HTTP APIs, real-time feature stores, browser interfaces, and human analysts:
+
+```mermaid
+flowchart TB
+    Data["Historical Ledgers & Logs\n(Phase 1-2 SQL + Kafka)"] --> Feat["Feature Engineering & Parity\n(Day 51 Feast 37D Online Store)"]
+    Feat --> Train["XGBoost + Calibrated Cutoffs\n(Day 48-49 PR-AUC 0.8452 -> ONNX)"]
+    Train --> Serve["Sub-5ms C++ ONNX Inference\n(Day 52 FastAPI + Circuit Breaker)"]
+    Serve --> Explain["Exact Game-Theoretic TreeSHAP\n(Day 50 Shapley Log-Odds Values)"]
+    Explain --> Wire["DAY 64 TANSTACK QUERY FULL WIRING\n(Live UI: Checkout -> Ops -> SHAP Triage)"]
+    Wire --> Human["Human Analyst Verified Verdict\n(CONFIRMED_FRAUD vs FALSE_POSITIVE)"]
+    Human -->|PostgreSQL fraud_reviews| Retrain["Automated Retraining & Drift Detection\n(Days 65-69 Airflow + MLflow + Evidently)"]
+    Retrain --> Feat
+```
+
+Without **Day 64's live zero-mock wiring**, Fraud-ML executes blindly in a vacuum: no human ever validates grey-zone predictions cleanly, latency SLAs live invisibly in terminal logs, and fallback heuristics silently replace calibrated models without ops visibility!
+
+---
+
+## 58. Latency Order Statistics From Scratch: Why Arithmetic Mean Lies & How $P_{50}/P_{95}/P_{99}$ Govern Live Dashboards
+
+Inside `LiveOpsFeedPane.tsx` (`server-ops-metrics-strip` + `OpsChartsDeck`), you see **`P50`**, **`P95`**, **`P99`**, and **`SLA % (<= 12 ms)`**. Why does NOVARIS obsess over percentiles rather than reporting a single *Average Latency*?
+
+### 58.1 Failure of the Sample Mean Under Heavy-Tailed Payment Traffic
+Suppose Go Gateway settles **99 payments** in $1.50\text{ ms}$ each, and **1 payment** hits a PostgreSQL lock stall lasting $450.00\text{ ms}$. Look at the arithmetic mean $\bar{d}$:
+
+$$
+\bar{d} = \frac{99 \times 1.50 + 1 \times 450.00}{100} = 5.985\text{ ms}
+$$
+
+An arithmetic mean of `5.985 ms` looks healthy (`< 12 ms`!), *yet* it neither describes the typical shopper (`1.50 ms`) nor exposes the catastrophic `450 ms` freeze hurting cardholder tail traffic! Worse, if a checkout spike pushes `15%` of orders to `25 ms`, mean stays low while thousands of shoppers time out!
+
+### 58.2 Order Statistics & Nearest-Rank Quantile Derivation (`opsMetrics.ts` + Go)
+Given sorted observations $d_{(1)} \le d_{(2)} \le \dots \le d_{(N)}$, the **$q$-th percentile under nearest-rank indexing** selects exact index:
+
+$$
+k_q = \left\lceil \frac{q}{100} \cdot N \right\rceil \in \{1, \dots, N\}, \qquad \hat{P}_q = d_{(k_q)}
+$$
+
+Let us verify with concrete numbers (`N = 20` requests inside `server-ops-metrics-strip`):
+Suppose sorted latencies (ms) are `[0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.1, 2.4, 2.8, 3.2, 4.1, 5.4, 8.9, 14.2]`:
+- **$P_{50}$ (Median):** $k_{50} = \lceil 0.50 \times 20 \rceil = 10 \implies d_{(10)} = 1.70\text{ ms}$. Exactly half of payments clear under `1.70 ms`!
+- **$P_{95}$ (95th Tail):** $k_{95} = \lceil 0.95 \times 20 \rceil = 19 \implies d_{(19)} = 8.90\text{ ms}$. Safely under NOVARIS's `12.0 ms` SLA!
+- **$P_{99}$ (99th Tail):** $k_{99} = \lceil 0.99 \times 20 \rceil = 20 \implies d_{(20)} = 14.20\text{ ms}$. Breaches `12.0 ms` (`SLA % = 19/20 = 95.0%`)!
+Notice why NOVARIS shows both server-side `/v1/ops/metrics` and client-side `OpsChartsDeck`: SREs see `95.0%` SLA compliance breach cleanly without waiting for average latency to explode!
+
+---
+
+## 59. Exponentially Weighted Moving Averages (EWMA) Mathematics (`alpha = 0.25` Smooth Trend Line)
+
+On Apache ECharts Panel 2 (`OpsChartsDeck.tsx`), raw transaction spikes bounce sharply frame-by-frame (`1.2 ms -> 11.4 ms -> 1.8 ms`). To separate genuine infrastructure degradation from random jitter visually, `computeChronologicalEwma` (`alpha = 0.25`) computes:
+
+$$
+S_0 = d_0, \qquad S_t = \alpha \, d_t + (1 - \alpha) S_{t-1} \quad \text{for } t \ge 1
+$$
+
+Expanding recursively reveals **geometric exponential memory decay**:
+
+$$
+S_t = \alpha \sum_{k=0}^{t-1} (1 - \alpha)^k d_{t-k} + (1 - \alpha)^t d_0
+$$
+
+Because $\alpha = 0.25$, $(1 - \alpha) = 0.75$:
+1. **Effective Half-Life ($k_{1/2}$ ticks):** How many new events before an old latency spike decays to `50%` weight?
+   $$
+   (0.75)^{k_{1/2}} = 0.5 \implies k_{1/2} = \frac{\ln(0.5)}{\ln(0.75)} \approx 2.41 \text{ ticks!}
+   $$
+2. **Noise Variance Attenuation:** Assuming i.i.d. arrival jitter with variance $\sigma^2$, EWMA reduces asymptotic output variance cleanly by factor:
+   $$
+   \frac{\text{Var}(S_\infty)}{\sigma^2} = \frac{\alpha}{2 - \alpha} = \frac{0.25}{1.75} = \frac{1}{7} \approx 14.3\%
+   $$
+An `85.7%` noise variance reduction while reacting noticeably within `2–3` bad requests!
+
+---
+
+## 60. Imbalanced Classification Mathematics: Why PR-AUC (`0.8452`) Beats ROC-AUC in Fraud Detection
+
+Notice the badge rendered by Day 64's `thresholds` probe (`GET /api/fraud/v1/thresholds/spec`): **`pr_auc=0.8452`**, **`approve_upper=30`**, **`decline_lower=70`**. Why does NOVARIS calibrate on **Precision-Recall AUC (PR-AUC)** instead of standard **ROC-AUC**?
+
+In real payment streams, fraud occurs in roughly $0.17\%$ of transactions (998.3 legitimate transactions for every 1.7 fraudulent ones):
+- **Why ROC-AUC deceives:** False Positive Rate equals $\text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}$. Because **True Negatives ($\text{TN} \approx 998,000$)** sits inside the denominator, allowing **10,000 false customer declines ($\text{FP} = 10,000$)** barely shifts $\text{FPR}$ to `1.0%`, yielding an illusionary `0.98 ROC-AUC` while merchants go bankrupt from buyer insult!
+- **Why PR-AUC stays brutally honest:**
+  $$
+  \text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}, \qquad \text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
+  $$
+  Neither numerator nor denominator contains $\text{TN}$! Flooding `10,000` false alarms on `1,500` caught frauds immediately collapses Precision from `85%` down to `13%` (`1500 / 11500`), exposing bad calibration immediately.
+
+### 60.1 Bayesian Cost Matrix Deriving `Approve < 30`, `Review [30, 70)`, `Decline >= 70`
+Let $C_{\text{FP}}$ be buyer insult cost (lost margin + customer churn), $C_{\text{FN}}$ be missed fraud loss + chargeback fee, and $C_{\text{REV}}$ be manual compliance review cost ($C_{\text{REV}} \ll C_{\text{FP}}, C_{\text{FN}}$). Minimizing expected operational loss per payment $x$ with calibrated risk score $\hat{p}(x) \in [0, 1]$ partitions $[0, 1]$ into three optimal Bayes actions:
+- **Auto-Clear (`CLEARED`):** $\hat{p}(x) < 0.30$ when expected fraud $\hat{p} C_{\text{FN}} < C_{\text{REV}}$.
+- **Human Triage (`REVIEW` -> `AnalystTriagePane`):** $0.30 \le \hat{p}(x) < 0.70$ where paying $C_{\text{REV}}$ beats either blind mistake!
+- **Auto-Block (`DECLINED` -> `HTTP 403`):** $\hat{p}(x) \ge 0.70$ when fraud risk exceeds acceptable customer friction thresholds.
+
+---
+
+## 61. Game-Theoretic Exact TreeSHAP Mathematics (`phi_0 + sum(phi_j) == z` Verified in UI)
+
+Whenever an analyst inspects a flagged payment inside `AnalystTriagePane`, `useTriageCaseDetailQuery` ensures full **TreeSHAP** drivers render on Apache ECharts. Where do those exact horizontal bars come from mathematically?
+
+From cooperative game theory (Lloyd Shapley, 1953 -> Lundberg et al. exact `O(TLD^2)` tree recursion, 2020), treat all $M = 37$ Feast features as players collaborating to shift an XGBoost margin prediction $f(x) \in \mathbb{R}$ (in **log-odds**, *not* probability!) away from dataset baseline $\phi_0 = \mathbb{E}[f(X)] = -4.1$:
+
+$$
+\phi_j(f, x) = \sum_{S \subseteq F \setminus \{j\}} \frac{|S|! \, (M - |S| - 1)!}{M!} \Big[ f_x(S \cup \{j\}) - f_x(S) \Big]
+$$
+
+TreeSHAP uniquely satisfies four formal mathematical axioms (**Efficiency**, **Symmetry**, **Dummy**, **Additivity**). Most critically for financial regulators (**Efficiency Axiom**), the additive log-odds exact conservation law holds to floating-point precision:
+
+$$
+z = \phi_0 + \sum_{j=1}^{M} \phi_j, \qquad p = \sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+**Numerical Trace Observed in `day64_full_wiring.test.tsx`:**
+Suppose baseline $\phi_0 = -4.10 \implies \sigma(-4.10) = 1.63\%$. Now feature `amount_to_day44_median_ratio = 113.1` contributes $\phi_1 = +2.15$ log-odds, and remaining secondary velocity/device features sum to $+2.20$:
+- Final margin: $z = -4.10 + 2.15 + 2.20 = +0.25$.
+- Final calibrated risk score: $100 \cdot \sigma(+0.25) = \frac{100}{1 + e^{-0.25}} = \mathbf{56.2\%}$ (`REVIEW`)!
+Clicking between **Log-Odds (`phi_j`)** and **Probability Points (`pp`)** inside `AnalystTriagePane` simply switches between raw additive Shapley margins $\phi_j$ and sequential marginal sigmoid impact $\Delta p_j$ cleanly!
+
+---
+
+## 62. Active Learning & Maximum Shannon Entropy Sampling Inside `REVIEW [30, 70)`
+
+Notice *why* connecting **Analyst Triage** (`useSubmitTriageVerdictMutation`) -> SQL `fraud_reviews` matters deeply for ML accuracy on Day 66:
+
+Under **Active Learning Uncertainty Sampling**, a classifier outputs binary prediction uncertainty given by **Shannon Entropy**:
+
+$$
+H(\hat{p}) = -\hat{p} \log_2 \hat{p} - (1 - \hat{p}) \log_2(1 - \hat{p}) \in [0, 1]\text{ bits}
+$$
+
+- At trivial confident transactions ($\hat{p} = 0.01$ or $\hat{p} = 0.99$), entropy is near zero ($H \approx 0.08$ bits) — labeling them teaches gradient boosted trees almost nothing new!
+- Inside NOVARIS's grey zone $\hat{p} \in [0.30, 0.70)$ routed to `AnalystTriagePane`, **entropy surges to $H(0.50) = 1.00$ bit (theoretical maximum!)** Every `CONFIRMED_FRAUD` or `FALSE_POSITIVE` button click in the wired React UI harvests maximally informative labeled data directly into `fraud_reviews` cleanly!
+
+---
+
+## 63. Feast 37D Feature Store & Training-Serving Skew Elimination (`/v1/feast/status`)
+
+Why does Overview's probe #7 verify `GET /api/fraud/v1/feast/status` (`37D SQLite Online Store OK`)?
+If a Python data scientist computes `amount_ratio = amount / tx_median_30d` in pandas during offline training (`Day 44`) using `ddof=1`, while a Go backend computes running variance with `ddof=0` or stale timestamps in production, **Training-Serving Skew** silently poisons predictions!
+
+**Feast** solves parity cleanly:
+1. Offline Parquet historical store (`Point-in-Time Join`: $\text{as\_of\_ts} \le t_{\text{tx}}$ — forbidding Future Data Leakage!).
+2. Materialized Online SQLite/Redis Store keyed identically by `account_id` entity serving real-time lookups (`feast_hydrated: true`) during Fraud-ML scoring!
+
+---
+
+## 64. Queuing Theory & Circuit Breaker Tail Safety ($M/M/1$ Saturation Law)
+
+Under Little's Law ($L = \lambda W$) and $M/M/1$ queuing assumptions ($\lambda$ arrival rate, $\mu$ ML service capacity, utilization $\rho = \lambda / \mu$), expected inference queue wait explodes hyperbolically as $\rho \to 1$:
+
+$$
+W_{\text{ML}} = \frac{1}{\mu - \lambda} = \frac{1}{\mu(1 - \rho)}
+$$
+
+If Python Fraud-ML hangs at `98%` CPU saturation (`1000 ms+` response time), naive synchronous Go callers pile up thousands of stalled goroutines and exhaust connection pools (`Cascading Outage`)! NOVARIS's **3-state Circuit Breaker** (`GET /v1/resilience/status`) trips cleanly to `OPEN` after consecutive deadline breaches, bypassing slow external RPC cleanly to deterministic fallback rules so customer payments sustain `< 12 ms` SLA while Overview alerts operators accurately!
+
+---
+
+## 65. Complete Executable Python Mathematical Companion (`Quantiles + EWMA + Sigmoid + TreeSHAP + Entropy`)
+
+Copy and execute this self-contained beginner-friendly Python script inside `.venv` to reproduce every single mathematical calculation powering Day 60–64 UI charts and ML panels numerically:
+
+```python
+import math
+
+# 1. Server /v1/ops/metrics Nearest-Rank Quantiles + 12ms SLA %
+latencies_ms = [0.8, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 3.0, 4.5, 5.4, 8.2, 13.5]
+sorted_ms = sorted(latencies_ms)
+p50 = sorted_ms[math.ceil(0.50 * len(sorted_ms)) - 1]
+p95 = sorted_ms[math.ceil(0.95 * len(sorted_ms)) - 1]
+p99 = sorted_ms[math.ceil(0.99 * len(sorted_ms)) - 1]
+sla_pct = 100.0 * sum(1 for d in sorted_ms if d <= 12.0) / len(sorted_ms)
+print(f"Quantiles -> P50={p50:.2f}ms, P95={p95:.2f}ms, P99={p99:.2f}ms, SLA={sla_pct:.1f}%")
+
+# 2. Chronological EWMA (alpha = 0.25) used by Apache ECharts Panel 2
+alpha = 0.25
+ewma = [latencies_ms[0]]
+for x in latencies_ms[1:]:
+    ewma.append(alpha * x + (1.0 - alpha) * ewma[-1])
+print(f"EWMA tail -> {ewma[-1]:.3f}ms")
+
+# 3. Exact TreeSHAP Additive Conservation -> Calibrated Sigmoid -> Decision + Shannon Entropy
+phi_0 = -4.10
+shap_factors = {
+    "amount_to_day44_median_ratio": +2.15,
+    "device_trust_new_device": +1.35,
+    "velocity_1h_count": +0.85,
+}
+z = phi_0 + sum(shap_factors.values())
+prob = 1.0 / (1.0 + math.exp(-z))
+score_pct = 100.0 * prob
+decision = "DECLINED" if score_pct >= 70 else ("REVIEW" if score_pct >= 30 else "CLEARED")
+entropy_bits = -(prob * math.log2(prob) + (1.0 - prob) * math.log2(1.0 - prob))
+print(f"TreeSHAP -> z={z:+.2f}, risk={score_pct:.2f}%, decision={decision}, H(p)={entropy_bits:.3f} bits")
+```
+
+---
+
+## 66. Complete Cross-Stack Beginner-to-Principal Glossary Expansion (`Terms 26–50`)
+
+Expanding Section 2 (`Terms 1–25`) with **25 deeper Frontend, Charting, Networking & Data Science/ML terms**:
+
+| # | Term | Clear Definition & Concrete Role Inside NOVARIS |
+| :---: | :--- | :--- |
+| **26** | **`useSyncExternalStore`** | React 19 concurrency-safe hook powering TanStack `QueryObserver` so external store mutations never tear UI trees. |
+| **27** | **UI Tearing** | Visual glitch during async renders where sibling components temporarily show conflicting versions of cached data. |
+| **28** | **Discriminated Union** | TypeScript pattern pairing literal tag fields (`online: true \| false`) so compiler narrows branches safely. |
+| **29** | **`noUncheckedIndexedAccess`** | TS flag forcing `arr[i]` reads to treat items as potentially `undefined` (`probes[0]?.online ?? false`). |
+| **30** | **CORS Preflight (`OPTIONS`)** | Extra cross-origin security round-trip automatically skipped when routing via Vite same-origin proxies (`/api/gateway`). |
+| **31** | **WebSocket Upgrade (`HTTP 101`)** | Handshake upgrading plaintext HTTP into persistent bi-directional TCP frames for `/ws`. |
+| **32** | **Canvas 2D Renderer** | Bitmap drawing context used by Apache ECharts keeping DOM size at `1` `<canvas>` node across bursts. |
+| **33** | **`echarts-vendor` Split** | Manual Rollup/Rolldown chunk config isolating `191.57 kB` gzip ECharts away from fast-changing app routes. |
+| **34** | **Nearest-Rank Quantile** | Non-parametric percentile estimator selecting exact observed rank $\lceil qN/100 \rceil$ without interpolation drift. |
+| **35** | **Heavy-Tailed Latency** | Latency distribution with rare extreme spikes (`Pareto`/`Log-Normal`) where averages severely underestimate user pain. |
+| **36** | **EWMA Half-Life** | Number of observations ($k_{1/2} \approx 2.41$ at $\alpha = 0.25$) before a past spike halves in smoothed weight. |
+| **37** | **Variance Reduction Factor** | Ratio $\frac{\alpha}{2-\alpha} = \frac{1}{7}$ showing exact smoothing power of EWMA on white noise. |
+| **38** | **PR-AUC (`0.8452`)** | Area under Precision-Recall curve; immune to massive True Negative dilution in imbalanced `<1%` fraud data. |
+| **39** | **Buyer Insult Rate (FPR)** | Share of legitimate customers falsely blocked or challenged, directly hurting merchant retention. |
+| **40** | **Bayes Optimal Cutoffs** | Decision boundaries (`30`, `70`) derived by minimizing expected financial dollar losses across errors and reviews. |
+| **41** | **Shapley Efficiency Axiom** | Guarantee that $\phi_0 + \sum_{j=1}^{M} \phi_j = f(x)$ strictly sums without approximation leaks. |
+| **42** | **Log-Odds Margin ($z$)** | Additive unconstrained real output $\ln\frac{p}{1-p}$ summed inside XGBoost trees prior to logistic sigmoid $\sigma(z)$. |
+| **43** | **Logistic Sigmoid ($\sigma(z)$)** | Smooth S-curve $\frac{1}{1+e^{-z}}$ mapping unconstrained log-odds scores strictly onto valid probabilities $(0, 1)$. |
+| **44** | **Shannon Entropy ($H(p)$)** | Uncertainty measure peaking at `1.0` bit near `p = 0.50` — mathematically justifying prioritizing `[30, 70)` triage labels! |
+| **45** | **Covariate & Concept Shift** | Gradual drift in input feature distributions ($P(X)$) or fraud conditional patterns ($P(Y \mid X)$) over time. |
+| **46** | **Training-Serving Skew** | Accuracy crash when online microservice feature formulas diverge subtly from offline pandas/SQL notebooks. |
+| **47** | **Point-in-Time Correctness** | Enforcing historical lookups strictly respect event timestamps ($\text{feature\_ts} \le \text{tx\_ts}$) preventing future leaks. |
+| **48** | **Little's Law ($L = \lambda W$)** | Fundamental queuing law tying concurrency $L$, arrival rate $\lambda$, and mean residence wait $W$. |
+| **49** | **$M/M/1$ Tail Explosion** | Hyperbolic slowdown $\frac{1}{\mu(1-\rho)}$ proving why timeouts + Circuit Breakers preserve Go SLA below `12 ms`. |
+| **50** | **Zero-Mock Architecture Law** | Engineering mandate forbidding fake client presets or optimistic green badges whenever real APIs are offline. |
+
+
+---
+
+
+## 67. `225` Worked TanStack Query, Zero-Mock & Full-Stack Wiring Drills (`Day 64`)
 
 Every single drill below models a concrete asynchronous cache, HTTP probe, zero-mock invariant, or cross-pane sync scenario inside NOVARIS:
 
@@ -6442,7 +6949,7 @@ Every single drill below models a concrete asynchronous cache, HTTP probe, zero-
 224. **Drill 224 [Full-Wiring Sync `flow#44`]:** Trigger `Run `createNovarisQueryClient()` twice in Vitest` -> `Factory Isolation` -> **``qc1 !== qc2` ensures `beforeEach`/`afterEach` leaves zero stale cache state`**.
 225. **Drill 225 [Full-Wiring Sync `flow#45`]:** Trigger `Inspect `echarts-vendor` gzip size after adding TanStack Query` -> `Manual Vite chunking` -> **``echarts-vendor` remains locked at `191.57 kB` gzip (`+0.00 kB` chart bloat)`**.
 
-## 47. `225` Rapid-Recall TanStack Query, Caching & Full-Stack Wiring Flashcards (`Day 64`)
+## 68. `225` Rapid-Recall TanStack Query, Caching & Full-Stack Wiring Flashcards (`Day 64`)
 
 - **Card 001 — What NPM package powers NOVARIS's Day 64 normalized server-state cache?** -> `@tanstack/react-query` (`v5`).
 - **Card 002 — What core distinction separates Client State from Server State?** -> Client State lives solely in browser memory (`theme`, `activeView`); Server State is shared remote data owned by backend APIs.
@@ -6672,7 +7179,7 @@ Every single drill below models a concrete asynchronous cache, HTTP probe, zero-
 
 ---
 
-## 48. Day 64 Final Readiness Certification Matrix & Sign-Off Seal
+## 69. Day 64 Final Readiness Certification Matrix & Sign-Off Seal
 
 | Gate / Verification Vector | Command / Artifact | Verified Output / Count | Status |
 | :--- | :--- | :--- | :---: |
@@ -6689,7 +7196,7 @@ Every single drill below models a concrete asynchronous cache, HTTP probe, zero-
 
 ---
 
-## 49. Footer & Phase 5 Continuity Link
+## 70. Footer & Phase 5 Continuity Link
 
 <div align="center">
 
