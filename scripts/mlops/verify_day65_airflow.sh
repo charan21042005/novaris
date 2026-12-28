@@ -3,6 +3,11 @@
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 6: DAY 65 AIRFLOW SETUP & SCHEDULED DAG VERIFICATION SCRIPT (Bash)
 # FILE: scripts/mlops/verify_day65_airflow.sh
+# PURPOSE: Cross-Platform Linux/macOS/WSL2 Verification Running:
+#   [1] 6/6 Airflow Pytest + DagBag Specs (Cycle Proof + Honest Offline Probes)
+#   [2] Airflow Metadata DB Migrate + Live Scheduler Tick (`scheduled__...`)
+#   [3] Go Gateway `internal/mlops` + `TestDay65` Endpoint Verification
+#   [4] Strict TypeScript + `37/37` Vitest Specs + Vite Production Build
 # ==============================================================================
 
 set -euo pipefail

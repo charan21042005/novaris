@@ -7,11 +7,15 @@
 // ==============================================================================
 //
 // 📚 WHY EXPOSE AIRFLOW SCHEDULE TELEMETRY VIA GO GATEWAY?
-//    React browsers cannot safely browse host filesystem paths (`services/mlops/`).
-//    Exposing `GET /v1/mlops/airflow/status` lets the Day 65+ UI's MLOps pane
-//    render real Airflow DAG topology, cron schedules, and recent scheduled ticks
-//    over TanStack Query (`Zero Mock Data`: returns explicit UNRUN if no real
-//    Airflow run has executed yet).
+//    1. Security & Sandboxing: Chrome tabs cannot safely inspect arbitrary host
+//       filesystem directories (`services/mlops/reports/`). Exposing read-only
+//       JSON via `GET /v1/mlops/airflow/status` bridges MLOps state safely.
+//    2. Zero-Mock Honesty Guarantee: If Airflow has never executed on this host,
+//       `InspectAirflowStatus` returns explicit `Status: "UNRUN"` and `0` runs —
+//       NEVER fake green scheduler badges!
+//    3. Empty Slice Initialization: Pre-initializing `[]string{}`, `[]TaskNode{}`,
+//       etc., forces Go `encoding/json` to emit `[]` rather than `null`, guarding
+//       downstream TypeScript `.map()` & `.length` calls cleanly!
 // ==============================================================================
 
 package mlops
@@ -62,12 +66,14 @@ type AirflowStatusSnapshot struct {
 
 // InspectAirflowStatus reads real DAG + schedule manifest files under repoRoot cleanly.
 func InspectAirflowStatus(repoRoot string) AirflowStatusSnapshot {
+	// Resolve exact expected host paths relative to repoRoot:
 	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day65_novaris_heartbeat_dag.py")
 	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day65_airflow_schedule_report.json")
 
 	_, dagErr := os.Stat(dagPath)
 	dagPresent := dagErr == nil
 
+	// Initialize honest UNRUN baseline cleanly before attempting report read:
 	snap := AirflowStatusSnapshot{
 		DagID:          "novaris_day65_pipeline_heartbeat",
 		Schedule:       "* * * * *",
@@ -92,6 +98,7 @@ func InspectAirflowStatus(repoRoot string) AirflowStatusSnapshot {
 	}
 	parsed.DagFilePresent = dagPresent
 	parsed.ReportPresent = true
+	// Guarantee JSON arrays encode as [] even on sparse test fixtures:
 	if parsed.TopoOrder == nil {
 		parsed.TopoOrder = []string{}
 	}
@@ -109,6 +116,7 @@ func InspectAirflowStatus(repoRoot string) AirflowStatusSnapshot {
 
 // ResolveRepoRootFromWD walks upward from Gateway working directory to locate NOVARIS root.
 func ResolveRepoRootFromWD() string {
+	// Explicit override cleanly supports containerized/systemd deployments:
 	if env := os.Getenv("NOVARIS_REPO_ROOT"); env != "" {
 		if info, err := os.Stat(env); err == nil && info.IsDir() {
 			return env
@@ -119,6 +127,7 @@ func ResolveRepoRootFromWD() string {
 		return "."
 	}
 	cur := wd
+	// Traverse up to 6 parent folders handling both `services/gateway` and nested `go test` runs:
 	for i := 0; i < 6; i++ {
 		if _, err := os.Stat(filepath.Join(cur, "services", "mlops")); err == nil {
 			return cur
@@ -135,6 +144,7 @@ func ResolveRepoRootFromWD() string {
 // NewAirflowStatusHandler returns a read-only JSON endpoint exposing live Day 65 Airflow state.
 func NewAirflowStatusHandler(repoRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Enforce strict HTTP read semantics (never trigger DAG mutations from GET probes):
 		if r.Method != http.MethodGet {
 			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
 			return

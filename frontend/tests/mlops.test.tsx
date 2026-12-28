@@ -2,6 +2,16 @@
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 // MODULE 6: DAY 65 AIRFLOW SETUP FRONTEND VERIFICATION
 // FILE: frontend/tests/mlops.test.tsx
+// PURPOSE: Certifies Live Scheduled Airflow Topology Hydration AND Honest
+//          `GATEWAY OFFLINE` Fallback (`Zero Mock Data`) Inside React 19 UI
+// ==============================================================================
+//
+// 📚 TEST INVARIANTS VERIFIED BELOW:
+//    1. Real Scheduled Topology: Clicking `MLOps & Drift Loop` triggers
+//       `GET /api/gateway/v1/mlops/airflow/status` via TanStack Query and renders
+//       all 5 topological tasks + `HEALTHY_SCHEDULED` + real `scheduled__` Run ID.
+//    2. Zero-Mock Honesty: Simulating `ECONNREFUSED` rejects mock fallbacks and
+//       renders explicit `GATEWAY OFFLINE` banner (`data-testid="airflow-offline-alert"`).
 // ==============================================================================
 
 import '@testing-library/jest-dom/vitest';

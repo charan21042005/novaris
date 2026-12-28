@@ -49,9 +49,13 @@ interface MlopsConsolePaneProps {
  * Day 65 Apache Airflow Orchestration & Closed-Loop MLOps Workbench.
  */
 export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
+  // Subscribe to normalized TanStack cache (`['novaris', 'mlops', 'airflow-status']`).
+  // Note `retry: 0` inside `useMlopsAirflowStatusQuery` guarantees offline Gateway alerts
+  // surface immediately without silent 2-second retry stalls!
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const data = airflowQuery.data;
 
+  // Map authentic backend scheduler statuses strictly onto accessible badge variants:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
   const statusVariant = airflowQuery.isError
     ? 'destructive'

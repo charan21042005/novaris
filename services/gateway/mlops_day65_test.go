@@ -2,6 +2,8 @@
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 // MODULE 6: DAY 65 AIRFLOW SETUP GATEWAY VERIFICATION
 // FILE: services/gateway/mlops_day65_test.go
+// PURPOSE: End-to-End Multiplexer Verification Proving `SetupServerMux` Mounts
+//          `GET /v1/mlops/airflow/status` Cleanly Against Real Repo DAG Files!
 // ==============================================================================
 
 package main

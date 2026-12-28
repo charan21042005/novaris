@@ -2,6 +2,8 @@
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 // MODULE 6: MLOPS & AIRFLOW STATUS ADAPTER TESTS (Phase 5, Day 65)
 // FILE: services/gateway/internal/mlops/status_test.go
+// PURPOSE: Certifies Both Honest `UNRUN` Degradation (Empty Workspace) AND Real
+//          `HEALTHY_SCHEDULED` Receipt Decoding Over HTTP `GET /v1/mlops/airflow/status`
 // ==============================================================================
 
 package mlops
