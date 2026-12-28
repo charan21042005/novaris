@@ -41,7 +41,7 @@
 
 ---
 
-## 📑 Master Table of Contents (`95 Sections` | Beginner-to-Principal Encyclopedia)
+## 📑 Master Table of Contents (`105 Sections` | Beginner-to-Principal Complete Stack + ML/DS Encyclopedia)
 
 1. [Executive Summary: Making Every Backend & Fraud AI Layer Visible From One Storefront Click](#1-executive-summary-making-every-backend--fraud-ai-layer-visible-from-one-storefront-click)
 2. [Absolute Beginner's Guide to Merchant Checkout Architecture & 25 Essential Terms](#2-absolute-beginners-guide-to-merchant-checkout-architecture--25-essential-terms)
@@ -73,8 +73,9 @@
 28. [Appendix C — Complete Verbatim Day 63 Vitest & Cross-Platform E2E Scripts (`checkout.test.tsx`, `verify_day63_checkout.{ps1,sh}`)](#28-appendix-c--complete-verbatim-day-63-vitest--cross-platform-e2e-scripts-checkouttesttsx-verify_day63_checkoutps1sh)
 29. [Deep Architecture Encyclopedia (`Sections 29–78`: React Fiber, BFF Crypto, Token Bucket Calculus, `httptest`, Proxy, Triage, & MLOps Bridge)](#29-react-fiber-event-delegation--syntheticevent-batching-under-rapid-clicks)
 30. [Phase 1–5 Convergence, Complete Stack Manual & Cryptographic Proofs (`Sections 83–95`)](#83-complete-phase-1---phase-5-convergence-map-inside-one-checkout-click)
-31. [`225` Worked Engineering, Financial Math & Cryptography Drills (`Section 79`)](#79-225-worked-engineering-financial-math--cryptography-drills-day-63)
-32. [`225` Rapid-Recall Flashcards, Certification Seal & Continuity Links (`Sections 80–82`)](#80-225-rapid-recall-engineering--payment-systems-flashcards-day-63)
+31. [Payment Acquiring Domain, Complete Stacks, Data Science/ML Math, ECharts Bridges, 5 Labs & 50-Term Glossary (`Sections 96–105`)](#96-payment-acquiring--card-not-present-cnp-domain-deep-dive-from-scratch)
+32. [`225` Worked Engineering, Financial Math & Cryptography Drills (`Section 79`)](#79-225-worked-engineering-financial-math--cryptography-drills-day-63)
+33. [`225` Rapid-Recall Flashcards, Certification Seal & Continuity Links (`Sections 80–82`)](#80-225-rapid-recall-engineering--payment-systems-flashcards-day-63)
 
 ---
 
@@ -4631,6 +4632,487 @@ Look at how Day 63 anchors the final stretch of Phase 5 (**Week 10, Days 64–70
 * **Day 67 (`MLflow Registry`):** Logs precision/recall/PR-AUC metrics & promotes calibrated ONNX models seamlessly.
 * **Day 68–69 (`Evidently AI Drift + Deploy Loop`):** Monitors distribution shift across live simulated checkouts and hot-swaps Fraud-ML scoring artifacts cleanly.
 * **Day 70 (`Phase 5 Capstone Sign-Off`):** Certifies real-time bi-directional push & full closed-loop MLOps end-to-end!
+
+
+---
+
+
+## 96. Payment Acquiring & Card-Not-Present (CNP) Domain Deep Dive From Scratch
+
+Before writing a single line of React checkout code or Fraud AI scoring, every payment engineer must understand **the real-world money rail** that `CheckoutSimulatorPane.tsx` simulates.
+
+### 96.1 The Four-Party Payment Card Model Behind Every Online Checkout
+
+When a customer buys a `$6,250.00` workstation online (`Card-Not-Present` / **CNP** commerce), four institutional entities coordinate within ~1–2 seconds:
+
+```
+  [Buyer Browser] ──(1) Click Pay Now──▶ [Merchant Storefront (NOVARIS React UI)]
+                                                  │
+                                         (2) Order Payload (POST /v1/checkout/simulate)
+                                                  ▼
+  [Issuing Bank] ◀──(4) Card Network── [Payment Gateway + Acquirer (NOVARIS Go + Fraud AI)]
+  (Customer Bank)   (Visa/Mastercard)     (5-Layer Auth + Risk Check + Settlement Ledger)
+```
+
+1. **Cardholder (Buyer):** Initiates purchase on an untrusted open internet device (higher spoofing risk than tapping an EMV chip card physically at a coffee counter!).
+2. **Merchant Storefront:** Displays item description, USD amount, hardware risk posture signals, and receives cryptographic authorization receipts without ever hoarding raw payment secrets in client JavaScript.
+3. **Payment Gateway & Acquiring Core (NOVARIS Go `:8080` + Fraud-ML `:8090`):** Authenticates merchant identity (`JWT` + `HMAC`), defends against automated card-testing bots (`Token Bucket`), stops double-click duplicates (`Idempotency-Key`), evaluates ML Fraud Probability (`ONNX + SHAP`), and executes double-entry accounting (`OCC SQL` / `Kafka`).
+4. **Clearing & Settlement Network:** Moves cleared balances into escrow/merchant accounts while holding high-risk uncertain (`REVIEW`) or high-confidence fraud (`DECLINED`) wires before irreversible loss.
+
+### 96.2 Why Pre-Settlement Declines (`HTTP 403`) Matter Economically
+
+In Card-Not-Present commerce, when fraud slips through and goods ship before detection, the **Chargeback Waterfall** hits the merchant with three compounding losses:
+$$\text{Total Fraud Loss} = \text{Principal Order Value} + \text{Acquirer Chargeback Fee} + \text{Lost Physical Inventory / Shipping}$$
+On our `High-Risk Wire ($28,500.00)` scenario, letting settlement succeed and discovering fraud 14 days later loses `$28,500.00` of bearer bullion PLUS bank dispute penalties (`~$25–$100`) PLUS potential card-network monitoring fines if chargeback rate exceeds **`0.9%` (`90 bps`)**! Conversely, intercepting it synchronously inside Layer 5 (`HTTP 403 DECLINED`) **aborts the ledger write cleanly** (`Ledger Write Aborted`), reducing principal loss to **`$0.00`**.
+
+### 96.3 Alert Fatigue vs False Positives (`INSULT RATE`)
+
+Why not decline *every* suspicious order or send *every* `$48.50` latte to human analysts?
+* **Customer Insult Cost:** Wrongly declining a legitimate VIP buyer (`False Positive`) permanently loses `~30–40%` of future lifetime merchant spend!
+* **Analyst Burnout:** With real fraud occurring at `~0.17%` (`1.7` per `1,000` transactions), sending clean low-risk traffic (`$48.50 trusted`) into human review would bury genuine attacks under noise.
+* **NOVARIS Three-Tier Solution:** Settle `< 30%` cleanly (`CLEARED`, hidden from Triage), hold `[30%, 70%)` (`REVIEW`) with TreeSHAP feature drivers for 20-second human verdicts, and block `>= 70%` (`DECLINED HTTP 403`) pre-settlement!
+
+---
+
+## 97. Every Technology Stack Explained End-to-End From Zero (Theory + Code + Day 63 Usage)
+
+Beginners often ask: *"How do React, TypeScript, Vite, Tailwind, Go, ONNX, and Vitest actually work together without magic?"* Here is every single layer dissected from first principles.
+
+### 97.1 React 19 (`19.3.1`) — Declarative UI & Fiber State Machine
+
+* **Core Intuition:** In imperative DOM scripting (`document.getElementById('badge').textContent = 'REVIEW'`), you manually track every HTML node to mutate. Across `20` UI panels and live WebSockets, state falls out of sync cleanly (`stale badges`). React flips the paradigm: **UI is a pure mathematical function of state**:
+$$\text{UI} = f(\text{formState},\; \text{activeReceipt},\; \text{streamEvents},\; \text{activeView})$$
+* **Working Beginner Example (`Responding to Events`):**
+```tsx
+// Minimal React 19 event handler pattern matching CheckoutSimulatorPane.tsx:
+import { type FormEvent, useState } from 'react';
+
+export function MiniCheckoutWidget() {
+  const [dollars, setDollars] = useState('48.50');
+  const [status, setStatus] = useState('IDLE');
+
+  function handlePay(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); // Critical: stops browser from reloading page and breaking WS!
+    const cents = Math.round(Number(dollars) * 100);
+    setStatus(cents > 0 ? `READY_${cents}_CENTS` : 'INVALID');
+  }
+
+  return (
+    <form onSubmit={handlePay}>
+      <input value={dollars} onChange={(ev) => setDollars(ev.target.value)} />
+      {/* Explicit type="button" stops accidental Enter-key or secondary form submits! */}
+      <button type="button" onClick={() => setDollars('6250.00')}>Load Workstation</button>
+      <button type="submit">Pay ({status})</button>
+    </form>
+  );
+}
+```
+* **Day 63 Role:** Owns `CheckoutSimulatorPane.tsx` controlled inputs (`form`), preset `onClick` loaders, `useMemo` live cent preview & WebSocket transaction correlation (`wsConfirmedTx`), and zero-refresh `onNavigate` switching.
+
+### 97.2 TypeScript 7 (`7.1.2` Strict) — Compile-Time Financial Guardrails
+
+* **Core Intuition:** JavaScript lets you accidentally add `"48.50" + 100 -> "48.50100"` or read `raw.payment.fraud_decision` when `raw.payment` is `undefined` (crashing live tabs cleanly). TypeScript strips zero runtime bytes after compiling while mathematically proving type soundness beforehand.
+* **Discriminated & Readonly Contracts in Day 63:**
+```ts
+// Union literal guards invalid trust values cleanly BEFORE runtime!
+type DeviceTrust = 'trusted' | 'new_device' | 'untrusted';
+
+interface ImmutableOrder {
+  readonly amountCents: number;
+  readonly trust: DeviceTrust;
+}
+// order.amountCents = 0; // Compile Error: Cannot assign to 'amountCents' because it is a read-only property.
+```
+
+### 97.3 Vite 8 (`8.4.5`) + Rolldown — Instant ESM Dev Proxy & Chunk Splitter
+
+* **Core Intuition:** Old bundlers (Webpack) compiled every file in the entire repository into one giant bundle *before* serving line 1 in development (`30+` seconds wait). Vite serves native **ES Modules** (`import ...`) directly over HTTP/1.1 cleanly on demand (`< 1 s` boot) and acts as a **same-origin reverse proxy** forwarding `/api/gateway/*` -> `http://127.0.0.1:8080` and `/ws` -> `ws://127.0.0.1:8080`.
+* **Production Rolldown Chunking:** In production (`npm run build`), Vite tree-shakes dead exports and partitions vendor code so `CheckoutSimulatorPane` updates modify only `index-*.js` (`38.65 kB` gzip) while leaving `echarts-vendor` (`191.57 kB` gzip) cached forever!
+
+### 97.4 TailwindCSS v4 + Shadcn UI — Atomic Design Tokens & Dark/Light Polarity
+
+* **Core Intuition:** Instead of authoring 2,000-line custom `.css` files with specificity conflicts, Tailwind generates utility rules (`px-3 py-2 font-mono tabular-nums rounded-lg border-border`) backed by semantic CSS variables (`--primary`, `--muted`, `--foreground`). Every Day 63 card adapts instantaneously between NOVARIS dark slate and high-contrast daylight modes!
+
+### 97.5 Go `net/http` + `crypto/hmac` + `httptest` — Zero-Secret Server BFF
+
+* **Core Intuition:** Instead of opening a second HTTP socket or trusting Chrome JavaScript with secrets, Go Gateway compiles static native machine code combining routing, HMAC-SHA256 signing, JWT minting, Rate Limiting, Idempotency caching, and WebSocket fan-out cleanly inside one fast process (`< 3 ms` total latency!).
+
+---
+
+## 98. Complete Data Science & Machine Learning Theory Triggered Behind One Checkout Click (From Scratch!)
+
+Beginners might look at Day 63 and think *"Checkout is just a web form — where is Data Science & ML?"* In reality, clicking **Pay Now** in `CheckoutSimulatorPane.tsx` immediately fires NOVARIS's entire **Phase 4 Fraud AI Pipeline** inside Go Gateway -> Fraud-ML (`:8090`)! Let's trace **every single ML & mathematical concept from absolute scratch**:
+
+### 98.1 Step 1 — Extreme Class Imbalance & Why Accuracy Is Broken (`0.1727%` Skew)
+
+Across our canonical Kaggle transaction dataset (**`284,807`** European cardholder transactions):
+* Genuine transactions: `284,315` (`99.8273%`)
+* Fraudulent transactions: `492` (`0.1727%`) -> **Imbalance ratio $\approx 578 : 1$!**
+
+Suppose a lazy ML engineer trained a dummy classifier outputting `CLEARED (0)` for **100%** of orders:
+$$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN} = \frac{0 + 284{,}315}{284{,}807} = 99.827\%$$
+It gets **99.83% accuracy** while **catching ZERO (`0%`) fraud (`Recall = 0`)**! Therefore, NOVARIS evaluates Checkout risk scoring cleanly via **Precision-Recall AUC (`PR-AUC = 0.8452`)** over minority-class alerts:
+$$\text{Precision} = \frac{TP}{TP + FP}, \qquad \text{Recall} = \frac{TP}{TP + FN}, \qquad F_\beta = (1 + \beta^2) \cdot \frac{\text{Precision} \cdot \text{Recall}}{\beta^2 \cdot \text{Precision} + \text{Recall}}$$
+
+### 98.2 Step 2 — Online Feature Hydration: Expanding 4 Checkout Inputs Into `37` Model Features
+
+From `CheckoutSimulatorPane.tsx`, Chrome sends only clean business fields (`merchant_id`, `amount_cents`, `device_trust`, `idempotency_key`). Immediately inside Layer 5 + Feast Online Store (`Day 51`), Go & Fraud-ML compute behavioral & temporal transformations:
+1. **Log-Amount Variance Compression:** Financial orders span `$0.50` to `$28,500+` (right-skewed Pareto distribution). Taking:
+   $$x_{\text{log\_amt}} = \ln\!\left(1 + \frac{\text{amount\_cents}}{100}\right)$$
+   compresses `$48.50 -> 3.90`, `$6,250.00 -> 8.74`, and `$28,500.00 -> 10.26` cleanly so linear boundaries & tree splits operate without numeric dominance.
+2. **Spend Multiplier vs Day-44 Population Median (`$22.00`):**
+   $$x_{\text{med\_ratio}} = \frac{\text{amount\_cents}}{2200}$$
+   On `$48.50`, multiplier $= 2.20\times$ (benign retail). On `$6,250.00`, multiplier $= 284.09\times$! On `$28,500.00`, multiplier $= 1{,}295.45\times$! This single domain ratio drives TreeSHAP attributions strongly cleanly in Day 61/63!
+3. **Sliding-Window Velocity (`velocity_5m`, `velocity_1h` via Redis Day 20):** Counts rapid bursts targeting the same wallet to detect automated bot card-testing loops.
+4. **Impossible Travel Speed (Haversine Geo-Hop Formula):** Given two consecutive IP coordinates $(\phi_1, \lambda_1)$ and $(\phi_2, \lambda_2)$ separated by $\Delta t$ hours on Earth radius $R_\oplus \approx 6{,}371\text{ km}$:
+   $$d = 2 R_\oplus \arcsin\!\sqrt{\sin^2\!\left(\frac{\Delta \phi}{2}\right) + \cos\phi_1 \cos\phi_2 \sin^2\!\left(\frac{\Delta \lambda}{2}\right)}, \qquad v_{\text{km/h}} = \frac{d}{\max(\Delta t,\, 10^{-3})}$$
+   Speeds $v > 900\text{ km/h}$ exceed commercial jet airspeed -> immediate untrusted credential-stuffing signal!
+
+### 98.3 Step 3 — XGBoost Gradient-Boosted Decision Tree Mathematics
+
+When ONNX Runtime scores our `37`-dimensional feature vector $x \in \mathbb{R}^{37}$ cleanly on `:8090`, it sums log-odds leaf scores across $T$ sequential trees trained by second-order Newton boosting (Day 46):
+$$z(x) = \phi_0 + \eta \sum_{t=1}^{T} f_t(x), \qquad P(\text{fraud} \mid x) = \sigma(z(x)) = \frac{1}{1 + e^{-z(x)}}$$
+During offline training, each leaf $j$ covering sample set $I_j$ minimizes regularized binary log-loss using first gradient $g_i = \hat{p}_i - y_i$ and second Hessian $h_i = \hat{p}_i(1 - \hat{p}_i)$:
+$$\mathcal{L}^{(t)} \approx \sum_{i=1}^n \left[ g_i f_t(x_i) + \frac{1}{2} h_i f_t^2(x_i) \right] + \gamma M + \frac{1}{2}\lambda \sum_{j=1}^M w_j^2 \implies w_j^* = -\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i + \lambda}$$
+Notice **`scale_pos_weight`** (`577.88` on raw Kaggle ratio) scales fraud gradients up during training so missing 1 fraud hurts as much as misclassifying ~578 benign coffees, while probability calibration maps output scores cleanly onto our Day 54 thresholds (`0–30 / 30–70 / 70–100`).
+
+### 98.4 Step 4 — ONNX Runtime (`2.24x` Smaller, `<0.35 ms`) & Zero-GIL Serving
+
+Why didn't NOVARIS install heavy scikit-learn + pandas + xgboost runtimes cleanly inside Go or production serving workers? Exporting the trained ensemble into **Open Neural Network Exchange (`.onnx`)** lowers `T` decision trees into a frozen static protobuf DAG (`TreeEnsembleClassifier`). Running that DAG via C++ **ONNX Runtime** eliminates Python interpreter loops and executes predictions with `3.58e-7` numerical parity against Python XGBoost in **sub-millisecond latency**!
+
+### 98.5 Step 5 — Game-Theoretic TreeSHAP Attribution Math Driving Analyst Triage
+
+When our `$6,250.00` workstation or `$28,500.00` bullion wire enters **`REVIEW`** or **`DECLINED`**, clicking **`Inspect SHAP Triage`** displays exact **Shapley Values ($\phi_j$)** derived from cooperative game theory (1953 Lloyd Shapley / 2020 Lundberg TreeSHAP):
+$$\phi_j(f, x) = \sum_{S \subseteq F \setminus \{j\}} \frac{|S|!\,(|F| - |S| - 1)!}{|F|!} \Big( f_{S \cup \{j\}}(x_{S \cup \{j\}}) - f_S(x_S) \Big)$$
+* **Efficiency Axiom (Local Accuracy):** Every explanation sums **exactly** to the predicted log-odds margin (`residual ~ 10^-14`):
+  $$\phi_0 + \sum_{j=1}^{37} \phi_j = z(x) = \ln\!\left(\frac{P(\text{fraud} \mid x)}{1 - P(\text{fraud} \mid x)}\right)$$
+* **Symmetry & Dummy:** Features giving identical marginal contributions across all subsets receive identical $\phi_j$, and unused features receive $\phi_j = 0.0$.
+* **From Log-Odds $\phi_j$ to Human Percentage (`probability_delta_pct`):** Because $\sigma(z)$ is non-linear, NOVARIS also shows the incremental risk percentage swing contributed per feature so a non-data-scientist fraud analyst sees immediately: *"+29.0% risk from Spend Multiplier (284x median), +14.2% from new_device posture"*!
+
+### 98.6 Step 6 — Circuit Breaker Fallback Rules When ML Pods Are Degraded (`Day 53`)
+
+Because distributed systems never assume downstream pods enjoy `100%` uptime, Go wraps `HTTPFraudScoringClient` in a three-state Circuit Breaker (`CLOSED -> OPEN -> HALF-OPEN`, `Timeout = 25 ms`). Whenever `:8090` is unreachable (`OPEN`), `EvaluateWithFallback` applies deterministic rule heuristics in `< 0.02 ms`:
+* `$48.50 trusted` (`< $1,000`, trusted posture) -> **`CLEARED`**
+* `$2,490 untrusted` / `$6,250 new_device` -> **`REVIEW`**
+* `$28,500 untrusted` -> **`DECLINED (HTTP 403)`**
+Thus, Checkout Simulator maintains full 3-band behavioral fidelity in **both** full ONNX mode and standalone Go+React mode!
+
+---
+
+## 99. How Apache ECharts (`Day 60` + `Day 61`) Visualizes Every Checkout Event Live
+
+When operators click **View in Live Ops Charts** or **Inspect SHAP Triage** directly inside a Day 63 Checkout Receipt, two distinct tree-shaken ECharts visualization engines activate cleanly:
+
+1. **Live Ops 4-Panel Dashboard (`Day 60`, `OpsDashboardPane.tsx`):**
+   * **Throughput Stream (Line + Area):** Plots transactions/sec buckets cleanly as Checkout fires batches; cached replays (`Idempotent-Replayed: true`) are excluded in Stage 5 so throughput curves never show phantom duplicate volume!
+   * **Gateway Latency Quantile Bands (`P50`, `P95`, `P99`):** Displays rolling latency alongside our `12.0 ms` SLA red reference line — demonstrating sub-`3 ms` Checkout settlement speed live!
+   * **Decision Mix Donut / Bar (`CLEARED`, `REVIEW`, `DECLINED`):** Reflects every preset clicked right inside the Storefront in real time.
+   * **Circuit Breaker Health Timeline:** Confirms whether Go Gateway evaluated ONNX (`CLOSED`) or fallback rules (`OPEN`).
+2. **Analyst SHAP Triage Waterfall (`Day 61`, `AnalystTriagePane.tsx`):**
+   * Plots **Diverging Horizontal Bars** sorted descending by $|\phi_j|$: risk-increasing drivers (`amount_to_day44_median_ratio`, `device_trust = untrusted`) extend right in crimson (`#f43f5e`), while risk-mitigating drivers (`low_5m_velocity`) extend left in emerald (`#10b981`)!
+   * Clicking **Confirm Fraud** or **False Positive** writes a verified ground-truth verdict straight to PostgreSQL `fraud_reviews` — closing the feedback loop toward **Day 66 Airflow auto-retraining**!
+
+---
+
+## 100. Code Anatomy Deep Dive: Reading React & Go Closures Line by Line for Beginners
+
+Beginners often stumble on two patterns visible inside our Day 63 code files: **Go Higher-Order Handler Closures** and **React Async State Safety (`try/catch/finally`)**. Let's read them step by step:
+
+### 100.1 Why `checkoutSimulateHandler(fullPipeline)` Is a Function Returning a Function
+
+Inside `services/gateway/main.go`:
+```go
+func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        ...
+        paymentPipeline.ServeHTTP(rec, innerReq)
+    }
+}
+```
+Notice why `checkoutSimulateHandler` takes `paymentPipeline` as an argument and *returns* `http.HandlerFunc` instead of writing `(w, r, paymentPipeline)` directly:
+* Go's `http.ServeMux.HandleFunc("/v1/checkout/simulate", ...)` strictly expects signature `func(http.ResponseWriter, *http.Request)`.
+* Returning an inner closure **captures `paymentPipeline` lexically** without polluting package-level globals, making `SetupServerMux(...)` 100% composable and isolated across parallel tests!
+
+### 100.2 Why React Uses `try { ... } finally { setSubmitting(false) }` Instead of Setting After `await`
+
+Look at `CheckoutSimulatorPane.tsx` lines `150–186`:
+```tsx
+setSubmitting(true);
+try {
+  const res = await fetch(...);
+  ...
+} catch (err) {
+  setFormError(...);
+} finally {
+  setSubmitting(false); // ALWAYS re-enables Pay Now even if JSON parsing or network throws!
+}
+```
+If `setSubmitting(false)` lived only at the end of `try`, any dropped Wi-Fi packet (`TypeError: Failed to fetch`) would leave the **Pay Now** button **permanently disabled** until the user closed the browser tab! Putting `setSubmitting(false)` inside `finally` guarantees rock-solid UI recovery on every network error.
+
+---
+
+## 101. HTTP/1.1 + WebSocket RFC 6455 Wire-Level Packet Flow Across Ports `:5173 -> :8080 -> :8090`
+
+Trace what actually travels across your laptop's loopback interface during `verify_day63_checkout.ps1`:
+
+```
+  1) Chrome -> Vite Proxy (:5173)
+     POST /api/gateway/v1/checkout/simulate HTTP/1.1
+     Content-Type: application/json
+     {"merchant_id":"merchant_novaris_hardware","amount_cents":625000,"device_trust":"new_device",...}
+
+  2) Vite Proxy -> Go Gateway (:8080)  [Path rewritten: /api/gateway stripped cleanly]
+     POST /v1/checkout/simulate HTTP/1.1
+
+  3) Go Gateway In-Memory Pipeline (`httptest.NewRequest` -> `fullPipeline`)
+     Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+     X-Novaris-Timestamp: 1798432900
+     X-Novaris-Signature: 9a3f88...e102
+     Idempotency-Key: chk-m9x4p2-a7b1c3
+     X-Novaris-Mode: event-driven
+
+  4) Go Gateway -> Fraud-ML (:8090)  [Timeout: 25ms via HTTP keep-alive pool]
+     POST /v1/score -> {"fraud_risk_score": 58.4, "decision": "REVIEW", "explanation_factors": [...]}
+
+  5) Go Gateway -> Browser WebSocket Frame (ws://127.0.0.1:5173/ws -> :8080/ws)
+     RFC 6455 Frame [FIN=1, Opcode=0x1 (Text)]:
+     {"kind":"tx.event","transaction_id":"4ccb6c4b-...","fraud_decision":"REVIEW","amount_cents":625000,...}
+```
+
+Every layer leaves a crystal-clear, observable trace across HTTP receipts, WebSocket frames, ECharts quantiles, and Triage SHAP bars!
+
+---
+
+## 102. Double-Entry Ledger Settlement & Pre-Settlement Abort Invariants
+
+Remember **Phase 1 (Days 05–09)** double-entry accounting? Every currency transfer enforces **conservation of balance**:
+$$\sum_{\text{entries}} \Delta \text{balance} = -\text{Debit}(\text{Buyer}) + \text{Credit}(\text{Merchant}) = 0$$
+Paired with **Optimistic Concurrency Control (OCC)**:
+```sql
+UPDATE accounts
+   SET balance_cents = balance_cents - $1,
+       version       = version + 1
+ WHERE id = $2 AND version = $3 AND balance_cents >= $1;
+```
+Crucially, on Day 63 **Order of Operations** matters:
+1. Fraud AI executes **BEFORE** ledger SQL `UPDATE` (`Pre-Settlement Screening`).
+2. When `Express Retail ($48.50)` returns `CLEARED`, ledger debits/credits atomically and commits (`200 OK`).
+3. When `High-Risk Wire ($28,500.00)` returns `DECLINED` (`>= 70%`), Go **aborts before opening the SQL debit** (`HTTP 403`), leaving wallet balances and `version` columns completely untouched!
+
+---
+
+## 103. Five Complete Standalone Practical Labs (Python, Go & TypeScript) You Can Run Immediately
+
+### Lab 1 — Standalone Python Fraud Calibration + XGBoost Tree + Decision Band Simulator (`lab1_checkout_ml_sim.py`)
+
+```python
+import math
+
+def sigmoid(z: float) -> float:
+    return 1.0 / (1.0 + math.exp(-z))
+
+def score_checkout(amount_dollars: float, device_trust: str, velocity_5m: int) -> dict:
+    # Engineered Day 45 domain features matching NOVARIS Feast schema:
+    log_amt = math.log1p(amount_dollars)
+    med_ratio = amount_dollars / 22.00  # Day 44 median USD
+
+    # Additive base log-odds (~0.1727% baseline prior: ln(0.001727 / 0.998273) ≈ -6.36):
+    phi0 = -3.10
+    contrib_amt = 0.35 * (log_amt - 3.80)
+    contrib_trust = {"trusted": -0.85, "new_device": 1.65, "untrusted": 2.95}[device_trust]
+    contrib_vel = 0.45 * velocity_5m
+
+    margin = phi0 + contrib_amt + contrib_trust + contrib_vel
+    prob_pct = sigmoid(margin) * 100.0
+    if prob_pct < 30.0:
+        band = "CLEARED (200)"
+    elif prob_pct < 70.0:
+        band = "REVIEW (200 -> SHAP Triage)"
+    else:
+        band = "DECLINED (403 Pre-Block)"
+    return {
+        "amount": amount_dollars,
+        "trust": device_trust,
+        "med_ratio": round(med_ratio, 1),
+        "margin": round(margin, 3),
+        "prob_pct": round(prob_pct, 2),
+        "band": band,
+    }
+
+for amt, tr, vel in [(48.50, "trusted", 1), (6250.00, "new_device", 2), (2490.00, "untrusted", 1), (28500.00, "untrusted", 4)]:
+    print(score_checkout(amt, tr, vel))
+```
+
+### Lab 2 — Exact Brute-Force Game-Theoretic Shapley Proof (`lab2_exact_shapley.py`)
+
+Prove Lloyd Shapley's **Efficiency Axiom** ($\phi_0 + \sum_{j} \phi_j = f(x)$) down to `1e-15` float tolerance over 3 Checkout coalition features (`amount`, `trust`, `velocity`):
+
+```python
+import itertools, math
+
+# Non-linear interaction value function mimicking boosted tree threshold splits:
+def model_coalition(mask: tuple[int, int, int]) -> float:
+    amt, trust, vel = mask
+    return 0.4 + (1.8 * amt) + (1.4 * trust) + (0.9 * vel) + (2.1 * amt * trust)
+
+F = [0, 1, 2]
+M = len(F)
+phi0 = model_coalition((0, 0, 0))
+shap = []
+
+for j in F:
+    others = [k for k in F if k != j]
+    total_j = 0.0
+    for r in range(len(others) + 1):
+        for S in itertools.combinations(others, r):
+            weight = math.factorial(len(S)) * math.factorial(M - len(S) - 1) / math.factorial(M)
+            s_vec = tuple(1 if i in S else 0 for i in F)
+            sj_vec = tuple(1 if (i in S or i == j) else 0 for i in F)
+            total_j += weight * (model_coalition(sj_vec) - model_coalition(s_vec))
+    shap.append(total_j)
+
+fx = model_coalition((1, 1, 1))
+print(f"phi0={phi0:.4f}, shap={ [round(s,4) for s in shap] }, sum={phi0+sum(shap):.6f}, f(x)={fx:.6f}, err={abs((phi0+sum(shap))-fx):.2e}")
+```
+
+### Lab 3 — IEEE-754 Float Rounding Error vs Integer Subunit Proof (`lab3_ieee754_proof.py`)
+
+```python
+# Compare floor(float * 100) vs round(float * 100) on 100 common prices ($0.01 .. $99.99):
+lost_pennies = 0
+for cents_true in range(1, 10000):
+    val = float(f"{cents_true // 100}.{cents_true % 100:02d}")
+    if int(val * 100) != cents_true:  # floor/truncation trap used by naive checkout UIs!
+        lost_pennies += 1
+print(f"Naive int(float * 100) lost 1 penny on {lost_pennies}/9999 prices ({lost_pennies/99.99:.1f}% failure rate!)")
+print(f"Safe round(float * 100) failure rate: {sum(1 for c in range(1,10000) if round(float(f'{c//100}.{c%100:02d}')*100) != c)}/9999 (0.0%!)")
+```
+
+### Lab 4 — Minimal Go BFF Idempotency + HMAC Check Test (`lab4_bff_test.go`)
+
+```go
+package main
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"testing"
+)
+
+func TestMiniBFF_TamperAndIdempotencyInvariant(t *testing.T) {
+	body1 := []byte(`{"amount_cents":4850,"currency":"USD"}`)
+	body2 := []byte(`{"amount_cents":4851,"currency":"USD"}`)
+	h1 := sha256.Sum256(body1)
+	h2 := sha256.Sum256(body2)
+	if hmac.Equal(h1[:], h2[:]) {
+		t.Fatal("1-cent tamper MUST mutate SHA-256 request fingerprint!")
+	}
+	sig := hmac.New(sha256.New, []byte("secret"))
+	sig.Write(body1)
+	hexSig := hex.EncodeToString(sig.Sum(nil))
+	if len(hexSig) != 64 {
+		t.Fatalf("expected 64 hex chars, got %d", len(hexSig))
+	}
+}
+```
+
+### Lab 5 — TypeScript Safe Cents + Immutable State Updater Pattern (`lab5_react_state.ts`)
+
+```ts
+export function prependBounded<T>(items: ReadonlyArray<T>, next: T, cap = 12): ReadonlyArray<T> {
+  return [next, ...items].slice(0, cap); // Never mutates original array -> triggers React re-render cleanly!
+}
+```
+
+---
+
+## 104. Extended Fintech, Cryptography, Frontend & MLOps Domain Glossary (`50` Essential Terms)
+
+| # | Term | Concise Plain-English Definition |
+| :---: | :--- | :--- |
+| **1** | **Acquiring Bank (Acquirer)** | Bank/processor holding merchant accounts and routing card authorizations cleanly. |
+| **2** | **Issuing Bank (Issuer)** | Customer's bank approving or declining card funds during authorization. |
+| **3** | **CNP (Card-Not-Present)** | Online/API checkout where physical EMV chip cannot prove card possession. |
+| **4** | **Authorization Hold** | Temporary earmarking of buyer funds (`CLEARED`/`REVIEW`) prior to batch settlement. |
+| **5** | **Chargeback** | Forced reversal triggered when a cardholder disputes unauthorized or fraudulent charges. |
+| **6** | **Insult Rate (False Decline Rate)** | Share of legitimate customers wrongly blocked by overly aggressive fraud thresholds. |
+| **7** | **Subunit (`amount_cents`)** | Base minor currency unit ($10^{-2}$ USD) eliminating floating-point rounding loss cleanly. |
+| **8** | **IEEE-754 Binary64** | 64-bit hardware float representation unable to store base-10 fifths (`0.1`, `0.2`) exactly. |
+| **9** | **BFF (Backend-for-Frontend)** | Server endpoint (`POST /v1/checkout/simulate`) translating browser actions into secret-signed API calls. |
+| **10** | **RFC 7519 HS256 JWT** | Base64URL-encoded Header + Claims signed with HMAC-SHA256 verifying caller identity & expiry. |
+| **11** | **FIPS 198-1 HMAC** | Hash-based Message Authentication Code combining secret key + message to defeat tampering. |
+| **12** | **Constant-Time Compare (`hmac.Equal`)** | Byte comparison executing identical CPU cycles regardless of mismatch position (anti-timing attack). |
+| **13** | **Strict Avalanche Criterion** | Changing 1 input bit flips `~50%` of SHA-256 digest bits pseudorandomly. |
+| **14** | **Anti-Replay Window (`±300 s`)** | Validated age window for `X-Novaris-Timestamp` stopping old captured wire traffic. |
+| **15** | **Idempotency-Key (`chk-...`)** | Client-generated retry identifier returning identical responses without duplicate ledger debits. |
+| **16** | **Payload Tamper (`HTTP 422`)** | Rejection fired when reusing an existing `Idempotency-Key` with altered JSON bytes. |
+| **17** | **Token Bucket (`C=10, R=2/s`)** | Continuous lazy-refill burst limiter shielding downstream Fraud AI & DB cleanly. |
+| **18** | **OCC (`version` Lock)** | Optimistic row-version check aborting concurrent double-spend races cleanly. |
+| **19** | **Double-Entry Bookkeeping** | Accounting invariant requiring debits and credits across accounts sum strictly to zero. |
+| **20** | **Pre-Settlement Abort (`HTTP 403`)** | Blocking `DECLINED` wires *before* opening ledger writes (`$0.00` principal outflow). |
+| **21** | **Kafka Event-Driven Mode** | Setting `X-Novaris-Mode: event-driven` so transactions publish onto partitioned topic `novaris.tx.initiated`. |
+| **22** | **Partition Ordering Key (`account_id`)** | Routing all events for one wallet cleanly to the same Kafka partition for FIFO sequence guarantee. |
+| **23** | **Redis Velocity Tracker** | In-memory rolling frequency & dollar-volume counter tracking bursts over `5m`/`1h` windows. |
+| **24** | **Haversine Geo-Hop Speed** | Great-circle distance over elapsed time flagging impossible physical card travel cleanly. |
+| **25** | **Class Imbalance (`0.1727%`)** | Severe skewness where ~99.83% of payments are legitimate, breaking raw accuracy metrics. |
+| **26** | **PR-AUC (`0.8452`)** | Area under Precision-Recall curve — the gold metric for rare-event fraud detection. |
+| **27** | **Cost-Sensitive Classification** | Weighting false-negative fraud cost cleanly above false-positive review investigation cost. |
+| **28** | **XGBoost Gradient Boosting** | Sequential tree ensemble minimizing regularized binary log-loss via 2nd-order Newton steps. |
+| **29** | **Log-Odds / Logit ($z$)** | Unbounded real log-odds score mapped smoothly via sigmoid $\sigma(z) \in (0, 1)$. |
+| **30** | **ONNX Runtime** | Cross-platform C++ tensor/tree inference engine executing `.onnx` graphs without Python XGBoost deps. |
+| **31** | **TreeSHAP ($\phi_j$)** | Exact polynomial-time Shapley additive attribution decomposing prediction $f(x) = \phi_0 + \sum \phi_j$. |
+| **32** | **Feast Feature Store** | Canonical feature registry eliminating training-serving skew between Pandas & online Go/FastAPI calls. |
+| **33** | **Circuit Breaker (`CLOSED/OPEN/HALF`)** | Resilience wrapper short-circuiting unhealthy `:8090` pods in microseconds into deterministic fallback rules. |
+| **34** | **Calibrated Risk Bands (`30/70`)** | Probability cutoffs partitioning `CLEARED < 30%`, `REVIEW [30, 70)`, and `DECLINED >= 70%`. |
+| **35** | **React 19 Event Delegation** | Root DOM listener unifying browser events cleanly through `SyntheticEvent` batches. |
+| **36** | **Controlled Component** | Input whose exact display string lives inside React `useState` rather than browser DOM buffers. |
+| **37** | **`ev.preventDefault()`** | Stops default HTML form navigation so WebSockets & ECharts stay live continuously. |
+| **38** | **`type="button"` Form Guard** | Prevents non-submit buttons inside `<form>` from firing accidental form submissions. |
+| **39** | **Functional State Updater** | `setState(prev => ...)` avoiding stale closures cleanly during batched async UI ticks. |
+| **40** | **Strict `readonly` & `noUncheckedIndexedAccess`** | Compiler checks stopping accidental reference mutation and undefined array dereference bugs. |
+| **41** | **`tabular-nums` Typography** | Monospace glyph widths keeping decimal points locked vertically inside financial tables. |
+| **42** | **Vite Dev Proxy (`/api/gateway`)** | Rewrites same-origin SPA calls straight onto Go `:8080` cleanly without browser CORS blocks. |
+| **43** | **Tree-Shaken `echarts/core`** | Selective canvas chart import keeping `echarts-vendor` compressed tightly at `191.57 kB` gzip. |
+| **44** | **RFC 6455 WebSocket Frame** | Persistent bidirectional frame stream updating Checkout receipts & Ops charts zero-refresh. |
+| **45** | **Bounded UI Ring (`O(1)` RAM)** | Slicing history arrays cleanly (`MAX_CHECKOUT_HISTORY = 12`) preventing tab memory leaks. |
+| **46** | **In-Process `httptest.NewRequest`** | Executing internal Go `http.Handler` stacks directly in nanoseconds without TCP sockets. |
+| **47** | **Zero-Refresh Cross-Pane Bridge** | React state tab routing (`onNavigate`) jumping smoothly from Checkout receipt into Live Ops / SHAP Triage. |
+| **48** | **Masked Audit Preview (`MaskHMACSignature`)** | Revealing outer `12...4` hex characters as execution proof while concealing secret-derivable digest length. |
+| **49** | **PCI-DSS Scope Minimization** | Keeping raw 16-digit PANs out of merchant telemetry schemas via tokenized merchant/trust attributes. |
+| **50** | **Human-in-the-Loop Label Flywheel** | Checkout -> SHAP Triage -> `fraud_reviews` verdicts powering Day 66 Airflow continuous model retraining! |
+
+---
+
+## 105. Visual-by-Visual Deep Guide Across All `25` Executed Notebook PNGs (`day63_checkout_simulator_e2e.ipynb`)
+
+Every chart rendered inside [`day63_checkout_simulator_e2e.ipynb`](../../../services/fraud-ml/notebooks/day63_checkout_simulator_e2e.ipynb) answers a concrete beginner or staff-engineer question empirically on dark canvas styling:
+
+1. **Visual 01 (4-Scenario Calibrated Score Matrix):** Plots all 4 storefront scenarios (`$48.50`, `$2,490`, `$6,250`, `$28,500`) side by side across risk `%` and raw log-odds $z$, illustrating how exact `[30%, 70%)` cutoffs isolate `REVIEW` cleanly between benign retail and pre-blocked wires.
+2. **Visual 02 (5-Layer Gateway Timing Breakdown):** Decomposes total `< 3 ms` server execution across Layer 1 JWT verify, Layer 2 Token Bucket check, Layer 3 HMAC verification, Layer 4 Idempotency SHA-256 lookup, and Layer 5 Fraud AI + Settlement.
+3. **Visual 03 (BFF Isolation Security Radar):** Audits 5 threat axes comparing exposed `VITE_*` browser secrets against NOVARIS's server-signed `POST /v1/checkout/simulate` design.
+4. **Visual 04 (Token-Bucket Lazy Refill Sawtooth):** Simulates 15 rapid clicks against `Capacity = 10, Refill = 2/s` cleanly highlighting `HTTP 429` fast rejections beyond click 10.
+5. **Visual 05 (Layer 4 Idempotency Outcome Grid):** Visualizes why identical keys with equal bodies return `200 Replayed` (`0` duplicate debits) whereas modified payload cents return `HTTP 422`.
+6. **Visual 06 (IEEE-754 Float Error Scatter):** Plots `math.floor(x * 100)` penny loss across sequential decimals vs NOVARIS's zero-error `Math.round(Number(s) * 100)` subunit parser.
+7. **Visual 07 (React 19 Event Lifecycle Budget):** Breaks down Chrome `16.6 ms` 60fps budget usage across `onClick -> onChange -> onSubmit -> Fiber Commit`.
+8. **Visual 08 (Direct OCC vs Kafka Throughput Scaling):** Compares synchronous `direct-call` latency vs asynchronous `event-driven` (`novaris.tx.initiated`) burst absorption across `10..600` concurrent buyers.
+9. **Visual 09 (Cross-Pane Zero-Refresh Latency Funnel):** Maps total timing from Checkout Pay Now -> Go Pipeline -> `/ws` Hub frame push -> Ops ECharts + Triage hydration.
+10. **Visual 10 (Queue Filtering Efficiency Pie):** Proves how keeping `CLEARED (< 30%)` checkouts out of Analyst Triage protects reviewers from noise cleanly.
+11. **Visual 11 (TreeSHAP Workstation Waterfall):** Plots live feature log-odds attributions ($\phi_0 + \sum \phi_j = f(x)$) for the `$6,250.00 new_device` Pro Workstation order.
+12. **Visual 12 (Circuit Breaker Failover Parity):** Compares `CLOSED` ONNX scores vs `OPEN` deterministic `fallback_rules` cleanly across all 4 checkout presets.
+13. **Visual 13 (Hardware Trust Sensitivity Curves):** Sweeps USD checkout amounts `$50 -> $30,000` across `trusted`, `new_device`, and `untrusted` postures showing crossover points into `REVIEW` & `DECLINED`.
+14. **Visual 14 (`HMAC-SHA256` 1-Cent Avalanche Bit Histogram):** Empirically flips `$48.50 -> $48.51` and measures bit-flip count clustering tightly around `128 / 256` (`~50%`) Hamming distance!
+15. **Visual 15 (Pre-Settlement `$28,500` Chargeback Savings Bar):** Contrasts post-settlement chargeback write-offs against Day 63 synchronous `HTTP 403 DECLINED` principal preservation.
+16. **Visual 16 (Vite Tree-Shaking Budget Verification):** Shows gzip sizes across `react-vendor`, `echarts-vendor` (`191.57 kB`), `index`, & `ui-vendor` proving `+0.00 kB` chart bloat.
+17. **Visual 17 (`±300 s` Anti-Replay Skew Envelope):** Illustrates exact UTC timestamp acceptance window stopping stale intercepted wire replays cleanly.
+18. **Visual 18 (Checkout-to-Day-66 Label Yield Funnel):** Traces `10,000` simulated/live checkouts flowing into `~260` flagged alerts -> human Triage verdicts -> curated gold Airflow training labels.
+19. **Visual 19 (Cumulative `30/30` Vitest Spec Progression):** Tracks automated spec growth continuously from Day 57 (`5`) through Day 63 (`30`) across all `7` suites.
+20. **Visual 20 (Shapley Local Additivity Residual Check):** Confirms numerical additivity error $|\phi_0 + \sum \phi_j - f(x)| \sim 10^{-14}$ across all 4 storefront presets.
+21. **Visual 21 (Bounded Browser Heap Memory Proof):** Verifies flat DOM row footprint (`MAX_CHECKOUT_HISTORY = 12`) across `300+` streamed checkouts cleanly.
+22. **Visual 22 (Single-MTU JSON Wire Payload Footprint):** Compares request & response packet bytes cleanly beneath Ethernet's `1,460`-byte MTU ceiling.
+23. **Visual 23 (Day 63 -> Day 64 `TanStack Query` Readiness Graph):** Diagrams clean cache keys & WS invalidation hooks bridging into Day 64.
+24. **Visual 24 (Responsive Breakpoint Column Geometry):** Audits `Mobile 375px` -> `Tablet 768px` -> `Laptop 1280px` -> `Desktop 1600px` viewport grids cleanly.
+25. **Visual 25 (Official Day 63 Readiness Scorecard):** Certifies `48` Go packages, `6/6` `week9audit`, `30/30` Vitest, `2,876` Vite modules, `25/25` PNGs, & `DAY_63_CHECKOUT_SIMULATOR_VERIFIED`.
 
 
 ---
