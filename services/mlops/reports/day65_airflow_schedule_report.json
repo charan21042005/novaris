@@ -1,0 +1,102 @@
+{
+  "dag_id": "novaris_day65_pipeline_heartbeat",
+  "schedule": "* * * * *",
+  "status": "HEALTHY_SCHEDULED",
+  "latest_run_id": "scheduled__2026-12-28T07:05:00+00:00",
+  "latest_logical_date": "2026-12-28 07:05:00+00:00",
+  "updated_at_utc": "2026-12-28T07:10:20.886319+00:00",
+  "total_recorded_runs": 1,
+  "scheduled_runs_count": 1,
+  "topo_order": [
+    "validate_environment",
+    "check_storage_contracts",
+    "probe_gateway_status",
+    "probe_fraud_ml_status",
+    "emit_schedule_heartbeat_report"
+  ],
+  "tasks": [
+    {
+      "task_id": "validate_environment",
+      "stage": "1-bootstrap"
+    },
+    {
+      "task_id": "check_storage_contracts",
+      "stage": "2-contracts"
+    },
+    {
+      "task_id": "probe_gateway_status",
+      "stage": "3-fanout-a"
+    },
+    {
+      "task_id": "probe_fraud_ml_status",
+      "stage": "3-fanout-b"
+    },
+    {
+      "task_id": "emit_schedule_heartbeat_report",
+      "stage": "4-fanin-seal"
+    }
+  ],
+  "edges": [
+    [
+      "validate_environment",
+      "check_storage_contracts"
+    ],
+    [
+      "check_storage_contracts",
+      "probe_gateway_status"
+    ],
+    [
+      "check_storage_contracts",
+      "probe_fraud_ml_status"
+    ],
+    [
+      "probe_gateway_status",
+      "emit_schedule_heartbeat_report"
+    ],
+    [
+      "probe_fraud_ml_status",
+      "emit_schedule_heartbeat_report"
+    ]
+  ],
+  "contract_audit": {
+    "repo_root": "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris",
+    "all_contracts_ok": true,
+    "checks": {
+      "fraud_ml_app_present": true,
+      "feast_repo_present": true,
+      "onnx_model_present": true,
+      "migrations_present": true,
+      "gateway_present": true
+    },
+    "checked_at_utc": "2026-12-28T07:10:14.284826+00:00"
+  },
+  "service_probes": {
+    "gateway": {
+      "service": "novaris-gateway",
+      "url": "http://127.0.0.1:8080/healthz",
+      "reachable": false,
+      "http_status": 0,
+      "latency_ms": 1.1,
+      "error": "<urlopen error [Errno 111] Connection refused>"
+    },
+    "fraud_ml": {
+      "service": "novaris-fraud-ml",
+      "url": "http://127.0.0.1:8090/ready",
+      "reachable": false,
+      "http_status": 0,
+      "latency_ms": 2.11,
+      "error": "<urlopen error [Errno 111] Connection refused>"
+    }
+  },
+  "recent_runs": [
+    {
+      "run_id": "scheduled__2026-12-28T07:05:00+00:00",
+      "run_type": "scheduled",
+      "logical_date": "2026-12-28 07:05:00+00:00",
+      "completed_at_utc": "2026-12-28T07:10:20.886295+00:00",
+      "all_contracts_ok": true,
+      "gateway_reachable": false,
+      "fraud_ml_reachable": false
+    }
+  ]
+}
