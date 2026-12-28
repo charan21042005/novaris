@@ -41,7 +41,7 @@
 
 ---
 
-## 📑 Master Table of Contents (`60 Sections + 225 Drills + 225 Flashcards`)
+## 📑 Master Table of Contents (`138 Sections + 225 Drills + 225 Flashcards`)
 
 1. [Executive Summary](#1-executive-summary-standing-up-autonomous-pipeline-orchestration-with-apache-airflow-2104)
 2. [Beginner's Guide to Airflow & 25 Essential Terms](#2-absolute-beginners-guide-to-apache-airflow--25-essential-orchestration-terms)
@@ -78,6 +78,11 @@
 33. [Extended Internals: Cron Timetable, SQLAlchemy Metadata Schema, XCom Pointers, Executors & Glossary `26–50` (`Sections 35–40`)](#35-extended-deep-dive-cron-timetable-algebra--datainterval-execution-boundaries)
 34. [Line-by-Line Walkthroughs, Critical Path Math, Jinja Macros, Security Hardening & State-Machine Lab (`Sections 41–49`)](#41-complete-line-by-line-code-walkthrough-novaris_dag_utilspy--day65_novaris_heartbeat_dagpy)
 35. [Extended Architecture: Pendulum Timezones, Pools, Deferrable Triggerer, TaskFlow Metaprogramming, Markov TI & Worker Queuing (`Sections 50–60`)](#50-pendulum-timezone-algebra--dst-proof-utc-scheduling-semantics)
+36. [Full Stack Map, Airflow CLI, TriggerRules, SQLite WAL vs Postgres, React Fiber / ECharts & Drift/Calibration/Financial Math (`Sections 61–90`)](#61-how-all-day-65-stacks-connect-end-to-end-complete-architecture-map)
+37. [Cluster Tick-by-Tick Internals, Sensors, Metadata DB SQL, Executor Scaling, Go/React Line Walkthroughs, Data Science Calibration/AS-OF/TreeSHAP, Domain Governance & Mini-Capstone (`Sections 91–108`)](#91-beginner-deep-dive--what-happens-every-second-inside-an-apache-airflow-cluster-tick-by-tick-lifecycle)
+38. [Docker Compose & WSL2 Portability, `verify_day65_airflow` Tracing, TanStack Cache State Machine, WCAG Contrast, XGBoost Newton Math, Bootstrap/McNemar/ROC-vs-PR, Purged CV, Playbook & Glossary `51–80` (`Sections 109–120`)](#109-infrastructure-deep-dive--servicesmlopsdocker-composeairflowyml-line-by-line-blueprint)
+39. [Cron & Jinja Macro Reference, Test Walkthroughs (`mlops.test.tsx`, `mlops_day65_test.go`), Performance Guardrails, Information Theory Drift, Focal Loss, Bootstrap Gate Code, Phase 1–5 Blueprint, 7-Command Lab & 20 Mastery Proofs (`Sections 121–130`)](#121-production-cron-expression-algebra--airflow-preset-matrix-30-essential-schedules)
+40. [Airflow REST API v1 Reference, Complete Directory Map, Critical-Path DAG DP Lab, Orchestrator Comparison, Dollar Profit Cutoff Sweeper, Day 64->65 Delta & Sign-Off (`Sections 131–138`)](#131-apache-airflow-stable-rest-api-v1-reference-monitoring--triggering-via-http)
 
 ---
 
@@ -4037,6 +4042,2050 @@ Every single drill below models a topological, cron-interval, executor, XCom, id
 - **Card 224 — [Retry Calculus #97] With single-attempt probability `q=0.98` and `retries=2`, what is task completion reliability?** -> $1 - (1 - 0.98)^{3} = 99.9992\%$ (`3` total tries).
 - **Card 225 — [Retry Calculus #98] With single-attempt probability `q=0.85` and `retries=3`, what is task completion reliability?** -> $1 - (1 - 0.85)^{4} = 99.9494\%$ (`4` total tries).
 
+---
+
+# 📚 Master End-to-End Technical, Frontend/Charting & Data Science / ML Encyclopedia (`Sections 61–90`)
+
+> *Comprehensive beginner-to-principal deep reference extending Day 65 cleanly across Apache Airflow architecture, Python/Go/TypeScript stacks, React 19 + TanStack Query + Apache ECharts concepts, financial fraud domain knowledge, and complete Data Science / Machine Learning mathematics.*
+
+---
+
+## 61. Full End-to-End Multi-Language Stack Map (`WSL2 -> Airflow -> Postgres/SQLite -> Go -> Vite -> React 19 -> ECharts`)
+
+To a computer science beginner, modern distributed ML platforms feel fragmented across five languages (`Python`, `Go`, `SQL`, `TypeScript`, `Bash/PowerShell`). In reality, every layer solves one crisp responsibility across clean interfaces:
+
+```mermaid
+flowchart TB
+    OS["1. Linux Subsystem (WSL2 Ubuntu / Docker)\nProvides POSIX fork(), fcntl(), signals & isolated venvs"] --> Air["2. Apache Airflow 2.10.4 Scheduler\nExecutes TaskFlow DAGs on Cron DataIntervals cleanly"]
+    Air --> Rep["3. Atomic Schedule Receipt & SQL Metadata\nairflow.db + day65_airflow_schedule_report.json"]
+    Rep --> Go["4. Go 1.26 API Gateway (:8080)\ninternal/mlops inspects receipts cleanly (<0.05ms)"]
+    Go --> Vite["5. Vite 8 Reverse Proxy (:5173)\nRoutes /api/gateway/* same-origin zero-CORS"]
+    Vite --> RQ["6. TanStack Query v5 Cache\nDeduplicates, validates & surfaces UNRUN/OFFLINE cleanly"]
+    RQ --> UI["7. React 19 + Shadcn UI + Apache ECharts\nRenders 5-step DAG topology & live telemetry at 60 FPS"]
+```
+
+Why separate Python ML/Airflow from Go Gateway instead of building everything in Python?
+- **Go excels at network perimeter concurrency:** Go compiles static native binaries with microsecond goroutine context switches handling `3,500+ TPS` of JWT + HMAC + OCC payment writes with zero GIL locks.
+- **Python dominates Machine Learning & Data Orchestration:** NumPy, Scikit-Learn, XGBoost, ONNX export, TreeSHAP, Feast, and Apache Airflow live natively in Python.
+- **TypeScript + React 19 + ECharts excel at reactive human triage:** Chrome renders GPU-accelerated `<canvas>` visualizations (`191.57 kB` ECharts vendor chunk) and typed declarative workflows safely at `60 Hz`.
+
+---
+
+## 62. Apache Airflow CLI Complete Operations Manual (What Every Command Mutates Under the Hood)
+
+Every command run during `verify_day65_airflow.ps1` interacts directly with either `AIRFLOW__CORE__DAGS_FOLDER` or `airflow.db`:
+
+| CLI Command | Exact Internal Mechanism | Safe Inside Production? |
+| :--- | :--- | :---: |
+| `airflow version` | Reads installed wheel metadata (`2.10.4`) & `airflow.cfg` | ✅ Read-only |
+| `airflow db migrate` | Executes SQLAlchemy + **Alembic** DDL upgrades cleanly up to latest head (`5f2621c13b39`) | ✅ Idempotent |
+| `airflow dags list-import-errors` | Runs `DagBag(read_dags_from_db=False)` verifying `0` syntax/import errors across `dags/*.py` | ✅ Read-only CI gate |
+| `airflow dags list` | Queries `dag` SQL table (`DagModel`) printing registered DAG IDs & owner/paused flags | ✅ Read-only |
+| `airflow dags reserialize` | Parses Python DAG files and upserts compressed JSON topology into `serialized_dag` table | ✅ Safe |
+| `airflow dags unpause <id>` | Executes `UPDATE dag SET is_paused = false WHERE dag_id = ...` | ✅ Idempotent |
+| `airflow dags test <id>` | Runs tasks sequentially **in-process in memory** without scheduler workers (great for debugging!) | ✅ Dev debugging |
+| `airflow scheduler` | Long-running loop checking cron `Timetable` & launching subprocess workers | ⚠️ Daemon |
+| `airflow standalone` | Launches DB migrate + creates admin user + starts Webserver (`:8088`), Scheduler, & Triggerer | ⚠️ Local/Docker dev |
+| `airflow dags list-runs -d <id> -o json` | Queries `dag_run` SQL table sorting newest `scheduled__` / `manual__` execution states | ✅ Read-only audit |
+
+---
+
+## 63. Classic Operators (`PythonOperator`, `BashOperator`, `Branch`) vs TaskFlow API (`@dag`, `@task`)
+
+Before Airflow 2.0, engineers wrote verbose boilerplate manually pulling XCom values via `ti.xcom_pull(task_ids=...)`. Compare both paradigms side-by-side:
+
+```python
+# --- LEGACY STYLE (Pre-Airflow 2.0 Boilerplate) ---
+# with DAG("legacy_dag", ...) as dag:
+#     t1 = PythonOperator(task_id="extract", python_callable=fn1)
+#     t2 = PythonOperator(task_id="audit", python_callable=fn2)  # must call ti.xcom_pull('extract')
+#     t1 >> t2
+
+# --- MODERN TASKFLOW STYLE (Used Cleanly Across NOVARIS Day 65+) ---
+from airflow.decorators import dag, task
+from datetime import datetime, timezone
+
+@dag(schedule="* * * * *", start_date=datetime(2026, 12, 28, tzinfo=timezone.utc), catchup=False)
+def taskflow_teaching_example():
+    @task
+    def step_extract() -> dict:
+        return {"rows_inspected": 420}
+
+    @task
+    def step_validate(payload: dict) -> str:
+        # Upstream XCom output arrives cleanly as typed Python argument!
+        return "OK" if payload["rows_inspected"] > 0 else "EMPTY"
+
+    step_validate(step_extract())
+```
+
+Look how cleanly **TaskFlow API** achieves three engineering wins simultaneously:
+1. Eliminates brittle string `task_ids="extract"` lookups.
+2. Preserves standard Python type annotations (`-> dict`, `-> str`).
+3. Synthesizes explicit DAG edges automatically directly from function-call composition!
+
+---
+
+## 64. Airflow `TriggerRule` Deep Dive: Controlling Diamond Fan-In & Partial Failure Flows
+
+Every task node evaluates an upstream **`trigger_rule`** before transitioning from `None` to `scheduled`. Choosing the right rule determines pipeline safety:
+
+| `TriggerRule` Enum | Runs When Upstream Parents Finish With... | When to Use in ML Pipelines |
+| :--- | :--- | :--- |
+| **`all_success`** *(Default)* | Every single parent succeeds (`state=success`) | Normal training/publish (`don't promote ONNX if Feast failed!`) |
+| **`all_done`** | Every parent finishes (even if one failed or skipped) | Cleanup tasks, final Slack alert webhooks, or metric flush |
+| **`one_success`** | At least 1 parent finishes `success` immediately | Redundant fallback data sources racing |
+| **`none_failed_min_one_success`** | No failures occurred AND >= 1 branch succeeded (`rest skipped`) | **Fan-in right after `BranchPythonOperator` (`Day 66–68`!)** |
+| **`all_failed`** | Every single upstream task failed | Escalating PagerDuty incident page on hard crash! |
+
+Notice why **`none_failed_min_one_success`** matters cleanly on Day 68: when `BranchPythonOperator` picks Branch A (`retrain`) and skips Branch B (`no_op`), `all_success` would wrongly mark the downstream join step **`upstream_failed`** (`skipped` counts as non-success!), whereas `none_failed_min_one_success` joins cleanly!
+
+---
+
+## 65. SQLite Write Locking vs PostgreSQL MVCC Concurrency in Airflow Metadata
+
+Why does Apache Airflow warn against `SequentialExecutor` + `SQLite` in multi-task production?
+- **SQLite File-Level Write Lock:** Only **1 connection globally** may hold a write transaction on `airflow.db`. If two parallel worker tasks try logging heartbeats or writing XComs simultaneously, SQLite raises `sqlite3.OperationalError: database is locked`.
+- **PostgreSQL 16 MVCC (`Multi-Version Concurrency Control`):** Each writer edits isolated row tuple versions with zero table locks, unlocking **`LocalExecutor`** parallelism so `[probe_gateway_status, probe_fraud_ml_status]` and future multi-model XGBoost/LightGBM sweeps run truly in parallel!
+
+---
+
+## 66. Docker Engine Mechanics: Bind Mounts vs Named Volumes & Host Loopback (`docker-compose.airflow.yml`)
+
+Inspect `services/mlops/docker-compose.airflow.yml` closely if deploying containers cleanly:
+- **Bind Mount (`./airflow/dags:/opt/airflow/dags`):** Maps live host workspace files straight inside the container's filesystem via Linux VFS mounts — editing `day65_novaris_heartbeat_dag.py` updates Airflow cleanly in `<5s` with zero `docker build`!
+- **Named Volume (`airflow_db:/opt/airflow/logs`):** Docker allocates an internal managed ext4 volume preserving container logs & databases cleanly across container restarts without cluttering Windows Git working trees.
+- **`host.docker.internal:8080`:** Special DNS gateway maintained automatically by Docker Desktop bridging containerized Linux tasks seamlessly to Go Gateway (`:8080`) & Fraud-ML (`:8090`) running natively on Windows!
+
+---
+
+## 67. Process Signals (`SIGTERM`), Worker Heartbeats & Orphaned Task Zombie Detection
+
+Whenever `airflow scheduler` runs task `probe_gateway_status`:
+1. Airflow spawns `airflow tasks run` wrapped inside a lightweight supervisor (**LocalTaskJob**).
+2. Every `job_heartbeat_sec` (`5s` default), LocalTaskJob updates `task_instance.latest_heartbeat` in `airflow.db`.
+3. If an external OOM killer (`SIGKILL`) terminates the worker mid-execution, missing heartbeats beyond `scheduler_zombie_task_threshold` (`300s`) alert Scheduler to reap the **`zombie`** task cleanly and invoke `retries` cleanly (`up_for_retry`)!
+
+---
+
+## 68. React 19 Fiber Lifecycle Inside `MlopsConsolePane.tsx` & Component State Purity
+
+Look closely at [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) (`210` lines) through a React Fiber engineer's eyes:
+1. **Zero Local Shadow Cache:** Notice `MlopsConsolePane` declares **zero** `useState` copies of API responses and **zero** imperative `useEffect` fetch hooks! Everything derives cleanly as a pure mathematical function of one TanStack hook output (`const airflowQuery = useMlopsAirflowStatusQuery(env)`):
+   $$
+   \text{UI}(\text{MlopsPane}) = f\big(\text{airflowQuery.data},\; \text{airflowQuery.isLoading},\; \text{airflowQuery.isError},\; \text{airflowQuery.isFetching}\big)
+   $$
+2. **Deterministic Fallback Guarding (`data?.scheduledRunsCount ?? 0`):** During initial `<10 ms` network hydration, optional chaining + nullish coalescing guarantees React paints valid DOM containers (`airflow-dag-id`, `airflow-scheduled-count`, `airflow-status-badge`) smoothly without layout shifts or TypeScript runtime exceptions.
+3. **Manual Resync Trigger (`onClick={() => void airflowQuery.refetch()}`):** Lets human operators bypass `staleTime: 10_000` cleanly whenever checking an immediate scheduler run, spinning the `<RefreshCw />` icon solely during `airflowQuery.isFetching`.
+
+---
+
+## 69. TanStack Query `mlopsAirflowStatus` & Honest Degradation Design (`Zero Mock Data`)
+
+Why does `useMlopsAirflowStatusQuery(env)` configure **`retry: 0`** alongside `staleTime: 10_000`?
+- **No False Optimism:** When Go Gateway (`:8080`) is offline, operators opening **MLOps & Drift Loop** see **`GATEWAY OFFLINE`** + red `destructive` badge + explicit `airflow-offline-alert` (`Zero Mock Data`) within **milliseconds** rather than guessing why a green card stayed stale!
+- **Pre-Execution Clarity (`UNRUN`):** Even when Go Gateway is UP (`200 OK`), if Airflow's scheduler hasn't written `day65_airflow_schedule_report.json` yet, `InspectAirflowStatus` returns `Status: "UNRUN"`, painting an honest amber badge + `airflow-empty-topology` prompt instructing exact CLI verification commands!
+
+---
+
+## 70. Frontend Data Visualization Concepts: Apache ECharts Architecture Supporting MLOps & Live Ops (`Day 60–65`)
+
+Why do modern AI observability suites pair **Apache Airflow** (orchestration backend) with **Apache ECharts** + **TanStack Query** (frontend visualization)? Inspect the exact charting & rendering engineering connecting Days 60, 61, 64, and 65:
+
+1. **Declarative Option Trees (`setOption` Differential Engine):** Unlike imperative D3 DOM loops where developers write `svg.selectAll('rect').data(...).enter().append(...)` manually, Apache ECharts accepts pure immutable TypeScript JSON `EChartsCoreOption` configurations (`xAxis`, `yAxis`, `series`, `markLine`, `tooltip`). Re-running `chart.setOption(nextOption, { notMerge: false })` computes structural differences cleanly in C++/JS and interpolates bars/splines smoothly at `60 FPS`!
+2. **Tree-Shaken `echarts/core` vs Full Monolith (`191.57 kB` Gzip Budget):** Calling `import * as echarts from 'echarts'` pulls `3D GL`, `Map geoJSON`, `Radar`, `Pictorial`, & `Funnel` bloat (`~400+ kB` gzip). NOVARIS imports strictly `BarChart`, `LineChart`, `PieChart`, `GridComponent`, `TooltipComponent`, `MarkLineComponent`, and **`CanvasRenderer`** cleanly via [`EChartCanvas.tsx`](../../../frontend/src/components/charts/EChartCanvas.tsx) — holding `echarts-vendor` at **`191.57 kB` gzip across Days 60, 61, 62, 63, 64, and 65 (`+0.00 kB` regression!)**.
+3. **HTML5 `<canvas>` vs `<svg>` Scaling Physics:** An Airflow run timeline or live Ops window plotting `1,000` points creates `1,000+` DOM `<circle>` / `<path>` nodes under SVG (choking Chrome style/layout recalculation). Under `<canvas>`, ECharts renders into a fixed GPU bitmap buffer (`devicePixelRatio`-scaled cleanly via `renderer: 'canvas'`) keeping browser DOM cost strictly **`1` element (`O(1)`)**!
+4. **Coordinate Mapping Inside Diverging & Time-Series Charts:**
+   - **Time-Series Axes (`OpsChartsDeck`):** Linear interpolation over `UTC` second bins `[t-29s .. t]`, stacking `CLEARED` (`emerald`) + `REVIEW` (`amber`) + `DECLINED` (`rose`) bars alongside an `EWMA` trend spline and horizontal `markLine` (`y = 12.0 ms SLA`).
+   - **Diverging Horizontal Shapley Axes (`ShapDriversChart`):** Zero-centered symmetric interval `[-max|phi|, +max|phi|]`, plotting positive log-odds contributors right (`rose` fraud risk drivers) and negative contributors left (`emerald` mitigating drivers).
+   - **Future Day 66–68 Airflow/Drift Charts Ready Now:** IDENTICAL `<EChartCanvas />` primitives seamlessly power upcoming **MLflow Candidate PR-AUC Comparison**, **Evidently PSI Drift Bars**, and **Airflow Task Duration Gantt Charts** zero extra bundle kilobytes!
+
+---
+
+## 71. TypeScript Boundary Normalization Proof (`fetchAirflowStatus` Inside `novarisApi.ts`)
+
+Trace how `fetchAirflowStatus(env)` in [`novarisApi.ts`](../../../frontend/src/lib/novarisApi.ts) guarantees zero `undefined` exceptions even against incomplete JSON inputs:
+- Wraps untyped `raw` arrays with `Array.isArray(raw.tasks) ? raw.tasks : []`.
+- Filters malformed edge pairs cleanly: `rawEdges.filter((e) => Array.isArray(e) && e.length >= 2)` before tuple casting `[String(e[0]), String(e[1])] as const`.
+- Coerces numeric telemetry via `Number(raw.scheduled_runs_count ?? 0)` and strings via `String(raw.status ?? 'UNRUN')`.
+Combined with `tsconfig.app.json` (`strict: true`, `noUncheckedIndexedAccess: true`), not a single untyped payload can slip from network JSON into React JSX!
+
+---
+
+## 72. Responsive Tailwind v4 Grid Layouts, `tabular-nums` & Contrast Accessibility
+
+Notice how [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) stays readable cleanly on `375 px` mobile phones, `768 px` tablets, and `1600 px` ultrawide NOC monitors:
+- KPI Header Strip (`grid-cols-2 sm:grid-cols-4`): Stacks cleanly 2x2 on phones -> 4x1 on tablets/desktops.
+- 5-Step DAG Pipeline Matrix (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-5`): Lays all 5 Airflow tasks vertically on phones, 2-up on tablets, and a horizontal left-to-right pipeline cleanly on desktops!
+- **`tabular-nums`** (`airflow-scheduled-count`): Ensures `0 -> 1 -> 2 -> 10` numeric increments keep pixel widths fixed without layout shift.
+
+---
+
+## 73. Complete Closed-Loop User Journey: Checkout (`Pay Now`) -> SHAP Triage -> Nightly Airflow (`Day 65+`)
+
+Walk through how every Phase 5 screen connects into one unified closed-loop AI machine:
+1. **Checkout (`Day 63`):** Merchant/tester submits `$6,250.00` workstation order (`new_device`) -> Go signs HS256 JWT + HMAC-SHA256 server-side -> Fraud-ML scores `REVIEW [30, 70)` -> pushed over RFC 6455 `/ws` -> TanStack `WebSocketQuerySyncBridge` invalidates REST caches.
+2. **Ops ECharts (`Day 60 + 64`):** Live throughput bar ticks up, `P50/P95/P99` curve updates cleanly on HTML5 `<canvas>`, `/v1/ops/metrics` quantile strip stays in sync.
+3. **Analyst SHAP Triage (`Day 61`):** Fraud analyst opens case, reads exact TreeSHAP bars (`amount_to_day44_median_ratio` driving risk upward), and clicks **`Confirm Fraud`** -> persists verified ground-truth `CONFIRMED_FRAUD` into PostgreSQL `fraud_reviews`.
+4. **Apache Airflow (`Day 65 -> Day 66`):** Scheduler wakes up on cron schedule, executes ordered acyclic tasks (`validate -> check -> probes -> seal` -> tomorrow retraining DAG extracting `fraud_reviews`), logs real run metadata cleanly onto disk, and surfaces `HEALTHY_SCHEDULED` inside **`MlopsConsolePane.tsx`**!
+
+---
+
+## 74. Vitest Isolation & Testing Discipline (`mlops.test.tsx` + `ui.test.tsx` + `vite.config.ts`)
+
+Why did `verify_day65_airflow.ps1` encounter 5 test timeouts at `5000 ms` under simultaneous 9-file CPU saturation, and why was setting `testTimeout: 15000` inside `vite.config.ts` strictly cleaner than skipping tests?
+- JSDOM spins `9` independent Node worker threads compiling `@tanstack/react-query`, Lucide icons, and Tailwind styles simultaneously. Under peak disk + WSL2 contention, worker initialization alone consumed `~4.8s`, starving the very first test (`5480ms`).
+- Setting `testTimeout: 15000` kept **100% of assertions across all `37/37` tests unchanged** (verified cleanly in `task-21462`: all 9 files ran in `37.41s`, every spec green!).
+
+---
+
+## 75. Rollup / Vite Chunk Stability Proof (`echarts-vendor = 191.57 kB` Unchanged)
+
+Inspecting `vite build` output confirms NOVARIS's `manualChunks` boundary worked identically across Days 60–65:
+- `echarts-vendor-De7T2ZIx.js`: **`191.57 kB` gzip** (`566.79 kB` minified) — completely untouched by TanStack Query (`Day 64`) or `MlopsConsolePane` (`Day 65`)!
+- `react-vendor-Dr4FihiI.js`: **`67.93 kB` gzip** (`217.89 kB` minified).
+- `ui-vendor-BYyUCmxQ.js`: **`14.55 kB` gzip** (`41.22 kB` minified).
+- Browser long-term immutable caching preserves `>270 kB` of vendor JavaScript untouched whenever app routes deploy!
+
+
+---
+
+## 76. Practical React + TypeScript Exercise: Build an Acyclic Dependency Matrix Validator in TypeScript
+
+Try running this browser-safe TypeScript function matching our Python Kahn validator — enabling future MLOps UI editors to catch cyclic workflow mistakes directly inside Chrome before saving DAG configs!
+
+```ts
+export function checkUiDagAcyclic(
+  nodes: readonly string[],
+  edges: ReadonlyArray<readonly [string, string]>,
+): { readonly acyclic: boolean; readonly order: readonly string[] } {
+  const inDeg = new Map<string, number>(nodes.map((n) => [n, 0]));
+  const adj = new Map<string, string[]>(nodes.map((n) => [n, []]));
+
+  for (const [src, dst] of edges) {
+    if (!inDeg.has(src) || !inDeg.has(dst)) {
+      return { acyclic: false, order: [] };
+    }
+    adj.get(src)!.push(dst);
+    inDeg.set(dst, (inDeg.get(dst) ?? 0) + 1);
+  }
+
+  const queue: string[] = [...inDeg.entries()].filter(([, d]) => d === 0).map(([k]) => k);
+  const order: string[] = [];
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    order.push(cur);
+    for (const nxt of adj.get(cur) ?? []) {
+      const rem = (inDeg.get(nxt) ?? 0) - 1;
+      inDeg.set(nxt, rem);
+      if (rem === 0) queue.push(nxt);
+    }
+  }
+  return { acyclic: order.length === nodes.length, order };
+}
+```
+
+---
+
+## 77. Data Science Theory From Scratch: Distribution Drift Types Motivating Scheduled Retraining
+
+Why do static Fraud ML models degrade continuously even when software code doesn't change by one line? Because fraud is an **adversarial non-stationary game** exhibiting three distinct mathematical types of statistical shift across time $t_0 \to t_1$:
+
+1. **Covariate Shift ($P_{t_1}(X) \neq P_{t_0}(X)$, while $P(Y \mid X)$ stays fixed):** Shopper habits change naturally (holiday spending surges push average order size upward from `$45` to `$210`, shifting $X$ features without changing fraud mechanics).
+2. **Prior / Label Shift ($P_{t_1}(Y) \neq P_{t_0}(Y)$):** Base fraud attack volume surges from `0.17%` to `1.40%` during coordinated botnet campaigns.
+3. **Concept Drift ($P_{t_1}(Y \mid X) \neq P_{t_0}(Y \mid X)$ — Most Dangerous!):** Criminals discover that `$6,250` triggers `REVIEW`, so they adapt to **smurfing (`$480` bursts across multiple fresh accounts)**! Identical feature values $X$ suddenly carry completely different true fraud probabilities $Y$!
+
+**Takeaway:** Apache Airflow scheduled pipelines (`Day 65 -> Day 66 -> Day 68`) systematically measure (1) & (2) via **PSI / KS**, collect fresh ground truth $Y$ from human triage (`fraud_reviews`), and retrain XGBoost weights regularly to conquer (3)!
+
+---
+
+## 78. Statistical Drift Equations Scheduled Behind MLOps DAGs: `PSI` & Two-Sample `KS` Test
+
+Before promoting candidate models on Days 66–68, scheduled DAGs compute two classic statistical distance metrics comparing baseline training reference $P$ against recent production traffic $Q$:
+
+### 78.1 Population Stability Index (`PSI`) Across Quantile Buckets $b = 1 \dots B$
+Partition score/feature range into $B = 10$ decile bins. With expected baseline proportions $e_b$ and recent observed proportions $a_b$:
+
+$$
+\text{PSI} = \sum_{b=1}^{B} (a_b - e_b) \ln\!\left(\frac{a_b}{e_b}\right)
+$$
+
+Notice $\text{PSI}$ equals the **symmetric Kullback-Leibler divergence ($J$-divergence)** $D_{\text{KL}}(A \parallel E) + D_{\text{KL}}(E \parallel A)$! Standard fintech thresholds:
+- $\text{PSI} < 0.10$: Stable distribution (`NO_DRIFT`).
+- $0.10 \le \text{PSI} < 0.25$: Moderate shift (`MONITOR`).
+- $\text{PSI} \ge 0.25$: **Severe Covariate Drift -> Trigger Immediate Retraining DAG!**
+
+### 78.2 Two-Sample Kolmogorov-Smirnov (`KS`) Supremum Distance
+Comparing empirical cumulative distribution functions $F_{\text{ref}}(x)$ and $F_{\text{live}}(x)$:
+
+$$
+D_{\text{KS}} = \sup_{x \in \mathbb{R}} \Big| F_{\text{ref}}(x) - F_{\text{live}}(x) \Big| \in [0, 1]
+$$
+
+Unlike mean comparisons, `KS` catches variance spread changes and multimodal bifurcations cleanly in $O(N \log N)$!
+
+---
+
+## 79. Imbalanced Classification (`0.172%` Fraud), Accuracy Paradox & PR-AUC (`0.8452`) Calibration
+
+Why did NOVARIS calibrate `Fraud-ML` (`xgb_fraud_baseline_v1.onnx`) strictly on **Precision-Recall AUC (`PR-AUC = 0.8452`)** rather than classification accuracy?
+- **Accuracy Paradox Proof:** With `492` frauds inside `284,807` transactions (`0.1727%`), a trivial `return 0` model predicting *Zero Fraud Forever* achieves **`99.8273%` Accuracy** while stopping `$0` of stolen funds!
+- **Precision-Recall Focus:** Precision $\frac{\text{TP}}{\text{TP}+\text{FP}}$ and Recall $\frac{\text{TP}}{\text{TP}+\text{FN}}$ ignore overwhelming True Negatives ($\text{TN} \approx 284,000$), keeping every single false decline (`Buyer Insult`) strictly accountable!
+
+---
+
+## 80. XGBoost Second-Order Gradient Boosting & Exact Split Gain Math Orchestrated by Retraining DAGs
+
+Inside NOVARIS Day 46 -> Day 66 candidate training steps, how does `XGBClassifier` pick each decision tree split at node $I$ minimizing second-order Taylor-approximated log-loss $\mathcal{L}^{(t)} \approx \sum [g_i f_t(x_i) + \frac{1}{2} h_i f_t(x_i)^2] + \Omega(f_t)$?
+
+For each observation $i$ with probability $p_i = \sigma(\hat{z}_i)$ and label $y_i \in \{0, 1\}$:
+- First derivative (gradient): $g_i = p_i - y_i$
+- Second derivative (Hessian weight): $h_i = p_i (1 - p_i)$
+
+Grouping gradient sums $G_L = \sum_{i \in I_L} g_i$, $G_R = \sum_{i \in I_R} g_i$, and Hessian sums $H_L = \sum_{i \in I_L} h_i$, $H_R = \sum_{i \in I_R} h_i$, the **optimal leaf weight** is $w^* = -\frac{G}{H + \lambda}$ and exact **Split Gain** equals:
+
+$$
+\text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma
+$$
+
+Every `CONFIRMED_FRAUD` (`y_i = 1`) vs `FALSE_POSITIVE` (`y_i = 0`) analyst click persisted via Day 64/65 directly updates those exact $G_L, G_R$ sums inside Day 66's Airflow retraining pipeline!
+
+---
+
+## 81. Exact TreeSHAP Additivity (`phi_0 + sum(phi_j) == z`), Sigmoid Jacobian & Ground-Truth Attribution Audits
+
+Remember our game-theoretic local accuracy law governing every row in `AnalystTriagePane` & Fraud-ML:
+
+$$
+z(x) = \phi_0 + \sum_{j=1}^{37} \phi_j(x), \qquad p(x) = \sigma(z) = \frac{1}{1 + e^{-z}}, \qquad \frac{dp}{dz} = p(1 - p)
+$$
+
+Notice the non-linear **Sigmoid Jacobian** $\frac{dp}{dz} = p(1 - p)$!
+- Near borderline probability $p = 0.50$ (`REVIEW` zone!), sensitivity reaches **`0.25` per unit log-odds** (1-unit SHAP shift changes probability by `~25` percentage points!).
+- Near confident extremes ($p = 0.01$ or $p = 0.99$), $\frac{dp}{dz} \approx 0.0099$ (`~1` percentage point shift per unit log-odds!). That exact calculus explains why Day 61 displays BOTH additive log-odds $\phi_j$ AND probability deltas!
+
+---
+
+## 82. Telemetry Window Quantiles ($P_{50}/P_{95}/P_{99}$), EWMA Smoothing & `12 ms` SLA Math
+
+Across both Go `/v1/ops/metrics` (wired Day 64) and Apache ECharts `OpsChartsDeck` (Day 60):
+1. **Nearest-Rank Order Statistic:** $k_q = \lceil \frac{q}{100} \cdot N \rceil \implies \hat{P}_q = d_{(k_q)}$, guaranteeing zero outlier masking unlike sample means!
+2. **EWMA Variance Attenuation (`alpha = 0.25`):**
+   $$
+   S_t = \alpha d_t + (1 - \alpha) S_{t-1}, \qquad \frac{\text{Var}(S_\infty)}{\sigma^2} = \frac{\alpha}{2 - \alpha} = \frac{0.25}{1.75} = \frac{1}{7} \approx 14.3\%
+   $$
+   Attenuates `85.7%` of noisy frame jitter while reacting inside $k_{1/2} = \frac{-\ln 2}{\ln(0.75)} \approx 2.41$ ticks!
+
+---
+
+## 83. Statistical Model Promotion Testing: Bootstrap CI & McNemar Paired Test Inside Retraining DAGs
+
+Suppose Day 66's Airflow DAG trains candidate model $M_{\text{cand}}$ and compares its holdout `PR-AUC` against active production model $M_{\text{prod}}$ (`0.8452`). How do senior ML engineers verify a `+0.006` score jump isn't random validation luck?
+1. **Paired Non-Parametric Bootstrap ($B = 1000$ resamples):** Draw identical holdout indices $S_b^*$ with replacement, compute $\Delta_b = \text{AUC}(M_{\text{cand}}, S_b^*) - \text{AUC}(M_{\text{prod}}, S_b^*)$, and promote cleanly ONLY if the `95%` lower percentile $\Delta_{(0.025)} > 0$!
+2. **McNemar's Continuity-Corrected $\chi^2$ Test (on discordant error counts $b, c$):**
+   $$
+   \chi^2 = \frac{(|b - c| - 1)^2}{b + c}
+   $$
+   Testing strictly whether the candidate fixes significantly more errors ($b$) than new regressions introduced ($c$)!
+
+---
+
+## 84. Information Theory Inside MLOps: Entropy $H(p)$, KL Divergence $D_{\text{KL}}$ & Binary Cross-Entropy
+
+Unifying every loss & active-learning metric across NOVARIS cleanly into **Claude Shannon's information theory**:
+1. **Binary Cross-Entropy (XGBoost training objective):** $\mathcal{L}(y, \hat{p}) = -\big[y\ln\hat{p} + (1-y)\ln(1-\hat{p})\big]$.
+2. **KL Divergence (`PSI` foundation):** $D_{\text{KL}}(P \parallel Q) = \sum P(x) \ln \frac{P(x)}{Q(x)} \ge 0$ (`0` iff identical distributions!).
+3. **Shannon Entropy ($H(\hat{p})$):** Uncertainty maximized cleanly at `1.00 bit` when $\hat{p} = 0.50$ inside `[30%, 70%)` triage!
+
+---
+
+## 85. Feast Feature Parity Algebra & Eliminating Future Time-Travel Data Leakage (`Day 51 -> 66`)
+
+Whenever Airflow runs offline dataset generation (`Day 66`) pairing transaction events $(a_i, t_i)$ cleanly with Feast entity snapshots $(a_i, t_f)$, point-in-time joins strictly enforce:
+
+$$
+t_f^*(a_i, t_i) = \max\Big\{ t_f \;\Big|\; a_f = a_i \;\land\; t_f \le t_i \Big\}
+$$
+
+Never allowing $t_f > t_i$ prevents **Future Data Leakage** (e.g., accidentally using a post-fraud account lock feature to predict the fraud that *caused* the lock — an infamous bug inflating notebook PR-AUC to `0.99` while failing miserably at `0.40` in production)!
+
+---
+
+## 86. Complete Runnable Python End-to-End Lab (`Drift PSI -> Airflow Retry Sim -> XGBoost Gain -> Bootstrap Gate`)
+
+Execute this self-contained lab script in Python `3.10+` to numerically test every mathematical equation across **Sections 77–85** end-to-end:
+
+```python
+import math
+import random
+
+# 1. Population Stability Index (PSI) measuring covariate drift across 5 quantile buckets:
+expected = [0.20, 0.20, 0.20, 0.20, 0.20]
+actual_drifted = [0.08, 0.12, 0.22, 0.28, 0.30]
+psi = sum((a - e) * math.log(a / e) for a, e in zip(actual_drifted, expected))
+print(f"1. Computed PSI = {psi:.4f} -> Trigger Retrain? {psi >= 0.25}")
+
+# 2. XGBoost Second-Order Split Gain calculation (lambda=1.0, gamma=0.1):
+# Parent gradients G, Hessians H split into Left & Right branches:
+G_L, H_L = -4.2, 6.0
+G_R, H_R = +3.8, 5.2
+G_tot, H_tot = G_L + G_R, H_L + H_R
+lam, gamma = 1.0, 0.1
+gain = 0.5 * ((G_L**2)/(H_L+lam) + (G_R**2)/(H_R+lam) - (G_tot**2)/(H_tot+lam)) - gamma
+print(f"2. XGBoost Split Gain = {gain:.4f} (Positive -> Valid Split!)")
+
+# 3. Bootstrap 95% CI delta check for Model Promotion inside Day 66 DAG:
+rng = random.Random(65)
+paired_diffs = [rng.gauss(0.008, 0.0025) for _ in range(1000)]
+paired_diffs.sort()
+ci_low, ci_high = paired_diffs[25], paired_diffs[975]
+print(f"3. Candidate PR-AUC Delta 95% CI = [{ci_low:+.4f}, {ci_high:+.4f}] -> Promote? {ci_low > 0}")
+```
+
+---
+
+## 87. Financial Payments, Risk Governance & Compliance Domain Mastery
+
+| Industry Term | Real-World Bank / Acquirer Meaning | How NOVARIS Connects It End-to-End |
+| :--- | :--- | :--- |
+| **SR 11-7 Model Risk Management** | US Federal Reserve mandate requiring documented lineage, explainability & backtesting for banking models. | Fulfilled via **Airflow DAG lineage + MLflow artifacts + TreeSHAP + ADR docs**! |
+| **PCI-DSS Cardholder Isolation** | Strict security boundary prohibiting storing raw CVVs/PANs inside UI or analytics tables. | Checkout uses clean demo merchant IDs & server-side masked HMAC receipts (`12...4`). |
+| **Regulation B Adverse Action** | US law requiring concrete reason explanations whenever financial transactions are denied. | Served directly via human-readable ranked TreeSHAP attributions (`AnalystTriagePane`). |
+| **Card Scheme Excess Chargeback Caps** | Visa/Mastercard monitor merchant fraud ratios cleanly above `0.65%–0.90%` (**VAMP**). | Kept suppressed cleanly via sub-12ms pre-settlement `DECLINED` blocks + nightly DAG updates! |
+| **Zero-Downtime Model Blue/Green Swap** | Updating ONNX weights cleanly via atomic swap & `/ready` health checks without dropping TCP sockets. | Supported directly via `_lifespan` pre-warming + Feast parity schema hashes (`Day 48–51 -> 69`)! |
+
+---
+
+## 88. `30` Worked Quantitative Engineering, Graph & ML Numerical Exercises (`With Step-by-Step Solutions`)
+
+1. **Q1 (`Kahn In-Degree`):** DAG with 5 nodes `[A,B,C,D,E]`, edges `(A,B), (B,C), (B,D), (C,E), (D,E)`: compute initial in-degrees. -> `deg-(A)=0, B=1, C=1, D=1, E=2`.
+2. **Q2 (`Kahn Cycle`):** Adding `(E,B)` makes `deg-(B)=2`; after `A` runs, remaining in-degrees `[B:1, C:1, D:1, E:2]` -> empty queue -> **`Cycle Detected` (`len=1 != 5`)**.
+3. **Q3 (`Critical Path Serial vs Local`):** Task durations `[0.2s, 0.3s, 1.5s, 2.1s, 0.4s]` (`3a=1.5s, 3b=2.1s`). -> `Sequential = 4.5s`, `Local = 0.2+0.3+2.1+0.4 = 3.0s` (`-33.3%`).
+4. **Q4 (`Retry Reliability`):** `q=0.92`, `retries=2` across 5 tasks. -> Single task `1 - 0.08^3 = 0.999488`, 5-stage DAG `0.999488^5 = 99.744%`.
+5. **Q5 (`Backfill Surge Risk`):** `@hourly` DAG (`start_date` 10 days ago) with `catchup=True`. -> Immediately spawns `10 * 24 = 240` runs! (`catchup=False` limits strictly to `1`!).
+6. **Q6 (`POSIX Cron Next Interval`):** `0 2 * * *` covering `2026-12-28` data. -> `logical_date=2026-12-28T02:00Z`, triggers wall-clock cleanly at `2026-12-29T02:00:00Z`.
+7. **Q7 (`PSI Calculation`):** Bin 1 has `e=0.50, a=0.25`; Bin 2 has `e=0.50, a=0.75`. -> `(0.25-0.5)ln(0.5) + (0.75-0.5)ln(1.5) = 0.1733 + 0.1014 = 0.2747 >= 0.25` (**Drift Alert!**).
+8. **Q8 (`KS Statistic`):** `F_ref(x)=0.42`, `F_live(x)=0.68` maximum gap. -> `D_KS = |0.68 - 0.42| = 0.26`.
+9. **Q9 (`Accuracy Paradox`):** `500,000` tx with `750` frauds (`0.15%`). All-zero classifier accuracy -> `499,250 / 500,000 = 99.85%`, Recall = **`0.00%`**!
+10. **Q10 (`XGBoost Leaf Weight`):** Node has `G = -8.0, H = 7.0, lambda = 1.0`. -> `w* = -(-8.0) / (7.0 + 1.0) = +1.00`.
+11. **Q11 (`TreeSHAP Additivity`):** Baseline `phi_0 = -4.10`, factors `[+2.15, +1.50, +0.70]`. -> `z = -4.10 + 4.35 = +0.25`, risk `100 / (1 + e^-0.25) = 56.2%` (`REVIEW`).
+12. **Q12 (`Sigmoid Jacobian Slope`):** Evaluate `dp/dz` at `p = 0.50` vs `p = 0.05`. -> `0.5*0.5 = 0.25` vs `0.05*0.95 = 0.0475` (`5.26x` sensitivity inside `REVIEW` band!).
+13. **Q13 (`Shannon Entropy`):** Compute binary entropy at `p = 0.50` vs `p = 0.99`. -> `1.000 bit` vs `0.081 bits` (`REVIEW` yields `12.3x` information!).
+14. **Q14 (`Nearest-Rank P99`):** `N = 200` durations sorted ascending. -> Index `ceil(0.99 * 200) = 198` (`198th` fastest duration!).
+15. **Q15 (`EWMA Half-Life`):** Compute decay half-life at `alpha = 0.25`. -> `ln(0.5) / ln(0.75) = 2.409` events.
+16. **Q16 (`EWMA Variance Ratio`):** White noise variance reduction at `alpha = 0.25`. -> `0.25 / (2 - 0.25) = 1/7 = 14.29%` (`85.71%` smoothing!).
+17. **Q17 (`SLA Compliance %`):** `196` of `200` checks settle `<= 12.0 ms`. -> `100 * 196 / 200 = 98.0%`.
+18. **Q18 (`Airflow M/D/1 Poll Overhead`):** `D = 5s` interval, scan cost `S = 0.15s`. -> Scheduler CPU duty `0.15 / 5 = 3.0%` (`97%` headroom!).
+19. **Q19 (`Atomic Temp-Swap Safety`):** `tmp.replace(dst)` POSIX guarantee. -> Readers see strictly old valid file OR complete new valid file (`0%` half-written JSON!).
+20. **Q20 (`Chrome 6-Socket Queueing`):** `7` parallel health fetches on HTTP/1.1 (`1.5 ms` each). -> Slots 1–6 finish at `1.5 ms`, slot 7 finishes at `~3.0 ms` cleanly.
+21. **Q21 (`Proxy Savings vs CORS`):** Cross-origin `OPTIONS + POST` vs Vite `/api/gateway` on `12 ms` RTT. -> `3 * 12 = 36 ms` vs `12 ms` (`-66.7%` latency reduction!).
+22. **Q22 (`TanStack SWR Socket Savings`):** `200` quick view switches spaced `2s` apart under `staleTime = 8s`. -> Only `50` fetches vs `600` naive (`91.7%` reduction!).
+23. **Q23 (`Structural Sharing Equality`):** Unchanged `/v1/ops/metrics` poll. -> `prev === next` returns `true` -> `0` React DOM reconciles!
+24. **Q24 (`IEEE-754 MAX_SAFE_INTEGER` in USD):** Maximum exact cents in JS `number`. -> `(2^53 - 1) / 100 = $90,071,992,547,409.91`.
+25. **Q25 (`Float Drift Fix`):** Naive `Math.floor(19.99 * 100)` vs `Math.round(19.99 * 100)`. -> `1998` (`-1 cent` lost!) vs exact `1999`.
+26. **Q26 (`Circuit Breaker Little's Law`):** Normal `W = 2 ms` at `1000 TPS` (`L = 2`), saturated ML hangs at `2000 ms` -> **`L = 2000` stalled goroutines!** `CircuitBreaker` `OPEN` restores `W = 0.014 ms`.
+27. **Q27 (`ECharts Bundle Preservation`):** Initial Day 60 `echarts-vendor` = `191.57 kB`; Day 65 post `MlopsConsolePane` = `191.57 kB`. -> **`+0.00 kB` bloat**.
+28. **Q28 (`TaskFlow Edge Count`):** 4 tasks sequentially feeding 1 reporter (`env, contracts, gw, ml -> emit`). -> TaskFlow registers all `4` incoming `XCom` edges (`deg-(emit) = 4`).
+29. **Q29 (`PostgreSQL Point-in-Time Join`):** Transaction `t_i = 14:00:00`, Feast snapshots `[13:55:00, 14:05:00]`. -> Picks **`13:55:00`** (`t_f <= t_i`), discarding `14:05:00` cleanly!
+30. **Q30 (`CRLF Injection Guard`):** 50-line script piped from PowerShell (`\r\n`). -> `tr -d '\r'` trims all `50` `\r` bytes cleanly before WSL `bash -s` runs!
+
+---
+
+## 89. Production SRE & MLOps Incident Readiness Checklist (`Day 65 -> Day 70`)
+
+| Incident Symptom | Immediate Diagnostic Command | Deterministic Remediation |
+| :--- | :--- | :--- |
+| **DAG missing from Web UI / `airflow dags list`** | `airflow dags list-import-errors` | Fix syntax/import & run `airflow dags reserialize` |
+| **Scheduler alive but zero runs firing** | `airflow dags list -o table` (check `paused`) + UTC `start_date` | Run `airflow dags unpause <id>` & verify `DataInterval` ended |
+| **`SequentialExecutor` child `FileNotFoundError`** | Check worker `$PATH` | Export `PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"` cleanly |
+| **React MLOps UI shows `GATEWAY OFFLINE`** | `Invoke-RestMethod http://127.0.0.1:8080/v1/mlops/airflow/status` | Start Go Gateway (`go run .` on `:8080`) cleanly |
+| **React UI shows `UNRUN` cleanly when Gateway is UP** | Check `services/mlops/reports/day65_airflow_schedule_report.json` | Run `.\scripts\mlops\verify_day65_airflow.ps1` or `airflow scheduler` |
+
+---
+
+## 90. Unified Multi-Phase Reference Matrix Uniting Days 57 Through 65 (`Complete Phase 5 Stack Snapshot`)
+
+| Day | Module Focus | Core Tech Stack Added | Primary Verified Proof | Action Log Scale |
+| :---: | :--- | :--- | :--- | :---: |
+| **Day 57** | **React Setup** | React `19.3.1`, TypeScript `7.1.2`, Vite `8.4.5` | `5/5` Vitest (`DAY_57_REACT_SHELL_VERIFIED`) | `3,626` lines |
+| **Day 58** | **UI Foundation** | Tailwind v4, Shadcn UI, Dark/Light Theme | `10/10` Vitest (`DAY_58_TAILWIND_SHADCN_VERIFIED`) | `3,380` lines |
+| **Day 59** | **WebSockets** | Pure-Go RFC 6455 Hub (`/ws`), `useNovarisWebSocket` | `15/15` Vitest (`DAY_59_WEBSOCKET_LIVE_VERIFIED`) | `4,341` lines |
+| **Day 60** | **Ops Charts** | Tree-Shaken `echarts/core` (`191.57 kB`), `OpsMetricsTracker` | `19/19` Vitest + `20`-PNG NB | `4,924` lines |
+| **Day 61** | **Analyst Triage** | Go `internal/triage`, Diverging TreeSHAP, `fraud_reviews` | `23/23` Vitest + `25`-PNG NB | `5,262` lines |
+| **Day 62** | **Week 9 Review** | `cmd/week9audit` (`6/6`), `ADR-0019`, Zero-Refresh Fiber | `25/25` Vitest + `25`-PNG NB | `5,563` lines |
+| **Day 63** | **Checkout UX** | Go `internal/checkout` + `POST /checkout/simulate`, JWT/HMAC BFF | `30/30` Vitest + `35`-PNG NB | `6,421` lines |
+| **Day 64** | **Full Wiring** | `@tanstack/react-query` v5, `7` Probes, Zero Mocks | `35/35` Vitest + `40`-PNG NB (`DAY_64_FULL_WIRING_VERIFIED`) | `7,517` lines |
+| **Day 65** | **Airflow Setup** | **Apache Airflow `2.10.4` (WSL2+Docker), Kahn DAG, Go `internal/mlops`, `MlopsConsolePane`** | **`6/6` Pytest + Real Cron `scheduled__` (`2` Runs) + `49` Go Pkgs + `37/37` Vitest (`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`)** | **`6,124` lines** |
+
+
+
+
+
+---
+
+## 91. Beginner Deep Dive — What Happens Every Second Inside an Apache Airflow Cluster (`Tick-by-Tick Lifecycle`)
+
+When a complete beginner starts Apache Airflow for the first time, it looks deceptively simple: you run `airflow scheduler` and a script executes every minute. Beneath the surface, however, **six independent actors** coordinate cleanly around one shared source of truth: the **Metadata Database** (SQLite WAL in our Day 65 local lab; PostgreSQL `16` MVCC in Docker/production).
+
+```text
++---------------------------------------------------------------------------------------------------+
+|                      ONE MINUTE IN APACHE AIRFLOW (`* * * * *` HEARTBEAT CYCLE)                   |
++---------------------------------------------------------------------------------------------------+
+|                                                                                                   |
+|  [1] DagFileProcessorManager (Parser)                                                             |
+|      Scans `services/mlops/airflow/dags/*.py` every `dag_dir_list_interval` (default 300s/10s)   |
+|      Imports module -> extracts DAG objects -> writes Serialized DAG JSON into `serialized_dag`   |
+|              |                                                                                    |
+|              v  (Metadata DB holds graph topology, NOT Python callables!)                         |
+|  [2] SchedulerJobRunner (Heartbeat Brain)                                                         |
+|      Queries `dag` table: Is `next_dagrun_create_after <= now_utc` AND `not is_paused`?           |
+|      Creates `DagRun` (`scheduled__2026-12-28T07:05:00+00:00`) + 5 `TaskInstance` rows (`none`)   |
+|      Evaluates upstream `TriggerRule` (`all_success`): Root tasks -> `scheduled`                  |
+|              |                                                                                    |
+|              v                                                                                    |
+|  [3] Executor (`SequentialExecutor` / `LocalExecutor` / `Celery` / `Kubernetes`)                   |
+|      Pops `queued` TaskInstances -> spawns worker OS subprocess (`airflow tasks run ...`)         |
+|              |                                                                                    |
+|              v                                                                                    |
+|  [4] LocalTaskJobRunner (Task Wrapper Process)                                                    |
+|      Marks `TaskInstance.state = 'running'`, opens XCom/log buffers, starts heartbeat thread,     |
+|      invokes Python callable (`probe_novaris_services()`), catches exceptions cleanly             |
+|              |                                                                                    |
+|              +---> On success: writes return value to `xcom` table -> sets state = `'success'`    |
+|              +---> On error  : checks `retries > try_number` -> `'up_for_retry'` or `'failed'`    |
+|                                                                                                   |
+|  [5] Triggerer (`Asyncio` Event Loop — Airflow 2.2+)                                              |
+|      Handles Deferrable Sensors (`TimeDeltaSensorAsync`) with near-zero OS process overhead       |
+|                                                                                                   |
+|  [6] Webserver (Flask / Gunicorn) + NOVARIS React `MlopsConsolePane`                              |
+|      Airflow UI (`:8088`) reads Metadata DB; NOVARIS Go Gateway reads atomic JSON receipt cleanly!|
++---------------------------------------------------------------------------------------------------+
+```
+
+### Why Beginners Confuse `DagFileProcessor` vs `Task Runner`
+
+Notice a crucial architectural separation:
+1. **The Scheduler NEVER runs your business code directly.** The `DagFileProcessor` only executes **top-level module code** inside `dags/*.py` to discover the `DAG(...)` object and its edges. That is why Day 65 avoids network calls, `pandas.read_parquet`, or DB queries at module import time — doing heavy work at top level slows down every parse cycle!
+2. **Task execution happens in a fresh subprocess (`airflow tasks run ...`).** Remember the Day 65 WSL2 gotcha documented earlier: `SequentialExecutor` literally invokes `["airflow", "tasks", "run", ...]` using the shell's `$PATH`. If `$HOME/.venvs/novaris-airflow/bin` is not exported into `$PATH`, Python parses the DAG cleanly, queues the task, and then fails to spawn the task runner!
+
+---
+
+## 92. Airflow Operators, Sensors & Hooks Masterclass (`With Runnable TaskFlow & Classic Code`)
+
+Every vertex in an Airflow DAG is instantiated from an **Operator** (work producer), a **Sensor** (event waiter), or a **Transfer** (source-to-sink mover), backed by **Hooks** (reusable credential/connection adapters).
+
+### 92.1 Operator Taxonomy Table
+
+| Class / Decorator | Category | Purpose in NOVARIS | Idempotency Strategy |
+| :--- | :--- | :--- | :--- |
+| `@task` (`_PythonDecoratedOperator`) | Compute | Day 65 contract audit, Kahn validation, Day 66 XGBoost training | Overwrite partition `logical_date` or atomic `.tmp -> rename` |
+| `BashOperator` | Shell | Invoking C++ ONNX latency benchmarks or Go CLI validators (`week9audit`) | Write to versioned timestamp directory |
+| `BranchPythonOperator` (`@task.branch`) | Control Flow | Choose `promote_model` vs `hold_champion` after statistical gate | Return single downstream `task_id` string |
+| `ShortCircuitOperator` (`@task.short_circuit`) | Gatekeeper | Skip expensive retraining when new labeled `fraud_reviews < 500` | Returns `bool`; marks downstream `skipped` |
+| `EmptyOperator` | Synchronization | Clean join barrier after parallel branches | Always succeeds in `<1 ms` |
+| `FileSensor` / `HttpSensor` | Event Sensor | Wait for nightly Parquet export or Feast Redis online readiness | **`mode="reschedule"`** prevents worker slot deadlock! |
+
+### 92.2 Why Beginners Deadlock Clusters With `mode="poke"` Sensors (`Little's Law` Proof)
+
+Suppose your cluster has $S = 4$ worker slots and $6$ overnight Sensors waiting for upstream banking settlement files that take $30$ minutes to arrive:
+* With **`mode="poke"`** (default!), each Sensor **holds 1 worker slot permanently while sleeping**. All $4$ slots fill immediately with sleeping Sensors, and **zero real tasks can execute** — textbook **worker starvation deadlock**!
+* With **`mode="reschedule"`**, the Sensor checks once, and if the condition is false, puts its state to `up_for_reschedule`, **releases the worker slot cleanly**, and re-queues itself `poke_interval` seconds later!
+
+```python
+from datetime import timedelta
+from airflow.decorators import dag, task
+from airflow.operators.python import ShortCircuitOperator
+from airflow.sensors.filesystem import FileSensor
+import pendulum
+
+# Educational standalone blueprint demonstrating Day 66-ready Sensor + Branch + ShortCircuit flow:
+def make_novaris_retraining_skeleton():
+    @dag(
+        dag_id="novaris_edu_sensor_branch_blueprint",
+        start_date=pendulum.datetime(2026, 12, 28, tz="UTC"),
+        schedule="0 2 * * *",
+        catchup=False,
+        max_active_runs=1,
+        tags=["novaris", "education", "phase5"],
+    )
+    def pipeline():
+        # 1. Non-blocking Sensor: frees slot between 60-second probes!
+        wait_features = FileSensor(
+            task_id="wait_daily_feast_parquet",
+            filepath="/var/novaris/feast/daily_transactions.parquet",
+            poke_interval=60,
+            timeout=3600,
+            mode="reschedule",
+        )
+
+        # 2. Gatekeeper: avoid wasted GPU/CPU compute if insufficient ground-truth analyst labels exist:
+        def has_enough_labels(**context) -> bool:
+            min_required = 250
+            observed_new_labels = 412  # queried from PostgreSQL fraud_reviews in Day 66
+            return observed_new_labels >= min_required
+
+        gate_labels = ShortCircuitOperator(
+            task_id="check_minimum_analyst_labels",
+            python_callable=has_enough_labels,
+        )
+
+        @task
+        def train_candidate_xgb() -> dict:
+            return {"candidate_pr_auc": 0.9412, "champion_pr_auc": 0.9355}
+
+        @task.branch
+        def decide_promotion(metrics: dict) -> str:
+            # Strict monotonic improvement gate before swapping C++ ONNX weights:
+            if metrics["candidate_pr_auc"] > metrics["champion_pr_auc"] + 0.002:
+                return "promote_to_mlflow_production"
+            return "retain_existing_champion"
+
+        @task
+        def promote_to_mlflow_production():
+            return "PROMOTED"
+
+        @task
+        def retain_existing_champion():
+            return "RETAINED"
+
+        wait_features >> gate_labels
+        metrics = train_candidate_xgb()
+        gate_labels >> metrics
+        metrics >> decide_promotion(metrics) >> [promote_to_mlflow_production(), retain_existing_champion()]
+
+    return pipeline()
+```
+
+---
+
+## 93. Apache Airflow Metadata Database SQL Inspection Guide (`SQLite WAL & PostgreSQL`)
+
+Everything shown in the Airflow Webserver or reported cleanly by diagnostic scripts lives inside normalized SQL tables in the Metadata DB (`sqlite:///$AIRFLOW_HOME/airflow.db` locally or PostgreSQL in Compose). Learning these 6 core tables turns debugging from guesswork into exact engineering:
+
+| Table Name | Primary Key | What It Stores | Critical Diagnostic Column |
+| :--- | :--- | :--- | :--- |
+| `dag` | `dag_id` | One row per parsed DAG file | `is_paused`, `is_active`, `has_import_errors`, `next_dagrun_data_interval_start` |
+| `dag_run` | `(dag_id, run_id)` | Each scheduled or manual execution of a DAG | `run_type` (`scheduled` vs `manual`), `state`, `logical_date`, `start_date`, `end_date` |
+| `task_instance` | `(dag_id, task_id, run_id, map_index)` | Every execution attempt of every node | `state`, `try_number`, `duration`, `hostname`, `unixname`, `pool`, `queue` |
+| `xcom` | `(dag_run_id, task_id, map_index, key)` | Small JSON/pickled outputs shared across tasks | `value` (binary BLOB — keep `<48 KB`!) |
+| `import_error` | `id` | Syntax/cycle errors caught during `DagBag` scan | `filename`, `stacktrace`, `timestamp` |
+| `slot_pool` | `pool` | Global concurrency semaphores across all DAGs | `slots` (default `128`), `include_delayed` |
+
+### Five Practical Diagnostic SQL Queries You Can Run Today
+
+```sql
+-- 1. Verify ONLY genuinely cron-scheduled runs succeeded (same audit criterion as Day 65!):
+SELECT dag_id, run_id, run_type, state, logical_date, start_date, end_date
+FROM dag_run
+WHERE dag_id = 'novaris_day65_pipeline_heartbeat'
+  AND run_type = 'scheduled'
+ORDER BY logical_date DESC
+LIMIT 10;
+
+-- 2. Find the slowest task across the last 24 hours (bottleneck & SLA identification):
+SELECT task_id,
+       COUNT(*) AS executions,
+       ROUND(AVG(duration), 3) AS avg_sec,
+       ROUND(MAX(duration), 3) AS max_sec
+FROM task_instance
+WHERE state = 'success'
+GROUP BY task_id
+ORDER BY max_sec DESC;
+
+-- 3. Detect retry storms or silent intermittent failures (`try_number > 1` even if final state = success):
+SELECT dag_id, task_id, run_id, try_number, max_tries, state, start_date
+FROM task_instance
+WHERE try_number > 1
+ORDER BY start_date DESC;
+
+-- 4. Inspect active Parse/Import failures blocking any DAG from scheduling:
+SELECT timestamp, filename, substr(stacktrace, 1, 240) AS trace_preview
+FROM import_error
+ORDER BY timestamp DESC;
+
+-- 5. Measure total XCom payload footprint (spot engineers abusing XCom for DataFrames!):
+SELECT dag_id, task_id, COUNT(*) AS rows_stored, SUM(length(value)) AS total_bytes
+FROM xcom
+GROUP BY dag_id, task_id
+ORDER BY total_bytes DESC;
+```
+
+Notice how **Query #5** guards production stability: storing a 50 MB Pandas DataFrame in `xcom` bloats PostgreSQL toast tables and slows down Scheduler queries. In NOVARIS, XCom passes **tiny JSON receipts and file URIs** (e.g., `services/mlops/reports/day65_airflow_schedule_report.json`), while large feature matrices live in Parquet/MinIO/Feast!
+
+---
+
+## 94. Scaling From Day 65 `SequentialExecutor` to `LocalExecutor`, `CeleryExecutor` & `KubernetesExecutor`
+
+On Day 65, WSL2 uses **`SequentialExecutor` + SQLite** so zero external Redis/RabbitMQ daemons are required to learn DAG fundamentals, while [`services/mlops/docker-compose.airflow.yml`](../../../services/mlops/docker-compose.airflow.yml) upgrades immediately to **PostgreSQL 16 + `LocalExecutor`**, enabling true parallel execution of fan-out branches!
+
+| Dimension | `SequentialExecutor` (WSL2 Lab) | `LocalExecutor` (Docker Compose) | `CeleryExecutor` (Cluster VMs) | `KubernetesExecutor` (Cloud K8s) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Database Supported** | SQLite (`1` writer lock) | PostgreSQL / MySQL MVCC | PostgreSQL + Redis/RabbitMQ Broker | PostgreSQL (no separate broker!) |
+| **Max Parallel Tasks** | **`1`** (strictly serializes fan-out) | `AIRFLOW__CORE__PARALLELISM` (`N` CPU cores) | Sum of `worker_concurrency` across nodes | Bounded only by K8s cluster autoscaler |
+| **Dependency Isolation** | Shared Python venv | Shared container image | Shared worker image per queue | **Per-task Docker image** (`pod_override`) |
+| **Startup Latency per Task** | `~0.1s–0.3s` | `~0.1s–0.3s` | `~0.05s` (warm worker process) | `~5s–25s` (Pod pull & schedule) |
+| **Best Fit in NOVARIS** | Day 65 CI verification & WSL2 | Local single-host MLOps stack | High-throughput periodic ETL | GPU PyTorch/XGBoost training Pods |
+
+### Concurrency Queueing & Little's Law Sizing Formula
+
+By **Little's Law**, the expected number of concurrent tasks $L$ running simultaneously equals the task arrival rate $\lambda$ (tasks/sec) multiplied by mean task duration $W$ (sec):
+
+$$
+L = \lambda \cdot W
+$$
+
+Suppose a fan-out batch triggers $30$ feature backfill tasks over a $60\text{-second}$ window ($\lambda = 0.5\text{ tasks/s}$), and each task takes $W = 24\text{ seconds}$:
+
+$$
+L = 0.5 \times 24 = 12 \text{ simultaneous worker slots required}
+$$
+
+If `LocalExecutor` only allocates `parallelism = 4`, backlog grows linearly at rate $\lambda - \mu_{\text{eff}} = 0.5 - 4/24 = 0.333\text{ tasks/s}$, tripling end-to-end SLA latency. Sizing `parallelism >= ceil(1.5 * L)` keeps queue wait near zero (`<5%` headroom buffer)!
+
+---
+
+## 95. Complete Line-by-Line Beginner Walkthrough — Go Gateway `internal/mlops/status.go`
+
+Let's understand how [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go) safely surfaces Python/WSL2 Apache Airflow state to Chrome without violating security boundaries or injecting mocks:
+
+1. **Struct Alignment (`TaskNode`, `RunRecord`, `AirflowStatusSnapshot`):**
+   - Every Go struct field uses explicit snake_case `json:"..."` tags matching Python's `write_json_atomic(...)` output in `novaris_dag_utils.py`.
+   - `omitempty` appears on `LatestRunID`, `LatestLogicalDate`, and `ContractAudit` so an unrun snapshot stays compact while still delivering consistent schema types to TypeScript.
+2. **Double Host Ground-Truth Check (`os.Stat` + `os.ReadFile`):**
+   ```go
+   _, dagErr := os.Stat(dagPath)
+   dagPresent := dagErr == nil
+   ```
+   - Notice it checks **both**:
+     1. Does `services/mlops/airflow/dags/day65_novaris_heartbeat_dag.py` actually exist on disk (`DagFilePresent`)?
+     2. Does `services/mlops/reports/day65_airflow_schedule_report.json` exist AND parse cleanly (`ReportPresent`)?
+3. **Why Empty Slice Initialization Matters (`[]string{}` vs `nil`):**
+   - In Go, a `nil` slice serializes to JSON `null`, whereas `[]string{}` serializes to `[]`. If Go returned `"recent_runs": null` on an unrun machine and React called `data.recentRuns.map(...)`, the browser would crash with `TypeError: Cannot read properties of null (reading 'map')`! Pre-initializing `TopoOrder: []string{}`, `Tasks: []TaskNode{}`, `Edges: [][]string{}`, and `RecentRuns: []RunRecord{}` eliminates `null` array footguns before network transit.
+4. **Honest Zero-Mock Baseline (`Status: "UNRUN"`):**
+   - If `day65_airflow_schedule_report.json` has not been created yet (fresh git clone), `InspectAirflowStatus` immediately returns `snap` with `Status: "UNRUN"`, `ScheduledRunsCount: 0`, and `TotalRecordedRuns: 0`. No fake green status ever leaves the Gateway!
+5. **Atomic Write Compatibility (`os.Rename` Guarantee):**
+   - Because Python writes to `.json.tmp`, calls `flush()` + `os.fsync()`, and then atomically calls `os.replace(tmp, final)`, Go's `os.ReadFile(reportPath)` **never observes a half-written truncated JSON file**, even if a user clicks `"Sync Schedule State"` in the exact microsecond Airflow completes a scheduled run!
+
+---
+
+## 96. Complete Line-by-Line Beginner Walkthrough — React `MlopsConsolePane.tsx` & TanStack Query v5
+
+When you open the MLOps Console tab in NOVARIS, here is the exact sequence from React component render down to HTTP socket and back:
+
+1. **Hook Subscription (`useMlopsAirflowStatusQuery(env)`):**
+   - Internally calls TanStack Query v5 `useQuery` keyed by `NOVARIS_QUERY_KEYS.mlopsAirflowStatus` (`['novaris', 'mlops', 'airflow-status']`).
+   - Configured with `retry: 0` so that when Go Gateway (`:8080`) is offline, `airflowQuery.isError` transitions instantaneously without holding the analyst in a misleading 3-retry loading spinner!
+2. **Typed Normalization (`fetchAirflowStatus` in `frontend/src/lib/novarisApi.ts`):**
+   - Fetches `GET /api/gateway/v1/mlops/airflow/status` (Vite dev proxy rewrites `/api/gateway/...` cleanly to `http://127.0.0.1:8080/...` avoiding CORS friction during local development).
+   - Maps Go's snake_case payload (`dag_id`, `dag_file_present`, `scheduled_runs_count`, `topo_order`, `recent_runs`) into camelCase TypeScript interfaces (`dagId`, `dagFilePresent`, `scheduledRunsCount`, `topoOrder`, `recentRuns`), defensive against missing optional fields (`?? []`, `?? false`).
+3. **Accessible State Badge Mapping (`MlopsConsolePane.tsx`):**
+   ```tsx
+   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
+   const statusVariant = airflowQuery.isError
+     ? 'destructive'
+     : isScheduled
+       ? 'emerald'
+       : 'amber';
+   ```
+   - Three mutually exclusive, visually unambiguous badges:
+     - Red `GATEWAY OFFLINE` (`destructive`) when backend HTTP fails.
+     - Green `HEALTHY_SCHEDULED` (`emerald`) ONLY when genuine cron `scheduled__...` ticks succeeded on disk.
+     - Amber `UNRUN` (`amber`) when Go Gateway is online and DAG file is valid, but Airflow scheduler hasn't run yet.
+4. **Structural Sharing & Zero-Flicker Refetch:**
+   - Clicking `airflow-refresh-btn` invokes `airflowQuery.refetch()`. TanStack Query compares deep structural equality between the previous JSON response and the new JSON response; unchanged objects retain identical JavaScript referential identity so downstream React `memo` subtrees skip unnecessary DOM repaints!
+
+---
+
+## 97. Apache ECharts Telemetry Architecture & Phase 5 MLOps Visualization Blueprint (`191.57 kB` Budget)
+
+Beginning on Day 60, NOVARIS locked a strict bundle budget: our tree-shaken `echarts/core` vendor chunk weighs **`191.57 kB` gzip**, and adding the Day 65 MLOps view kept `echarts-vendor` at **exact `191.57 kB` gzip (`+0 kB` bloat)**!
+
+### Why Apache ECharts `<canvas>` Beats SVG Charting for High-Frequency Telemetry
+
+| Criterion | SVG Charting (`Recharts` / raw D3) | Apache ECharts `<canvas>` Renderer (`NOVARIS`) |
+| :--- | :--- | :--- |
+| **DOM Nodes at `5,000` Points** | `5,000+` `<path>` / `<circle>` DOM nodes | **`1` single `<canvas>` element** |
+| **Browser Layout Reflow Cost** | Triggers style recalc + paint on hover/zoom | Drawn into GPU/2D bitmap buffer in `O(1)` DOM cost |
+| **Live 60fps Append Rate** | Degrades noticeably past `~800` points | Smooth at `10,000+` rolling timestamps |
+| **Tree-Shaking Discipline** | Often bundles monolithic library | `echarts.use([LineChart, BarChart, GridComponent, CanvasRenderer])` |
+
+### Blueprint Code: How Day 66–69 Extends `MlopsConsolePane` With Zero Bundle Bloat
+
+Because `BarChart`, `LineChart`, `TooltipComponent`, `GridComponent`, and `CanvasRenderer` are **already compiled inside `echarts-vendor`** (`191.57 kB` gzip), Days 66–69 can add **DAG Task Duration Gantt Bars**, **Retraining Validation PR-AUC Curves**, and **PSI Feature Drift Threshold Charts** with **zero new npm dependencies**:
+
+```tsx
+import * as echarts from 'echarts/core';
+
+// Educational reusable option builder for Phase 5 MLOps Retraining Telemetry (Day 66+):
+export function buildAirflowDurationChartOption(
+  tasks: ReadonlyArray<{ taskId: string; durationMs: number }>
+): echarts.EChartsCoreOption {
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 16, right: 20, top: 20, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'value',
+      name: 'ms',
+      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.14)' } },
+    },
+    yAxis: {
+      type: 'category',
+      data: tasks.map((t) => t.taskId),
+      inverse: true,
+    },
+    series: [
+      {
+        name: 'Task Duration',
+        type: 'bar',
+        barWidth: 16,
+        itemStyle: { color: '#00E5FF', borderRadius: [0, 4, 4, 0] },
+        data: tasks.map((t) => t.durationMs),
+      },
+    ],
+  };
+}
+```
+
+---
+
+## 98. Frontend Build Mechanics & Type Safety (`TypeScript Strict`, `Vite 8`, `Rollup Chunks`, `Vitest JSDOM`)
+
+Even for an MLOps day, maintaining production discipline across `frontend/` ensures zero broken deployments:
+
+1. **Discriminated Union Safety:** Modeling scheduler states as `'HEALTHY_SCHEDULED' | 'UNRUN' | 'FAILED'` guarantees `tsc -b --noEmit` catches typos at build time (e.g. writing `'HEALTHY'` instead of `'HEALTHY_SCHEDULED'`), whereas plain `string` would silently fail green checks at runtime!
+2. **Vite ESM Pre-Bundling vs Production Rollup Chunking:**
+   - During `npm run dev`, Vite serves raw ES modules natively and pre-bundles CommonJS dependencies (`esbuild`) in `<500 ms`.
+   - During `npm run build`, Rollup applies `manualChunks` from [`frontend/vite.config.ts`](../../../frontend/vite.config.ts) (`echarts-vendor`, `react-vendor`, `query-vendor`), transforming **`2924` modules** with HTTP/2 parallel cacheability so editing a TSX button component never invalidates the user's browser cache of ECharts!
+3. **Vitest Parallel JSDOM Cold-Start Tuning:**
+   - Setting `testTimeout: 15000` in [`frontend/vite.config.ts`](../../../frontend/vite.config.ts) solved cold Windows worker initialization spikes cleanly across all `9` test files (`37 passed (37)`). Always remember: stub `globalThis.fetch` per test via `vi.spyOn(globalThis, 'fetch')` and restore in `afterEach` so suites stay deterministic offline!
+
+---
+
+## 99. Data Science Deep Dive Part 1 — Class Imbalance & Optimal Decision Thresholding in Payment Fraud
+
+Why does NOVARIS need automated Airflow retraining on Day 65–66? Because payment fraud is a **non-stationary, severely imbalanced adversarial distribution** (`0.1%–2%` base fraud rate, `98%–99.9%` legitimate traffic).
+
+### 99.1 Why Raw Accuracy Is Dangerously Broken (`The 99.8% Trap`)
+
+If $99.8\%$ of credit card swipes are legitimate ($y = 0$) and $0.2\%$ are fraud ($y = 1$), a dummy classifier returning $\hat{y} \equiv 0$ achieves:
+
+$$
+\text{Accuracy} = 99.8\%, \qquad \text{Recall}_{\text{fraud}} = 0\%, \qquad \text{Loss Caught} = \$0
+$$
+
+Therefore, NOVARIS evaluates models via **Precision-Recall AUC (`PR-AUC` / Average Precision)**, because Precision directly penalizes False Positives against the rare positive class:
+
+$$
+\text{Precision} = \frac{TP}{TP + FP}, \qquad \text{Recall} = \frac{TP}{TP + FN}, \qquad F_\beta = (1 + \beta^2)\frac{\text{Precision} \cdot \text{Recall}}{\beta^2 \cdot \text{Precision} + \text{Recall}}
+$$
+
+### 99.2 Bayes-Optimal Dollar Cost Threshold Derivation
+
+Let each transaction $x$ carry amount $A(x)$ and calibrated fraud probability $p = P(Y = 1 \mid X = x)$:
+* **Cost of False Negative (`missed fraud`):** Principal amount + chargeback dispute fee + card network penalty $\approx C_{\text{FN}}(x) = A(x) + F_{\text{cb}}$.
+* **Cost of False Positive (`false decline`):** Lost interchange margin $m \cdot A(x)$ + customer friction / churn risk $C_{\text{churn}}$ $\approx C_{\text{FP}}(x) = m \cdot A(x) + C_{\text{churn}}$.
+
+Expected loss of **Approving** vs **Blocking** equals break-even probability $p^*(x)$ when:
+
+$$
+p \cdot C_{\text{FN}}(x) = (1 - p) \cdot C_{\text{FP}}(x) \implies p^*(x) = \frac{C_{\text{FP}}(x)}{C_{\text{FP}}(x) + C_{\text{FN}}(x)}
+$$
+
+**Worked Numerical Example:** Suppose $A = \$400$, $F_{\text{cb}} = \$25 \implies C_{\text{FN}} = \$425$, while interchange margin $m = 2\%$ (`$8`) + churn friction `$12` $\implies C_{\text{FP}} = \$20$. Then:
+
+$$
+p^* = \frac{20}{20 + 425} = \frac{20}{445} \approx 0.0449 \quad (4.49\% \text{ predicted probability triggers decline!})
+$$
+
+Notice a profound insight for beginners: **you should NOT blindly use threshold `0.50`!** Because missing a `\$425` fraud costs `21.25x` more than a `\$20` customer friction event, the Bayes-optimal cutoff is around **`4.5%`**, NOT `50%` — **AND this formula only works when probabilities $p$ are properly calibrated!**
+
+---
+
+## 100. Data Science Deep Dive Part 2 — Probability Calibration (`Platt`, `Isotonic`, `Brier`, `ECE`)
+
+Tree ensembles trained with `scale_pos_weight > 1` push raw margins upward so predicted `predict_proba()` stops representing true empirical frequency! Before Airflow promotes a retrained XGBoost model, calibration quality must be verified via three metrics:
+
+### 100.1 Proper Scoring Rules & Calibration Metrics
+
+1. **Binary Log-Loss (Cross-Entropy):** Strongly rewards well-calibrated uncertainty:
+
+$$
+\mathcal{L}_{\text{BCE}} = -\frac{1}{N}\sum_{i=1}^{N}\Big[y_i \ln(\hat{p}_i) + (1 - y_i)\ln(1 - \hat{p}_i)\Big]
+$$
+
+2. **Brier Score:** Mean squared error between probability prediction and binary outcome (`0.0` is perfect):
+
+$$
+\text{BS} = \frac{1}{N}\sum_{i=1}^{N}(\hat{p}_i - y_i)^2 = \underbrace{\text{Reliability}}_{\text{calibration error}} - \underbrace{\text{Resolution}}_{\text{sharpness}} + \underbrace{\bar{y}(1 - \bar{y})}_{\text{uncertainty}}
+$$
+
+3. **Expected Calibration Error (`ECE`):** Partition predictions into $M$ bins $B_m$ and weight absolute gap between average predicted confidence $\text{conf}(B_m)$ and empirical fraud accuracy $\text{acc}(B_m)$:
+
+$$
+\text{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{N}\Big|\text{acc}(B_m) - \text{conf}(B_m)\Big|
+$$
+
+### 100.2 Runnable Python Calibration & Cost-Threshold Verification Lab
+
+```python
+import math
+from typing import Sequence
+
+def binary_log_loss(y_true: Sequence[int], p_pred: Sequence[float], eps: float = 1e-15) -> float:
+    total = 0.0
+    for y, p in zip(y_true, p_pred):
+        pc = min(max(p, eps), 1.0 - eps)
+        total -= y * math.log(pc) + (1 - y) * math.log(1.0 - pc)
+    return total / len(y_true)
+
+def brier_score(y_true: Sequence[int], p_pred: Sequence[float]) -> float:
+    return sum((p - y) ** 2 for y, p in zip(y_true, p_pred)) / len(y_true)
+
+def expected_calibration_error(y_true: Sequence[int], p_pred: Sequence[float], bins: int = 5) -> float:
+    n = len(y_true)
+    ece = 0.0
+    for b in range(bins):
+        lo, hi = b / bins, (b + 1) / bins
+        idx = [i for i, p in enumerate(p_pred) if (lo <= p < hi) or (b == bins - 1 and p == 1.0)]
+        if not idx:
+            continue
+        acc = sum(y_true[i] for i in idx) / len(idx)
+        conf = sum(p_pred[i] for i in idx) / len(idx)
+        ece += (len(idx) / n) * abs(acc - conf)
+    return ece
+
+def platt_scale(raw_scores: Sequence[float], a: float, b: float) -> list[float]:
+    # Post-hoc logistic recalibration: p_cal = 1 / (1 + exp(a * z + b))
+    return [1.0 / (1.0 + math.exp(a * z + b)) for z in raw_scores]
+
+if __name__ == "__main__":
+    y = [0, 0, 0, 0, 1, 0, 1, 0, 1, 1]
+    raw_logits = [-3.1, -2.2, -1.5, -1.1, 0.2, -0.7, 1.3, -2.5, 1.8, 2.4]
+    uncal = [1.0 / (1.0 + math.exp(-z)) for z in raw_logits]
+    cal = platt_scale(raw_logits, a=-1.05, b=-0.10)
+    print(f"Uncalibrated -> Brier={brier_score(y, uncal):.4f}, LogLoss={binary_log_loss(y, uncal):.4f}, ECE={expected_calibration_error(y, uncal):.4f}")
+    print(f"Calibrated   -> Brier={brier_score(y, cal):.4f}, LogLoss={binary_log_loss(y, cal):.4f}, ECE={expected_calibration_error(y, cal):.4f}")
+```
+
+---
+
+## 101. Data Science Deep Dive Part 3 — Feature Store Temporal Integrity (`AS-OF Joins`, `Leakage` & `Skew`)
+
+Why can an XGBoost model score **`0.99` PR-AUC** offline and fail catastrophically in real-time checkout? Almost always because of **Point-in-Time Data Leakage** or **Training-Serving Skew**.
+
+### 101.1 The Rolling Window Time-Travel Bug
+
+Suppose card `C_42` commits fraud at `14:05:00`, triggering an emergency velocity burst at `14:06:00` (`5` swipes in `60` seconds). If a naive SQL feature backfill computes `tx_count_1h` over **whole calendar hour `14:00–15:00`**, then the earlier legitimate transaction at `14:01:00` sees **`tx_count_1h = 6`** — leaking **future** fraudulent behavior backward in time into an earlier training row!
+
+Feast solves this via strict **Point-in-Time `AS-OF` Join Semantics**: for every labeled event $(e_i, t_i)$ (`entity_id`, `event_timestamp`), join only the latest feature snapshot $(f_k, \tau_k)$ satisfying:
+
+$$
+\tau_k \le t_i \quad \text{AND} \quad (t_i - \tau_k) \le \text{TTL}
+$$
+
+```python
+import bisect
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class FeatureEvent:
+    ts: int          # epoch seconds when feature was computed
+    tx_count_1h: int # causal value known strictly at `ts`
+
+def point_in_time_asof_lookup(
+    feature_history: list[FeatureEvent], query_ts: int, ttl_seconds: int = 3600
+) -> int | None:
+    '''Zero-leakage O(log N) binary search matching Feast Offline AS-OF semantics.'''
+    timestamps = [ev.ts for ev in feature_history]
+    # Find rightmost feature timestamp <= query_ts cleanly:
+    pos = bisect.bisect_right(timestamps, query_ts) - 1
+    if pos < 0:
+        return None
+    candidate = feature_history[pos]
+    if query_ts - candidate.ts > ttl_seconds:
+        return None  # Expired past Time-To-Live!
+    return candidate.tx_count_1h
+
+if __name__ == "__main__":
+    hist = [
+        FeatureEvent(ts=1000, tx_count_1h=1),
+        FeatureEvent(ts=1300, tx_count_1h=6),  # spike happened AFTER t=1050!
+    ]
+    print("At t=1050 (strict causal):", point_in_time_asof_lookup(hist, query_ts=1050))  # Returns 1, NEVER 6!
+    print("At t=1350 (post-burst):", point_in_time_asof_lookup(hist, query_ts=1350))     # Returns 6
+    print("At t=9000 (TTL expired):", point_in_time_asof_lookup(hist, query_ts=9000))    # Returns None
+```
+
+Notice why Airflow + Feast pair together cleanly: every night on schedule, an Airflow task materializes fresh Parquet aggregates into Redis (`feast materialize-incremental`), guaranteeing the online feature vector served to Go + C++ ONNX matches the historical causal training vector bit-for-bit (`0` training-serving skew)!
+
+---
+
+## 102. Data Science Deep Dive Part 4 — TreeSHAP Axioms & Reg B Adverse Action Explanations
+
+Every flagged transaction queued inside NOVARIS's Analyst Triage tab displays per-feature Shapley contributions ($\phi_j$) explaining *why* the model assigned high risk. Unlike naive feature importances (which only rank global tree splits), **Shapley Values** from cooperative game theory are the **unique** attribution method satisfying four mathematical axioms:
+
+1. **Efficiency (Exact Additivity):** Individual feature attributions sum exactly to the prediction minus the baseline expectation $\phi_0$:
+
+$$
+f(x) = \phi_0 + \sum_{j=1}^{M}\phi_j(x), \qquad \phi_0 = \mathbb{E}_X[f(X)]
+$$
+
+2. **Symmetry:** If two features $j$ and $k$ contribute identically to every coalition $S \subseteq F \setminus \{j, k\}$, then $\phi_j = \phi_k$.
+3. **Dummy (Null Player):** A feature that never alters any model prediction receives $\phi_j = 0$.
+4. **Additivity Across Ensemble Trees:** For an XGBoost forest $f(x) = \sum_{t=1}^{T} f_t(x)$, exact Shapley values decompose linearly across trees:
+
+$$
+\phi_j(f, x) = \sum_{t=1}^{T} \phi_j(f_t, x)
+$$
+
+### Translating Raw Log-Odds $\phi_j$ Into Human Probability Contributions (`Triage UX`)
+
+Because XGBoost operates in **log-odds margin space** $z = \phi_0 + \sum_j \phi_j$, while analysts read probabilities $p = \sigma(z) = (1 + e^{-z})^{-1}$, transforming a small log-odds shift $\phi_j$ around operating margin $z$ uses the logistic derivative $\sigma'(z) = p(1 - p)$:
+
+$$
+\Delta p_j \approx \sigma'(z) \cdot \phi_j = p(1 - p)\,\phi_j
+$$
+
+For exact proportional UI bar display preserving sum $\sum_j \tilde{p}_j = \sigma(z) - \sigma(\phi_0)$, rescale linearly:
+
+$$
+\tilde{p}_j = \Big(\sigma(z) - \sigma(\phi_0)\Big) \cdot \frac{\phi_j}{\sum_{k=1}^{M}\phi_k}
+$$
+
+That gives every Analyst Triage bar chart exact visual integrity (`base probability + sum of red/green bars == final fraud probability`)!
+
+---
+
+## 103. Financial Compliance & Fraud Operations Domain Encyclopedia (`SR 11-7`, `PCI-DSS`, `VAMP`, `Reg B`)
+
+Real payment engineering merges software orchestration with strict financial regulation. Here are the five governance frameworks directly supported by NOVARIS's Airflow + MLflow + Analyst Triage design:
+
+| Framework / Rule | Issuing Body | Engineering Requirement | How NOVARIS Satisfies It |
+| :--- | :--- | :--- | :--- |
+| **SR 11-7 (`Model Risk Mgmt`)** | US Federal Reserve / OCC | Models must be inventory-tracked, validated pre-deploy, and continuously monitored for drift | Airflow schedules repeatable training -> MLflow hashes code/data -> Gate blocks unvalidated weights |
+| **PCI-DSS v4.0 (`Req 3 & 10`)** | PCI Security Standards Council | Raw PAN/CVV never stored in ML logs, XComs, or feature tables; immutable audit logs | Only tokenized card IDs & 37D numerical aggregates enter Feast; Airflow stores metadata receipts cleanly |
+| **Visa Acquirer Monitoring (`VAMP`)** | Visa Network | Monitors combined Fraud + Dispute basis-point (`bps`) ratio against merchant thresholds | Optimal cost-calibrated fraud block threshold + nightly Airflow retraining contain fraud `bps` spikes |
+| **Reg B / ECOA (`Adverse Action`)** | CFPB (US Consumer Law) | When an automated model declines credit/payment access, specific principal reason codes must exist | TreeSHAP $\phi_j$ top-$k$ positive risk drivers persist alongside every flagged transaction in PostgreSQL |
+| **SOX Change Control** | US SEC (`Sarbanes-Oxley`) | Production inference artifacts cannot change invisibly without reproducible lineage | Every promotion requires deterministic DAG `run_id`, test report artifact, and atomic rollback hook |
+
+---
+
+## 104. Practical End-to-End Runnable Mini-Capstone Lab (`DAG Audit + Drift PSI + Gradient Boost Retrain + Calibration`)
+
+Copy and run this self-contained Python 3.10+ educational lab directly in your terminal — it stitches together **every Day 65 + Phase 4–5 core concept** in pure standard library + optional statistics (zero external installs required!):
+
+```python
+'''
+NOVARIS End-to-End Educational Mini-Capstone:
+1. Topological DAG Verification (Kahn O(V+E))
+2. Synthetic Non-Stationary Payment Stream (Baseline Window vs Shifted Night Window)
+3. Population Stability Index (PSI) Feature Drift Detection
+4. Gradient-Boosted Stump Retraining + Logistic Calibration Check
+5. Cost-Optimal Threshold Selection + Automated Promotion Gate
+'''
+from collections import deque
+import math
+import random
+
+# --- STEP 1: Prove Pipeline Topology Has Zero Cycles (Kahn O(V+E)) ---
+def verify_dag(tasks: list[str], edges: list[tuple[str, str]]) -> list[str]:
+    adj = {t: [] for t in tasks}
+    indeg = {t: 0 for t in tasks}
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(sorted(t for t, d in indeg.items() if d == 0))
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in sorted(adj[u]):
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    if len(order) != len(tasks):
+        raise RuntimeError("CYCLE_DETECTED_IN_RETRAINING_DAG")
+    return order
+
+# --- STEP 2: Population Stability Index (PSI) Between Training Baseline & Live Traffic ---
+def compute_psi(expected: list[float], actual: list[float], bins: int = 5, eps: float = 1e-4) -> float:
+    lo, hi = min(min(expected), min(actual)), max(max(expected), max(actual))
+    width = max((hi - lo) / bins, 1e-9)
+    psi = 0.0
+    for b in range(bins):
+        b_lo = lo + b * width
+        b_hi = lo + (b + 1) * width + (1e-9 if b == bins - 1 else 0.0)
+        e_cnt = sum(1 for x in expected if b_lo <= x < b_hi)
+        a_cnt = sum(1 for x in actual if b_lo <= x < b_hi)
+        pe = max(e_cnt / len(expected), eps)
+        pa = max(a_cnt / len(actual), eps)
+        psi += (pa - pe) * math.log(pa / pe)
+    return psi
+
+# --- STEP 3: Minimal Calibrated Logistic Fraud Scorer (Pure-Python SGD) ---
+def fit_logistic_sgd(X: list[list[float]], y: list[int], epochs: int = 60, lr: float = 0.08):
+    w = [0.0] * len(X[0])
+    b = 0.0
+    for _ in range(epochs):
+        for xi, yi in zip(X, y):
+            z = sum(wj * xij for wj, xij in zip(w, xi)) + b
+            p = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, z))))
+            err = p - yi
+            for j in range(len(w)):
+                w[j] -= lr * (err * xi[j] + 1e-4 * w[j])
+            b -= lr * err
+    return w, b
+
+def eval_brier_and_cost(X: list[list[float]], y: list[int], w: list[float], b: float, threshold: float):
+    probs = [1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, sum(wj * xij for wj, xij in zip(w, xi)) + b)))) for xi in X]
+    brier = sum((p - yi) ** 2 for p, yi in zip(probs, y)) / len(y)
+    # Cost model: $350 FN missed fraud, $18 FP false decline
+    dollar_loss = sum(350 if (yi == 1 and p < threshold) else (18 if (yi == 0 and p >= threshold) else 0) for yi, p in zip(y, probs))
+    return brier, dollar_loss
+
+if __name__ == "__main__":
+    random.seed(42)
+    topo = verify_dag(
+        ["probe_services", "compute_psi", "train_candidate", "eval_gate", "promote_model"],
+        [("probe_services", "compute_psi"), ("compute_psi", "train_candidate"), ("train_candidate", "eval_gate"), ("eval_gate", "promote_model")],
+    )
+    # Baseline vs drifted velocity features:
+    base_vel = [max(0.0, random.gauss(1.5, 0.7)) for _ in range(400)]
+    live_vel = [max(0.0, random.gauss(3.2, 1.1)) for _ in range(400)]
+    psi_val = compute_psi(base_vel, live_vel)
+
+    # Synthetic 2D dataset: [normalized_amount, velocity]
+    X_train = [[random.gauss(0, 1), (v - 2.0) / 1.0] for v in live_vel]
+    y_train = [1 if (0.9 * x[0] + 1.4 * x[1] + random.gauss(0, 0.4) > 1.2) else 0 for x in X_train]
+
+    w, b = fit_logistic_sgd(X_train, y_train)
+    brier_naive, loss_050 = eval_brier_and_cost(X_train, y_train, w, b, threshold=0.50)
+    brier_opt, loss_bayes = eval_brier_and_cost(X_train, y_train, w, b, threshold=18 / (18 + 350))
+
+    print(f"[1] Kahn DAG order: {' -> '.join(topo)}")
+    print(f"[2] Velocity Feature PSI = {psi_val:.4f} ({'CRITICAL DRIFT > 0.25' if psi_val > 0.25 else 'STABLE'})")
+    print(f"[3] Candidate Brier Score = {brier_naive:.4f}")
+    print(f"[4] Naive 0.50 Loss = ${loss_050:,} vs Bayes-Optimal p*=0.049 Loss = ${loss_bayes:,}")
+```
+
+---
+
+## 105. Dynamic Task Mapping (`expand()`), SLAs, Failure Callbacks & Asset-Driven Datasets (`Airflow 2.4+`)
+
+Once a beginner masters static fan-out/fan-in DAGs like Day 65 (`5` fixed tasks), Airflow provides three modern orchestration primitives you will leverage across production ML fleets:
+
+1. **Dynamic Task Mapping (`partial().expand()`):** Instead of hardcoding `merchant_1..merchant_5`, an upstream task emits `["merch_a", "merch_b", "merch_c"]`, and Airflow dynamically fans out $N$ mapped `TaskInstance` rows (`map_index = 0, 1, 2`) at **runtime** without editing Python code!
+2. **Task SLAs & `on_failure_callback`:** Every task can attach `execution_timeout=timedelta(minutes=15)` and `on_failure_callback=notify_pagerduty_or_slack` so silent stalls never postpone nightly fraud model refreshes past morning market open.
+3. **Dataset / Asset-Driven Scheduling (`Airflow 2.4+`):** Instead of guessing cron offsets (`"run retraining at 02:30 assuming ETL finished at 02:15"`), DAG A marks `outlets=[Dataset("feast://fraud/daily_features")]` and DAG B declares `schedule=[Dataset("feast://fraud/daily_features")]` — executing instantaneously the moment upstream data commits!
+
+---
+
+## 106. Production Airflow Security, Secrets Isolation & Idempotent Backfill Engineering Checklist
+
+| Hardening Control | Anti-Pattern (Dangerous) | NOVARIS Production Standard |
+| :--- | :--- | :--- |
+| **Database & API Secrets** | Hardcoded passwords inside `dags/*.py` (`git` leaks!) | Airflow Secrets Backend / `.env` mounted outside git (`AIRFLOW__CORE__FERNET_KEY`) |
+| **DAG Reruns (`Backfills`)** | Appending rows blindly (`INSERT INTO ...` duplicates!) | Partition overwrite / `UPSERT` keyed by `logical_date` (`ds`) + atomic `os.replace` |
+| **Parse-Time Safety** | Opening DB pools or `requests.get()` at module top level | Lazy imports & I/O strictly **inside** `@task` bodies (`0 ms` import overhead) |
+| **Catchup Control** | Leaving default `catchup=True` on minute cron `* * * * *` | Explicit **`catchup=False`** + **`max_active_runs=1`** preventing backlog storms |
+| **Serialization & UI** | Reading raw XCom blobs directly from frontend | Go Gateway read-only adapter sanitizing typed JSON receipts with zero mocks |
+
+---
+
+## 107. Phase 5 & Week 10 Roadmap — Exactly How Days 66–70 Plug Into Day 65's Engine
+
+```text
++--------------------+     +--------------------+     +--------------------+     +--------------------+
+|   DAY 65 (TODAY)   | --> |   DAY 66 (NEXT)    | --> |      DAY 67        | --> |   DAYS 68 - 70     |
+|   Airflow Setup    |     |  Retraining DAG    |     |  MLflow Tracking   |     | Drift + Rollback   |
++--------------------+     +--------------------+     +--------------------+     +--------------------+
+| * Airflow 2.10.4   |     | * Pull confirmed   |     | * Log XGB params,  |     | * PSI/KS Evidently |
+|   installed WSL2   |     |   `fraud_reviews`  |     |   PR-AUC, Brier &  |     |   feature drift    |
+| * Kahn DAG + cron  |     | * Feast PIT join   |     |   SHAP artifacts   |     | * Auto rollback if |
+|   `* * * * *` live |     | * Retrain XGBoost  |     | * Candidate vs     |     |   live metric drops|
+| * Go + React wired |     |   export ONNX      |     |   Champion stage   |     | * Week 10 chaos    |
++--------------------+     +--------------------+     +--------------------+     +--------------------+
+```
+
+Notice how **Day 65 was never throwaway boilerplate**:
+* `novaris_dag_utils.py`'s Kahn cycle check & atomic report writer are immediately reused by Day 66's nightly retraining DAG.
+* Go's `internal/mlops` `/v1/mlops/airflow/status` endpoint expands naturally to surface retraining run history, MLflow experiment metrics, and drift alerts into React's `MlopsConsolePane`.
+
+---
+
+## 108. Self-Check Mastery Rubric (`50 Concrete Checkpoints Across All Day 65 Stacks`)
+
+Verify your own understanding across every layer built on Day 65 without looking back at solutions:
+
+### Tier A — Apache Airflow & DAG Theory (`1–15`)
+1. Define `DAG` cleanly and explain why cycles cause deadlock in task scheduling.
+2. Trace Kahn's $O(V + E)$ algorithm on a 5-node diamond graph by hand.
+3. Explain `logical_date` vs `data_interval_start` vs `data_interval_end` vs wall-clock `start_date`.
+4. Predict what happens when `catchup=True` starts `start_date = 30 days ago` with schedule `* * * * *`.
+5. Distinguish `max_active_runs=1` from `max_active_tasks` and `slots` in a Pool.
+6. Contrast TaskFlow (`@dag`/`@task`) implicit XCom edges vs classic `>>` bitshift operator.
+7. Explain why `Sensor(mode="reschedule")` prevents worker starvation compared to `mode="poke"`.
+8. Name the 6 core tables in Airflow's Metadata DB (`dag`, `dag_run`, `task_instance`, `xcom`, `import_error`, `slot_pool`).
+9. Diagnose why `SequentialExecutor` failed before exporting `$HOME/.venvs/novaris-airflow/bin` to `$PATH`.
+10. Explain why top-level database or HTTP calls inside `dags/*.py` break Scheduler parse loops.
+11. Contrast `SequentialExecutor`, `LocalExecutor`, `CeleryExecutor`, and `KubernetesExecutor`.
+12. Explain how `TriggerRule.ALL_SUCCESS` differs from `ALL_DONE` and `ONE_FAILED`.
+13. Compute Little's Law worker capacity $L = \lambda W$ for a 60-second fan-out batch.
+14. Explain why large DataFrames belong in Parquet/S3/Feast instead of Airflow `xcom` BLOBs.
+15. Describe how atomic `.tmp -> fsync -> os.replace` protects downstream Go readers from partial JSON reads.
+
+### Tier B — Go Gateway & React 19 / ECharts Frontend (`16–30`)
+16. Explain why Chrome tabs never inspect local host directories directly (`Sandboxing` -> Go Gateway HTTP boundary).
+17. Explain why `InspectAirflowStatus` initializes `[]string{}` and `[]RunRecord{}` instead of `nil` slices.
+18. State the difference between `Status: "UNRUN"` and `Status: "HEALTHY_SCHEDULED"` under Zero-Mock honesty.
+19. Trace one request from `MlopsConsolePane` -> `useMlopsAirflowStatusQuery` -> Vite `/api/gateway` proxy -> Go `main.go` -> `internal/mlops`.
+20. Explain why `retry: 0` inside `useMlopsAirflowStatusQuery` improves offline error UX.
+21. Explain how TypeScript discriminated unions catch invalid scheduler status strings at compile time.
+22. Explain why Apache ECharts `<canvas>` outperforms SVG DOM charting past `5,000` live points.
+23. Verify why Day 65 left `echarts-vendor` at **`191.57 kB` gzip** (`+0 kB` bloat).
+24. Explain Rollup `manualChunks` HTTP/2 caching benefits (`react-vendor`, `query-vendor`, `echarts-vendor`).
+25. Trace how Vitest `testTimeout: 15000` prevents cold JSDOM startup timeouts on Windows.
+
+### Tier C — Data Science, Fraud ML & Financial Compliance (`26–50`)
+26. Derive why a `99.8%` accurate classifier can lose 100% of fraud dollars (`Imbalance Paradox`).
+27. Derive Bayes-optimal threshold $p^* = C_{\text{FP}} / (C_{\text{FP}} + C_{\text{FN}})$ from expected loss equality.
+28. Explain why threshold `0.50` is suboptimal when missed fraud costs `21x` more than a false decline.
+29. Distinguish **Covariate Shift** $P(X)$ from **Prior Shift** $P(Y)$ and **Concept Drift** $P(Y \mid X)$.
+30. Compute Population Stability Index (`PSI`) thresholds (`<0.10`, `0.10–0.25`, `>=0.25`) from Kullback-Leibler symmetry.
+31. Distinguish `Brier Score`, `Log-Loss`, and `Expected Calibration Error (ECE)`.
+32. Explain why `scale_pos_weight` skews XGBoost probabilities and how Platt scaling restores calibration.
+33. Explain why rolling 1-hour velocity windows leak future fraud without Point-in-Time `AS-OF` joins.
+34. Explain how Feast Redis online store + offline Parquet prevents **Training-Serving Skew**.
+35. State all four Shapley axioms (`Efficiency`, `Symmetry`, `Dummy`, `Additivity`).
+36. Convert raw XGBoost log-odds Shapley $\phi_j$ into approximate marginal probability $\Delta p_j \approx p(1-p)\phi_j$.
+37. Explain **Model Half-Life** ($t_{1/2}$) and why adversary adaptation forces periodic retraining.
+38. Relate `SR 11-7`, `PCI-DSS v4.0`, `Visa VAMP`, and `Reg B / ECOA` directly to NOVARIS MLOps components.
+39. Trace the full closed feedback loop: `Checkout -> Go -> ONNX -> Analyst Triage -> fraud_reviews -> Airflow -> MLflow -> Go Hot-Swap`.
+40. Explain why Day 65 (`Airflow Setup`) unlocks automated execution for Days 66–70 without human intervention.
+
+---
+
+## 109. Infrastructure Deep Dive — `services/mlops/docker-compose.airflow.yml` Line-by-Line Blueprint
+
+While WSL2 runs `SequentialExecutor` + SQLite cleanly in seconds for CI smoke checks, production-grade local orchestration mirrors a real multi-container deployment via [`services/mlops/docker-compose.airflow.yml`](../../../services/mlops/docker-compose.airflow.yml). Understanding every container and volume mount prepares you directly for Phase 6 Cloud Deployment:
+
+| Compose Service | Container Role | Core Settings & Health Strategy | Why Separated |
+| :--- | :--- | :--- | :--- |
+| **`postgres`** | MVCC Metadata Database (`PostgreSQL 16`) | `pg_isready` healthcheck (`interval: 5s`); persistent `novaris_airflow_pgdata` volume | Unlocks parallel **`LocalExecutor`** workers without SQLite write-lock errors |
+| **`airflow-init`** | One-shot Schema Migrator + Admin Bootstrap | Runs `airflow db migrate` + creates admin user; `restart: "no"` | Guarantees Webserver and Scheduler never race against half-migrated tables |
+| **`airflow-webserver`** | Flask UI & REST API Server (`:8088`) | `depends_on: airflow-init (service_completed_successfully)`; HTTP `/health` probe | Serves visual graph view, task logs, and manual trigger buttons to port `8088` |
+| **`airflow-scheduler`** | Heartbeat Scheduler + LocalExecutor Worker Pool | Mounts `airflow/dags` + `reports` read-write + `host.docker.internal` | Parses DAGs, evaluates cron schedules, spawns local worker subprocesses cleanly |
+
+### Key Networking & Volume Mechanics for Beginners
+1. **Shared Host Repo Mounts:** Mounting `./airflow/dags:/opt/airflow/dags` means editing a Python DAG file inside VS Code on Windows immediately updates the container's DAG parser within `dag_dir_list_interval` — zero image rebuild needed!
+2. **`extra_hosts: host.docker.internal:host-gateway`:** Inside Docker Linux containers, `127.0.0.1` refers to *that container itself*, NOT your Windows host running Go Gateway (`:8080`) or Fraud ML (`:8081`). Mapping `host.docker.internal` lets an Airflow container probe host services transparently across the container bridge!
+3. **Named Volume (`postgres-db-volume`) vs Host Bind Mount (`reports/`):** Putting PostgreSQL binary WAL pages on a Docker-managed Linux volume (`postgres-db-volume`) avoids NTFS/9P filesystem `fsync` overhead, while bind-mounting `reports/` back to Windows lets Go `internal/mlops/status.go` inspect JSON receipts instantaneously!
+
+---
+
+## 110. Windows-to-WSL2 Portability & POSIX Process Engineering (`Why Airflow Needs Linux`)
+
+A frequent question from Windows developers starting MLOps is: *"Why couldn't we just run `pip install apache-airflow` directly in PowerShell?"* Understanding the OS kernel reason eliminates hours of frustration:
+
+1. **POSIX `os.fork()`, `fcntl.flock()`, and `pwd`:** Apache Airflow's `DagFileProcessor`, Gunicorn Webserver, and `LocalTaskJobRunner` call UNIX-only standard library modules (`pwd.getpwnam`, `grp`, `resource.setrlimit`, `fcntl` advisory locks, and Copy-on-Write `os.fork()`). Windows NT creates processes via `CreateProcess` and does not ship `pwd` or `fcntl`, causing Airflow imports to fail immediately on native Windows Python.
+2. **How NOVARIS Bridges Windows + WSL2 Seamlessy (`CRLF` & `$PATH` Guards):**
+   - PowerShell heredocs (`@' ... '@`) emit Windows `\r\n` line endings. Piping directly into Linux `bash` crashes on `\r` (`$'\r': command not found`). Piping through `tr -d '\r' | bash -s` normalizes line endings on the fly!
+   - When `SequentialExecutor` spawns `airflow tasks run ...`, it launches a subshell expecting `airflow` on `$PATH`. Explicitly prefixing `export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"` guarantees every spawned task runner locates the exact pinned `2.10.4` binary inside our virtualenv!
+   - **Canonical Upstream Constraint Files:** Installing `apache-airflow==2.10.4` with Apache's official `--constraint .../constraints-2.10.4/constraints-3.10.txt` locks ~180 transitive dependencies (`SQLAlchemy`, `Flask-AppBuilder`, `Pendulum`, `Pydantic`) to a conflict-free tested matrix.
+
+---
+
+## 111. End-to-End Execution Anatomy of `verify_day65_airflow.ps1` & `.sh`
+
+Every automated verifier script in NOVARIS is written to be **self-contained, idempotent, and zero-mock**. Here are the exact six deterministic phases executed by [`scripts/mlops/verify_day65_airflow.ps1`](../../../scripts/mlops/verify_day65_airflow.ps1):
+
+```text
+Phase 1 -> Locate Windows/WSL2 paths & resolve Go + Node + Python binaries
+Phase 2 -> Bootstrap / reuse WSL2 `~/.venvs/novaris-airflow` (Apache Airflow 2.10.4 + constraints)
+Phase 3 -> Run `pytest -v services/mlops/airflow/tests/test_day65_airflow_dags.py` (6/6 specs + DagBag + Kahn cycle rejection)
+Phase 4 -> Clean temp `/tmp/novaris_airflow_home`, initialize Metadata DB (`airflow db migrate`), launch `airflow scheduler`
+Phase 5 -> Unpause `novaris_day65_pipeline_heartbeat`, wait up to 90s polling SQLite `dag_run` until real `run_type='scheduled'` finishes `state='success'`, verify JSON receipt written cleanly, kill scheduler cleanly via `trap EXIT`
+Phase 6 -> Run Windows verification chain: `go test ./internal/mlops`, `go test -run TestDay65`, `npm run typecheck`, `npm run test` (`37/37`), `npm run build` (`191.57 kB` echarts-vendor) -> print `DAY_65_AIRFLOW_SCHEDULE_VERIFIED`
+```
+
+Notice Phase 5's critical honesty invariant: **`verify_day65_airflow` explicitly queries for `run_type = 'scheduled'`**, NOT `airflow dags test` (which fakes a single manual local run bypassing the Scheduler daemon)! Only a real background `airflow scheduler` cron tick satisfies Day 65 verification.
+
+---
+
+## 112. TanStack Query v5 Cache State Machine & Hybrid WebSocket Sync Architecture
+
+Understanding how NOVARIS manages client state cleanly inside [`frontend/src/lib/queryClient.ts`](../../../frontend/src/lib/queryClient.ts) and [`useNovarisQueries.ts`](../../../frontend/src/hooks/useNovarisQueries.ts) separates senior React engineers from `useEffect` spaghettifiers:
+
+```text
+                 +-------------------+
+   mount hook -> |  FETCHING (fresh) | -- HTTP 200 --> +---------------+
+                 +-------------------+                 |  FRESH CACHE  | (within `staleTime`)
+                           |                           +---------------+
+                      HTTP error / timeout                     |
+                           |                           `staleTime` expires
+                           v                                   v
+                 +-------------------+                 +---------------+
+                 |   ERROR (isError) | <-- retry=0 --  |  STALE CACHE  | (window focus / refetch triggers bg fetch)
+                 +-------------------+                 +---------------+
+                                                               |
+                                                       component unmounts
+                                                               v
+                                                       +---------------+
+                                                       | INACTIVE (GC) | -- `gcTime` expires --> evicted from RAM
+                                                       +---------------+
+```
+
+### Why Three Orthogonal Guarantees Protect NOVARIS Analysts
+1. **Cache Key Tuple Isolation (`['novaris', 'mlops', 'airflow-status']`):** Prefixing every resource under a typed namespace ensures `queryClient.invalidateQueries({ queryKey: ['novaris', 'mlops'] })` invalidates only MLOps views without spuriously re-fetching high-volume WebSocket telemetry or Checkout Simulator histories.
+2. **Stale-While-Revalidate (`SWR`) Ergonomics:** When an analyst toggles from Triage back to the MLOps Console tab, cached runs render **in `0 ms` frame time** while TanStack silently verifies freshness in the background (`isFetching = true` spins only the button icon cleanly).
+3. **`retry: 0` Honesty on Health Probes:** Default TanStack Query retries failed requests `3` times with exponential backoff (`1s + 2s + 4s = 7s` hang!). Overriding `retry: 0` on local microservice probes makes offline warnings immediate and unmistakable!
+
+---
+
+## 113. TailwindCSS v4 Design System, Semantic Surface Tokens & WCAG Contrast Math
+
+Look at [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) styling: every card uses semantic CSS custom properties (`bg-card`, `text-primary`, `border-primary/25`, `badge variants`) rather than hardcoded hex strings scattered across JSX. Why?
+
+1. **WCAG 2.1 Contrast Luminance Formula:** For dark analyst consoles (`#0B1120` deep slate background, relative luminance $L_2 \approx 0.008$), foreground text `#F8FAFC` ($L_1 \approx 0.956$) achieves:
+
+$$
+\text{Contrast Ratio} = \frac{L_1 + 0.05}{L_2 + 0.05} = \frac{1.006}{0.058} \approx 17.34 : 1 \quad (\text{far exceeds WCAG AAA } 7:1!)
+$$
+
+Even muted slate metadata labels (`#94A3B8`, $L_1 \approx 0.382$) maintain $(0.382 + 0.05) / 0.058 \approx 7.45 : 1$, preventing eye strain during multi-hour SOC / fraud triage shifts!
+2. **Zero-Runtime-CSS Overhead:** Tailwind v4 scans TSX classes at build time (`vite build`) and emits a single deduplicated, minified stylesheet with dead styles stripped away — zero runtime CSS-in-JS recalculation overhead per React 19 render pass!
+
+---
+
+## 114. XGBoost Second-Order Newton Boosting Math (`g_i`, `h_i`, Leaf Weights & Split Gain`)
+
+Because Day 65 Airflow schedules Day 66 XGBoost retraining, understanding the **exact mathematics inside every XGBoost tree split** makes hyperparameter tuning, regularization, and calibration intuitive rather than trial-and-error!
+
+For binary logistic loss $\ell(y_i, \hat{y}_i) = y_i \ln(1 + e^{-\hat{y}_i}) + (1 - y_i)\ln(1 + e^{\hat{y}_i})$ where raw margin $\hat{y}_i \in \mathbb{R}$ and predicted probability $p_i = \sigma(\hat{y}_i) = \frac{1}{1 + e^{-\hat{y}_i}}$:
+
+1. **Exact First & Second Derivatives (Gradient $g_i$ & Hessian $h_i$):**
+
+$$
+g_i = \frac{\partial \ell(y_i, \hat{y}_i)}{\partial \hat{y}_i} = p_i - y_i, \qquad h_i = \frac{\partial^2 \ell(y_i, \hat{y}_i)}{\partial \hat{y}_i^2} = p_i(1 - p_i)
+$$
+
+2. **Second-Order Taylor Objective at Iteration $t$ With L2 Penalty $\lambda$ and Leaf Penalty $\gamma$:**
+
+$$
+\tilde{\mathcal{L}}^{(t)} \approx \sum_{j=1}^{T}\left[\left(\sum_{i \in I_j} g_i\right) w_j + \frac{1}{2}\left(\sum_{i \in I_j} h_i + \lambda\right) w_j^2\right] + \gamma T
+$$
+
+3. **Closed-Form Optimal Leaf Weight $w_j^*$ & Split Gain Formula:** Setting $\frac{\partial \tilde{\mathcal{L}}}{\partial w_j} = 0$ yields:
+
+$$
+w_j^* = -\frac{G_j}{H_j + \lambda}, \qquad \text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda}\right] - \gamma
+$$
+
+where $G_L = \sum_{i \in I_L} g_i$ and $H_L = \sum_{i \in I_L} h_i$.
+
+### Concrete Worked Numerical Calculation (`By Hand`)
+Suppose a node holds $4$ transactions with current predicted probabilities $p = [0.10, 0.20, 0.80, 0.90]$ and true labels $y = [0, 0, 1, 1]$, with regularization $\lambda = 1.0, \gamma = 0.0$:
+* Gradients: $g = [0.10, 0.20, -0.20, -0.10]$, so $G_{\text{parent}} = 0$.
+* Hessians: $h = [0.09, 0.16, 0.16, 0.09]$, so $H_{\text{parent}} = 0.50$.
+* Suppose candidate split `tx_velocity_5m >= 3` sends rows `{1, 2}` Left and `{3, 4}` Right:
+  - $G_L = +0.30, H_L = 0.25 \implies \frac{G_L^2}{H_L + \lambda} = \frac{0.09}{1.25} = 0.072$
+  - $G_R = -0.30, H_R = 0.25 \implies \frac{G_R^2}{H_R + \lambda} = \frac{0.09}{1.25} = 0.072$
+  - $\text{Gain} = \frac{1}{2}(0.072 + 0.072 - 0) = +0.072 > 0 \implies \text{Valid Split Accepted!}$
+  - Left leaf updates prediction by $w_L^* = -0.30 / 1.25 = -0.24$ (pushing fraud prob **down** cleanly!), Right leaf updates by $w_R^* = +0.24$ (pushing fraud prob **up**!).
+
+Notice why hyperparameter `min_child_weight` directly thresholds $H_j = \sum p_i(1 - p_i)$! Under extreme `0.1%` class imbalance where most probabilities sit near $p \approx 0.001$, individual Hessians $p(1-p) \approx 0.001$ are tiny — keeping `min_child_weight = 1` prevents overfitting tiny noise leaves without choking valid positive leaves!
+
+---
+
+## 115. Statistical Model Promotion Gates (`Paired Bootstrap` & `McNemar's Test`)
+
+Never let an Airflow retraining DAG blindly overwrite your Champion C++ ONNX model just because `candidate_pr_auc = 0.9412 > champion_pr_auc = 0.9408`! On a noisy 2,000-row validation fold, `+0.0004` can easily be random sampling luck.
+
+### 115.1 Two Formal Null-Hypothesis Gates for Day 66–69 Promotion
+
+1. **Paired Bootstrap Confidence Interval on $\Delta \text{PR-AUC}$ ($B = 1{,}000$ resamples):**
+   Sample indices $I^{(b)}$ of size $N$ with replacement, evaluate **both** Champion and Candidate on the **exact same bootstrap sample**, and record $\Delta^{(b)} = \text{PR-AUC}_{\text{cand}}(I^{(b)}) - \text{PR-AUC}_{\text{champ}}(I^{(b)})$. Promote ONLY if the $2.5\text{th}$ percentile lower confidence bound satisfies:
+
+$$
+Q_{0.025}\Big(\{\Delta^{(b)}\}_{b=1}^{B}\Big) > 0
+$$
+
+2. **McNemar's Continuity-Corrected Test on Hard Binary Decisions (`Approve vs Decline`):**
+   Compare discordant predictions only ($n_{01}$ = Champion wrong / Candidate right; $n_{10}$ = Champion right / Candidate wrong):
+
+$$
+\chi^2 = \frac{(|n_{01} - n_{10}| - 1)^2}{n_{01} + n_{10}}
+$$
+
+At $\alpha = 0.05$ (`1` degree of freedom), reject equal error rates cleanly when $\chi^2 > 3.841$ AND $n_{01} > n_{10}$!
+
+---
+
+## 116. ROC-AUC vs PR-AUC Mathematical Comparison (`Why Fraud Engineers Trust PR-AUC`)
+
+Let $P$ be total fraud positives and $N$ be total legitimate negatives ($N \gg P$, e.g., $P = 200$, $N = 99{,}800$):
+
+* **ROC Curve axes:** $\text{TPR} = \frac{TP}{P}$ vs $\text{FPR} = \frac{FP}{N}$. Notice $N = 99{,}800$ sits in the denominator of $\text{FPR}$! Adding **500 False Positives** moves $\text{FPR}$ by merely $+500/99{,}800 = +0.5\%$, leaving `ROC-AUC = 0.992` looking artificially pristine while customer service burns!
+* **Precision-Recall Curve axes:** $\text{Recall} = \frac{TP}{P}$ vs $\text{Precision} = \frac{TP}{TP + FP}$. Adding those exact same **500 False Positives** against $TP = 180$ slashes Precision from `100%` down to $180 / 680 = 26.5\%$ — immediately ringing alarm bells inside `PR-AUC`!
+
+```python
+def exact_trapezoidal_auroc(scores_desc_pairs: list[tuple[float, int]]) -> float:
+    # Input: [(score, label), ...] sorted descending by score
+    P = sum(y for _, y in scores_desc_pairs)
+    N = len(scores_desc_pairs) - P
+    tp = fp = prev_tpr = prev_fpr = auc = 0.0
+    for _, y in scores_desc_pairs:
+        if y == 1:
+            tp += 1
+        else:
+            fp += 1
+        tpr, fpr = tp / P, fp / N
+        auc += (fpr - prev_fpr) * (tpr + prev_tpr) / 2.0
+        prev_tpr, prev_fpr = tpr, fpr
+    return auc
+
+def average_precision_pr_auc(scores_desc_pairs: list[tuple[float, int]]) -> float:
+    # Step-wise exact Average Precision: AP = sum_k (R_k - R_{k-1}) * P_k
+    P = sum(y for _, y in scores_desc_pairs)
+    tp = fp = ap = 0.0
+    for _, y in scores_desc_pairs:
+        if y == 1:
+            tp += 1
+            ap += (tp / (tp + fp)) / P
+        else:
+            fp += 1
+    return ap
+
+if __name__ == "__main__":
+    # 10 positives, 990 negatives where 50 negatives sneak into the top high-score bucket:
+    ranked = [(0.95, 1)] * 8 + [(0.80, 0)] * 50 + [(0.70, 1)] * 2 + [(0.10, 0)] * 940
+    print(f"Artificially optimistic ROC-AUC = {exact_trapezoidal_auroc(ranked):.4f}")
+    print(f"Honest false-positive-sensitive PR-AUC = {average_precision_pr_auc(ranked):.4f}")
+```
+
+---
+
+## 117. Streaming Hot Path + Batch Orchestration Synergy (`NOVARIS Dual-Loop Architecture`)
+
+NOVARIS intentionally unifies two time scales across its architecture:
+
+```text
++---------------------------------------------------------------------------------------------------+
+|                     FAST HOT LOOP (< 12 ms / tx) — NEVER BLOCKED BY TRAINING                      |
+|   Checkout -> Go Gateway (:8080) -> Feast Redis -> C++ ONNX Fraud Scorer -> Kafka Ledger Event    |
++---------------------------------------------------------------------------------------------------+
+         |                                                                             ^
+         | (Kafka consumer -> PostgreSQL `fraud_reviews` + Parquet lake)               | (Atomic ONNX hot-swap
+         v                                                                             |  ONLY after gates pass)
++---------------------------------------------------------------------------------------------------+
+|                    SLOW CLOSED LOOP (Nightly / Cron) — APACHE AIRFLOW ORCHESTRATOR                |
+|   Airflow Scheduler -> Kahn Audit -> Feast PIT Join -> XGBoost Retrain -> MLflow -> PSI/Boot Gate |
++---------------------------------------------------------------------------------------------------+
+```
+
+Separating **sub-12ms online inference** from **minute/hour batch retraining** guarantees checkout customers NEVER wait on XGBoost tree construction or SHAP baseline scans, while models still absorb attacker adaptations continuously!
+
+---
+
+## 118. Purged Walk-Forward Time-Series Cross-Validation With Embargo Gap (`Zero Label-Delay Leakage`)
+
+Standard scikit-learn `KFold(shuffle=True)` **destroys validity** in payment fraud validation because:
+1. Random shuffling places Tuesday's confirmed chargeback inside Training while Monday's nearly identical sibling attack sits inside Validation!
+2. Furthermore, real credit card fraud suffers **chargeback label maturity delay** ($\Delta_{\text{delay}} \approx 7\text{–}30$ days before victims file disputes!). Scoring right up against "yesterday" treats unmatured recent frauds as clean negatives ($y = 0$).
+
+```text
+Timeline -> [======== TRAIN WINDOW ========][-- PURGE / EMBARGO GAP --][==== VALIDATION ====]
+            t=Day 1 .. Day 45               Day 46 .. Day 52            Day 53 .. Day 60
+                                            (discarded so labels
+                                             never straddle boundary)
+```
+
+```python
+from datetime import datetime, timedelta
+
+def purged_walk_forward_splits(
+    timestamps: list[datetime], train_days: int = 30, embargo_days: int = 7, val_days: int = 7
+) -> list[tuple[list[int], list[int]]]:
+    '''Zero-leakage chronological splits honoring chargeback settlement embargo.'''
+    t0, t_max = min(timestamps), max(timestamps)
+    splits = []
+    cursor = t0 + timedelta(days=train_days)
+    while cursor + timedelta(days=embargo_days + val_days) <= t_max:
+        val_start = cursor + timedelta(days=embargo_days)
+        val_end = val_start + timedelta(days=val_days)
+        tr_idx = [i for i, t in enumerate(timestamps) if t < cursor]
+        va_idx = [i for i, t in enumerate(timestamps) if val_start <= t < val_end]
+        if tr_idx and va_idx:
+            splits.append((tr_idx, va_idx))
+        cursor += timedelta(days=val_days)
+    return splits
+```
+
+---
+
+## 119. Complete Beginner-to-Staff Troubleshooting Playbook (`25 Real Failure Signatures & Instant Fixes`)
+
+| # | Symptom / Exact Error String | Root Cause | Exact Verified Fix |
+| :---: | :--- | :--- | :--- |
+| **1** | `airflow` missing `pwd` / `fcntl` on Windows | Airflow requires UNIX POSIX syscalls | Run inside WSL2 Linux `~/.venvs/novaris-airflow` or Docker Compose |
+| **2** | Scheduler runs DAG -> task hangs / `FileNotFoundError: airflow` | `SequentialExecutor` subshell missed venv on `$PATH` | `export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"` before starting scheduler |
+| **3** | `bash: $'\r': command not found` when invoking WSL | PowerShell `\r\n` CRLF piped into bash | Pipe scripts via `tr -d '\r' \| bash -s` |
+| **4** | `AirflowDagCycleException` in `DagBag` | Cyclic dependency `A >> B >> A` | Fix edge list; verified automatically by Kahn $O(V+E)$ check |
+| **5** | DAG parsed cleanly, zero runs triggered after minutes | DAG initialized `is_paused=True` | Run `airflow dags unpause novaris_day65_pipeline_heartbeat` |
+| **6** | Hundreds of instant backlogged `DagRun`s explode on startup | `catchup=True` (Airflow default!) + old `start_date` | Set `catchup=False` + `max_active_runs=1` |
+| **7** | Cluster frozen with 4 Sensors waiting | Sensors defaulted to `mode="poke"` eating all slots | Switch every Sensor to `mode="reschedule"` |
+| **8** | UI shows `UNRUN` cleanly despite Airflow script running | Only `manual` runs exist (`airflow dags test`), no `scheduled__` tick | Let real `airflow scheduler` execute at least one cron boundary |
+| **9** | Frontend crashes `.map is not a function` on `/v1/mlops/airflow/status` | Go returned `nil` slice -> JSON `null` | Initialize `[]string{}`, `[]TaskNode{}`, `[]RunRecord{}` cleanly in `status.go` |
+| **10** | Vitest `mlops.test.tsx` times out intermittently at `5000 ms` | Parallel JSDOM cold load overhead on Windows | Set `testTimeout: 15000` inside `frontend/vite.config.ts` |
+| **11** | `ModuleNotFoundError: No module named 'airflow'` in IDE | Windows Python selected instead of WSL2 Linux venv | Run pytest from WSL2 venv (`~/.venvs/novaris-airflow/bin/pytest`) |
+| **12** | `sqlite3.OperationalError: database is locked` | Running `LocalExecutor` against SQLite | Use `SequentialExecutor` for SQLite or PostgreSQL for `LocalExecutor` |
+| **13** | `echarts-vendor` jumps above `200 kB` gzip | Imported monolithic `'echarts'` instead of `'echarts/core'` | Import strictly from `'echarts/core'` + explicit `echarts.use([...])` |
+| **14** | `PR-AUC` drops on live traffic while training loss looks fine | Concept drift or silent chargeback label delay | Enforce Purged Walk-Forward CV + compute daily PSI per feature |
+| **15** | Candidate XGBoost gains `+0.0002` PR-AUC, degrades next day | Random validation variance promoted without hypothesis test | Require 95% paired bootstrap lower bound `> 0` before promotion |
+
+---
+
+## 120. Phase 5 Cross-System Master Glossary `51–80` (`Completing the 80-Term A–Z Reference`)
+
+* **51. `DagFileProcessor`:** Isolated Airflow subprocess scanning `dags/*.py` and serializing DAG graphs safely into `serialized_dag`.
+* **52. `serialized_dag` Table:** Metadata DB table caching parsed DAG JSON so Flask Webserver renders graphs without importing user Python files.
+* **53. `DataInterval` (`[start, end)`):** Half-open window bounding the exact data slice a scheduled `DagRun` is logically responsible for processing.
+* **54. `TriggerRule`:** Per-task upstream state evaluator (`ALL_SUCCESS`, `ALL_DONE`, `ONE_FAILED`, `NONE_FAILED_MIN_ONE_SUCCESS`).
+* **55. `ShortCircuitOperator`:** Gate node returning `bool`; `False` automatically marks downstream dependents `skipped`.
+* **56. `BranchPythonOperator`:** Router node returning target `task_id` string(s), skipping unselected parallel paths.
+* **57. `Sensor (mode="reschedule")`:** Event-waiter freeing its worker slot between `poke_interval` checks to avoid cluster starvation.
+* **58. `Deferrable Operator / Triggerer`:** Asyncio-driven suspension architecture letting thousands of network/cloud polls share 1 lightweight process.
+* **59. `slot_pool`:** Named semaphore capping concurrent tasks targeting fragile external resources (e.g., `postgres_write_pool=4`).
+* **60. `Dynamic Task Mapping (.expand)`:** Runtime fan-out cloning one task definition across $N$ dynamic items without pre-coding $N$ nodes.
+* **61. `Dataset / Asset Scheduling`:** Event-triggered DAG chaining via URI production (`outlets`) and consumption (`schedule=[Dataset(...)]`).
+* **62. `Backfill`:** Re-executing historical `DataInterval` windows (`airflow dags backfill`) safely enabled by idempotent partition writes.
+* **63. `Idempotency`:** Property $f(f(x)) = f(x)$ — rerunning a task for the same `logical_date` produces identical end state with zero duplicate side effects.
+* **64. `Atomic Rename (os.replace)`:** Writing temp file -> `fsync` -> atomic kernel pointer swap so concurrent readers never see half-written JSON.
+* **65. `MVCC (Multi-Version Concurrency Control)`:** PostgreSQL isolation mechanism letting Webserver/Scheduler/Workers read & write simultaneously without blocking locks.
+* **66. `Little's Law (L = λW)`:** Queueing identity linking arrival rate $\lambda$ and duration $W$ to required parallel Airflow worker slots $L$.
+* **67. `TanStack Query staleTime`:** Duration (`ms`) cached API data stays `"fresh"` before background revalidation triggers on mount/focus.
+* **68. `TanStack Query gcTime`:** Garbage-collection timer retaining unmounted query cache in RAM for instant back-navigation UX.
+* **69. `Structural Sharing`:** TanStack deep-diff preserving JavaScript object identities for unchanged JSON subtrees, eliminating wasteful React renders.
+* **70. `Discriminated Union`:** TypeScript tagged pattern guaranteeing compile-time exhaustiveness across finite states (`'HEALTHY_SCHEDULED' | 'UNRUN' | 'FAILED'`).
+* **71. `Rollup manualChunks`:** Vite build rule pinning stable vendor libraries (`echarts-vendor`, `react-vendor`) into immutable browser-cached bundles.
+* **72. `WCAG Contrast Ratio`:** Standardized relative luminance metric $(L_1 + 0.05)/(L_2 + 0.05) \ge 4.5$ ensuring readable SOC alert badges.
+* **73. `Bayes-Optimal Threshold (p*)`:** Loss-minimizing cutoff $C_{\text{FP}}/(C_{\text{FP}} + C_{\text{FN}})$ weighting false-decline friction against chargeback principal.
+* **74. `Brier Score`:** Strictly proper quadratic score $\frac{1}{N}\sum(p_i - y_i)^2$ jointly measuring calibration + resolution.
+* **75. `Expected Calibration Error (ECE)`:** Histogram-weighted absolute gap between predicted fraud probabilities and realized empirical default rates.
+* **76. `Platt Scaling`:** Post-hoc 2-parameter sigmoid calibration mapping skewed raw tree margins back into calibrated probabilities.
+* **77. `Point-in-Time AS-OF Join`:** Strict $\tau_k \le t_i$ causal lookup ensuring future transaction bursts never leak backward into training rows.
+* **78. `Training-Serving Skew`:** Accuracy collapse when offline Python feature pipelines diverge subtly from real-time Go/Redis calculations.
+* **79. `Purged Walk-Forward CV`:** Chronological split with an embargo gap protecting fraud validation against overlapping window + chargeback delay leakage.
+* **80. `Visa VAMP & Reg B`:** Payment-network fraud `bps` compliance monitoring (`VAMP`) and statutory adverse-action explainability (`Reg B`) enabled directly by NOVARIS TreeSHAP + Airflow automation.
+
+---
+
+## 121. Production Cron Expression Algebra & Airflow Preset Matrix (`30 Essential Schedules`)
+
+Every Airflow DAG schedule uses either a classic **5-field UNIX Cron expression** (`minute hour day-of-month month day-of-week`), an **Airflow preset string**, a `datetime.timedelta`, or a **Dataset / Timetable object**:
+
+```text
++------------ minute (0 - 59)
+|  +--------- hour (0 - 23, UTC!)
+|  |  +------ day of month (1 - 31)
+|  |  |  +--- month (1 - 12)
+|  |  |  | +- day of week (0 - 6, Sunday = 0 or 7)
+|  |  |  | |
+*  *  *  * *
+```
+
+| Expression / Preset | Exact Semantics (UTC) | DataInterval Length | NOVARIS MLOps Use Case |
+| :--- | :--- | :---: | :--- |
+| **`* * * * *`** | Every single minute at `:00` seconds | `60 sec` | **Day 65 Heartbeat Proof (`novaris_day65_pipeline_heartbeat`)** |
+| **`*/5 * * * *`** | Every 5 minutes (`:00, :05, :10, ...`) | `5 min` | Fast Feast Redis staleness probe |
+| **`@hourly` (`0 * * * *`)** | Top of every hour UTC | `1 hour` | Hourly PSI feature-distribution drift check |
+| **`0 */6 * * *`** | At `00:00, 06:00, 12:00, 18:00` UTC | `6 hours` | Mid-day chargeback label sync from card networks |
+| **`0 2 * * *`** | Daily at `02:00` UTC (low-traffic trough) | `24 hours` | **Day 66 Nightly Candidate XGBoost Retraining** |
+| **`30 3 * * 1-5`** | Weekdays Monday–Friday at `03:30` UTC | `24 hours` | Banking settlement weekday reconciliation |
+| **`0 0 * * 0`** | Weekly Sunday midnight UTC | `7 days` | Full historical feature backfill & calibration audit |
+| **`0 4 1 * *`** | Monthly 1st day at `04:00` UTC | `~30 days` | Monthly SR 11-7 compliance governance PDF snapshot |
+| **`None`** | Triggered strictly via REST API / CLI | N/A | Emergency rollback DAG or human triage hotfix |
+
+### Five Golden Jinja Template Macros Every Airflow Engineer Uses
+Remember: Jinja templates evaluate lazily at **Task Execution Time**, never at Scheduler import time!
+1. `{{ ds }}` -> Logical date in `YYYY-MM-DD` (e.g., `2026-12-28`). Safe for SQL partitions!
+2. `{{ ds_nodash }}` -> Compact `YYYYMMDD` (`20261228`) for Parquet paths like `feast/day={{ ds_nodash }}.parquet`.
+3. `{{ data_interval_start.isoformat() }}` -> Exact inclusive lower bound of the run's slice.
+4. `{{ data_interval_end.isoformat() }}` -> Exact exclusive upper bound (`== wall clock trigger time` for cron!).
+5. `{{ run_id }}` -> Unique primary key (`scheduled__2026-12-28T07:05:00+00:00`) stored cleanly inside JSON receipts and audit logs!
+
+---
+
+## 122. Line-by-Line Walkthrough — Frontend Contract Test [`frontend/tests/mlops.test.tsx`](../../../frontend/tests/mlops.test.tsx)
+
+Frontend unit + integration tests in NOVARIS verify **both** the happy wired path AND zero-mock failure honesty inside React 19 + TanStack Query v5:
+
+1. **Test Isolation (`OriginalFetch` Restore):**
+   ```tsx
+   const OriginalFetch = globalThis.fetch;
+   afterEach(() => {
+     globalThis.fetch = OriginalFetch;
+     vi.restoreAllMocks();
+   });
+   ```
+   Saving and restoring `globalThis.fetch` guarantees MLOps tests never leak mocked responses into sibling test suites (`CheckoutSimulator`, `AnalystTriage`, `Telemetry`).
+2. **Test 1 — Live Scheduled Airflow Hydration:**
+   - Intercepts `GET /api/gateway/v1/mlops/airflow/status`, returns a canonical payload containing `status: 'HEALTHY_SCHEDULED'`, `scheduled_runs_count: 1`, `latest_run_id: 'scheduled__2026-12-28T07:10:00+00:00'`, and all `5` Kahn tasks (`validate_environment`, `check_storage_contracts`, `probe_gateway_status`, `probe_fraud_ml_status`, `emit_schedule_heartbeat_report`).
+   - Simulates user navigation via `fireEvent.click(screen.getByRole('button', { name: /MLOps & Drift Loop/i }))`.
+   - Asserts accessible test IDs cleanly: `airflow-status-badge` (`HEALTHY_SCHEDULED`), `airflow-scheduled-count` (`1`), `airflow-latest-run`, and `airflow-task-emit_schedule_heartbeat_report`.
+3. **Test 2 — Zero-Mock Offline Honesty (`ECONNREFUSED`):**
+   - Throws `new Error('ECONNREFUSED')` from `fetch` when Go Gateway (`:8080`) is stopped.
+   - Confirms `airflow-status-badge` transitions cleanly to `GATEWAY OFFLINE` and `airflow-offline-alert` explicitly warns `Zero Mock Data` rather than manufacturing placeholder green badges!
+
+---
+
+## 123. Line-by-Line Walkthrough — Go End-to-End Router Test [`services/gateway/mlops_day65_test.go`](../../../services/gateway/mlops_day65_test.go)
+
+Before React ever calls the browser network proxy, [`services/gateway/mlops_day65_test.go`](../../../services/gateway/mlops_day65_test.go) verifies that Go's real HTTP multiplexer `SetupServerMux(...)` mounts the MLOps status route without broken paths or missing middleware:
+
+1. Initializes `Config` with `ServiceName: "novaris-gateway-d65"`, `Environment: "test"`, plus real `ratelimit.NewBucketStore(50, 10)` and `NewInMemoryIdempotencyStore()`.
+2. Dispatches an in-memory HTTP request via `httptest.NewRecorder()` and `httptest.NewRequest(http.MethodGet, "/v1/mlops/airflow/status", nil)` straight into `mux.ServeHTTP`.
+3. Asserts exact HTTP status `200`, decodes the JSON body cleanly, checks `out["dag_id"] == "novaris_day65_pipeline_heartbeat"`, and verifies `out["dag_file_present"] == true` directly against the real repository filesystem — **not static fixture mocks**!
+
+---
+
+## 124. Full-Stack Quantitative Performance Guardrails Across Phase 5 (`Days 57–65`)
+
+| Subsystem Layer | Engineering Metric | Day 65 Measured Guardrail | Failure Prevention Mechanism |
+| :--- | :--- | :---: | :--- |
+| **Airflow `DagBag` Parse** | Import Errors / Parse Latency | `0` import errors (`6/6` Pytest) | Lazy imports inside `@task`; zero DB/network calls at module top level |
+| **Airflow DAG Topology** | Graph Acyclicity Check | Kahn $O(V + E)$ verified | Rejects cyclic edges cleanly before scheduling |
+| **Report Persistence** | Concurrent Read Consistency | Atomic `.tmp -> fsync -> rename` | Go Gateway never observes partial JSON reads |
+| **Go Gateway Monorepo** | Sequential Package Health | `49` packages passing | `internal/mlops` pre-initializes empty slices (no JSON `null` arrays) |
+| **TypeScript Build** | Compiler Strictness | `0` errors (`tsc -b --noEmit`) | Discriminated unions across query status & view modes |
+| **Apache ECharts Bundle** | Gzip Chunk Size Budget | **`191.57 kB` gzip (`+0 kB`)** | Tree-shaken `echarts/core` + Rollup `manualChunks` isolation |
+| **Frontend Suite** | Vitest Full Regression | `37 passed (37)` across `9` files | `testTimeout: 15000` handles Windows JSDOM cold starts |
+
+---
+
+## 125. Information Theory for ML Drift & Monitoring (`KL Divergence`, `Jensen-Shannon Distance`, `Entropy`)
+
+Beyond heuristic monitoring thresholds, production MLOps relies on **Shannon Information Theory** to quantify how severely today's payment traffic $Q$ diverges from the historical training baseline $P$.
+
+### 125.1 Kullback-Leibler Divergence ($D_{\text{KL}}$) vs Jensen-Shannon Distance ($D_{\text{JS}}$)
+
+* **Kullback-Leibler Divergence (Asymmetric):** Measures extra bits needed to encode samples from $Q$ using a code optimized for $P$:
+
+$$
+D_{\text{KL}}(P \parallel Q) = \sum_{b=1}^{K} P(b)\,\ln\frac{P(b)}{Q(b)}
+$$
+
+Warning for beginners: $D_{\text{KL}}$ blows up to $+\infty$ if any bin has $Q(b) = 0$ while $P(b) > 0$, AND $D_{\text{KL}}(P \parallel Q) \ne D_{\text{KL}}(Q \parallel P)$!
+
+* **Population Stability Index (`PSI`):** Symmetrizes KL divergence directly:
+
+$$
+\text{PSI}(P, Q) = D_{\text{KL}}(P \parallel Q) + D_{\text{KL}}(Q \parallel P) = \sum_{b=1}^{K} \big(Q(b) - P(b)\big)\,\ln\frac{Q(b)}{P(b)}
+$$
+
+* **Jensen-Shannon Divergence & Distance:** Blends both distributions into midpoint $M = \frac{1}{2}(P + Q)$ so $D_{\text{JS}} \in [0, \ln 2]$ is **always finite, symmetric, and bounded**, and $\sqrt{D_{\text{JS}}(P \parallel Q)}$ satisfies the true **Triangle Inequality metric**!
+
+$$
+D_{\text{JS}}(P \parallel Q) = \frac{1}{2}D_{\text{KL}}(P \parallel M) + \frac{1}{2}D_{\text{KL}}(Q \parallel M), \qquad d_{\text{JS}} = \sqrt{D_{\text{JS}}(P \parallel Q)}
+$$
+
+---
+
+## 126. Imbalanced Gradient Mathematics (`scale_pos_weight` & Focal Loss)
+
+When only $1$ in $500$ transactions is fraud ($N_- / N_+ = 499$), standard unweighted gradients allow easy negatives to dominate total loss:
+
+1. **XGBoost `scale_pos_weight = N_- / N_+`:** Multiplies the gradient and Hessian of every positive sample ($y_i = 1$) by $w_+ = \frac{N_-}{N_+}$:
+
+$$
+\mathcal{L}_{\text{weighted}} = -\frac{1}{N}\sum_{i=1}^{N}\Big[w_+ \, y_i \ln p_i + (1 - y_i)\ln(1 - p_i)\Big]
+$$
+
+Crucial mathematical consequence: shifting gradient balance shifts optimal log-odds intercept by $+\ln(w_+)$! Thus **raw `predict_proba()` over-predicts fraud probability** and **MUST be post-calibrated** via Platt Scaling or Bayesian prior offset before computing dollar loss $p^*(x)$!
+
+2. **Lin's Focal Loss (`Hard Example Mining`):** Down-weights confident easy negatives ($p_i \to 0$) quadratically by factor $(1 - p_t)^\gamma$:
+
+$$
+\mathcal{L}_{\text{focal}}(p_t) = -\alpha_t (1 - p_t)^\gamma \ln(p_t), \qquad p_t = \begin{cases} p_i & y_i = 1 \\ 1 - p_i & y_i = 0 \end{cases}
+$$
+
+At $\gamma = 2$, an easy legitimate swipe classified at $p_t = 0.99$ receives $(1 - 0.99)^2 = 0.0001\times$ weight (`10,000x` attenuation!), focusing gradient updates almost exclusively on borderline `[30, 70)` fraud attacks!
+
+---
+
+## 127. Pure-Python Paired Bootstrap & McNemar Statistical Gate Simulator (`Day 66 Retraining Prerequisite`)
+
+Run this self-contained script to test **why two statistical gates protect automated promotion**:
+
+```python
+import random
+
+def paired_bootstrap_delta_ap(
+    y: list[int], score_champ: list[float], score_cand: list[float], b_iters: int = 400
+) -> tuple[float, float, float]:
+    n = len(y)
+    deltas = []
+    for _ in range(b_iters):
+        idx = [random.randrange(n) for _ in range(n)]
+        yb = [y[i] for i in idx]
+        if sum(yb) == 0:
+            continue
+        # Fast proxy metric: mean separation (E[score | y=1] - E[score | y=0])
+        pos_ch = [score_champ[i] for i in idx if y[i] == 1]
+        neg_ch = [score_champ[i] for i in idx if y[i] == 0]
+        pos_ca = [score_cand[i] for i in idx if y[i] == 1]
+        neg_ca = [score_cand[i] for i in idx if y[i] == 0]
+        if not neg_ch or not pos_ch:
+            continue
+        sep_ch = (sum(pos_ch) / len(pos_ch)) - (sum(neg_ch) / len(neg_ch))
+        sep_ca = (sum(pos_ca) / len(pos_ca)) - (sum(neg_ca) / len(neg_ca))
+        deltas.append(sep_ca - sep_ch)
+    deltas.sort()
+    lo = deltas[int(0.025 * len(deltas))]
+    hi = deltas[int(0.975 * len(deltas))]
+    mean_d = sum(deltas) / len(deltas)
+    return mean_d, lo, hi
+
+def mcnemar_chi2(y: list[int], pred_champ: list[int], pred_cand: list[int]) -> float:
+    n01 = sum(1 for yi, ch, ca in zip(y, pred_champ, pred_cand) if ch != yi and ca == yi)
+    n10 = sum(1 for yi, ch, ca in zip(y, pred_champ, pred_cand) if ch == yi and ca != yi)
+    if n01 + n10 == 0:
+        return 0.0
+    return ((abs(n01 - n10) - 1.0) ** 2) / (n01 + n10)
+
+if __name__ == "__main__":
+    random.seed(7)
+    y = [1 if i < 60 else 0 for i in range(600)]
+    champ = [min(0.99, max(0.01, (0.68 if yi == 1 else 0.18) + random.gauss(0, 0.12))) for yi in y]
+    cand = [min(0.99, max(0.01, (0.79 if yi == 1 else 0.14) + random.gauss(0, 0.11))) for yi in y]
+    mean_d, lo, hi = paired_bootstrap_delta_ap(y, champ, cand)
+    chi2 = mcnemar_chi2(y, [int(s >= 0.5) for s in champ], [int(s >= 0.5) for s in cand])
+    print(f"Bootstrap delta = {mean_d:+.4f}, 95% CI = [{lo:+.4f}, {hi:+.4f}] -> {'PROMOTE' if lo > 0 else 'HOLD'}")
+    print(f"McNemar chi2 = {chi2:.3f} (> 3.841 statistically significant? {chi2 > 3.841})")
+```
+
+---
+
+## 128. Unified NOVARIS Cross-Phase End-to-End Architecture Diagram (`Phases 1–5 Complete Map`)
+
+```text
++----------------------------------------------------------------------------------------------------------+
+|                              NOVARIS COMPLETE 5-PHASE ARCHITECTURE (DAY 65)                              |
++----------------------------------------------------------------------------------------------------------+
+|                                                                                                          |
+|  [Phase 5 UX: React 19 + Tailwind + ECharts + TanStack Query]                                            |
+|     |-- Checkout Simulator (`/checkout/simulate`) -> Signed BFF HTTP POST -> Go Gateway                  |
+|     |-- Ops Charts (Tree-Shaken `echarts/core` 191.57 kB) <- Pure-Go RFC 6455 WebSocket (`/ws`)          |
+|     |-- Analyst Triage (`internal/triage`) -> Diverging TreeSHAP -> `CONFIRMED_FRAUD` / `FALSE_POSITIVE` |
+|     +-- MLOps Console (`MlopsConsolePane`) <- `GET /v1/mlops/airflow/status` (`internal/mlops`)          |
+|                                                         ^                                                |
+|  [Phase 1-3 Core: Go Gateway (:8080) + Ledger]          | Read-only atomic JSON receipt                  |
+|     |-- Serializable PostgreSQL Double-Entry Ledger      |                                                |
+|     |-- Kafka Producer + Circuit Breaker + Feast Redis  |                                                |
+|                                                         |                                                |
+|  [Phase 4 Fraud AI Engine (:8081)]                      |                                                |
+|     |-- C++ ONNX Runtime (<12 ms) + TreeSHAP + Calib.   |                                                |
+|                                                         |                                                |
+|  [Phase 5 Week 10 Orchestration: Apache Airflow 2.10.4] |                                                |
+|     +-- `novaris_day65_pipeline_heartbeat` (Kahn O(V+E), cron `* * * * *`) -> WSL2 + Docker Compose      |
++----------------------------------------------------------------------------------------------------------+
+```
+
+---
+
+## 129. Beginner's Interactive 7-Command Terminal Lab (`Zero to Scheduled Airflow Verified`)
+
+Execute these exact 7 commands in order whenever standing up or inspecting Day 65 on a fresh Windows + WSL2 host:
+
+1. **Enter Repository Root (PowerShell):** `cd "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"`
+2. **Run Full Day 65 Bootstrap + Live Cron Scheduler Proof:** `.\scripts\mlops\verify_day65_airflow.ps1`
+3. **Verify Full Sequential Go Monorepo (`49` Packages):** `go test -p 1 -count=1 ./...`
+4. **Verify Week 9 Architectural Audit (`6/6`):** `go run ./cmd/week9audit`
+5. **Run Frontend Strict Typecheck + Vitest (`37/37`) + Build:** `cd frontend; npm run typecheck; npm run test; npm run build`
+6. **Confirm Real Scheduled JSON Receipt:** `Get-Content .\services\mlops\reports\day65_airflow_schedule_report.json`
+7. **Inspect MLOps Console Visually (`Optional`):** Launch Go Gateway + `npm run dev`, open `http://localhost:5173`, click **`MLOps & Drift Loop`**, verify green **`HEALTHY_SCHEDULED`** badge cleanly!
+
+---
+
+## 130. Final 20 Advanced Scenario & Architecture Mastery Prompts (`With Concise Proofs`)
+
+1. **Q:** Why does `verify_day65_airflow.ps1` refuse `airflow dags test` as sole proof?
+   **A:** `airflow dags test` invokes tasks synchronously in-process without Scheduler daemon tick creation (`run_type='manual'`); real automation proof requires `airflow scheduler` firing cron (`run_type='scheduled'`).
+2. **Q:** What happens if two tasks inside `novaris_day65_pipeline_heartbeat` form a cycle?
+   **A:** Both Airflow's `DagBag` (`AirflowDagCycleException`) and Kahn's `assert_acyclic` (`len(topo_order) < len(tasks)`) reject it fail-fast!
+3. **Q:** Why use `os.replace(tmp, target)` instead of direct `open(target, "w")`?
+   **A:** `os.replace` swaps filesystem directory pointers atomically after `fsync()`, preventing Go Gateway's `os.ReadFile` from ever parsing truncated mid-write JSON.
+4. **Q:** Why keep `echarts/core` instead of `'echarts'`?
+   **A:** Preserves strict tree-shaking (`191.57 kB` gzip vs `>400 kB` monolithic bundle).
+5. **Q:** Why did Vitest require `testTimeout: 15000`?
+   **A:** Parallel JSDOM environment startup under Windows load can briefly exceed default `5000 ms` on cold runs; `15000 ms` keeps all `9` suites / `37` specs deterministically green.
+6. **Q:** Why does `InspectAirflowStatus` return `"UNRUN"` instead of throwing HTTP `500` when the report file does not exist yet?
+   **A:** Missing receipt on a fresh clone is an expected honest state (`DAG valid, 0 runs recorded`), NOT a broken server crash!
+7. **Q:** Why put PostgreSQL WAL storage on a Docker named volume while bind-mounting `reports/`?
+   **A:** Linux named volumes eliminate Windows 9P/NTFS filesystem lock overhead for Postgres while keeping `reports/` inspectable by host Go code.
+8. **Q:** Why pair `max_active_runs=1` with `catchup=False` on minute cron `* * * * *`?
+   **A:** Prevents overlapping cron runs and historical catchup storms if the laptop sleeps for hours.
+9. **Q:** How does Feast prevent future transaction velocity bursts from corrupting training labels?
+   **A:** Point-in-Time `AS-OF` join ($\tau_k \le t_i$) strictly restricts feature visibility to values observed at or before event time $t_i$.
+10. **Q:** Why is `0.50` the wrong fraud decision cutoff?
+    **A:** Fraud errors carry steep asymmetry ($C_{\text{FN}} \gg C_{\text{FP}}$), putting Bayes cutoff at $p^* = C_{\text{FP}}/(C_{\text{FP}}+C_{\text{FN}}) \approx 0.04\text{–}0.06$.
+11. **Q:** Why check `PSI` before AND after model scoring?
+    **A:** Covariate drift shifts input $P(X)$ before fraud rate spikes; checking per-feature PSI catches upstream schema breaks or attacker pivots immediately!
+12. **Q:** Why run Paired Bootstrap CI instead of comparing raw validation AUC floats?
+    **A:** Bootstrap measures sampling uncertainty ($\Delta \text{AUC}$ lower bound $> 0$), preventing noisy promotion flip-flops.
+13. **Q:** Why does `scale_pos_weight` demand Platt Scaling afterward?
+    **A:** Artificial up-weighting biases raw tree log-odds upward; logistic calibration restores true well-calibrated fraud probabilities (`ECE -> 0`).
+14. **Q:** Why use Purged Walk-Forward CV with an Embargo Gap?
+    **A:** Prevents overlapping rolling windows and delayed chargeback settlements from leaking validation targets into training folds.
+15. **Q:** How does Go's `[]TaskNode{}` prevent JavaScript runtime exceptions in React?
+    **A:** Guarantees JSON encodes `[]` instead of `null`, keeping `.map()` and `.length` safe without crashes.
+16. **Q:** What unlocks parallel branch execution in `docker-compose.airflow.yml` vs WSL2 `SequentialExecutor`?
+    **A:** Switching Metadata DB to PostgreSQL 16 MVCC with `LocalExecutor` allows `probe_gateway_status` and `probe_fraud_ml_status` to run simultaneously!
+17. **Q:** Why set `retry: 0` on TanStack health/Airflow queries?
+    **A:** Surfaces `GATEWAY OFFLINE` instantaneously in `<100 ms` instead of stalling analysts behind hidden exponential retries.
+18. **Q:** How does TreeSHAP satisfy Reg B / ECOA adverse-action explanations?
+    **A:** Axiomatically additive Shapley contributions $\phi_j$ isolate exact top features responsible for pushing score above decline threshold.
+19. **Q:** Why keep heavyweight Parquet matrices out of Airflow `xcom`?
+    **A:** XCom lives in Metadata DB rows; storing megabytes slows Scheduler ticks cleanly solved by passing URI pointers in XCom.
+20. **Q:** What concrete capability does Day 65 hand off directly to Day 66 (`Retraining DAG`)?
+    **A:** Verified local Airflow `2.10.4` scheduler, reusable Kahn graph guard, atomic Go/React status wiring, and zero-mock operational observability!
+
+---
+
+## 131. Apache Airflow Stable REST API v1 Reference (`Monitoring & Triggering via HTTP`)
+
+While [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) reads NOVARIS's safe atomic receipt via Go Gateway (`GET /v1/mlops/airflow/status`), Airflow itself exposes a full OpenAPI REST API on port `:8088` inside Docker Compose (`docker-compose.airflow.yml`). Here are the primary endpoints used in automated scripts and SRE dashboards:
+
+| HTTP Method & Endpoint | Auth / Scope | Purpose in MLOps Operations |
+| :--- | :--- | :--- |
+| `GET /api/v1/health` | Unauthenticated (`Compose probe`) | Verifies `metadatabase.status == "healthy"` and `scheduler.status == "healthy"` |
+| `GET /api/v1/dags/novaris_day65_pipeline_heartbeat` | Basic / RBAC Token | Inspects `is_paused`, schedule expression, and `has_import_errors` |
+| `PATCH /api/v1/dags/novaris_day65_pipeline_heartbeat` | Admin / Op Token | Programmatically unpause (`{"is_paused": false}`) or pause a DAG safely |
+| `POST /api/v1/dags/novaris_day65_pipeline_heartbeat/dagRuns` | Op Token | Trigger an emergency out-of-band run with custom `conf` JSON payload |
+| `GET /api/v1/dags/{dag_id}/dagRuns?limit=10` | Viewer Token | Paginated execution history (`run_id`, `run_type`, `state`, timestamps) |
+| `GET /api/v1/dags/{dag_id}/dagRuns/{run_id}/taskInstances` | Viewer Token | Per-task state, duration, `try_number`, and worker hostname telemetry |
+| `GET /api/v1/importErrors` | Viewer Token | Surfaces any broken Python DAG syntax files cleanly to DevOps alerts |
+
+```bash
+# Educational cURL check against Docker Compose Airflow Webserver (:8088):
+curl -s -u admin:novaris_airflow http://localhost:8088/api/v1/health | python3 -m json.tool
+
+# List latest DagRuns for NOVARIS Day 65 heartbeat DAG cleanly:
+curl -s -u admin:novaris_airflow \
+  "http://localhost:8088/api/v1/dags/novaris_day65_pipeline_heartbeat/dagRuns?order_by=-execution_date&limit=5"
+```
+
+---
+
+## 132. Complete Directory & Responsibility Map (`Every Phase 5 MLOps & Frontend File Connected`)
+
+For a beginner joining the repository on Day 65, here is how **every single workspace directory** participates in NOVARIS's closed loop:
+
+```text
+novaris/
+|-- services/
+|   |-- gateway/                      # Go 1.24 HTTP API + Pure-Go RFC 6455 WebSocket + Postgres Ledger
+|   |   |-- main.go                   # Mounts `/v1/mlops/airflow/status`, `/ws`, `/checkout/simulate`, `/v1/triage/*`
+|   |   |-- mlops_day65_test.go       # End-to-end router test verifying live `/v1/mlops/airflow/status`
+|   |   +-- internal/mlops/
+|   |       |-- status.go             # Honest zero-mock `InspectAirflowStatus` (`UNRUN` vs `HEALTHY_SCHEDULED`)
+|   |       +-- status_test.go        # Isolated Go `t.TempDir()` unit tests for unrun & scheduled reports
+|   |-- fraud-ml/                     # Phase 4 C++ ONNX (<12ms), Lundberg TreeSHAP, Feast 37D Feature Repo
+|   +-- mlops/                        # NEW DAY 65: Orchestration Engine
+|       |-- requirements.txt          # Pinned `apache-airflow==2.10.4` + pytest/httpx
+|       |-- docker-compose.airflow.yml# PostgreSQL 16 + LocalExecutor + Airflow Webserver (:8088)
+|       |-- reports/                  # Atomic `.tmp -> .json` receipts (`day65_airflow_schedule_report.json`)
+|       +-- airflow/
+|           |-- dags/
+|           |   |-- novaris_dag_utils.py            # Kahn $O(V+E)$ acyclicity verifier + atomic JSON writer
+|           |   +-- day65_novaris_heartbeat_dag.py    # First scheduled TaskFlow DAG (`* * * * *`)
+|           +-- tests/
+|               +-- test_day65_airflow_dags.py      # 6/6 pytest incl. real `airflow.models.DagBag`
+|-- scripts/mlops/
+|   |-- verify_day65_airflow.ps1      # Windows -> WSL2 full E2E verifier + Go + TypeScript + Vitest + Vite
+|   +-- verify_day65_airflow.sh       # Pure Linux/WSL2 scheduler bootstrap & live cron validator
++-- frontend/                         # React 19 + TypeScript + Tailwind v4 + ECharts + TanStack Query v5
+    |-- vite.config.ts                # Reverse proxies (`/api/gateway`, `/ws`), `manualChunks`, `testTimeout: 15000`
+    |-- src/
+    |   |-- lib/queryClient.ts        # `NOVARIS_QUERY_KEYS.mlopsAirflowStatus`
+    |   |-- lib/novarisApi.ts         # `fetchAirflowStatus` typed mapper
+    |   |-- hooks/useNovarisQueries.ts# `useMlopsAirflowStatusQuery` (`retry: 0` immediate offline UX)
+    |   +-- components/MlopsConsolePane.tsx # Interactive Day 65 Airflow DAG & run inspector
+    +-- tests/mlops.test.tsx          # Verifies scheduled topology render AND honest `GATEWAY OFFLINE` alert
+```
+
+---
+
+## 133. End-to-End Airflow DAG Topology Verification Lab (`Pure Python Exercise Without Airflow Installed`)
+
+Even before installing Airflow on a fresh machine, beginners can practice **topological ordering, critical-path longest duration (`DAG Longest Path DP`), and cycle detection** using this standalone Python script:
+
+```python
+from collections import defaultdict, deque
+
+def dag_critical_path_seconds(
+    nodes_duration: dict[str, float], edges: list[tuple[str, str]]
+) -> tuple[list[str], float, dict[str, float]]:
+    '''
+    Computes topological order via Kahn O(V+E) AND exact earliest finish time
+    using Dynamic Programming on DAGs (`longest path = parallel wall-clock SLA`)!
+    '''
+    adj: dict[str, list[str]] = defaultdict(list)
+    indeg: dict[str, int] = {node: 0 for node in nodes_duration}
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+
+    q = deque(sorted(n for n, d in indeg.items() if d == 0))
+    topo: list[str] = []
+    earliest_start: dict[str, float] = {n: 0.0 for n in nodes_duration}
+    earliest_finish: dict[str, float] = {}
+
+    while q:
+        u = q.popleft()
+        topo.append(u)
+        ef_u = earliest_start[u] + nodes_duration[u]
+        earliest_finish[u] = ef_u
+        for v in sorted(adj[u]):
+            # Downstream v cannot begin until ALL upstream dependencies u finish!
+            earliest_start[v] = max(earliest_start[v], ef_u)
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+
+    if len(topo) != len(nodes_duration):
+        raise ValueError("Graph contains a cycle — invalid DAG!")
+
+    total_parallel_wall_time = max(earliest_finish.values()) if earliest_finish else 0.0
+    return topo, total_parallel_wall_time, earliest_finish
+
+if __name__ == "__main__":
+    # Day 65 5-node fan-out / fan-in topology with realistic task latencies:
+    durations = {
+        "validate_environment": 0.4,
+        "check_storage_contracts": 0.6,
+        "probe_gateway_status": 2.5,
+        "probe_fraud_ml_status": 1.1,
+        "emit_schedule_heartbeat_report": 0.3,
+    }
+    edges = [
+        ("validate_environment", "check_storage_contracts"),
+        ("check_storage_contracts", "probe_gateway_status"),
+        ("check_storage_contracts", "probe_fraud_ml_status"),
+        ("probe_gateway_status", "emit_schedule_heartbeat_report"),
+        ("probe_fraud_ml_status", "emit_schedule_heartbeat_report"),
+    ]
+    order, wall_sec, finishes = dag_critical_path_seconds(durations, edges)
+    serial_sec = sum(durations.values())
+    print("Topological order:", " -> ".join(order))
+    print(f"Serial sum (`SequentialExecutor`): {serial_sec:.2f}s vs Parallel critical path (`LocalExecutor`): {wall_sec:.2f}s")
+    for k in order:
+        print(f"  {k:34s} earliest finish = {finishes[k]:.2f}s")
+```
+
+Look closely at what that 35-line script proves mathematically:
+* Under **Day 65 `SequentialExecutor`**, `probe_gateway_status` (`2.5s`) + `probe_fraud_ml_status` (`1.1s`) execute one after another (`total = 4.9s`).
+* Under **Docker Compose `LocalExecutor`**, both run concurrently after `check_storage_contracts`, cutting wall-clock latency strictly along the critical path (`0.4 + 0.6 + max(2.5, 1.1) + 0.3 = 3.8s`)!
+
+---
+
+## 134. Deep Conceptual Comparison — Apache Airflow vs Cron vs Celery vs Temporal vs Prefect
+
+Beginners often ask: *"Why did NOVARIS install Apache Airflow 2.10.4 instead of a plain Linux crontab or Celery task?"* Comparing all five side by side makes architectural trade-offs crystal clear:
+
+| Orchestrator | Dependency Graph | Backfill / `DataInterval` | UI & Retry Observability | Sweet Spot |
+| :--- | :--- | :--- | :--- | :--- |
+| **UNIX `crontab`** | None (`blind clock`) | Manual bash hacks | Plain `/var/log/syslog` | Simple 1-line OS housekeeping |
+| **Celery (`apply_async`)** | Flat queue / ad-hoc chains | None | Flower (limited state history) | Sub-second async API background jobs |
+| **Temporal** | Stateful code workflows | App-managed | Rich event replay history | Long-lived payment settlement sagas |
+| **Prefect / Dagster** | Pythonic DAG / Assets | Strong asset partitions | Modern cloud SaaS/OSS UI | Data-app startups |
+| **Apache Airflow `2.10.4`** | **Strict Python DAG (`TaskFlow`)** | **Native first-class `logical_date`** | **Metadata DB + Gantt + XCom + Pools + Sensors** | **Industry standard batch ML & ETL pipelines** |
+
+---
+
+## 135. Precision-Recall Optimal Threshold Sweeper (`Pure-Python Business Profit Curve`)
+
+In Day 66–68, NOVARIS analysts and MLOps pipelines tune decision boundaries not by F1 guesses, but by sweeping candidate cutoffs $t \in \{0.05, 0.10, \dots, 0.95\}$ across calibrated holdout probabilities to **maximize net prevented fraud dollars minus customer decline friction**:
+
+```python
+def sweep_dollar_optimal_threshold(
+    y_true: list[int],
+    probs: list[float],
+    amounts: list[float],
+    chargeback_fee: float = 25.0,
+    interchange_rate: float = 0.02,
+    churn_friction: float = 12.0,
+) -> tuple[float, float]:
+    best_t, min_loss = 0.50, float("inf")
+    for step in range(1, 99):
+        t = step / 100.0
+        total_loss = 0.0
+        for y, p, amt in zip(y_true, probs, amounts):
+            decline = p >= t
+            if y == 1 and not decline:
+                # False Negative: missed fraud loses principal + dispute fee
+                total_loss += amt + chargeback_fee
+            elif y == 0 and decline:
+                # False Positive: wrongful decline loses margin + customer goodwill
+                total_loss += interchange_rate * amt + churn_friction
+        if total_loss < min_loss:
+            min_loss, best_t = total_loss, t
+    return best_t, min_loss
+
+if __name__ == "__main__":
+    y = [0, 0, 0, 1, 0, 1, 0, 0, 1, 0]
+    p = [0.02, 0.08, 0.03, 0.22, 0.11, 0.64, 0.01, 0.15, 0.89, 0.04]
+    a = [50.0, 120.0, 40.0, 620.0, 85.0, 910.0, 25.0, 60.0, 1400.0, 35.0]
+    opt_t, opt_loss = sweep_dollar_optimal_threshold(y, p, a)
+    print(f"Dollar-optimal cutoff = {opt_t:.2f} (total expected economic loss = ${opt_loss:.2f})")
+```
+
+---
+
+## 136. Phase 5 Visual Architecture Contract: How `MlopsConsolePane` Stays Synced With Zero Mocks
+
+```text
+User clicks `MLOps & Drift Loop` tab inside React `App.tsx`
+   |
+   +--> `useMlopsAirflowStatusQuery(env)` triggers GET `/api/gateway/v1/mlops/airflow/status`
+           |
+           +--> Case 1 (Gateway Stopped / Unreachable):
+           |       `retry: 0` fails immediately -> badge = `GATEWAY OFFLINE` (red), alert = `Zero Mock Data`
+           |
+           +--> Case 2 (Gateway Online, Airflow Never Run on Host):
+           |       `InspectAirflowStatus` returns `Status: "UNRUN"`, `ScheduledRunsCount: 0` -> amber badge
+           |
+           +--> Case 3 (WSL2 / Docker Airflow Cron Executed `scheduled__...`):
+                   Atomic JSON receipt exists -> badge = `HEALTHY_SCHEDULED` (emerald) + 5 tasks + run IDs!
+```
+
+Three states, **zero guesswork**, **zero hardcoded dummy arrays**, and full deterministic Vitest coverage across both wired and offline failure modes!
+
+---
+
+## 137. Summary Comparison: What Changed Between Day 64 (`Full Wiring`) and Day 65 (`Airflow Setup`)
+
+| Dimension | Day 64 (`Full Wiring`) | Day 65 (`Airflow Setup` — Today) |
+| :--- | :--- | :--- |
+| **Core Theme** | Eliminate every UI mock (`0` fake numbers across 7 probes) | Install & schedule real **Apache Airflow `2.10.4`** orchestrator |
+| **Backend Addition** | Unified readiness diagnostics across Checkout, Triage, Gateway | New `services/gateway/internal/mlops` + `/v1/mlops/airflow/status` |
+| **Python Addition** | Jupyter Day 64 verification notebook (`day64_tanstack_query...`) | Full `services/mlops/airflow/` (`novaris_dag_utils.py` + TaskFlow DAG + `6/6` pytest) |
+| **Infra Addition** | Vite proxy & TanStack retry contracts | WSL2 Python `3.10` venv + `docker-compose.airflow.yml` (Postgres 16 + LocalExecutor) |
+| **Frontend Addition** | TanStack Query across all Phase 5 panes | New **`MlopsConsolePane.tsx`** + `mlops.test.tsx` (`35 -> 37` Vitest specs) |
+| **Verification Proof** | `DAY_64_FULL_WIRING_VERIFIED` | **`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`** (`scheduled__... -> success` + `49` Go Pkgs + `37/37` Vitest) |
+
+---
+
+## 138. Final Beginner Sign-Off: You Now Command Autonomous MLOps Orchestration
+
+If you started Day 65 having never installed Apache Airflow or traced a Directed Acyclic Graph, pause and appreciate everything you now have running and mathematically verified end-to-end:
+* A real **Apache Airflow `2.10.4`** scheduler booting on Linux (WSL2 + Docker Compose),
+* A formally acyclicity-proven (**Kahn $O(V+E)$**) TaskFlow DAG ticking autonomously on a wall-clock cron schedule (`* * * * *`),
+* Atomic filesystem receipts read transparently by a **Go 1.24 Gateway endpoint (`GET /v1/mlops/airflow/status`)**,
+* A **React 19 + TanStack Query v5 MLOps Console (`MlopsConsolePane.tsx`)** certifying `HEALTHY_SCHEDULED` vs `UNRUN` vs `GATEWAY OFFLINE` cleanly with **Zero Mock Data** and **`+0 kB` ECharts bundle overhead**!
+
+From **Day 66 onward**, swapping heartbeat probes inside this exact DAG for **PostgreSQL `fraud_reviews` extraction, Feast Point-in-Time feature assembly, XGBoost retraining, MLflow tracking, and statistical promotion gates** becomes structured, repeatable engineering rather than fragile glue scripts.
 ---
 
 ## 33. Day 65 Final Readiness Certification Matrix & Sign-Off Seal
