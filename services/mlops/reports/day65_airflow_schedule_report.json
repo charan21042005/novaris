@@ -2,11 +2,11 @@
   "dag_id": "novaris_day65_pipeline_heartbeat",
   "schedule": "* * * * *",
   "status": "HEALTHY_SCHEDULED",
-  "latest_run_id": "scheduled__2026-12-28T07:05:00+00:00",
-  "latest_logical_date": "2026-12-28 07:05:00+00:00",
-  "updated_at_utc": "2026-12-28T07:10:20.886319+00:00",
-  "total_recorded_runs": 1,
-  "scheduled_runs_count": 1,
+  "latest_run_id": "scheduled__2026-12-28T07:09:00+00:00",
+  "latest_logical_date": "2026-12-28 07:09:00+00:00",
+  "updated_at_utc": "2026-12-28T08:42:37.072354+00:00",
+  "total_recorded_runs": 2,
+  "scheduled_runs_count": 2,
   "topo_order": [
     "validate_environment",
     "check_storage_contracts",
@@ -68,7 +68,7 @@
       "migrations_present": true,
       "gateway_present": true
     },
-    "checked_at_utc": "2026-12-28T07:10:14.284826+00:00"
+    "checked_at_utc": "2026-12-28T07:10:25.945041+00:00"
   },
   "service_probes": {
     "gateway": {
@@ -76,7 +76,7 @@
       "url": "http://127.0.0.1:8080/healthz",
       "reachable": false,
       "http_status": 0,
-      "latency_ms": 1.1,
+      "latency_ms": 1.24,
       "error": "<urlopen error [Errno 111] Connection refused>"
     },
     "fraud_ml": {
@@ -84,11 +84,20 @@
       "url": "http://127.0.0.1:8090/ready",
       "reachable": false,
       "http_status": 0,
-      "latency_ms": 2.11,
+      "latency_ms": 1.85,
       "error": "<urlopen error [Errno 111] Connection refused>"
     }
   },
   "recent_runs": [
+    {
+      "run_id": "scheduled__2026-12-28T07:09:00+00:00",
+      "run_type": "scheduled",
+      "logical_date": "2026-12-28 07:09:00+00:00",
+      "completed_at_utc": "2026-12-28T08:42:37.072317+00:00",
+      "all_contracts_ok": true,
+      "gateway_reachable": false,
+      "fraud_ml_reachable": false
+    },
     {
       "run_id": "scheduled__2026-12-28T07:05:00+00:00",
       "run_type": "scheduled",
