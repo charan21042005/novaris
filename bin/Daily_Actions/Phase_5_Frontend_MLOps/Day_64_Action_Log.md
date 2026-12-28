@@ -2102,9 +2102,16 @@ export async function fetchFullBackendStatus(
 // ==============================================================================
 //
 // 📚 CACHE INVALIDATION ARCHITECTURE:
-//    Every mutation (`Checkout Pay`, `Seed Probes`, `Persist Analyst Verdict`)
-//    updates normalized TanStack Query caches & invalidates downstream keys so
-//    ALL panes stay live in lockstep automatically across zero-refresh route tabs!
+//    1. `invalidateQueries` vs `setQueryData` Selection Rule:
+//       - Checkout submission alters server rolling latency histograms (`P50/P99`)
+//         and queues new SHAP rows across all clients -> invalidate downstream keys
+//         so Go Gateway recomputes authoritative server quantiles.
+//       - Analyst Verdict (`POST /verdict`) returns the exact updated `FlaggedTriageCase`
+//         row directly -> write `setQueryData` synchronously at `0 ms` with zero extra
+//         `GET /v1/triage/queue` round-trip!
+//    2. `retry: 0` on Interactive Probes:
+//       Financial ops terminals must expose offline states (`OFFLINE` / `Zero Mock Fallback`)
+//       immediately instead of hiding outages behind silent 2-second retry loops.
 // ==============================================================================
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -2159,6 +2166,7 @@ export function useCheckoutSimulationMutation(env: ShellEnvironmentConfig) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CheckoutSimulateSubmission) => submitCheckoutSimulation(env, payload),
+    // Fan out concurrent prefix invalidations once settlement/flagging finishes:
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.opsMetrics }),
@@ -2188,6 +2196,7 @@ export function useTriageCaseDetailQuery(
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.triageCase(transactionId ?? 'none'),
     queryFn: () => fetchTriageCaseDetail(env, transactionId!),
+    // Only hit `/v1/triage/cases/{id}` when full 37D SHAP attributions are absent cleanly:
     enabled: Boolean(transactionId && needsDetail),
     staleTime: 30_000,
     retry: 0,
@@ -2779,9 +2788,22 @@ export default App;
 ```tsx
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–64)
 // FILE: frontend/src/components/BlankWorkspaceCanvas.tsx
 // PURPOSE: Styled & Responsive Tailwind + Shadcn UI Shell Workspace (Zero Mocks)
+// ==============================================================================
+//
+// 📚 DAY 64 ZERO-MOCK LIVE WIRING & PARTIAL AVAILABILITY DESIGN:
+//    1. Real Backend Discovery (`useFullBackendStatusQuery`):
+//       Rather than displaying static placeholder health cards when servers are
+//       stopped, Overview concurrently probes ALL 7 live endpoints across Go Gateway
+//       (`:8080`) & Python Fraud-ML (`:8090`) via same-origin Vite/Nginx proxies.
+//    2. Honest Failure Transparency:
+//       Every card stays amber `OFFLINE` (`0 / 7 Services Live`) when unreachable —
+//       strictly adhering to NOVARIS's Zero-Mock UI policy.
+//    3. Shared Normalized Cache (`NOVARIS_QUERY_KEYS.systemHealth`):
+//       Overview shares identical cache state with ArchitectureBlueprintPane,
+//       eliminating redundant TCP sockets during route transitions!
 // ==============================================================================
 
 import { ArrowRight, CheckCircle2, Layers, RefreshCw, Server, WifiOff } from 'lucide-react';
@@ -2816,8 +2838,11 @@ function toneForStatus(status: ModuleSlotStatus): 'emerald' | 'amber' | 'outline
  * Card, Badge, & Button primitives + Tailwind responsive grid layouts (`Zero Mock Data`).
  */
 export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasProps) {
+  // Subscribe to the deduplicated 7-endpoint probe cache (`['novaris', 'system-health']`).
+  // Default `probes` to `[]` while initial fetch runs so JSX maps cleanly with zero nulls.
   const statusQuery = useFullBackendStatusQuery(env);
   const probes = statusQuery.data?.probes ?? [];
+  // Count truly healthy live routes (`online === true`) rather than optimistic assumptions.
   const onlineCount = probes.filter((p) => p.online).length;
 
   return (
@@ -3016,9 +3041,17 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
 ```tsx
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–58)
+// MODULE 5: OPERATIONS DASHBOARD & MLOPS CONSOLE (Phase 5, Days 57–64)
 // FILE: frontend/src/components/ArchitectureBlueprintPane.tsx
-// PURPOSE: Inspectable Tailwind v4 Theme Polarity & Vite Same-Origin Proxy Spec
+// PURPOSE: Inspectable Tailwind v4 Theme Polarity & Live Proxy Health Spec
+// ==============================================================================
+//
+// 📚 DAY 64 REQUEST DEDUPLICATION IN ACTION:
+//    Both `BlankWorkspaceCanvas` (Overview) and `ArchitectureBlueprintPane`
+//    subscribe to `useFullBackendStatusQuery(env)` (`['novaris', 'system-health']`).
+//    Switching between Overview and Blueprint paints cached service status in
+//    `0 ms` via Stale-While-Revalidate (`staleTime: 10_000`) with ZERO extra HTTP
+//    requests unless the operator explicitly clicks `Verify Live Proxies`!
 // ==============================================================================
 
 import { RefreshCw, Server } from 'lucide-react';
@@ -3039,6 +3072,7 @@ interface ArchitectureBlueprintPaneProps {
  * live TanStack Query status probes for Go Gateway `:8080` & Fraud-ML `:8090`.
  */
 export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintPaneProps) {
+  // Reads normalized `systemHealth` probe cache without issuing duplicate concurrent fetches:
   const statusQuery = useFullBackendStatusQuery(env);
   const statusData = statusQuery.data;
 
@@ -5198,6 +5232,11 @@ export function CheckoutSimulatorPane({
 //          `/v1/resilience/status`, `/v1/ws/status`, `/v1/ops/metrics`,
 //          `/v1/checkout/presets`, `/v1/checkout/simulate`, `/v1/triage/queue`,
 //          `/v1/triage/cases/{id}`, & `/verdict`) Returns Live Zero-Mock Data!
+//
+// 📚 WHY TEST THIS IN-PROCESS INSIDE GO `httptest.NewRecorder`?
+//    Wiring `ws.Hub` + `triage.QueueStore` + `ResilientFraudScorer` + `mux`
+//    together in a deterministic Go test guarantees zero port races while testing
+//    the exact serialized JSON contracts expected by `novarisApi.ts`!
 // ==============================================================================
 
 package main
@@ -5217,6 +5256,7 @@ import (
 )
 
 func TestDay64_AllDashboardEndpointsReturnLiveZeroMockDataAndSyncVerdicts(t *testing.T) {
+	// Wire Hub -> Triage Queue hook identically to production `services/gateway/main.go`:
 	hub := ws.NewHub()
 	defer hub.Close()
 	SetWebSocketHub(hub)
@@ -5227,6 +5267,8 @@ func TestDay64_AllDashboardEndpointsReturnLiveZeroMockDataAndSyncVerdicts(t *tes
 	defer SetTriageStore(nil)
 	bindHubTriageHook(hub)
 
+	// Point ResilientFraudScorer at a closed port so Gateway deterministically exercises
+	// its CircuitBreaker + Risk Heuristic Engine without external Python dependencies:
 	client, err := resilience.NewHTTPFraudScoringClient(resilience.HTTPFraudScoringConfig{
 		BaseURL: "http://127.0.0.1:19998",
 		Timeout: 10 * time.Millisecond,
@@ -5341,6 +5383,14 @@ func TestDay64_AllDashboardEndpointsReturnLiveZeroMockDataAndSyncVerdicts(t *tes
 // PURPOSE: Proves Every View (`Overview`, `Telemetry`, `Triage`, `Checkout`,
 //          `Proxy Blueprint`) Connects to Live Backend APIs via TanStack Query,
 //          Invalidates Caches Across Views Cleanly, & Contains Zero Mock Data!
+//
+// 📚 TEST HARNESS INVARIANTS VERIFIED BELOW:
+//    1. Factory Isolation: sequential `createNovarisQueryClient()` calls return
+//       distinct heap stores so tests never leak cache state across specs.
+//    2. Honest Failure (`ECONNREFUSED`): offline backends render `0 / 7 Services Live`
+//       and `Zero Mock Fallback` errors rather than static green fixtures.
+//    3. Cross-Pane Mutation Sync: Checkout Pay increments `/v1/ops/metrics` (`4 -> 5`)
+//       and Triage queue pending count (`1 -> 2`) automatically without reload!
 // ==============================================================================
 
 import '@testing-library/jest-dom/vitest';
