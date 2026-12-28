@@ -97,6 +97,39 @@ export interface TriageVerdictSubmission {
   readonly notes: string;
 }
 
+/** Real Apache Airflow DAG execution status returned cleanly by Go Gateway `/v1/mlops/airflow/status`. */
+export interface AirflowTaskNode {
+  readonly taskId: string;
+  readonly stage: string;
+}
+
+export interface AirflowRunEntry {
+  readonly runId: string;
+  readonly runType: string;
+  readonly logicalDate: string;
+  readonly completedAtUtc: string;
+  readonly allContractsOk: boolean;
+  readonly gatewayReachable: boolean;
+  readonly fraudMlReachable: boolean;
+}
+
+export interface AirflowStatusSnapshot {
+  readonly dagId: string;
+  readonly schedule: string;
+  readonly dagFilePresent: boolean;
+  readonly reportPresent: boolean;
+  readonly status: string;
+  readonly latestRunId: string;
+  readonly latestLogicalDate: string;
+  readonly updatedAtUtc: string;
+  readonly totalRecordedRuns: number;
+  readonly scheduledRunsCount: number;
+  readonly topoOrder: ReadonlyArray<string>;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly edges: ReadonlyArray<readonly [string, string]>;
+  readonly recentRuns: ReadonlyArray<AirflowRunEntry>;
+}
+
 function cleanBase(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -233,6 +266,51 @@ export async function persistTriageVerdict(
     throw new Error('Gateway returned verdict acknowledgment without updated case object');
   }
   return normalizeTriageCase(resolved);
+}
+
+/** Fetches live Day 65 Apache Airflow DAG topology & scheduled runs cleanly (`Zero Mock Data`). */
+export async function fetchAirflowStatus(
+  env: ShellEnvironmentConfig,
+): Promise<AirflowStatusSnapshot> {
+  const raw = await fetchJsonStrict<Record<string, unknown>>(
+    `${cleanBase(env.gatewayBaseUrl)}/v1/mlops/airflow/status`,
+  );
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+  const rawEdges = Array.isArray(raw.edges) ? raw.edges : [];
+  const rawRuns = Array.isArray(raw.recent_runs) ? raw.recent_runs : [];
+
+  return {
+    dagId: String(raw.dag_id ?? 'novaris_day65_pipeline_heartbeat'),
+    schedule: String(raw.schedule ?? '* * * * *'),
+    dagFilePresent: Boolean(raw.dag_file_present),
+    reportPresent: Boolean(raw.report_present),
+    status: String(raw.status ?? 'UNRUN'),
+    latestRunId: String(raw.latest_run_id ?? ''),
+    latestLogicalDate: String(raw.latest_logical_date ?? ''),
+    updatedAtUtc: String(raw.updated_at_utc ?? ''),
+    totalRecordedRuns: Number(raw.total_recorded_runs ?? 0),
+    scheduledRunsCount: Number(raw.scheduled_runs_count ?? 0),
+    topoOrder: Array.isArray(raw.topo_order) ? raw.topo_order.map(String) : [],
+    tasks: rawTasks.map((t) => {
+      const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
+      return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };
+    }),
+    edges: rawEdges
+      .filter((e) => Array.isArray(e) && e.length >= 2)
+      .map((e) => [String((e as unknown[])[0]), String((e as unknown[])[1])] as const),
+    recentRuns: rawRuns.map((r) => {
+      const rec = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      return {
+        runId: String(rec.run_id ?? ''),
+        runType: String(rec.run_type ?? 'scheduled'),
+        logicalDate: String(rec.logical_date ?? ''),
+        completedAtUtc: String(rec.completed_at_utc ?? ''),
+        allContractsOk: Boolean(rec.all_contracts_ok),
+        gatewayReachable: Boolean(rec.gateway_reachable),
+        fraudMlReachable: Boolean(rec.fraud_ml_reachable),
+      };
+    }),
+  };
 }
 
 async function runTimedProbe(

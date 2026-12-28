@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 64 Full TanStack Query Wiring (Zero Mocks)',
+    buildPhase: 'Phase 5 • Day 65 Apache Airflow DAG Setup + TanStack Live Wiring',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -63,9 +63,9 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
   {
     id: 'mlops',
     label: 'MLOps & Drift Loop',
-    shortBadge: 'D65–70',
-    section: 'Scheduled Modules',
-    description: 'Airflow retraining DAGs, MLflow Registry promotions & Evidently AI drift alerts.',
+    shortBadge: 'AIRFLOW',
+    section: 'Workspace',
+    description: 'Day 65 Apache Airflow scheduled DAG orchestration, Days 66–69 Retraining, MLflow & Evidently Drift.',
   },
   {
     id: 'vdom-probe',

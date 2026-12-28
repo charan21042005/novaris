@@ -24,7 +24,7 @@ import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPan
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
 import { CheckoutSimulatorPane } from '@/components/CheckoutSimulatorPane';
 import { LiveOpsFeedPane } from '@/components/LiveOpsFeedPane';
-import { ScheduledModulePlaceholder } from '@/components/ScheduledModulePlaceholder';
+import { MlopsConsolePane } from '@/components/MlopsConsolePane';
 import { ShellHeader } from '@/components/ShellHeader';
 import { SidebarNav } from '@/components/SidebarNav';
 import { VirtualDomProbe } from '@/components/VirtualDomProbe';
@@ -82,6 +82,7 @@ export function App() {
   }
 
   const activeNavItem = SHELL_NAV_ITEMS.find((item) => item.id === activeView);
+  void activeNavItem;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -143,11 +144,8 @@ export function App() {
           {activeView === 'checkout' && (
             <CheckoutSimulatorPane env={env} stream={wsStream} onNavigate={handleSelectView} />
           )}
-          {activeView === 'mlops' && activeNavItem && (
-            <ScheduledModulePlaceholder
-              item={activeNavItem}
-              onBackToShell={handleSelectView}
-            />
+          {activeView === 'mlops' && (
+            <MlopsConsolePane env={env} onNavigate={handleSelectView} />
           )}
         </main>
       </div>

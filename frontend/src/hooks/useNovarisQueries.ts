@@ -21,6 +21,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  fetchAirflowStatus,
   fetchCheckoutPresets,
   fetchFullBackendStatus,
   fetchServerOpsMetrics,
@@ -150,5 +151,15 @@ export function useSubmitTriageVerdictMutation(env: ShellEnvironmentConfig) {
       );
       await queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.systemHealth });
     },
+  });
+}
+
+/** Queries live Day 65 Apache Airflow DAG topology & executed scheduled runs (`GET /v1/mlops/airflow/status`). */
+export function useMlopsAirflowStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsAirflowStatus,
+    queryFn: () => fetchAirflowStatus(env),
+    staleTime: 10_000,
+    retry: 0,
   });
 }
