@@ -1218,7 +1218,7 @@ git log -n 10 --oneline
 
 ## 8. Day 64 — Full Wiring (`TanStack Query`, Zero Mock Data) `[VERIFIED]`
 
-All commands below certify **Day 64 (`Full Wiring — Frontend-backend integration -> No mock data remaining`)** across `@tanstack/react-query`, `novarisApi.ts`, `useNovarisQueries.ts`, `TestDay64`, `day64_full_wiring.test.tsx` (`35/35` Vitest), static zero-mock scanning, and the `30`-PNG executed notebook.
+All commands below certify **Day 64 (`Full Wiring — Frontend-backend integration -> No mock data remaining`)** across `@tanstack/react-query`, `novarisApi.ts`, `useNovarisQueries.ts`, `TestDay64`, `day64_full_wiring.test.tsx` (`35/35` Vitest), static zero-mock scanning, and the `40`-PNG executed notebook.
 
 ---
 
@@ -1262,7 +1262,7 @@ bash ./scripts/frontend/verify_day64_full_wiring.sh
 
 ---
 
-### 8.3 Executing & Validating Day 64 TanStack Query Notebook (`30` PNG Visuals)
+### 8.3 Executing & Validating Day 64 TanStack Query Notebook (`40` PNG Visuals)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"

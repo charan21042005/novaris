@@ -20,8 +20,8 @@
   <img src="https://img.shields.io/badge/WS_Bridge-lastSequence_Auto_Invalidation-FF6D00?style=flat-square&logo=socketdotio&logoColor=white" alt="WS Bridge" />
   <img src="https://img.shields.io/badge/Vitest-35%2F35_Specs_PASSED_(8_Files)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 35/35" />
   <img src="https://img.shields.io/badge/Apache_ECharts-191.57_kB_Gzip_(%2B0_kB_Bloat)-FF6D00?style=flat-square&logo=apacheecharts&logoColor=white" alt="ECharts" />
-  <img src="https://img.shields.io/badge/Notebook-30_Executed_Dark_PNG_Charts-4169E1?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook 30 PNGs" />
-  <img src="https://img.shields.io/badge/Repo_Visuals-18_Notebooks_%7C_252_PNGs-00E5FF?style=flat-square&logo=plotly&logoColor=white" alt="252 PNGs" />
+  <img src="https://img.shields.io/badge/Notebook-40_Executed_Dark_PNG_Charts-4169E1?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook 40 PNGs" />
+  <img src="https://img.shields.io/badge/Repo_Visuals-18_Notebooks_%7C_262_PNGs-00E5FF?style=flat-square&logo=plotly&logoColor=white" alt="262 PNGs" />
   <img src="https://img.shields.io/badge/Go_Integration-TestDay64_%2B_Monorepo_PASS-00C853?style=flat-square&logo=go&logoColor=white" alt="Go Monorepo" />
   <img src="https://img.shields.io/badge/Practice-225_Drills_%2B_225_Flashcards-7C4DFF?style=flat-square&logo=readthedocs&logoColor=white" alt="225 Drills and Flashcards" />
   <img src="https://img.shields.io/badge/Outcome-No_mock_data_remaining.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
@@ -7465,6 +7465,22 @@ print(f"Triage Brier Score (K={len(triaged_outcomes)}) = {brier:.4f}")
 
 ---
 
+## 85. Expanded Day 64 Visualization Registry (`V31–V40`: `82` Cells, `40` Dark PNGs Total, `0` Errors)
+
+Added 10 deeper engineering & quantitative ML visualizations (`V31–V40`) cleanly inside [`day64_tanstack_query_full_wiring.ipynb`](../../../services/fraud-ml/notebooks/day64_tanstack_query_full_wiring.ipynb), bringing the cumulative verified corpus to **`18` notebooks / `262` executed dark PNGs (`0` errors)**:
+- **`V31` (SWR HTTP Socket Reduction):** Simulates `200` rapid operator view transitions comparing `useEffect` (`600` calls) against TanStack `staleTime` windows (`2s–30s`, saving `>75%` network requests).
+- **`V32` (Structural Sharing Retention):** Measures `replaceEqualDeep()` repaint avoidance across unchanged polling intervals (`~80%` steady-state ECharts `<canvas>` churn prevented).
+- **`V33` (Full Jitter Herd Smoothing):** Contrasts synchronized retry peaks across `500` clients (`1s/2s/4s`) against AWS Full Jitter `Uniform(0, min(4s, 2^k))`.
+- **`V34` (Chrome 6-Socket Origin Cap & Proxy Gain):** Maps the `7`-probe parallel startup waterfall against CORS `OPTIONS` preflight overhead (`1 x RTT` vs `3 x RTT`).
+- **`V35` (`setQueryData` Settlement Speed):** Compares MPA reload (`420 ms`), manual fetch (`145 ms`), pure invalidation (`18.4 ms`), and Day 64 server-acknowledged `setQueryData` (`4.1 ms`).
+- **`V36` (Triage Reliability & Brier Calibration):** Plots reliability curve vs perfect `y = x` calibration diagonal across `[30%, 70%)` analyst triage outcomes.
+- **`V37` (Shannon Entropy Information Gain):** Curves binary uncertainty $H(\hat{p})$ peaking cleanly at `1.00 bit` inside NOVARIS's human `REVIEW` zone.
+- **`V38` (`60 Hz` Chrome Paint Budget):** Decomposes JSON parsing, TanStack reconciliation, React Fiber diff, and ECharts `<canvas>` drawing totaling `4.50 ms / 16.67 ms`.
+- **`V39` (Financial Cents Conservation):** Highlights zero penny drift across `parseUsdInputToCents()` vs `Math.floor(usd * 100)` IEEE-754 truncation errors.
+- **`V40` (Phase 1–5 Full-Wiring Readiness Scorecard):** Unifies PostgreSQL OCC, Kafka streams, 5-layer security, ONNX+Feast+TreeSHAP, WebSockets, and TanStack `0`-mock wiring cleanly.
+
+---
+
 ## 69. Day 64 Final Readiness Certification Matrix & Sign-Off Seal
 
 | Gate / Verification Vector | Command / Artifact | Verified Output / Count | Status |
@@ -7478,7 +7494,7 @@ print(f"Triage Brier Score (K={len(triaged_outcomes)}) = {brier:.4f}")
 | **Vite 8 Production Bundle** | `npm run build` | **`2924 modules transformed.` `echarts-vendor` unchanged `191.57 kB` gzip** | ✅ **PASS** |
 | **Live Dual-Process E2E (`:18080 <-> :15173`)** | `./scripts/frontend/verify_day64_full_wiring.ps1` | `DAY_64_FULL_WIRING_VERIFIED` | ✅ **PASS** |
 | **Cumulative Day 57–63 Regression Gates** | `verify_day57..63.ps1` | All `7` prior scripts **`PASSED`** (`0` regressions) | ✅ **PASS** |
-| **Dark Visualization Notebook** | `day64_tanstack_query_full_wiring.ipynb` | `NB_FILE=day64_tanstack_query_full_wiring.ipynb NB_CELLS=62 NB_PNGS=30 NB_ERRORS=0` | ✅ **PASS** |
+| **Dark Visualization Notebook** | `day64_tanstack_query_full_wiring.ipynb` | `NB_FILE=day64_tanstack_query_full_wiring.ipynb NB_CELLS=82 NB_PNGS=40 NB_ERRORS=0 (Repo: 18 NBs / 262 PNGs)` | ✅ **PASS** |
 
 ---
 
