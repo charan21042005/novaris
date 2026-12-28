@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5-Day_64_VERIFIED_(Full_TanStack_Query_Wiring)-00E5FF?style=flat-square&logo=reactquery&logoColor=white" alt="Phase 5 Day 64" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_65_VERIFIED_(Apache_Airflow_MLOps_%2B_TanStack)-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Phase 5 Day 65" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_createRoot)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(tsc_--noEmit_0_Errors)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
@@ -45,7 +45,7 @@ flowchart TB
 
 | Subfolder | Responsibility | Files Inside | Link |
 | :--- | :--- | :--- | :---: |
-| **`components/`** | Declarative React 19 layout, interactive Checkout (`CheckoutSimulatorPane`), live WS feed, Apache ECharts (`charts/`), nav rail, mobile drawer & Shadcn primitives (`ui/`) | `CheckoutSimulatorPane.tsx`, `AnalystTriagePane.tsx`, `LiveOpsFeedPane.tsx`, `charts/OpsChartsDeck.tsx`, `SidebarNav.tsx`, `ShellHeader.tsx`, `ui/` | [`components/README.md`](./components/README.md) |
+| **`components/`** | Declarative React 19 layout, interactive Checkout (`CheckoutSimulatorPane`), live WS feed, Apache ECharts (`charts/`), Day 65 Airflow MLOps UI (`MlopsConsolePane`), nav rail, mobile drawer & Shadcn primitives (`ui/`) | `CheckoutSimulatorPane.tsx`, `AnalystTriagePane.tsx`, `LiveOpsFeedPane.tsx`, `MlopsConsolePane.tsx`, `charts/OpsChartsDeck.tsx`, `SidebarNav.tsx`, `ShellHeader.tsx`, `ui/` | [`components/README.md`](./components/README.md) |
 | **`hooks/`** | Native browser & TanStack Query v5 custom React 19 hooks | `useNovarisWebSocket.ts`, `useNovarisQueries.ts` | [`hooks/README.md`](./hooks/README.md) |
 | **`lib/`** | Core frontend helper functions, typed REST adapters, TanStack cache client & telemetry quantiles | `utils.ts`, `queryClient.ts`, `novarisApi.ts`, `opsMetrics.ts`, `shapTriage.ts`, `checkoutSimulator.ts` | [`lib/README.md`](./lib/README.md) |
 | **`config/`** | Frozen Vite runtime config & Phase 5 module descriptors | `environment.ts` | [`config/README.md`](./config/README.md) |

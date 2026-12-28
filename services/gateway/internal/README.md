@@ -95,6 +95,10 @@ services/gateway/internal/
 │   ├── theory.go         # Subsystem CAP/PACELC registry, partition simulator & TOCTOU vs OCC model
 │   ├── theory_test.go    # Table-driven CAP checks, partition safety & race conservation proofs
 │   └── README.md         # Concurrency & CAP theory subsystem guide
+├── mlops/                # Read-only Apache Airflow DAG & schedule status adapter (Phase 5, Day 65)
+│   ├── status.go         # InspectAirflowStatus & HTTP GET /v1/mlops/airflow/status handler
+│   ├── status_test.go    # Zero-mock UNRUN & scheduled JSON parsing verification tests
+│   └── README.md         # Gateway MLOps telemetry boundary guide
 └── README.md             # This documentation
 ```
 
@@ -160,6 +164,7 @@ flowchart TD
 * 👉 **[internal/ws/ README](./ws/README.md):** Phase 5 Days 59–60 pure-Go RFC 6455 codec, concurrent WebSocket Hub (`GET /ws`, `POST /v1/ws/probe`), and sliding `O(1)` P50/P95/P99 latency metrics (`GET /v1/ops/metrics`).
 * 👉 **[internal/triage/ README](./triage/README.md):** Phase 5 Day 61 thread-safe flagged `REVIEW`/`DECLINED` queue (`QueueStore`), `/v1/explain` TreeSHAP hydration, and `fraud_reviews` SQL persistence.
 * 👉 **[internal/checkout/ README](./checkout/README.md):** Phase 5 Day 63 Merchant Checkout Simulator validation, curated scenario presets, masked HMAC receipt building, & zero browser secret exposure.
+* 👉 **[internal/mlops/ README](./mlops/README.md):** Phase 5 Day 65 read-only Apache Airflow inspection endpoint (`/v1/mlops/airflow/status`) bridging scheduled runs cleanly to React.
 
 ---
 

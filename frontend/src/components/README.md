@@ -9,10 +9,10 @@
 ### Declarative React 19 Functional Components With Zero-Mock Honesty & Interactive Virtual DOM Reconciliation (`Day 57+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_64_VERIFIED_(TanStack_Full_Wiring_%2B_0_Mocks)-00E5FF?style=flat-square&logo=reactquery&logoColor=white" alt="Day 64" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_65_VERIFIED_(Airflow_Console_%2B_TanStack)-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 65" />
   <img src="https://img.shields.io/badge/React-19.3.1_Automatic_JSX-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/Accessibility-ARIA_Tablist_%2B_Radix_UI-00E676?style=flat-square&logo=accessibility&logoColor=white" alt="Accessibility" />
-  <img src="https://img.shields.io/badge/Vitest-35%2F35_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Vitest-37%2F37_DOM_Specs_PASSED-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
 </p>
 
 ---
@@ -32,6 +32,7 @@
 | **`ui/`** | Owned Shadcn UI accessible component primitives | `button.tsx`, `badge.tsx`, `card.tsx`, `tabs.tsx`, `separator.tsx` | [`ui/README.md`](./ui/README.md) |
 | **`charts/`** | Apache ECharts tree-shaken live telemetry & SHAP deck | `EChartCanvas.tsx`, `OpsChartsDeck.tsx`, `ShapDriversChart.tsx` (Throughput, P99 SLA, Histogram, Donut, Diverging SHAP) | [`charts/README.md`](./charts/README.md) |
 | **`CheckoutSimulatorPane.tsx`** | `CheckoutSimulatorPane` | Day 63–64 live merchant checkout workbench wired cleanly via TanStack `useCheckoutPresetsQuery` & `useCheckoutSimulationMutation` (`0` static presets), 5-layer defense receipt, WS confirmation & ECharts/Triage jumps | [`CheckoutSimulatorPane.tsx`](./CheckoutSimulatorPane.tsx) |
+| **`MlopsConsolePane.tsx`** | `MlopsConsolePane` | Day 65 interactive Apache Airflow orchestration viewer displaying verified cron DAG topology, real `scheduled` executions & honest offline states via `useMlopsAirflowStatusQuery` | [`MlopsConsolePane.tsx`](./MlopsConsolePane.tsx) |
 | **`AnalystTriagePane.tsx`** | `AnalystTriagePane` | Dual-pane Day 61/64 fraud triage console wired cleanly via TanStack Query/Mutations (`REVIEW`/`DECLINED` queue, Shapley ECharts, `CONFIRMED_FRAUD`/`FALSE_POSITIVE` verdicts) | [`AnalystTriagePane.tsx`](./AnalystTriagePane.tsx) |
 | **`LiveOpsFeedPane.tsx`** | `LiveOpsFeedPane` | Unified Day 59/60/64 live command console pairing `OpsChartsDeck` + server `/v1/ops/metrics` TanStack hydration strip + zero-refresh WS event stream | [`LiveOpsFeedPane.tsx`](./LiveOpsFeedPane.tsx) |
 | **`SidebarNav.tsx`** | `SidebarNav` | Collapsible desktop sticky rail (`276px <-> 76px`) + accessible `<1024px` mobile drawer with active route highlighting | [`SidebarNav.tsx`](./SidebarNav.tsx) |

@@ -1364,9 +1364,75 @@ git log -n 10 --oneline
 
 ---
 
-## 9. Day 65 — Airflow Setup & Initial Scheduled DAG `[Pending]`
+## 9. Day 65 — Airflow Setup & Initial Scheduled DAG (`Apache Airflow 2.10.4`) `[VERIFIED]`
 
-*Local Apache Airflow bootstrap (`airflow db migrate`, scheduler/webserver, initial `dag test`) commands will be added here on Day 65.*
+All commands below install, initialize, inspect, unit-test, and schedule-verify NOVARIS's first Apache Airflow DAG (`novaris_day65_pipeline_heartbeat` on `* * * * *`) cleanly across **WSL2 Ubuntu**, **Docker Compose (`:8088`)**, **Go Gateway (`/v1/mlops/airflow/status`)**, and **React 19 (`MlopsConsolePane.tsx`)**.
+
+---
+
+### 9.1 Inspect Day 65 DAG & Run `6/6` Airflow Pytest Suite (`WSL2 Ubuntu`)
+
+```powershell
+# Execute all 6 DAG topology, contract & live DagBag specs inside WSL2 Airflow venv:
+wsl -d Ubuntu -e bash -lc "export PATH=\$HOME/.venvs/novaris-airflow/bin:\$PATH; export NOVARIS_REPO_ROOT='/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris'; pytest -v \"\$NOVARIS_REPO_ROOT/services/mlops/airflow/tests/test_day65_airflow_dags.py\""
+```
+
+---
+
+### 9.2 Full End-to-End Automated Verification (`Pytest` + Live `airflow scheduler` Tick + Go + `37/37` Vitest + Vite)
+
+```powershell
+# Windows PowerShell + WSL2 Ubuntu:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day65_airflow.ps1
+```
+
+```bash
+# Linux / macOS / WSL2 native Bash:
+bash ./scripts/mlops/verify_day65_airflow.sh
+```
+
+*Expected verification stamp:* **`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`**
+
+---
+
+### 9.3 Interactive Local Airflow CLI & Standalone Webserver UI (`:8088`)
+
+```bash
+# Inside WSL2 Ubuntu (or Linux/macOS):
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export AIRFLOW_HOME="$HOME/.novaris_airflow"
+export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__WEBSERVER__WEB_SERVER_PORT="8088"
+
+airflow db migrate
+airflow dags list-import-errors
+airflow dags list
+airflow dags list-runs -d novaris_day65_pipeline_heartbeat -o table
+airflow dags test novaris_day65_pipeline_heartbeat
+# Launch full standalone Airflow Web UI + Scheduler (http://127.0.0.1:8088):
+airflow standalone
+```
+
+---
+
+### 9.4 Alternative Containerized Airflow Launch (`Docker Compose`) & Go/React Endpoint Checks
+
+```powershell
+# Containerized standalone Airflow (binds http://127.0.0.1:8088 cleanly without touching Go :8080):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops"
+docker compose -f docker-compose.airflow.yml up -d
+
+# Verify Go Gateway /v1/mlops/airflow/status & Frontend MLOps suite directly:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay65" .
+
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npx vitest run tests/mlops.test.tsx --reporter=verbose
+npm run test
+```
 
 ---
 

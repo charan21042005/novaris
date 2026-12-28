@@ -25,7 +25,8 @@ Every operational workflow across **Phase 3 (`Days 29–42`)** ships both a disp
 
 | Subfolder | Curriculum Day | Scripts Included | Purpose |
 | :--- | :---: | :--- | :--- |
-| **[`frontend/`](./frontend/README.md)** | **Days 57–64** | `verify_day57_react.{ps1,sh}` | Verifies strict TypeScript, Vitest DOM specs, Vite builds & live ESM dev server (`Phase 5`) |
+| **[`frontend/`](./frontend/README.md)** | **Days 57–64** | `verify_day57_react.{ps1,sh}`..`verify_day64_full_wiring.{ps1,sh}` | Verifies strict TypeScript, Vitest DOM specs, Vite builds & live TanStack Query zero-mock wiring (`Phase 5`) |
+| **[`mlops/`](./mlops/README.md)** | **Days 65–69** | `verify_day65_airflow.{ps1,sh}` | Certifies Apache Airflow 2.10.4 DagBag, real cron scheduler ticks, Go `internal/mlops` & `37/37` Vitest (`Phase 5`) |
 | **[`fraud_ml/`](./fraud_ml/README.md)** | **Days 43–56** | `verify_day43_fastapi.{ps1,sh}`, `verify_day56_phase4_capstone.{ps1,sh}` | End-to-end FastAPI, XGBoost/ONNX, TreeSHAP, Feast, Kafka, Breaker & k6 runners (`Phase 4`) |
 | **[`capstone/`](./capstone/README.md)** | **Day 42** | `run_day42_phase3_capstone.{ps1,sh}` | Complete live `10x` `k6`, full regression re-run, 3-module Go `-race`, & `cmd/phase3audit` |
 | **[`regression/`](./regression/README.md)** | **Day 41** | `run_day41_full_regression.{ps1,sh}` | Live multi-scenario `k6` + all-3-module `-p 1`/`-race` + `cmd/verifyregression` |

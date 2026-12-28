@@ -1,0 +1,40 @@
+<div align="center">
+
+<!-- Top Banner -->
+<p align="center">
+  <img src="../../assets/banner.svg" alt="NOVARIS Banner" width="100%" />
+</p>
+
+# 📜 NOVARIS MLOps Verification Scripts (`/scripts/mlops`)
+### Automated Cross-Platform Certification Runners (`Day 65+`)
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Phase_5-Day_65_VERIFIED_(Apache_Airflow)-00E676?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 65 Verified" />
+  <img src="https://img.shields.io/badge/Targets-Windows_WSL2_%7C_Linux_%7C_macOS-00E5FF?style=flat-square&logo=windowsterminal&logoColor=white" alt="Cross-Platform" />
+</p>
+
+---
+
+</div>
+
+## 📂 Scripts Directory
+
+| Script | Platform | Scope Certified | Link |
+| :--- | :--- | :--- | :---: |
+| **`verify_day65_airflow.ps1`** | Windows PowerShell + WSL2 Ubuntu | `6/6` Airflow Pytest + DagBag check, `airflow db migrate`, live `airflow scheduler` cron run (`scheduled__... -> success`), Go `internal/mlops` + `TestDay65`, TS strict check, `37/37` Vitest & Vite bundle (`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`) | [`verify_day65_airflow.ps1`](./verify_day65_airflow.ps1) |
+| **`verify_day65_airflow.sh`** | Linux / macOS / WSL2 Bash | Cross-platform equivalent running Pytest, `airflow scheduler` cron execution, Go `TestDay65`, & Vite/Vitest end-to-end | [`verify_day65_airflow.sh`](./verify_day65_airflow.sh) |
+
+---
+
+<div align="center">
+
+<!-- Bottom Banner -->
+<p align="center">
+  <img src="../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
+</p>
+
+<p align="center">
+  <strong>NOVARIS MLOps CI Runners • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
+</div>

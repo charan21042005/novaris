@@ -58,6 +58,7 @@ flowchart TD
 | **[`settlement/`](./settlement/)** | **Go 1.22+** | High-density double-entry ledger settlement, transactional outbox event relaying, Redlock distributed locking, and multi-partition Kafka consumer groups. | **Phase 2 (Day 17 - Active Verified)** |
 | **[`enrichment/`](./enrichment/)** | **Go 1.22+** | Phase 2 Kafka $\to$ Redis sliding-window velocity & geo-hop feature extractor powering Feast behavioral parity. | **Phase 2 (Day 25 - Verified)** |
 | **[`fraud-ml/`](./fraud-ml/)** | **Python 3.10+** | Real-time FastAPI + Feast Feature Store (`feature_repo/`) + compiled C++ ONNX Runtime (`< 12 ms` SLA) + exact TreeSHAP explainability. | **Phase 4 (`Day 51` - Verified)** |
+| **[`mlops/`](./mlops/)** | **Python 3.10+ (Airflow 2.10.4)** | Automated Apache Airflow TaskFlow DAG orchestration (`novaris_day65_pipeline_heartbeat`), atomic run receipts, & closed-loop retraining spine. | **Phase 5 (`Day 65` - Active)** |
 
 ---
 

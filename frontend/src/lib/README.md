@@ -9,7 +9,7 @@
 ### Shadcn UI Class Merging Engine (`cn()`) & Telemetry Quantile Math (`Day 58–60`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_64_VERIFIED_(TanStack_Query_%2B_REST_%2B_Metrics_%2B_SHAP)-00E5FF?style=flat-square&logo=reactquery&logoColor=white" alt="Day 64" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_65_VERIFIED_(TanStack_%2B_Airflow_%2B_Metrics_%2B_SHAP)-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 65" />
   <img src="https://img.shields.io/badge/Dependencies-%40tanstack%2Freact--query_%2B_clsx_%2B_twMerge-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="lib deps" />
 </p>
 
@@ -28,7 +28,7 @@
 | **`shapTriage.ts`** | `normalizeTriageCase`, `telemetryEventToTriageCase`, `computeShapAdditivityBreakdown`, `mergeStreamAndApiTriageCases`, `formatTriageUsd` | Normalizes snake/camel Gateway triage JSON, enforces descending `\|phi_j\|` ranking, computes exact `phi_0 + sum(phi_j)` reconciliation, & merges live WS frames without overwriting human verdicts | [`shapTriage.ts`](./shapTriage.ts) |
 | **`checkoutSimulator.ts`** | `parseUsdInputToCents`, `formatCentsUsd`, `generateCheckoutIdempotencyKey`, `validateCheckoutForm`, `normalizeSimulationResponse`, `normalizeCheckoutPresets` | Day 63–64 float-safe dollar-to-cents conversion (`1..50M`), client form validation, live `GET /v1/checkout/presets` normalizer (zero mocks!), & 5-layer receipt mapping | [`checkoutSimulator.ts`](./checkoutSimulator.ts) |
 | **`queryClient.ts`** | `createNovarisQueryClient`, `NOVARIS_QUERY_KEYS` | Day 64 isolated TanStack `QueryClient` factory (`staleTime=8s, gcTime=5m, retry=1`) & centralized hierarchical query key registry | [`queryClient.ts`](./queryClient.ts) |
-| **`novarisApi.ts`** | `fetchFullBackendStatus`, `fetchServerOpsMetrics`, `fetchCheckoutPresets`, `submitCheckoutSimulation`, `fetchTriageQueueCases`, `fetchTriageCaseDetail`, `seedGatewayTriageProbes`, `persistTriageVerdict` | Strictly typed live HTTP client adapters connecting Overview, Telemetry, Triage, Checkout & Blueprint views to Gateway `:8080` + Fraud-ML `:8090` with zero mock fallbacks | [`novarisApi.ts`](./novarisApi.ts) |
+| **`novarisApi.ts`** | `fetchFullBackendStatus`, `fetchServerOpsMetrics`, `fetchCheckoutPresets`, `submitCheckoutSimulation`, `fetchTriageQueueCases`, `fetchTriageCaseDetail`, `seedGatewayTriageProbes`, `persistTriageVerdict`, `fetchAirflowStatus` | Strictly typed live HTTP client adapters connecting Overview, Telemetry, Triage, Checkout, Blueprint & Day 65 Airflow MLOps views to Gateway `:8080` + Fraud-ML `:8090` with zero mock fallbacks | [`novarisApi.ts`](./novarisApi.ts) |
 
 ---
 

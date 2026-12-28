@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Phase_2-Streaming_Core-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Completed" />
   <img src="https://img.shields.io/badge/Phase_3-Zero--Race_Safety-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Completed" />
   <img src="https://img.shields.io/badge/Phase_4-Fraud_AI_Engine-00E676?style=flat-square&logo=xgboost&logoColor=white" alt="Phase 4 Completed" />
-  <img src="https://img.shields.io/badge/Phase_5-Days_57--64_(TanStack_Full_Wiring_%2B_0_Mocks)-00E5FF?style=flat-square&logo=reactquery&logoColor=black" alt="Phase 5 Days 57-64 Verified" />
+  <img src="https://img.shields.io/badge/Phase_5-Days_57--65_(TanStack_%2B_Apache_Airflow_DAGs)-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Phase 5 Days 57-65 Verified" />
   <br />
   <img src="https://img.shields.io/badge/Throughput-3%2C500%2B_TPS-00C853?style=flat-square&logo=speedtest&logoColor=white" alt="Throughput" />
   <img src="https://img.shields.io/badge/P99_Latency-%3C_40ms-0288D1?style=flat-square&logo=clockify&logoColor=white" alt="Latency" />
@@ -33,6 +33,7 @@
   <img src="https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TanStack_Query-v5-FF4154?style=for-the-badge&logo=reactquery&logoColor=white" alt="TanStack Query" />
+  <img src="https://img.shields.io/badge/Apache_Airflow-2.10.4-017CEE?style=for-the-badge&logo=apacheairflow&logoColor=white" alt="Apache Airflow" />
   <img src="https://img.shields.io/badge/Apache_ECharts-6.1-E43961?style=for-the-badge&logo=apacheecharts&logoColor=white" alt="Apache ECharts 6.1" />
   <img src="https://img.shields.io/badge/Docker-24+-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/Kubernetes-Orchestration-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes" />

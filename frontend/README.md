@@ -10,12 +10,12 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Phase_1_to_4-COMPLETED_(Backend_%2B_Fraud_AI)-00C853?style=flat-square&logo=checkbox&logoColor=white" alt="Phases 1-4" />
-  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_64_Full_TanStack_Wiring_VERIFIED-00E5FF?style=flat-square&logo=reactquery&logoColor=white" alt="Day 64" />
+  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_65_Airflow_MLOps_UI_VERIFIED-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 65" />
   <img src="https://img.shields.io/badge/React-19.3.1_(StrictMode_Virtual_DOM)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-7.1.2_(Strict_Mode)-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Bundler-Vite_8.4.5_(Native_ESM_HMR)-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/TailwindCSS_%2B_Shadcn-v4.3.5_%2B_Radix_UI_(Dual_Theme)-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind v4" />
-  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(35%2F35_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 35/35" />
+  <img src="https://img.shields.io/badge/Testing-Vitest_5.1.2_(37%2F37_Specs_PASSED)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 37/37" />
 </p>
 
 ---
@@ -35,6 +35,7 @@ The **`/frontend`** workspace is NOVARIS's real-time human visibility and interv
 6. **Day 62 — Week 9 Buffer & Review (`VERIFIED`):** Go `cmd/week9audit` (`6/6` -> `WEEK_9_FRONTEND_CORE_FUNCTIONAL`), permanent [`ADR-0019`](../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md), `week9audit.test.tsx` React Fiber re-render & zero-refresh socket continuity (`25/25` Vitest), & cumulative E2E (`DAY_62_WEEK9_FRONTEND_CORE_FUNCTIONAL`).
 7. **Day 63 — Merchant Checkout Simulator (`LIVE NOW`):** Interactive storefront UX (`CheckoutSimulatorPane.tsx` + `Go POST /v1/checkout/simulate` server-side JWT+HMAC signer -> real `/v1/payments` 5-layer pipeline -> live WS confirmation -> Ops ECharts + SHAP Triage jump -> `30/30` Vitest + `DAY_63_CHECKOUT_SIMULATOR_VERIFIED`).
 8. **Day 64 — Full Wiring (`TanStack Query` — `LIVE NOW`):** Installed `@tanstack/react-query`, removed `DEFAULT_CHECKOUT_PRESETS` and imperative `useEffect(fetch)` loops cleanly, wired ALL views (`BlankWorkspaceCanvas` 7-route matrix, `LiveOpsFeedPane` `/v1/ops/metrics` strip, `AnalystTriagePane` queues & mutations, `CheckoutSimulatorPane` live `/presets` + `/simulate`, `ArchitectureBlueprintPane` live proxy probes), synced WebSocket `lastSequence` invalidation, & certified `35/35` Vitest (`8` files) + `DAY_64_FULL_WIRING_VERIFIED` (*No mock data remaining*).
+9. **Day 65 — Airflow Setup (`MLOps Console` — `LIVE NOW`):** Created [`MlopsConsolePane.tsx`](./src/components/MlopsConsolePane.tsx) + `useMlopsAirflowStatusQuery` wired directly to Go's `/v1/mlops/airflow/status` inspecting live Apache Airflow `2.10.4` scheduled DAG runs cleanly (`37/37` Vitest across `9` files).
 
 ---
 
@@ -77,7 +78,7 @@ frontend/
 | :--- | :--- | :---: |
 | **`components.json`** | Shadcn UI CLI & path-alias schema manifest (`new-york`, `rsc: false`, `lucide`) | [`components.json`](./components.json) |
 | **`src/`** | Application source (`App.tsx`, `main.tsx`, `hooks/`, `lib/`, `components/charts/`, `components/ui/`, `config/`, `styles/`, `types/`) | [`src/README.md`](./src/README.md) |
-| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`35/35` passed across 8 files) | [`tests/README.md`](./tests/README.md) |
+| **`tests/`** | Vitest + JSDOM + Testing Library automated specs (`37/37` passed across 9 files) | [`tests/README.md`](./tests/README.md) |
 | **`index.html`** | Single-root HTML5 entry template + inline SVG favicon | [`index.html`](./index.html) |
 | **`package.json`** | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`) & pinned React 19 / Vite 8 / TS 7 deps | [`package.json`](./package.json) |
 | **`package-lock.json`** | Exact resolved npm package lockfile (`0` audit vulnerabilities) | [`package-lock.json`](./package-lock.json) |
