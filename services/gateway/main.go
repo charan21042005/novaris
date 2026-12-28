@@ -55,6 +55,7 @@ import (
 
 	"github.com/charan21042005/novaris/services/gateway/internal/auth"
 	"github.com/charan21042005/novaris/services/gateway/internal/checkout"
+	"github.com/charan21042005/novaris/services/gateway/internal/mlops"
 	"github.com/charan21042005/novaris/services/gateway/internal/openapi"
 	"github.com/charan21042005/novaris/services/gateway/internal/outbox"
 	"github.com/charan21042005/novaris/services/gateway/internal/ratelimit"
@@ -1151,6 +1152,9 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	// Signs clean merchant checkout payloads server-side and drives them through `fullPipeline`!
 	mux.HandleFunc("/v1/checkout/presets", checkoutPresetsHandler())
 	mux.HandleFunc("/v1/checkout/simulate", checkoutSimulateHandler(fullPipeline))
+
+	// 2f. Day 65 Closed-Loop MLOps & Apache Airflow Schedule Inspection Route:
+	mux.HandleFunc("/v1/mlops/airflow/status", mlops.NewAirflowStatusHandler(mlops.ResolveRepoRootFromWD()))
 
 	return loggingMiddleware(mux)
 }
