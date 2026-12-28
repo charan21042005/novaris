@@ -39,4 +39,8 @@
   <img src="../../../assets/footer.svg" alt="NOVARIS Footer" width="100%" />
 </p>
 
+<p align="center">
+  <strong>NOVARIS Frontend Utility & TanStack API Layer • Maintained by <a href="https://github.com/charan21042005">Tokachichu Sri Charan</a></strong>
+</p>
+
 </div>

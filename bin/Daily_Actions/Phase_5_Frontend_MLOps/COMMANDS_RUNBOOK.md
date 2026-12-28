@@ -1276,6 +1276,94 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 
 ---
 
+### 8.4 Full 3-Service Live Full-Wiring Stack Launch (`Fraud-ML :8090` + `Gateway :8080` + `Vite :5173`)
+
+```powershell
+# Terminal 1 — Start Python Fraud-ML ONNX + Feast + TreeSHAP Engine (:8090):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
+
+# Terminal 2 — Start Go Gateway (:8080) connected to Fraud-ML (:8090):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+$env:PORT="8080" ; $env:NOVARIS_FRAUD_ML_URL="http://127.0.0.1:8090" ; go run .
+
+# Terminal 3 — Start React 19 + TanStack Query UI (:5173 -> http://127.0.0.1:5173/):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+```
+
+---
+
+### 8.5 Direct Live Probe Sweep Across All 7 Wired Endpoints (`PowerShell`)
+
+```powershell
+# Probe all 4 Go Gateway routes + all 3 Fraud-ML routes directly (while Terminals 1 & 2 are running):
+$routes = @(
+  "http://127.0.0.1:8080/healthz",
+  "http://127.0.0.1:8080/v1/resilience/status",
+  "http://127.0.0.1:8080/v1/ws/status",
+  "http://127.0.0.1:8080/v1/ops/metrics",
+  "http://127.0.0.1:8090/ready",
+  "http://127.0.0.1:8090/v1/thresholds/spec",
+  "http://127.0.0.1:8090/v1/feast/status"
+)
+foreach ($u in $routes) {
+  $res = Invoke-RestMethod -Uri $u -TimeoutSec 2
+  Write-Host ("OK -> {0} :: {1}" -f $u, ($res | ConvertTo-Json -Compress)) -ForegroundColor Green
+}
+```
+
+---
+
+### 8.6 Cumulative Day 57–64 Continuous Green Verification Sweep
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\scripts\frontend\verify_day57_react.ps1
+.\scripts\frontend\verify_day58_ui.ps1
+.\scripts\frontend\verify_day59_websocket.ps1
+.\scripts\frontend\verify_day60_echarts.ps1
+.\scripts\frontend\verify_day61_triage_shap.ps1
+.\scripts\frontend\verify_day62_week9_review.ps1
+.\scripts\frontend\verify_day63_checkout.ps1
+.\scripts\frontend\verify_day64_full_wiring.ps1
+```
+
+---
+
+### 8.7 Day 64 Code Comment Density, Zero-Mock Boundary & Chunk Budget Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+$d64Files = @(
+  'frontend/src/lib/queryClient.ts',
+  'frontend/src/lib/novarisApi.ts',
+  'frontend/src/hooks/useNovarisQueries.ts',
+  'frontend/src/lib/checkoutSimulator.ts',
+  'frontend/src/App.tsx',
+  'frontend/src/components/BlankWorkspaceCanvas.tsx',
+  'frontend/src/components/ArchitectureBlueprintPane.tsx',
+  'frontend/src/components/LiveOpsFeedPane.tsx',
+  'frontend/src/components/AnalystTriagePane.tsx',
+  'frontend/src/components/CheckoutSimulatorPane.tsx',
+  'frontend/tests/day64_full_wiring.test.tsx',
+  'services/gateway/full_wiring_day64_test.go',
+  'scripts/frontend/verify_day64_full_wiring.ps1',
+  'scripts/frontend/verify_day64_full_wiring.sh'
+)
+foreach ($f in $d64Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*)' }).Count
+  "{0,-58} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+
+Get-ChildItem .\frontend\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+git log -n 10 --oneline
+```
+
+---
+
 ## 9. Day 65 — Airflow Setup & Initial Scheduled DAG `[Pending]`
 
 *Local Apache Airflow bootstrap (`airflow db migrate`, scheduler/webserver, initial `dag test`) commands will be added here on Day 65.*
