@@ -1216,9 +1216,63 @@ git log -n 10 --oneline
 
 ---
 
-## 8. Day 64 — Full Wiring (`TanStack Query`, Zero Mock Data) `[Pending]`
+## 8. Day 64 — Full Wiring (`TanStack Query`, Zero Mock Data) `[VERIFIED]`
 
-*TanStack Query cache/invalidation audits and full live backend UI integration checks will be added here on Day 64.*
+All commands below certify **Day 64 (`Full Wiring — Frontend-backend integration -> No mock data remaining`)** across `@tanstack/react-query`, `novarisApi.ts`, `useNovarisQueries.ts`, `TestDay64`, `day64_full_wiring.test.tsx` (`35/35` Vitest), static zero-mock scanning, and the `30`-PNG executed notebook.
+
+---
+
+### 8.1 Static Zero-Mock Scan & TanStack Query Cache Verification
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Confirm zero DEFAULT_CHECKOUT_PRESETS or MOCK_/FAKE_/DUMMY_ symbols remain inside frontend/src/:
+Get-ChildItem .\frontend\src -Recurse -Include *.ts,*.tsx | Select-String -Pattern "DEFAULT_CHECKOUT_PRESETS|\bMOCK_[A-Z0-9_]+\b|\bFAKE_[A-Z0-9_]+\b"
+
+# 2. Verify Go Gateway 9-endpoint Day 64 full-wiring integration + Week 9 certifier:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 -run "TestDay64" .
+go test -p 1 -count=1 ./...
+go run ./cmd/week9audit
+```
+
+---
+
+### 8.2 Strict TypeScript, `35/35` Vitest (`8` Files), Vite Bundle & Day 64 E2E Scripts
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck
+npx vitest run tests/day64_full_wiring.test.tsx --reporter=verbose
+npm run test
+npm run build
+
+# Execute live full-wiring cross-process E2E gate (:18080 <-> :15173):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day64_full_wiring.ps1
+```
+
+```bash
+# Linux / macOS / WSL2:
+bash ./scripts/frontend/verify_day64_full_wiring.sh
+```
+
+*Expected verification stamp:* **`DAY_64_FULL_WIRING_VERIFIED`**
+
+---
+
+### 8.3 Executing & Validating Day 64 TanStack Query Notebook (`30` PNG Visuals)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+.\services\fraud-ml\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace `
+  --ExecutePreprocessor.kernel_name=novaris-fraud-ml `
+  services\fraud-ml\notebooks\day64_tanstack_query_full_wiring.ipynb
+
+.\services\fraud-ml\.venv\Scripts\python.exe -c "import json; nb=json.load(open(r'services\fraud-ml\notebooks\day64_tanstack_query_full_wiring.ipynb',encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); print('Cells:', len(nb['cells']), 'PNGs:', pngs)"
+```
 
 ---
 
