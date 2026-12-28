@@ -151,11 +151,21 @@ func MerchantPresets() []PresetScenario {
 }
 
 // ValidateAndNormalizeRequest enforces Day 63 checkout constraints before Gateway signing runs.
+//
+// Why validate cleanly inside `internal/checkout` BEFORE minting JWT/HMAC tokens?
+//   1. Domain First (Fail-Fast Hygiene): Bad payloads (`0` cents, `"EUR"`, unknown trust)
+//      never waste CPU minting cryptographic tokens or acquiring rate-limit buckets.
+//   2. Canonical String Normalization: Uppercases `"usd"` -> `"USD"` and lowercases
+//      `"NEW_DEVICE "` -> `"new_device"` so React and curl callers behave identically.
+//   3. Integer Subunit Guard (`int64`): Amounts stay strictly inside `[1, 50_000_000]`
+//      cents (`$0.01 .. $500,000.00`), preventing negative transfers or int64 wraparound.
 func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error) {
+	// Reject non-positive values (`0`, negatives) and runaway > $500k demo orders:
 	if req.AmountCents <= 0 || req.AmountCents > MaxSimulationAmountCents {
 		return ValidatedRequest{}, ErrInvalidAmount
 	}
 
+	// Empty currency defaults safely to `"USD"`; non-USD currencies fail loudly cleanly:
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	if currency == "" {
 		currency = "USD"
@@ -164,6 +174,7 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 		return ValidatedRequest{}, ErrInvalidCurrency
 	}
 
+	// Restrict `device_trust` strictly to the 3 feature values calibrated in Phase 4:
 	deviceTrust := strings.ToLower(strings.TrimSpace(req.DeviceTrust))
 	if deviceTrust == "" {
 		deviceTrust = "trusted"
@@ -174,6 +185,7 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 		return ValidatedRequest{}, ErrInvalidDeviceTrust
 	}
 
+	// Populate friendly storefront & canonical Phase 1 beta account defaults when omitted:
 	merchantID := strings.TrimSpace(req.MerchantID)
 	if merchantID == "" {
 		merchantID = DefaultMerchantID
@@ -186,6 +198,8 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 	if recipient == "" {
 		recipient = DefaultRecipientAccountID
 	}
+
+	// Restrict processing pipeline mode strictly to `"direct-call"` (OCC) or `"event-driven"` (Kafka):
 	mode := strings.ToLower(strings.TrimSpace(req.ProcessingMode))
 	if mode != "event-driven" {
 		mode = "direct-call"
@@ -204,6 +218,8 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 }
 
 // MaskHMACSignature reveals only a safe non-reconstructible hex prefix in checkout receipts.
+// Showing `first12...last4` gives engineers visual proof that Layer 3 HMAC-SHA256 executed on
+// the real canonical payload without ever transmitting enough hex bits for brute-force analysis.
 func MaskHMACSignature(fullHexSig string) string {
 	if len(fullHexSig) <= 12 {
 		return fullHexSig
@@ -212,6 +228,13 @@ func MaskHMACSignature(fullHexSig string) string {
 }
 
 // BuildPipelineStages translates Gateway HTTP execution outcome into 5 transparent UI audit steps.
+//
+// Each layer mirrors the exact execution order of `SetupServerMux`'s protected `/v1/payments` stack:
+//   Layer 1 -> HS256 JWT Bearer Auth (`internal/auth/jwt.go`)
+//   Layer 2 -> Continuous Lazy Token-Bucket Rate Limiter (`internal/ratelimit`)
+//   Layer 3 -> Canonical HMAC-SHA256 + ±300s Timestamp Anti-Replay (`internal/auth/hmac.go`)
+//   Layer 4 -> Request-Body SHA-256 Idempotency Deduplication (`idempotency.go`)
+//   Layer 5 -> CircuitBreaker-Protected Fraud AI + OCC Ledger or Kafka (`resilience` + `streaming`)
 func BuildPipelineStages(
 	httpStatus int,
 	idempotentReplayed bool,
@@ -219,6 +242,7 @@ func BuildPipelineStages(
 	hmacPrefix string,
 	processingMode string,
 ) []PipelineStageStatus {
+	// Layer 2 short-circuits with HTTP 429 when burst credits (`C=10, R=2/s`) drop below 1.0:
 	rateStatus := "PASSED"
 	rateSummary := "Per-merchant token bucket quota verified cleanly."
 	if httpStatus == 429 {
@@ -226,6 +250,7 @@ func BuildPipelineStages(
 		rateSummary = "HTTP 429 Too Many Requests: token bucket burst limit exhausted."
 	}
 
+	// Layer 4 distinguishes fresh commit, safe `Idempotent-Replayed` retry, and `422` payload tamper:
 	idempStatus := "PASSED"
 	idempSummary := "Fresh SHA-256 request fingerprint committed safely."
 	if idempotentReplayed {
@@ -239,6 +264,7 @@ func BuildPipelineStages(
 		idempSummary = "Skipped cleanly after fail-fast RateLimit rejection."
 	}
 
+	// Layer 5 translates calibrated Fraud verdicts (`CLEARED`, `REVIEW`, `DECLINED`) & blocks:
 	decisionStatus := "PASSED"
 	if strings.EqualFold(fraudDecision, "DECLINED") || httpStatus == 403 {
 		decisionStatus = "BLOCKED"
@@ -248,6 +274,7 @@ func BuildPipelineStages(
 		decisionStatus = "BLOCKED"
 	}
 
+	// Expose whether Settlement Core executed direct OCC SQL or decoupled Kafka emission:
 	ledgerLabel := "Direct OCC Ledger Commit"
 	if processingMode == "event-driven" {
 		ledgerLabel = "Kafka novaris.tx.initiated Dispatch"

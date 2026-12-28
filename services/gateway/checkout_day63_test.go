@@ -22,6 +22,15 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/ws"
 )
 
+// TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage acts as an end-to-end
+// single-process proof without requiring external Postgres/Kafka containers:
+//   Step 1: Verify GET /v1/checkout/presets lists all 4 curated orders cleanly.
+//   Step 2: Submit Express Retail ($48.50 trusted) -> proves HTTP 200 CLEARED stays OUT of Triage.
+//   Step 3: Replay exact key+body -> proves Layer 4 SHA-256 `idempotent_replayed: true` cache hit.
+//   Step 4: Reuse exact key with altered amount ($999.99) -> proves HTTP 422 payload tamper block.
+//   Step 5: Submit Pro Workstation ($6,250.00 new_device, Kafka mode) -> proves HTTP 200 REVIEW routing.
+//   Step 6: Submit Bullion Wire ($28,500.00 untrusted) -> proves pre-settlement HTTP 403 DECLINED abort.
+//   Step 7: Confirm Triage store captured ONLY the 2 flagged cases (REVIEW + DECLINED) & Ops Hub recorded >=3 events!
 func TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage(t *testing.T) {
 	// Reset isolated hub, triage queue, and fallback fraud scorer cleanly for test isolation:
 	hub := ws.NewHub()

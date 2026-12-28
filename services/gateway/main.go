@@ -1173,6 +1173,12 @@ func checkoutPresetsHandler() http.HandlerFunc {
 // checkoutSimulateHandler acts as a server-side signing facade for Day 63 Merchant Checkout UX:
 // validates customer cart payloads, mints an ephemeral JWT + HMAC-SHA256 signature on the server,
 // dispatches directly into the real `/v1/payments` 5-layer middleware chain, and returns full receipts!
+//
+// BEGINNER NOTE — WHY NOT SIGN REQUESTS IN REACT JAVASCRIPT?
+//   If `JWT_SECRET` or `HMAC_SECRET` lived inside Vite `.env` variables, any visitor could read
+//   them in Chrome DevTools -> Sources. Instead, this Go BFF handler reads clean JSON order inputs,
+//   signs headers exclusively in Go server memory, invokes `paymentPipeline.ServeHTTP` with zero
+//   extra loopback sockets via `httptest.NewRequest`, and masks the outgoing MAC prefix cleanly!
 func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -1181,24 +1187,27 @@ func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
 		}
 		start := time.Now()
 
+		// Decode raw checkout order JSON sent from browser storefront (never includes secrets):
 		var req checkout.SimulationRequest
 		if r.Body == nil || json.NewDecoder(r.Body).Decode(&req) != nil {
 			http.Error(w, `{"error":"invalid_json","message":"expected valid checkout simulation JSON payload"}`, http.StatusBadRequest)
 			return
 		}
 
+		// Enforce strict integer cent bounds [1 .. 50_000_000], `"USD"`, and `device_trust` posture:
 		valid, err := checkout.ValidateAndNormalizeRequest(req)
 		if err != nil {
 			http.Error(w, fmt.Sprintf(`{"error":"validation_error","message":%q}`, err.Error()), http.StatusBadRequest)
 			return
 		}
 
+		// Preserve explicit client `Idempotency-Key` verbatim so double-click retries exercise Layer 4!
 		idempKey := valid.IdempotencyKey
 		if idempKey == "" {
 			idempKey = "chk-" + uuid.New().String()
 		}
 
-		// Step 1: Mint genuine RFC 7519 HS256 JWT server-side (never exposing signing secret to React):
+		// Step 1: Mint genuine RFC 7519 HS256 JWT server-side (5m TTL scoped strictly to MerchantID):
 		tokenStr, tokenErr := auth.GenerateToken(valid.MerchantID, "merchant_admin", 5*time.Minute)
 		if tokenErr != nil {
 			http.Error(w, `{"error":"jwt_sign_failed"}`, http.StatusInternalServerError)
@@ -1215,7 +1224,8 @@ func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
 		tsUnix := time.Now().Unix()
 		hmacSig := auth.ComputeHMACSignature(payReqBytes, tsUnix, auth.GetHMACSecret())
 
-		// Step 3: Dispatch signed HTTP request directly through NOVARIS's real 5-layer /v1/payments pipeline:
+		// Step 3: Dispatch signed HTTP request directly through NOVARIS's real 5-layer /v1/payments pipeline
+		// using in-process `httptest.NewRequest` (zero loopback socket allocation, inherits r.Context()):
 		innerReq := httptest.NewRequest(http.MethodPost, "/v1/payments", bytes.NewReader(payReqBytes))
 		innerReq = innerReq.WithContext(r.Context())
 		innerReq.Header.Set("Content-Type", "application/json")
@@ -1228,6 +1238,7 @@ func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
 		rec := httptest.NewRecorder()
 		paymentPipeline.ServeHTTP(rec, innerReq)
 
+		// Extract Layer 4 replay flag & Layer 5 fraud/breaker telemetry headers cleanly:
 		replayed := strings.EqualFold(rec.Header().Get("Idempotent-Replayed"), "true")
 		fraudDecision := rec.Header().Get("X-Novaris-Fraud-Decision")
 		breakerState := rec.Header().Get("X-Novaris-Breaker-State")
@@ -1245,6 +1256,7 @@ func checkoutSimulateHandler(paymentPipeline http.Handler) http.HandlerFunc {
 			}
 		}
 
+		// Mask full 64-hex MAC (`12hex...4hex`) & construct transparent 5-stage audit receipt:
 		maskedSig := checkout.MaskHMACSignature(hmacSig)
 		stages := checkout.BuildPipelineStages(rec.Code, replayed, fraudDecision, maskedSig, valid.ProcessingMode)
 

@@ -13,6 +13,9 @@ import (
 	"testing"
 )
 
+// TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults proves fail-fast domain hygiene:
+// clean minimal checkouts inherit safe USD / default merchant / `direct-call` defaults while
+// zero cents, out-of-range caps (> $500,000), unsupported currencies, & spoofed trusts fail!
 func TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults(t *testing.T) {
 	// Valid minimal checkout input populates safe defaults cleanly:
 	got, err := ValidateAndNormalizeRequest(SimulationRequest{
@@ -41,6 +44,11 @@ func TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults(t *testing.T) {
 	}
 }
 
+// TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates verifies:
+//   1. All 4 curated demo presets pass strict backend domain validation cleanly.
+//   2. Calibrated presets span CLEARED (<30%), REVIEW [30%,70%), and DECLINED (>=70%).
+//   3. MaskHMACSignature strips 48 middle hex chars (never shipping full 64-hex MACs).
+//   4. BuildPipelineStages exposes REPLAYED / FLAGGED / BLOCKED transparently per status.
 func TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates(t *testing.T) {
 	presets := MerchantPresets()
 	if len(presets) != 4 {
