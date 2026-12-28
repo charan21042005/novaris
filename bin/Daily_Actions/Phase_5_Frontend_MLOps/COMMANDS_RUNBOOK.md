@@ -1423,15 +1423,99 @@ airflow standalone
 # Containerized standalone Airflow (binds http://127.0.0.1:8088 cleanly without touching Go :8080):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops"
 docker compose -f docker-compose.airflow.yml up -d
+docker compose -f docker-compose.airflow.yml logs -f novaris-airflow
+```
 
-# Verify Go Gateway /v1/mlops/airflow/status & Frontend MLOps suite directly:
+---
+
+### 9.5 Go Gateway `internal/mlops`, `TestDay65`, & Full `49`-Package Monorepo Check
+
+```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
 go test -v -count=1 ./internal/mlops
 go test -v -count=1 -run "TestDay65" .
+go test -p 1 -count=1 ./...
+go run ./cmd/week9audit
+```
 
+---
+
+### 9.6 Frontend Strict Typecheck, `mlops.test.tsx`, Full `37/37` Vitest & Live Gateway <-> UI Check
+
+```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck
 npx vitest run tests/mlops.test.tsx --reporter=verbose
 npm run test
+npm run build
+
+# Live 2-Service Inspection (`Go :8080` + `Vite :5173` -> Open "MLOps & Drift Loop" tab):
+# Terminal 1: cd services/gateway && go run .
+# Terminal 2: cd frontend && npm run dev
+# Quick REST probe confirming genuine schedule receipt JSON over Go Gateway:
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/airflow/status" | ConvertTo-Json -Depth 5
+```
+
+---
+
+### 9.7 Cumulative Phase 5 Verification Sweep (`Days 57–65` Continuous Green Chain)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\scripts\frontend\verify_day57_react.ps1
+.\scripts\frontend\verify_day58_ui.ps1
+.\scripts\frontend\verify_day59_websocket.ps1
+.\scripts\frontend\verify_day60_echarts.ps1
+.\scripts\frontend\verify_day61_triage_shap.ps1
+.\scripts\frontend\verify_day62_week9_review.ps1
+.\scripts\frontend\verify_day63_checkout.ps1
+.\scripts\frontend\verify_day64_full_wiring.ps1
+.\scripts\mlops\verify_day65_airflow.ps1
+```
+
+---
+
+### 9.8 Python DAG Topology & Schedule Receipt CLI Inspection Helpers
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Pretty-print persisted real cron schedule manifest emitted by Airflow Scheduler:
+python -c "import json, pathlib; d=json.loads(pathlib.Path(r'services\mlops\reports\day65_airflow_schedule_report.json').read_text()); print('DAG:', d['dag_id'], '| Status:', d['status'], '| Scheduled Runs:', d['scheduled_runs_count'], '| Latest:', d['latest_run_id'])"
+
+# 2. Prove Kahn topological verification directly from CLI:
+python -c "import sys; sys.path.insert(0, r'services\mlops\airflow\dags'); from novaris_dag_utils import verify_dag_is_acyclic; from day65_novaris_heartbeat_dag import DAG_EDGES, DAG_NODES; print('Topological Order:', verify_dag_is_acyclic(DAG_EDGES, DAG_NODES))"
+```
+
+---
+
+### 9.9 Day 65 Code Comment Density, Vite Vendor Chunk Lock & Git Commit Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+$d65Files = @(
+  'services/mlops/requirements.txt',
+  'services/mlops/docker-compose.airflow.yml',
+  'services/mlops/airflow/dags/novaris_dag_utils.py',
+  'services/mlops/airflow/dags/day65_novaris_heartbeat_dag.py',
+  'services/mlops/airflow/tests/test_day65_airflow_dags.py',
+  'services/gateway/internal/mlops/status.go',
+  'services/gateway/internal/mlops/status_test.go',
+  'services/gateway/mlops_day65_test.go',
+  'frontend/src/components/MlopsConsolePane.tsx',
+  'frontend/tests/mlops.test.tsx',
+  'scripts/mlops/verify_day65_airflow.ps1',
+  'scripts/mlops/verify_day65_airflow.sh'
+)
+foreach ($f in $d65Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*)' }).Count
+  "{0,-58} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+
+Get-ChildItem .\frontend\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+git log -n 10 --oneline
 ```
 
 ---
