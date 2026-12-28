@@ -15,11 +15,15 @@
   <img src="https://img.shields.io/badge/Level-Zero_to_Principal_(Beginner_Friendly)-FFA000?style=flat-square&logo=academia&logoColor=white" alt="Level" />
   <img src="https://img.shields.io/badge/Status-VERIFIED_(100%25_End--to--End)-00E676?style=flat-square&logo=checkbox&logoColor=white" alt="Verified" />
   <img src="https://img.shields.io/badge/Go_Backend-internal%2Fcheckout_%2B_%2Fv1%2Fcheckout%2Fsimulate-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go Checkout" />
+  <img src="https://img.shields.io/badge/Go_Suite-48_Packages_PASSED_(0_Fail)-00C853?style=flat-square&logo=go&logoColor=white" alt="48 Go Packages" />
   <img src="https://img.shields.io/badge/Security-Zero_Browser_Secret_Exposure-E43961?style=flat-square&logo=securityscorecard&logoColor=white" alt="Security" />
+  <img src="https://img.shields.io/badge/Ledger_Math-int64_amount__cents_(Zero_Float_Drift)-FF6D00?style=flat-square&logo=cashapp&logoColor=white" alt="Ledger Cents" />
   <img src="https://img.shields.io/badge/Vitest-30%2F30_Specs_PASSED_(7_Files)-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 30/30" />
   <img src="https://img.shields.io/badge/Apache_ECharts-191.57_kB_Gzip_(%2B0_kB_Bloat)-FF6D00?style=flat-square&logo=apacheecharts&logoColor=white" alt="ECharts" />
   <img src="https://img.shields.io/badge/Notebook-25_Executed_Dark_PNG_Charts-4169E1?style=flat-square&logo=jupyter&logoColor=white" alt="Notebook" />
+  <img src="https://img.shields.io/badge/Repo_Visuals-17_Notebooks_%7C_212_PNGs-00E5FF?style=flat-square&logo=plotly&logoColor=white" alt="212 PNGs" />
   <img src="https://img.shields.io/badge/React_Resource-Responding_to_Events_(onClick%2FonSubmit)-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React Events" />
+  <img src="https://img.shields.io/badge/Practice-225_Drills_%2B_225_Flashcards-7C4DFF?style=flat-square&logo=readthedocs&logoColor=white" alt="225 Drills and Flashcards" />
   <img src="https://img.shields.io/badge/Outcome-End--to--end_demo_flow_works_visually.-00C853?style=flat-square&logo=checkmarx&logoColor=white" alt="Outcome" />
 </p>
 
@@ -32,12 +36,12 @@
 > **Resources & Labs Completed End-to-End:**  
 > * **R1 (Resource):** *React: Learn — Responding to Events (`onClick`, `onChange`, controlled inputs, `e.preventDefault()`, state immutability, zero DOM drift).*  
 > * **L2 (Merchant Demo Lab):** *Engineered Go domain validator + curated store presets [`simulator.go`](../../../services/gateway/internal/checkout/simulator.go) & server-side JWT/HMAC facade `POST /v1/checkout/simulate` in [`main.go`](../../../services/gateway/main.go) feeding real `/v1/payments` cleanly without ever exposing secrets to the browser; crafted interactive storefront UI [`CheckoutSimulatorPane.tsx`](../../../frontend/src/components/CheckoutSimulatorPane.tsx) + pure cents utilities [`checkoutSimulator.ts`](../../../frontend/src/lib/checkoutSimulator.ts) + immutable types [`checkout.ts`](../../../frontend/src/types/checkout.ts).*  
-> * **L3 (End-to-End Verification Lab):** *Executed Go `internal/checkout`, Gateway `TestDay63`, `cmd/week9audit` (`6/6`), full sequential Go monorepo (`go test -p 1 -count=1 ./...`), strict TS (`0` err), `30/30` Vitest (`7` files), Vite build (`2,876` modules, `echarts-vendor` unchanged `191.57 kB` gzip), `25`-PNG notebook [`day63_checkout_simulator_e2e.ipynb`](../../../services/fraud-ml/notebooks/day63_checkout_simulator_e2e.ipynb), & live dual-process E2E [`verify_day63_checkout.ps1`](../../../scripts/frontend/verify_day63_checkout.ps1).*  
+> * **L3 (End-to-End Verification Lab):** *Executed Go `internal/checkout`, Gateway `TestDay63`, `cmd/week9audit` (`6/6`), full sequential Go monorepo (`go test -p 1 -count=1 ./...` -> `48` packages), strict TS (`0` err), `30/30` Vitest (`7` files), Vite build (`2,876` modules, `echarts-vendor` unchanged `191.57 kB` gzip), `25`-PNG notebook [`day63_checkout_simulator_e2e.ipynb`](../../../services/fraud-ml/notebooks/day63_checkout_simulator_e2e.ipynb), & live dual-process E2E [`verify_day63_checkout.ps1`](../../../scripts/frontend/verify_day63_checkout.ps1).*  
 > **Outcome Certified:** **`End-to-end demo flow works visually.`** (`DAY_63_CHECKOUT_SIMULATOR_VERIFIED`)
 
 ---
 
-## 📑 Master Table of Contents (`82 Sections`)
+## 📑 Master Table of Contents (`95 Sections` | Beginner-to-Principal Encyclopedia)
 
 1. [Executive Summary: Making Every Backend & Fraud AI Layer Visible From One Storefront Click](#1-executive-summary-making-every-backend--fraud-ai-layer-visible-from-one-storefront-click)
 2. [Absolute Beginner's Guide to Merchant Checkout Architecture & 25 Essential Terms](#2-absolute-beginners-guide-to-merchant-checkout-architecture--25-essential-terms)
@@ -67,9 +71,10 @@
 26. [Appendix A — Complete Verbatim Go Checkout Source (`simulator.go`, `simulator_test.go`, `checkout_day63_test.go`)](#26-appendix-a--complete-verbatim-go-checkout-source-simulatorgo-simulator_testgo-checkout_day63_testgo)
 27. [Appendix B — Complete Verbatim Frontend Checkout Source (`checkout.ts`, `checkoutSimulator.ts`, `CheckoutSimulatorPane.tsx`)](#27-appendix-b--complete-verbatim-frontend-checkout-source-checkoutts-checkoutsimulatorts-checkoutsimulatorpanetsx)
 28. [Appendix C — Complete Verbatim Day 63 Vitest & Cross-Platform E2E Scripts (`checkout.test.tsx`, `verify_day63_checkout.{ps1,sh}`)](#28-appendix-c--complete-verbatim-day-63-vitest--cross-platform-e2e-scripts-checkouttesttsx-verify_day63_checkoutps1sh)
-29. [Deep Architecture Encyclopedia (`Sections 29–78`: React Fiber Delegation, BFF Crypto, Token Bucket Calculus, `httptest`, Proxy, Triage, & MLOps Bridge)](#29-react-fiber-event-delegation--syntheticevent-batching-under-rapid-clicks)
-30. [`150` Worked Engineering, Financial Math & Cryptography Drills (`Section 79`)](#79-150-worked-engineering-financial-math--cryptography-drills-day-63)
-31. [`100` Rapid-Recall Flashcards, Certification Seal & Continuity Links (`Sections 80–82`)](#80-100-rapid-recall-engineering--payment-systems-flashcards-day-63)
+29. [Deep Architecture Encyclopedia (`Sections 29–78`: React Fiber, BFF Crypto, Token Bucket Calculus, `httptest`, Proxy, Triage, & MLOps Bridge)](#29-react-fiber-event-delegation--syntheticevent-batching-under-rapid-clicks)
+30. [Phase 1–5 Convergence, Complete Stack Manual & Cryptographic Proofs (`Sections 83–95`)](#83-complete-phase-1---phase-5-convergence-map-inside-one-checkout-click)
+31. [`225` Worked Engineering, Financial Math & Cryptography Drills (`Section 79`)](#79-225-worked-engineering-financial-math--cryptography-drills-day-63)
+32. [`225` Rapid-Recall Flashcards, Certification Seal & Continuity Links (`Sections 80–82`)](#80-225-rapid-recall-engineering--payment-systems-flashcards-day-63)
 
 ---
 
@@ -698,74 +703,74 @@ Once both Go Gateway (`http://127.0.0.1:8080`) and Vite Frontend (`http://127.0.
 ## 24. Complete Verbatim Executed Command Outputs (`go test -p 1`, `week9audit`, `verify_day57..63` & Notebook)
 
 
-Every block below was captured verbatim from real local execution in `run_day63_gates.py` with zero edits.
+Every block below was captured verbatim from real local execution in `run_day63_gates.py` after final code comment upgrades.
 
 
 ### 24.1 Full Sequential Go Monorepo Suite (`go test -p 1 -count=1 ./...` — All `48` Packages)
 
 
 ```text
-ok  	github.com/charan21042005/novaris/services/gateway	12.718s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/e2eprobe	1.358s
+ok  	github.com/charan21042005/novaris/services/gateway	18.476s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/e2eprobe	2.286s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/fraudconsumer	[no test files]
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/gentoken	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/loadtest	1.304s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase1audit	0.814s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase2audit	1.807s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase3audit	13.772s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase4audit	4.053s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/loadtest	2.430s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase1audit	1.168s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase2audit	2.572s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase3audit	20.740s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/phase4audit	4.730s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/signrequest	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	0.911s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadversarial	0.273s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybaseline	0.434s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.126s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifycap	0.994s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifychaos	1.534s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyconsumer	1.302s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadr	0.823s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyadversarial	0.325s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybaseline	0.385s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifybreaker	1.034s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifycap	1.413s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifychaos	1.548s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyconsumer	1.817s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyday53	[no test files]
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyday54	[no test files]
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyday55	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifydlq	1.236s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifydlq	1.751s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyenrichment	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyfixes	1.887s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyfixes	2.510s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifykafka	[no test files]
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifykafkafraud	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	1.334s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyopenapi	0.694s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyocc	2.180s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyopenapi	1.197s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyordering	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyoutbox	1.081s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifypprof	2.633s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyproducer	1.139s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredis	0.848s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyoutbox	2.046s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifypprof	3.687s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyproducer	1.835s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredis	1.448s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifyredlock	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredlock_d30	1.178s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyregression	3.994s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyschema	0.709s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyredlock_d30	2.033s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyregression	5.709s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyschema	1.072s
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifysettlement	[no test files]
 ?   	github.com/charan21042005/novaris/services/gateway/cmd/verifystreamload	[no test files]
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifytests	1.840s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyvelocity	1.021s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/week3audit	1.321s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/week5audit	1.146s
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	1.437s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/adversarial	1.341s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/auth	0.815s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/chaos	1.299s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/checkout	0.649s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	0.766s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/enrichment	1.233s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/loadbaseline	1.595s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	0.618s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/openapi	0.886s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/outbox	1.010s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/profiler	2.586s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/ratelimit	1.048s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/redis	2.254s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	1.234s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	1.187s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/streaming	1.396s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	1.267s
-ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	1.247s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifytests	2.818s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/verifyvelocity	1.530s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/week3audit	2.086s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/week5audit	2.121s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	2.384s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/adversarial	1.387s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/auth	1.626s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/chaos	2.092s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/checkout	0.992s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/concurrency	1.647s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/enrichment	2.096s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/loadbaseline	2.391s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/occ	1.131s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/openapi	1.935s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/outbox	1.877s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/profiler	4.306s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/ratelimit	1.671s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/redis	2.947s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/resilience	2.695s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/settlement	2.151s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/streaming	2.608s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	2.310s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	2.334s
 ```
 
 ### 24.2 Week 9 Core Architectural Certifier (`go run ./cmd/week9audit` — `6/6 PASS`)
@@ -775,17 +780,17 @@ ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	1.247s
 ================================================================================
  NOVARIS DAY 62 • WEEK 9 FRONTEND CORE REVIEW & ZERO-REFRESH AUDIT
 ================================================================================
-[PASS] W9-01   (Days 57–61) React 19 + TS + Tailwind + ECharts + SHAP Source Presence 515.9µs
+[PASS] W9-01   (Days 57–61) React 19 + TS + Tailwind + ECharts + SHAP Source Presence 1.3918ms
        -> Verified 10 core TypeScript/React/ECharts UI source modules under C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend
-[PASS] W9-02   (Day 59    ) RFC 6455 Handshake, Hello & Ping RTT           2.173ms
-       -> HTTP 101 verified -> ws.hello (session=ws-441ff) -> server.pong echoed sentAt=1798368885348 cleanly
+[PASS] W9-02   (Day 59    ) RFC 6455 Handshake, Hello & Ping RTT           3.4592ms
+       -> HTTP 101 verified -> ws.hello (session=ws-e3ca4) -> server.pong echoed sentAt=1798432903777 cleanly
 [PASS] W9-03   (Day 60    ) OpsMetricsTracker Quantiles (P50<=P95<=P99) & 12ms SLA 0s
        -> 12 burst events aggregated: P50=3.04ms <= P95=11.40ms <= P99=11.40ms (SLA 100.0% <= 12.0ms)
 [PASS] W9-04   (Day 61    ) Flagged Queue, |SHAP| Order & Verdict Persistence 0s
-       -> CLEARED bypassed; tx=probe-9609adec captured with 5 |phi_j| ranked drivers (z=0.185) & sticky CONFIRMED_FRAUD verdict preserved
-[PASS] W9-05   (Day 62    ) Multi-Tab Live Zero-Refresh Fan-Out            2.1603ms
+       -> CLEARED bypassed; tx=probe-10956fee captured with 5 |phi_j| ranked drivers (z=0.185) & sticky CONFIRMED_FRAUD verdict preserved
+[PASS] W9-05   (Day 62    ) Multi-Tab Live Zero-Refresh Fan-Out            7.8912ms
        -> 90/90 WebSocket telemetry frames delivered cleanly across 3 concurrent tabs (0 drops)
-[PASS] W9-06   (Day 62    ) ADR-0019 Architectural Review Spec             518.1µs
+[PASS] W9-06   (Day 62    ) ADR-0019 Architectural Review Spec             330.5µs
        -> Verified ADR-0019 documented cleanly (9706 bytes)
 --------------------------------------------------------------------------------
 Passed: 6/6 | Status: PASSED | Certificate: WEEK_9_FRONTEND_CORE_FUNCTIONAL
@@ -805,23 +810,23 @@ Passed: 6/6 | Status: PASSED | Certificate: WEEK_9_FRONTEND_CORE_FUNCTIONAL
 === RUN   TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates
 --- PASS: TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/checkout	0.906s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/checkout	0.450s
 === RUN   TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage
-2026/12/27 16:26:27 [HTTP] GET /v1/checkout/presets from 192.0.2.1:1234 in 0s
-2026/12/27 16:26:27 [KAFKA] Emitted novaris.tx.initiated for tx 547251cf-3ced-41b2-b456-abc0abf2ac9c (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
-2026/12/27 16:26:27 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$48.50, spike=false
-2026/12/27 16:26:27 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 2.2513ms
-2026/12/27 16:26:27 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 0s
-2026/12/27 16:26:27 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 0s
-2026/12/27 16:26:27 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 550.6µs
-2026/12/27 16:26:27 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 530.9µs
---- PASS: TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage (0.01s)
+2026/12/28 10:15:28 [HTTP] GET /v1/checkout/presets from 192.0.2.1:1234 in 529.7µs
+2026/12/28 10:15:28 [KAFKA] Emitted novaris.tx.initiated for tx 4ccb6c4b-259b-412e-af31-87bd2d859165 (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
+2026/12/28 10:15:28 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$48.50, spike=false
+2026/12/28 10:15:28 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 5.7389ms
+2026/12/28 10:15:28 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 0s
+2026/12/28 10:15:28 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 363.8µs
+2026/12/28 10:15:28 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 1.4317ms
+2026/12/28 10:15:28 [HTTP] POST /v1/checkout/simulate from 192.0.2.1:1234 in 2.2326ms
+--- PASS: TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage (0.02s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	0.281s
+ok  	github.com/charan21042005/novaris/services/gateway	0.382s
 === RUN   TestWeek9Audit_CertifiesAllSixStagesCleanly
 --- PASS: TestWeek9Audit_CertifiesAllSixStagesCleanly (0.01s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	1.695s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	2.290s
 [2/5] Running TypeScript strict check, 30/30 Vitest & Vite production build...
 
 > novaris-ops-dashboard@0.1.0 typecheck
@@ -834,30 +839,34 @@ ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	1.695s
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 535ms
+ ✓ tests/echarts.test.tsx (4 tests) 638ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 374ms
- ✓ tests/App.test.tsx (5 tests) 603ms
- ✓ tests/week9audit.test.tsx (2 tests) 671ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 442ms
+ ✓ tests/App.test.tsx (5 tests) 761ms
+   ✓ NOVARIS Days 57–58 — React 19 + TypeScript + Vite + Tailwind + Shadcn Shell (5)
+     ✓ renders the styled blank shell header, live React 19 badge, and zero-mock workspace 324ms
+ ✓ tests/week9audit.test.tsx (2 tests) 799ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 377ms
- ✓ tests/triage.test.tsx (4 tests) 685ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 483ms
+     ✓ Explain & Do: Enriched REVIEW frame flows seamlessly into Analyst SHAP Triage & updates FALSE_POSITIVE live without page reload 307ms
+ ✓ tests/triage.test.tsx (4 tests) 804ms
    ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 363ms
- ✓ tests/ui.test.tsx (5 tests) 689ms
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 457ms
+ ✓ tests/ui.test.tsx (5 tests) 839ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 339ms
- ✓ tests/websocket.test.tsx (5 tests) 845ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 369ms
+ ✓ tests/websocket.test.tsx (5 tests) 1013ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 384ms
- ✓ tests/checkout.test.tsx (5 tests) 914ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 469ms
+ ✓ tests/checkout.test.tsx (5 tests) 1084ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 353ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 325ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 371ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:26:33
-   Duration  6.30s (import 40%, environment 37%, tests 12%, setup 9%, transform 2%)
+   Start at  10:15:46
+   Duration  13.73s (import 43%, environment 34%, setup 14%, tests 7%, transform 2%)
 
 
 > novaris-ops-dashboard@0.1.0 build
@@ -872,11 +881,11 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 698ms
+✓ built in 1.16s
 [3/5] Booting compiled Go Gateway (:18080) & Vite proxy (:15173)...
 [4/5] Verifying live proxied Checkout -> CLEARED/Replay/422/REVIEW/DECLINED -> WS + Triage...
   -> Live Day 63 Checkout E2E OK (3 WS txs pushed, replay + 422 + triage verified)
@@ -913,30 +922,31 @@ DAY_63_CHECKOUT_SIMULATOR_VERIFIED
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 481ms
+ ✓ tests/echarts.test.tsx (4 tests) 592ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 324ms
- ✓ tests/App.test.tsx (5 tests) 578ms
- ✓ tests/week9audit.test.tsx (2 tests) 625ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 412ms
+ ✓ tests/App.test.tsx (5 tests) 695ms
+ ✓ tests/week9audit.test.tsx (2 tests) 727ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 345ms
- ✓ tests/triage.test.tsx (4 tests) 667ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 425ms
+ ✓ tests/triage.test.tsx (4 tests) 757ms
    ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 340ms
- ✓ tests/ui.test.tsx (5 tests) 685ms
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 426ms
+ ✓ tests/ui.test.tsx (5 tests) 787ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 335ms
- ✓ tests/websocket.test.tsx (5 tests) 831ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 351ms
+ ✓ tests/websocket.test.tsx (5 tests) 965ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 349ms
- ✓ tests/checkout.test.tsx (5 tests) 941ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 451ms
+ ✓ tests/checkout.test.tsx (5 tests) 1054ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 322ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 315ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 363ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:24:47
-   Duration  5.95s (import 38%, environment 38%, tests 13%, setup 9%, transform 2%)
+   Start at  10:11:50
+   Duration  16.28s (import 41%, environment 36%, setup 15%, tests 5%, transform 3%)
 
 [3/4] Building production Vite bundle (npm run build)...
 
@@ -952,14 +962,14 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 975ms
+✓ built in 1.69s
 [4/4] Booting live Vite dev server on http://127.0.0.1:15173 and probing ESM delivery...
 
-  VITE v8.4.5  ready in 613 ms
+  VITE v8.4.5  ready in 884 ms
 
   ➜  Local:   http://127.0.0.1:15173/
   -> GET /                  : HTTP 200 (<div id='root'></div> verified)
@@ -996,30 +1006,31 @@ DAY_57_REACT_VITE_SHELL_VERIFIED
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 513ms
+ ✓ tests/echarts.test.tsx (4 tests) 561ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 353ms
- ✓ tests/App.test.tsx (5 tests) 569ms
- ✓ tests/week9audit.test.tsx (2 tests) 651ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 367ms
+ ✓ tests/App.test.tsx (5 tests) 668ms
+ ✓ tests/week9audit.test.tsx (2 tests) 705ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 378ms
- ✓ tests/ui.test.tsx (5 tests) 675ms
-   ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 328ms
- ✓ tests/triage.test.tsx (4 tests) 680ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 405ms
+ ✓ tests/triage.test.tsx (4 tests) 727ms
    ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 392ms
- ✓ tests/websocket.test.tsx (5 tests) 825ms
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 391ms
+ ✓ tests/ui.test.tsx (5 tests) 754ms
+   ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 354ms
+ ✓ tests/websocket.test.tsx (5 tests) 943ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 390ms
- ✓ tests/checkout.test.tsx (5 tests) 918ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 417ms
+ ✓ tests/checkout.test.tsx (5 tests) 1038ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 344ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 313ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 352ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:25:00
-   Duration  5.94s (import 39%, environment 37%, tests 13%, setup 9%, transform 2%)
+   Start at  10:12:16
+   Duration  6.40s (import 38%, environment 37%, tests 13%, setup 9%, transform 2%)
 
 [4/5] Building production Vite + Tailwind v4 CSS bundle (npm run build)...
 
@@ -1035,14 +1046,14 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 746ms
+✓ built in 934ms
 [5/5] Booting live Vite dev server on http://127.0.0.1:15173 and probing Tailwind + Shadcn modules...
 
-  VITE v8.4.5  ready in 744 ms
+  VITE v8.4.5  ready in 630 ms
 
   ➜  Local:   http://127.0.0.1:15173/
   -> Compiled Tailwind CSS   : Verified grid-cols-1 + backdrop-blur in dist/assets/*.css
@@ -1067,7 +1078,7 @@ DAY_58_TAILWIND_SHADCN_SHELL_VERIFIED
 ==================================================================
 [1/5] Running Go RFC 6455 codec & Gateway /ws broadcast tests...
 ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	(cached)
-ok  	github.com/charan21042005/novaris/services/gateway	0.213s
+ok  	github.com/charan21042005/novaris/services/gateway	0.376s
 [2/5] Running React TypeScript, Vitest (15/15) & Vite production build...
 
 > novaris-ops-dashboard@0.1.0 typecheck
@@ -1080,32 +1091,32 @@ ok  	github.com/charan21042005/novaris/services/gateway	0.213s
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 542ms
+ ✓ tests/echarts.test.tsx (4 tests) 564ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 384ms
- ✓ tests/App.test.tsx (5 tests) 640ms
- ✓ tests/triage.test.tsx (4 tests) 705ms
-   ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 410ms
- ✓ tests/week9audit.test.tsx (2 tests) 711ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 382ms
+ ✓ tests/App.test.tsx (5 tests) 676ms
+ ✓ tests/week9audit.test.tsx (2 tests) 708ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 402ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 395ms
      ✓ Explain & Do: Enriched REVIEW frame flows seamlessly into Analyst SHAP Triage & updates FALSE_POSITIVE live without page reload 305ms
- ✓ tests/ui.test.tsx (5 tests) 745ms
+ ✓ tests/triage.test.tsx (4 tests) 745ms
+   ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 407ms
+ ✓ tests/ui.test.tsx (5 tests) 770ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 353ms
- ✓ tests/websocket.test.tsx (5 tests) 933ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 372ms
+ ✓ tests/websocket.test.tsx (5 tests) 924ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 428ms
- ✓ tests/checkout.test.tsx (5 tests) 993ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 410ms
+ ✓ tests/checkout.test.tsx (5 tests) 1012ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 320ms
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 349ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 311ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 359ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:25:14
-   Duration  5.76s (environment 38%, import 37%, tests 14%, setup 9%, transform 2%)
+   Start at  10:12:32
+   Duration  6.38s (import 41%, environment 35%, tests 13%, setup 8%, transform 2%)
 
 
 > novaris-ops-dashboard@0.1.0 build
@@ -1120,21 +1131,21 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 751ms
+✓ built in 958ms
 [3/5] Building & booting Go Gateway WS Hub on http://127.0.0.1:18080...
 [4/5] Booting Vite dev proxy on http://127.0.0.1:15173 (/ws -> ws://127.0.0.1:18080)...
 
-  VITE v8.4.5  ready in 546 ms
+  VITE v8.4.5  ready in 611 ms
 
   ➜  Local:   http://127.0.0.1:15173/
 [5/5] Executing live WebSocket handshake, ping/pong & unsolicited broadcast via Vite /ws...
-  -> WS Hello   : session=ws-b8676592 protocol=RFC 6455 Full-Duplex
+  -> WS Hello   : session=ws-91bba3df protocol=RFC 6455 Full-Duplex
   -> WS Pong RTT: server sequence=#0 clients=1
-  -> Live Push  : tx=probe-8ea055db amount_cents=249000 decision=REVIEW seq=#1
+  -> Live Push  : tx=probe-f055b938 amount_cents=249000 decision=REVIEW seq=#1
 DAY_59_WEBSOCKET_LIVE_VERIFIED
 
 [plugin builtin:vite-reporter] 
@@ -1142,42 +1153,46 @@ DAY_59_WEBSOCKET_LIVE_VERIFIED
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-2026/12/27 16:25:25 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
-2026/12/27 16:25:25 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
-2026/12/27 16:25:25 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:25 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:25:25 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
-2026/12/27 16:25:25  Initialized Redis sliding-window VelocityTracker (5m rolling window)
-2026/12/27 16:25:25  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
-2026/12/27 16:25:25  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
-2026/12/27 16:25:25 =================================================================
-2026/12/27 16:25:25  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
-2026/12/27 16:25:25  Listening on port: :18080
-2026/12/27 16:25:25  Public:    http://localhost:18080/healthz
-2026/12/27 16:25:25  Protected: http://localhost:18080/v1/payments
-2026/12/27 16:25:25  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
-2026/12/27 16:25:25  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
-2026/12/27 16:25:25 =================================================================
-2026/12/27 16:25:26 [HTTP] GET /healthz from 127.0.0.1:55813 in 0s
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:25:27 [HTTP] GET /ws from 127.0.0.1:55979 in 0s
-2026/12/27 16:25:27 [HTTP] POST /v1/ws/probe from 127.0.0.1:55980 in 509.1µs
+2026/12/28 10:12:44 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
+2026/12/28 10:12:44 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
+2026/12/28 10:12:44 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:12:44 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
+2026/12/28 10:12:44  Initialized Redis sliding-window VelocityTracker (5m rolling window)
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:44 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:12:44  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
+2026/12/28 10:12:44  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
+2026/12/28 10:12:44 =================================================================
+2026/12/28 10:12:44  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
+2026/12/28 10:12:44  Listening on port: :18080
+2026/12/28 10:12:44  Public:    http://localhost:18080/healthz
+2026/12/28 10:12:44  Protected: http://localhost:18080/v1/payments
+2026/12/28 10:12:44  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
+2026/12/28 10:12:44  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
+2026/12/28 10:12:44 =================================================================
+2026/12/28 10:12:45 [HTTP] GET /healthz from 127.0.0.1:57631 in 0s
+redis: 2026/12/28 10:12:45 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:45 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:45 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:45 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:12:45 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:12:46 [HTTP] GET /ws from 127.0.0.1:57853 in 0s
+2026/12/28 10:12:46 [HTTP] POST /v1/ws/probe from 127.0.0.1:57854 in 584.6µs
+10:12:46 am [vite] ws proxy error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+10:12:46 am [vite] ws proxy socket error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
 ```
 
 #### `Day 60 Tree-Shaken Apache ECharts`
@@ -1203,20 +1218,20 @@ redis: 2026/12/27 16:25:26 pool.go:914: redis: connection pool: failed to dial a
 PASS
 ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	(cached)
 === RUN   TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes
-2026/12/27 16:25:29 [HTTP] GET /ws from 127.0.0.1:57851 in 0s
-2026/12/27 16:25:29 [KAFKA] Emitted novaris.tx.initiated for tx fb92b3fc-5767-4d86-bd6e-32b1eab7292f (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
-2026/12/27 16:25:29 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
-2026/12/27 16:25:29 [HTTP] POST /v1/payments from 127.0.0.1:57852 in 701.8µs
-2026/12/27 16:25:29 [HTTP] POST /v1/ws/probe from 127.0.0.1:57853 in 0s
-2026/12/27 16:25:29 [HTTP] GET /v1/ws/status from 127.0.0.1:57854 in 0s
+2026/12/28 10:12:49 [HTTP] GET /ws from 127.0.0.1:57856 in 0s
+2026/12/28 10:12:49 [KAFKA] Emitted novaris.tx.initiated for tx ac30193b-c663-4b37-8de8-76015cdb6e28 (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
+2026/12/28 10:12:49 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
+2026/12/28 10:12:49 [HTTP] POST /v1/payments from 127.0.0.1:57857 in 0s
+2026/12/28 10:12:49 [HTTP] POST /v1/ws/probe from 127.0.0.1:57858 in 0s
+2026/12/28 10:12:49 [HTTP] GET /v1/ws/status from 127.0.0.1:57859 in 0s
 --- PASS: TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes (0.01s)
 === RUN   TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe
-2026/12/27 16:25:29 [HTTP] GET /ws from 127.0.0.1:57856 in 0s
-2026/12/27 16:25:29 [HTTP] POST /v1/ws/probe from 127.0.0.1:57857 in 513.3µs
-2026/12/27 16:25:29 [HTTP] GET /v1/ops/metrics from 127.0.0.1:57858 in 517.9µs
---- PASS: TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe (0.00s)
+2026/12/28 10:12:49 [HTTP] GET /ws from 127.0.0.1:57861 in 0s
+2026/12/28 10:12:49 [HTTP] POST /v1/ws/probe from 127.0.0.1:57862 in 1.1554ms
+2026/12/28 10:12:49 [HTTP] GET /v1/ops/metrics from 127.0.0.1:57863 in 0s
+--- PASS: TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe (0.01s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	0.227s
+ok  	github.com/charan21042005/novaris/services/gateway	0.363s
 [2/5] Running React TypeScript, Vitest (19/19) & tree-shaken ECharts Vite build...
 
 > novaris-ops-dashboard@0.1.0 typecheck
@@ -1229,30 +1244,31 @@ ok  	github.com/charan21042005/novaris/services/gateway	0.227s
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 493ms
+ ✓ tests/echarts.test.tsx (4 tests) 553ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 345ms
- ✓ tests/App.test.tsx (5 tests) 571ms
- ✓ tests/week9audit.test.tsx (2 tests) 667ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 376ms
+ ✓ tests/App.test.tsx (5 tests) 635ms
+ ✓ tests/week9audit.test.tsx (2 tests) 692ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 378ms
- ✓ tests/triage.test.tsx (4 tests) 674ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 400ms
+ ✓ tests/triage.test.tsx (4 tests) 731ms
    ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 375ms
- ✓ tests/ui.test.tsx (5 tests) 714ms
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 392ms
+ ✓ tests/ui.test.tsx (5 tests) 754ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 345ms
- ✓ tests/websocket.test.tsx (5 tests) 867ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 352ms
+ ✓ tests/websocket.test.tsx (5 tests) 919ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 387ms
- ✓ tests/checkout.test.tsx (5 tests) 982ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 404ms
+ ✓ tests/checkout.test.tsx (5 tests) 1012ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 345ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 306ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 358ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:25:31
-   Duration  6.00s (environment 39%, import 38%, tests 13%, setup 9%, transform 1%)
+   Start at  10:12:52
+   Duration  6.05s (import 37%, environment 37%, tests 14%, setup 10%, transform 2%)
 
 
 > novaris-ops-dashboard@0.1.0 build
@@ -1267,14 +1283,14 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 657ms
+✓ built in 1.02s
 [3/5] Booting Go Gateway on http://127.0.0.1:18080 & Vite proxy on http://127.0.0.1:15173...
 
-  VITE v8.4.5  ready in 438 ms
+  VITE v8.4.5  ready in 739 ms
 
   ➜  Local:   http://127.0.0.1:15173/
 [4/5] Verifying OpsChartsDeck ESM module + live 12x WebSocket burst -> /v1/ops/metrics...
@@ -1287,47 +1303,43 @@ DAY_60_ECHARTS_DASHBOARD_VERIFIED
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-2026/12/27 16:25:41 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
-2026/12/27 16:25:41 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
-2026/12/27 16:25:41 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:25:42 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
-2026/12/27 16:25:42  Initialized Redis sliding-window VelocityTracker (5m rolling window)
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:25:42  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
-2026/12/27 16:25:42  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
-2026/12/27 16:25:42 =================================================================
-2026/12/27 16:25:42  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
-2026/12/27 16:25:42  Listening on port: :18080
-2026/12/27 16:25:42  Public:    http://localhost:18080/healthz
-2026/12/27 16:25:42  Protected: http://localhost:18080/v1/payments
-2026/12/27 16:25:42  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
-2026/12/27 16:25:42  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
-2026/12/27 16:25:42 =================================================================
-2026/12/27 16:25:42 [HTTP] GET /healthz from 127.0.0.1:57886 in 0s
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:25:42 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:25:43 [HTTP] GET /ws from 127.0.0.1:58062 in 0s
-2026/12/27 16:25:43 [HTTP] GET /v1/ops/metrics from 127.0.0.1:58064 in 0s
-4:25:43 pm [vite] ws proxy error:
+2026/12/28 10:13:03 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
+2026/12/28 10:13:03 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
+2026/12/28 10:13:03 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:04 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
+2026/12/28 10:13:04  Initialized Redis sliding-window VelocityTracker (5m rolling window)
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:04  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
+2026/12/28 10:13:04  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:04 =================================================================
+2026/12/28 10:13:04  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
+2026/12/28 10:13:04  Listening on port: :18080
+2026/12/28 10:13:04  Public:    http://localhost:18080/healthz
+2026/12/28 10:13:04  Protected: http://localhost:18080/v1/payments
+2026/12/28 10:13:04  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
+2026/12/28 10:13:04  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
+2026/12/28 10:13:04 =================================================================
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:04 [HTTP] GET /healthz from 127.0.0.1:64129 in 761.2µs
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:04 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:06 [HTTP] GET /ws from 127.0.0.1:64244 in 0s
+2026/12/28 10:13:06 [HTTP] GET /v1/ops/metrics from 127.0.0.1:64246 in 0s
+10:13:06 am [vite] ws proxy error:
 Error: read ECONNRESET
     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
-4:25:43 pm [vite] ws proxy socket error:
+10:13:06 am [vite] ws proxy socket error:
 Error: read ECONNRESET
     at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
 ```
@@ -1353,35 +1365,35 @@ Error: read ECONNRESET
 === RUN   TestOpsMetricsTracker_ComputesExactPercentilesAndSLACompliance
 --- PASS: TestOpsMetricsTracker_ComputesExactPercentilesAndSLACompliance (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	1.326s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	2.188s
 === RUN   TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict
 --- PASS: TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict (0.00s)
 === RUN   TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing
 --- PASS: TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing (0.01s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	1.292s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	2.171s
 === RUN   TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts
-2026/12/27 16:25:48 [HTTP] GET /ws from 127.0.0.1:58077 in 0s
-2026/12/27 16:25:48 [HTTP] POST /v1/payments from 127.0.0.1:58078 in 523.1µs
-2026/12/27 16:25:48 [HTTP] GET /v1/triage/queue from 127.0.0.1:58078 in 535.6µs
-2026/12/27 16:25:48 [HTTP] GET /v1/triage/cases/3f636887-9902-47a0-9546-41e771275f93 from 127.0.0.1:58078 in 0s
-2026/12/27 16:25:48 [HTTP] POST /v1/triage/cases/3f636887-9902-47a0-9546-41e771275f93/verdict from 127.0.0.1:58078 in 0s
+2026/12/28 10:13:12 [HTTP] GET /ws from 127.0.0.1:64262 in 0s
+2026/12/28 10:13:12 [HTTP] POST /v1/payments from 127.0.0.1:64263 in 992.7µs
+2026/12/28 10:13:12 [HTTP] GET /v1/triage/queue from 127.0.0.1:64263 in 786.9µs
+2026/12/28 10:13:12 [HTTP] GET /v1/triage/cases/a2620b4a-3deb-4b3c-aff7-695ff77b3961 from 127.0.0.1:64263 in 0s
+2026/12/28 10:13:12 [HTTP] POST /v1/triage/cases/a2620b4a-3deb-4b3c-aff7-695ff77b3961/verdict from 127.0.0.1:64263 in 0s
 --- PASS: TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts (0.01s)
 === RUN   TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes
-2026/12/27 16:25:48 [HTTP] GET /ws from 127.0.0.1:58080 in 0s
-2026/12/27 16:25:48 [KAFKA] Emitted novaris.tx.initiated for tx abaaf15e-a300-448b-b817-7a407e4fdc72 (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
-2026/12/27 16:25:48 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
-2026/12/27 16:25:48 [HTTP] POST /v1/payments from 127.0.0.1:58081 in 520.6µs
-2026/12/27 16:25:48 [HTTP] POST /v1/ws/probe from 127.0.0.1:58082 in 0s
-2026/12/27 16:25:48 [HTTP] GET /v1/ws/status from 127.0.0.1:58083 in 0s
+2026/12/28 10:13:12 [HTTP] GET /ws from 127.0.0.1:64265 in 0s
+2026/12/28 10:13:12 [KAFKA] Emitted novaris.tx.initiated for tx 61d961b9-407d-4376-927b-f2c48fb4a4bb (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
+2026/12/28 10:13:12 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
+2026/12/28 10:13:12 [HTTP] POST /v1/payments from 127.0.0.1:64266 in 0s
+2026/12/28 10:13:12 [HTTP] POST /v1/ws/probe from 127.0.0.1:64267 in 0s
+2026/12/28 10:13:12 [HTTP] GET /v1/ws/status from 127.0.0.1:64268 in 0s
 --- PASS: TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes (0.00s)
 === RUN   TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe
-2026/12/27 16:25:48 [HTTP] GET /ws from 127.0.0.1:58085 in 546.5µs
-2026/12/27 16:25:48 [HTTP] POST /v1/ws/probe from 127.0.0.1:58086 in 0s
-2026/12/27 16:25:48 [HTTP] GET /v1/ops/metrics from 127.0.0.1:58087 in 542.8µs
+2026/12/28 10:13:12 [HTTP] GET /ws from 127.0.0.1:64270 in 0s
+2026/12/28 10:13:12 [HTTP] POST /v1/ws/probe from 127.0.0.1:64271 in 0s
+2026/12/28 10:13:12 [HTTP] GET /v1/ops/metrics from 127.0.0.1:64272 in 557.7µs
 --- PASS: TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	0.293s
+ok  	github.com/charan21042005/novaris/services/gateway	0.370s
 [2/5] Running React TypeScript, Vitest (23/23) & Vite production build...
 
 > novaris-ops-dashboard@0.1.0 typecheck
@@ -1394,31 +1406,31 @@ ok  	github.com/charan21042005/novaris/services/gateway	0.293s
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 602ms
+ ✓ tests/echarts.test.tsx (4 tests) 573ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 432ms
- ✓ tests/App.test.tsx (5 tests) 651ms
- ✓ tests/triage.test.tsx (4 tests) 717ms
-   ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 398ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 382ms
+ ✓ tests/App.test.tsx (5 tests) 703ms
  ✓ tests/week9audit.test.tsx (2 tests) 757ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 457ms
- ✓ tests/ui.test.tsx (5 tests) 781ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 393ms
+     ✓ Explain & Do: Enriched REVIEW frame flows seamlessly into Analyst SHAP Triage & updates FALSE_POSITIVE live without page reload 360ms
+ ✓ tests/triage.test.tsx (4 tests) 778ms
+   ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 403ms
+ ✓ tests/ui.test.tsx (5 tests) 808ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 361ms
- ✓ tests/websocket.test.tsx (5 tests) 998ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 397ms
+ ✓ tests/websocket.test.tsx (5 tests) 1014ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 487ms
- ✓ tests/checkout.test.tsx (5 tests) 1088ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 407ms
+ ✓ tests/checkout.test.tsx (5 tests) 1065ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 385ms
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 363ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 422ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:25:51
-   Duration  6.23s (import 38%, environment 37%, tests 14%, setup 9%, transform 2%)
+   Start at  10:13:15
+   Duration  6.05s (import 39%, environment 35%, tests 15%, setup 8%, transform 2%)
 
 
 > novaris-ops-dashboard@0.1.0 build
@@ -1433,18 +1445,18 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 716ms
+✓ built in 986ms
 [3/5] Booting Go Gateway on http://127.0.0.1:18080 & Vite proxy on http://127.0.0.1:15173...
 
-  VITE v8.4.5  ready in 636 ms
+  VITE v8.4.5  ready in 592 ms
 
   ➜  Local:   http://127.0.0.1:15173/
 [4/5] Verifying AnalystTriagePane ESM + live SHAP queue -> POST /verdict -> WS push...
-  -> Live SHAP Case OK: tx=triage-probe-84feec18 topFactor=amount_to_day44_median_ratio (1.92) status=CONFIRMED_FRAUD
+  -> Live SHAP Case OK: tx=triage-probe-04e0b3ad topFactor=amount_to_day44_median_ratio (1.92) status=CONFIRMED_FRAUD
 [5/5] Analyst can see ranked TreeSHAP risk factors per flagged case cleanly.
 DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED
 
@@ -1453,42 +1465,48 @@ DAY_61_ANALYST_SHAP_TRIAGE_VERIFIED
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-2026/12/27 16:26:01 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
-2026/12/27 16:26:01 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
-2026/12/27 16:26:01 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:26:02 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
-2026/12/27 16:26:02  Initialized Redis sliding-window VelocityTracker (5m rolling window)
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:26:02  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
-2026/12/27 16:26:02  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
-2026/12/27 16:26:02 =================================================================
-2026/12/27 16:26:02  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
-2026/12/27 16:26:02  Listening on port: :18080
-2026/12/27 16:26:02  Public:    http://localhost:18080/healthz
-2026/12/27 16:26:02  Protected: http://localhost:18080/v1/payments
-2026/12/27 16:26:02  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
-2026/12/27 16:26:02  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
-2026/12/27 16:26:02 =================================================================
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:26:02 [HTTP] GET /healthz from 127.0.0.1:63837 in 0s
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
-2026/12/27 16:26:03 [HTTP] GET /ws from 127.0.0.1:63948 in 0s
-2026/12/27 16:26:03 [HTTP] POST /v1/triage/probe from 127.0.0.1:63950 in 507.7µs
-2026/12/27 16:26:03 [HTTP] GET /v1/triage/queue from 127.0.0.1:63952 in 0s
-2026/12/27 16:26:03 [HTTP] GET /v1/triage/cases/triage-probe-84feec18 from 127.0.0.1:63955 in 0s
-2026/12/27 16:26:03 [HTTP] POST /v1/triage/cases/triage-probe-84feec18/verdict from 127.0.0.1:63957 in 1.0002ms
+2026/12/28 10:13:27 [WARN] PostgreSQL database not reachable (pq: password authentication failed for user "novaris_admin" (28P01)). Continuing in decoupled mode.
+2026/12/28 10:13:27 [IDEMP] Initialized In-Memory Idempotency Store (sync.RWMutex)
+2026/12/28 10:13:27 [WARN] Kafka broker localhost:9092 unreachable (TCP connection to Kafka broker localhost:9092 failed: dial tcp [::1]:9092: connectex: No connection could be made because the target machine actively refused it.). Running in decoupled mode with in-memory mock producer.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:27 [WARN] Redis at localhost:6379 unreachable (redis ping failed: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.). Running with in-memory mock engine.
+2026/12/28 10:13:27  Initialized Redis sliding-window VelocityTracker (5m rolling window)
+2026/12/28 10:13:27  Wired Phase 3 CircuitBreaker -> Fraud-ML (http://127.0.0.1:8090, rule-fallback ready)
+2026/12/28 10:13:27  Started RFC 6455 WebSocket Hub at ws://localhost:18080/ws (protocol=RFC 6455)
+2026/12/28 10:13:27 =================================================================
+2026/12/28 10:13:27  ⚡ NOVARIS Gateway Service v0.14.0-phase1-capstone (Day 11 - Integration Wiring)
+2026/12/28 10:13:27  Listening on port: :18080
+2026/12/28 10:13:27  Public:    http://localhost:18080/healthz
+2026/12/28 10:13:27  Protected: http://localhost:18080/v1/payments
+2026/12/28 10:13:27  Pipeline:  JWT -> RateLimiter -> HMAC -> Idempotency -> OCC Ledger
+2026/12/28 10:13:27  Rate Limit: Capacity=10 tokens, Refill=2.0 tokens/sec per merchant
+2026/12/28 10:13:27 =================================================================
+2026/12/28 10:13:27 [HTTP] GET /healthz from 127.0.0.1:64447 in 0s
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/12/28 10:13:27 pool.go:914: redis: connection pool: failed to dial after 5 attempts: dial tcp [::1]:6379: connectex: No connection could be made because the target machine actively refused it.
+2026/12/28 10:13:28 [HTTP] GET /ws from 127.0.0.1:64619 in 0s
+2026/12/28 10:13:28 [HTTP] POST /v1/triage/probe from 127.0.0.1:64621 in 505.4µs
+2026/12/28 10:13:28 [HTTP] GET /v1/triage/queue from 127.0.0.1:64623 in 506.1µs
+2026/12/28 10:13:29 [HTTP] GET /v1/triage/cases/triage-probe-04e0b3ad from 127.0.0.1:64625 in 0s
+2026/12/28 10:13:29 [HTTP] POST /v1/triage/cases/triage-probe-04e0b3ad/verdict from 127.0.0.1:64627 in 0s
 ```
 
 #### `Day 62 Week 9 Audit & Zero-Refresh`
@@ -1502,17 +1520,17 @@ redis: 2026/12/27 16:26:02 pool.go:914: redis: connection pool: failed to dial a
 ================================================================================
  NOVARIS DAY 62 • WEEK 9 FRONTEND CORE REVIEW & ZERO-REFRESH AUDIT
 ================================================================================
-[PASS] W9-01   (Days 57–61) React 19 + TS + Tailwind + ECharts + SHAP Source Presence 556.7µs
+[PASS] W9-01   (Days 57–61) React 19 + TS + Tailwind + ECharts + SHAP Source Presence 1.1638ms
        -> Verified 10 core TypeScript/React/ECharts UI source modules under C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend
-[PASS] W9-02   (Day 59    ) RFC 6455 Handshake, Hello & Ping RTT           4.0241ms
-       -> HTTP 101 verified -> ws.hello (session=ws-7102b) -> server.pong echoed sentAt=1798368964513 cleanly
-[PASS] W9-03   (Day 60    ) OpsMetricsTracker Quantiles (P50<=P95<=P99) & 12ms SLA 540.3µs
+[PASS] W9-02   (Day 59    ) RFC 6455 Handshake, Hello & Ping RTT           2.9268ms
+       -> HTTP 101 verified -> ws.hello (session=ws-8102f) -> server.pong echoed sentAt=1798433010078 cleanly
+[PASS] W9-03   (Day 60    ) OpsMetricsTracker Quantiles (P50<=P95<=P99) & 12ms SLA 0s
        -> 12 burst events aggregated: P50=3.04ms <= P95=11.40ms <= P99=11.40ms (SLA 100.0% <= 12.0ms)
 [PASS] W9-04   (Day 61    ) Flagged Queue, |SHAP| Order & Verdict Persistence 0s
-       -> CLEARED bypassed; tx=probe-848d76ec captured with 5 |phi_j| ranked drivers (z=0.185) & sticky CONFIRMED_FRAUD verdict preserved
-[PASS] W9-05   (Day 62    ) Multi-Tab Live Zero-Refresh Fan-Out            4.0718ms
+       -> CLEARED bypassed; tx=probe-29f7970f captured with 5 |phi_j| ranked drivers (z=0.185) & sticky CONFIRMED_FRAUD verdict preserved
+[PASS] W9-05   (Day 62    ) Multi-Tab Live Zero-Refresh Fan-Out            3.3309ms
        -> 90/90 WebSocket telemetry frames delivered cleanly across 3 concurrent tabs (0 drops)
-[PASS] W9-06   (Day 62    ) ADR-0019 Architectural Review Spec             602µs
+[PASS] W9-06   (Day 62    ) ADR-0019 Architectural Review Spec             0s
        -> Verified ADR-0019 documented cleanly (9706 bytes)
 --------------------------------------------------------------------------------
 Passed: 6/6 | Status: PASSED | Certificate: WEEK_9_FRONTEND_CORE_FUNCTIONAL
@@ -1520,7 +1538,7 @@ Passed: 6/6 | Status: PASSED | Certificate: WEEK_9_FRONTEND_CORE_FUNCTIONAL
 === RUN   TestWeek9Audit_CertifiesAllSixStagesCleanly
 --- PASS: TestWeek9Audit_CertifiesAllSixStagesCleanly (0.01s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	1.895s
+ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	2.251s
 === RUN   TestComputeAcceptKey_RFC6455GoldenVector
 --- PASS: TestComputeAcceptKey_RFC6455GoldenVector (0.00s)
 === RUN   TestFrameCodec_MaskedAndExtendedLengths
@@ -1534,35 +1552,35 @@ ok  	github.com/charan21042005/novaris/services/gateway/cmd/week9audit	1.895s
 === RUN   TestOpsMetricsTracker_ComputesExactPercentilesAndSLACompliance
 --- PASS: TestOpsMetricsTracker_ComputesExactPercentilesAndSLACompliance (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	1.903s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/ws	2.204s
 === RUN   TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict
 --- PASS: TestQueueStore_FiltersFlaggedBandsVerifiesSHAPSortAndPersistsVerdict (0.00s)
 === RUN   TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing
 --- PASS: TestQueueStore_HydratesLiveSHAPFromFraudMLWhenFactorsMissing (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	1.786s
+ok  	github.com/charan21042005/novaris/services/gateway/internal/triage	2.226s
 === RUN   TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts
-2026/12/27 16:26:09 [HTTP] GET /ws from 127.0.0.1:61438 in 0s
-2026/12/27 16:26:09 [HTTP] POST /v1/payments from 127.0.0.1:61439 in 1.5574ms
-2026/12/27 16:26:09 [HTTP] GET /v1/triage/queue from 127.0.0.1:61439 in 0s
-2026/12/27 16:26:09 [HTTP] GET /v1/triage/cases/28537324-eb09-4d47-b72e-88b4611d8904 from 127.0.0.1:61439 in 525.7µs
-2026/12/27 16:26:09 [HTTP] POST /v1/triage/cases/28537324-eb09-4d47-b72e-88b4611d8904/verdict from 127.0.0.1:61439 in 0s
+2026/12/28 10:13:36 [HTTP] GET /ws from 127.0.0.1:64653 in 0s
+2026/12/28 10:13:36 [HTTP] POST /v1/payments from 127.0.0.1:64654 in 2.2478ms
+2026/12/28 10:13:36 [HTTP] GET /v1/triage/queue from 127.0.0.1:64654 in 0s
+2026/12/28 10:13:36 [HTTP] GET /v1/triage/cases/0b7d92e6-1b4b-4039-9319-de8f586214ef from 127.0.0.1:64654 in 0s
+2026/12/28 10:13:36 [HTTP] POST /v1/triage/cases/0b7d92e6-1b4b-4039-9319-de8f586214ef/verdict from 127.0.0.1:64654 in 0s
 --- PASS: TestDay61_GatewayTriageQueueCapturesFlaggedSHAPCasesAndBroadcastsVerdicts (0.01s)
 === RUN   TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes
-2026/12/27 16:26:09 [HTTP] GET /ws from 127.0.0.1:61441 in 0s
-2026/12/27 16:26:09 [KAFKA] Emitted novaris.tx.initiated for tx b2ec5b86-3921-4dc3-bd9e-5457e412b2fa (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
-2026/12/27 16:26:09 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
-2026/12/27 16:26:09 [HTTP] POST /v1/payments from 127.0.0.1:61442 in 0s
-2026/12/27 16:26:09 [HTTP] POST /v1/ws/probe from 127.0.0.1:61443 in 0s
-2026/12/27 16:26:09 [HTTP] GET /v1/ws/status from 127.0.0.1:61444 in 0s
+2026/12/28 10:13:36 [HTTP] GET /ws from 127.0.0.1:64656 in 0s
+2026/12/28 10:13:36 [KAFKA] Emitted novaris.tx.initiated for tx 16331521-9915-481a-9809-7f5259f8b7ae (key: c0000000-0000-0000-0000-000000000001, latency: 100µs)
+2026/12/28 10:13:36 [VELOCITY] Account c0000000-0000-0000-0000-000000000001 live 5m velocity: count=1, total=$759.00, spike=false
+2026/12/28 10:13:36 [HTTP] POST /v1/payments from 127.0.0.1:64657 in 0s
+2026/12/28 10:13:36 [HTTP] POST /v1/ws/probe from 127.0.0.1:64658 in 0s
+2026/12/28 10:13:36 [HTTP] GET /v1/ws/status from 127.0.0.1:64659 in 0s
 --- PASS: TestDay59_GatewayWebSocketBroadcastsLivePaymentsAndProbes (0.00s)
 === RUN   TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe
-2026/12/27 16:26:09 [HTTP] GET /ws from 127.0.0.1:61446 in 0s
-2026/12/27 16:26:09 [HTTP] POST /v1/ws/probe from 127.0.0.1:61447 in 527.9µs
-2026/12/27 16:26:09 [HTTP] GET /v1/ops/metrics from 127.0.0.1:61448 in 0s
+2026/12/28 10:13:36 [HTTP] GET /ws from 127.0.0.1:64661 in 549.3µs
+2026/12/28 10:13:36 [HTTP] POST /v1/ws/probe from 127.0.0.1:64662 in 0s
+2026/12/28 10:13:36 [HTTP] GET /v1/ops/metrics from 127.0.0.1:64663 in 0s
 --- PASS: TestDay60_GatewayOpsMetricsSnapshotAndBurstProbe (0.00s)
 PASS
-ok  	github.com/charan21042005/novaris/services/gateway	0.286s
+ok  	github.com/charan21042005/novaris/services/gateway	0.380s
 [2/5] Running React TypeScript strict check, Vitest & Vite production build...
 
 > novaris-ops-dashboard@0.1.0 typecheck
@@ -1575,31 +1593,32 @@ ok  	github.com/charan21042005/novaris/services/gateway	0.286s
 
  RUN  v5.1.2 C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/frontend
 
- ✓ tests/echarts.test.tsx (4 tests) 538ms
+ ✓ tests/echarts.test.tsx (4 tests) 583ms
    ✓ NOVARIS Day 60 — Apache ECharts Quantile Math & Live WebSocket Dashboard (4)
-     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 375ms
- ✓ tests/App.test.tsx (5 tests) 647ms
- ✓ tests/week9audit.test.tsx (2 tests) 681ms
+     ✓ renders all 4 Apache ECharts containers & updates live KPIs on WebSocket burst without refresh 377ms
+ ✓ tests/App.test.tsx (5 tests) 639ms
+ ✓ tests/week9audit.test.tsx (2 tests) 712ms
    ✓ NOVARIS Day 62 — Week 9 Review: React Re-Render Scope, Kafka->SHAP Flow & Zero-Refresh Proof (2)
-     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 382ms
- ✓ tests/triage.test.tsx (4 tests) 738ms
+     ✓ From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical 396ms
+     ✓ Explain & Do: Enriched REVIEW frame flows seamlessly into Analyst SHAP Triage & updates FALSE_POSITIVE live without page reload 311ms
+ ✓ tests/triage.test.tsx (4 tests) 728ms
    ✓ NOVARIS Day 61 — Analyst Triage Queue & TreeSHAP Visual Explainability (4)
-     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 401ms
- ✓ tests/ui.test.tsx (5 tests) 752ms
+     ✓ displays flagged REVIEW/DECLINED cases, switches active TreeSHAP ECharts drivers cleanly on row click 400ms
+ ✓ tests/ui.test.tsx (5 tests) 772ms
    ✓ NOVARIS Day 58 — TailwindCSS v4 + Shadcn UI Layout, Navigation & Dual Theming (5)
-     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 344ms
- ✓ tests/websocket.test.tsx (5 tests) 933ms
+     ✓ supports desktop sidebar collapse and full scheduled route navigation across Days 59–70 390ms
+ ✓ tests/websocket.test.tsx (5 tests) 944ms
    ✓ NOVARIS Day 59 — Full-Duplex WebSocket Live Stream, Ping RTT & Reconnect (5)
-     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 396ms
- ✓ tests/checkout.test.tsx (5 tests) 1023ms
+     ✓ renders pushed Go Gateway payment and fraud verdicts immediately with zero page refresh 407ms
+ ✓ tests/checkout.test.tsx (5 tests) 1036ms
    ✓ NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX (5)
-     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 329ms
-     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 359ms
+     ✓ handles React scenario preset clicks and rejects invalid currency input before network dispatch 318ms
+     ✓ submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage 378ms
 
  Test Files  7 passed (7)
       Tests  30 passed (30)
-   Start at  16:26:11
-   Duration  6.22s (import 39%, environment 36%, tests 13%, setup 10%, transform 1%)
+   Start at  10:13:39
+   Duration  6.43s (import 43%, environment 34%, tests 13%, setup 8%, transform 2%)
 
 
 > novaris-ops-dashboard@0.1.0 build
@@ -1614,11 +1633,11 @@ dist/index.html                             2.22 kB │ gzip:   1.12 kB
 dist/assets/index-DEyTlesd.css             53.78 kB │ gzip:   9.50 kB
 dist/assets/rolldown-runtime-BLXQ4ufn.js    0.77 kB │ gzip:   0.44 kB
 dist/assets/ui-vendor-Dd5ieTZ6.js          40.25 kB │ gzip:  14.20 kB │ map:   176.11 kB
-dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   491.95 kB
+dist/assets/index-E8pDVAS-.js             139.29 kB │ gzip:  38.65 kB │ map:   493.76 kB
 dist/assets/react-vendor-Dr4FihiI.js      217.89 kB │ gzip:  67.93 kB │ map: 1,051.82 kB
 dist/assets/echarts-vendor-De7T2ZIx.js    566.79 kB │ gzip: 191.57 kB │ map: 3,363.71 kB
 
-✓ built in 777ms
+✓ built in 1.17s
 [3/5] Booting compiled Go Gateway (:18080) & Vite proxy (:15173)...
 [4/5] Verifying live zero-refresh WS push -> /v1/ops/metrics + /v1/triage/* -> verdict...
   -> Live Week 9 E2E Zero-Refresh OK (hello + burst + /ops/metrics + /triage + novaris.fraud.triaged)
@@ -1844,11 +1863,21 @@ func MerchantPresets() []PresetScenario {
 }
 
 // ValidateAndNormalizeRequest enforces Day 63 checkout constraints before Gateway signing runs.
+//
+// Why validate cleanly inside `internal/checkout` BEFORE minting JWT/HMAC tokens?
+//   1. Domain First (Fail-Fast Hygiene): Bad payloads (`0` cents, `"EUR"`, unknown trust)
+//      never waste CPU minting cryptographic tokens or acquiring rate-limit buckets.
+//   2. Canonical String Normalization: Uppercases `"usd"` -> `"USD"` and lowercases
+//      `"NEW_DEVICE "` -> `"new_device"` so React and curl callers behave identically.
+//   3. Integer Subunit Guard (`int64`): Amounts stay strictly inside `[1, 50_000_000]`
+//      cents (`$0.01 .. $500,000.00`), preventing negative transfers or int64 wraparound.
 func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error) {
+	// Reject non-positive values (`0`, negatives) and runaway > $500k demo orders:
 	if req.AmountCents <= 0 || req.AmountCents > MaxSimulationAmountCents {
 		return ValidatedRequest{}, ErrInvalidAmount
 	}
 
+	// Empty currency defaults safely to `"USD"`; non-USD currencies fail loudly cleanly:
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	if currency == "" {
 		currency = "USD"
@@ -1857,6 +1886,7 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 		return ValidatedRequest{}, ErrInvalidCurrency
 	}
 
+	// Restrict `device_trust` strictly to the 3 feature values calibrated in Phase 4:
 	deviceTrust := strings.ToLower(strings.TrimSpace(req.DeviceTrust))
 	if deviceTrust == "" {
 		deviceTrust = "trusted"
@@ -1867,6 +1897,7 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 		return ValidatedRequest{}, ErrInvalidDeviceTrust
 	}
 
+	// Populate friendly storefront & canonical Phase 1 beta account defaults when omitted:
 	merchantID := strings.TrimSpace(req.MerchantID)
 	if merchantID == "" {
 		merchantID = DefaultMerchantID
@@ -1879,6 +1910,8 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 	if recipient == "" {
 		recipient = DefaultRecipientAccountID
 	}
+
+	// Restrict processing pipeline mode strictly to `"direct-call"` (OCC) or `"event-driven"` (Kafka):
 	mode := strings.ToLower(strings.TrimSpace(req.ProcessingMode))
 	if mode != "event-driven" {
 		mode = "direct-call"
@@ -1897,6 +1930,8 @@ func ValidateAndNormalizeRequest(req SimulationRequest) (ValidatedRequest, error
 }
 
 // MaskHMACSignature reveals only a safe non-reconstructible hex prefix in checkout receipts.
+// Showing `first12...last4` gives engineers visual proof that Layer 3 HMAC-SHA256 executed on
+// the real canonical payload without ever transmitting enough hex bits for brute-force analysis.
 func MaskHMACSignature(fullHexSig string) string {
 	if len(fullHexSig) <= 12 {
 		return fullHexSig
@@ -1905,6 +1940,13 @@ func MaskHMACSignature(fullHexSig string) string {
 }
 
 // BuildPipelineStages translates Gateway HTTP execution outcome into 5 transparent UI audit steps.
+//
+// Each layer mirrors the exact execution order of `SetupServerMux`'s protected `/v1/payments` stack:
+//   Layer 1 -> HS256 JWT Bearer Auth (`internal/auth/jwt.go`)
+//   Layer 2 -> Continuous Lazy Token-Bucket Rate Limiter (`internal/ratelimit`)
+//   Layer 3 -> Canonical HMAC-SHA256 + ±300s Timestamp Anti-Replay (`internal/auth/hmac.go`)
+//   Layer 4 -> Request-Body SHA-256 Idempotency Deduplication (`idempotency.go`)
+//   Layer 5 -> CircuitBreaker-Protected Fraud AI + OCC Ledger or Kafka (`resilience` + `streaming`)
 func BuildPipelineStages(
 	httpStatus int,
 	idempotentReplayed bool,
@@ -1912,6 +1954,7 @@ func BuildPipelineStages(
 	hmacPrefix string,
 	processingMode string,
 ) []PipelineStageStatus {
+	// Layer 2 short-circuits with HTTP 429 when burst credits (`C=10, R=2/s`) drop below 1.0:
 	rateStatus := "PASSED"
 	rateSummary := "Per-merchant token bucket quota verified cleanly."
 	if httpStatus == 429 {
@@ -1919,6 +1962,7 @@ func BuildPipelineStages(
 		rateSummary = "HTTP 429 Too Many Requests: token bucket burst limit exhausted."
 	}
 
+	// Layer 4 distinguishes fresh commit, safe `Idempotent-Replayed` retry, and `422` payload tamper:
 	idempStatus := "PASSED"
 	idempSummary := "Fresh SHA-256 request fingerprint committed safely."
 	if idempotentReplayed {
@@ -1932,6 +1976,7 @@ func BuildPipelineStages(
 		idempSummary = "Skipped cleanly after fail-fast RateLimit rejection."
 	}
 
+	// Layer 5 translates calibrated Fraud verdicts (`CLEARED`, `REVIEW`, `DECLINED`) & blocks:
 	decisionStatus := "PASSED"
 	if strings.EqualFold(fraudDecision, "DECLINED") || httpStatus == 403 {
 		decisionStatus = "BLOCKED"
@@ -1941,6 +1986,7 @@ func BuildPipelineStages(
 		decisionStatus = "BLOCKED"
 	}
 
+	// Expose whether Settlement Core executed direct OCC SQL or decoupled Kafka emission:
 	ledgerLabel := "Direct OCC Ledger Commit"
 	if processingMode == "event-driven" {
 		ledgerLabel = "Kafka novaris.tx.initiated Dispatch"
@@ -1988,6 +2034,9 @@ import (
 	"testing"
 )
 
+// TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults proves fail-fast domain hygiene:
+// clean minimal checkouts inherit safe USD / default merchant / `direct-call` defaults while
+// zero cents, out-of-range caps (> $500,000), unsupported currencies, & spoofed trusts fail!
 func TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults(t *testing.T) {
 	// Valid minimal checkout input populates safe defaults cleanly:
 	got, err := ValidateAndNormalizeRequest(SimulationRequest{
@@ -2016,6 +2065,11 @@ func TestValidateAndNormalizeRequest_EnforcesBoundsAndDefaults(t *testing.T) {
 	}
 }
 
+// TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates verifies:
+//   1. All 4 curated demo presets pass strict backend domain validation cleanly.
+//   2. Calibrated presets span CLEARED (<30%), REVIEW [30%,70%), and DECLINED (>=70%).
+//   3. MaskHMACSignature strips 48 middle hex chars (never shipping full 64-hex MACs).
+//   4. BuildPipelineStages exposes REPLAYED / FLAGGED / BLOCKED transparently per status.
 func TestMerchantPresetsAndPipelineStages_CoverAllBandsAndReplayStates(t *testing.T) {
 	presets := MerchantPresets()
 	if len(presets) != 4 {
@@ -2087,6 +2141,15 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/ws"
 )
 
+// TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage acts as an end-to-end
+// single-process proof without requiring external Postgres/Kafka containers:
+//   Step 1: Verify GET /v1/checkout/presets lists all 4 curated orders cleanly.
+//   Step 2: Submit Express Retail ($48.50 trusted) -> proves HTTP 200 CLEARED stays OUT of Triage.
+//   Step 3: Replay exact key+body -> proves Layer 4 SHA-256 `idempotent_replayed: true` cache hit.
+//   Step 4: Reuse exact key with altered amount ($999.99) -> proves HTTP 422 payload tamper block.
+//   Step 5: Submit Pro Workstation ($6,250.00 new_device, Kafka mode) -> proves HTTP 200 REVIEW routing.
+//   Step 6: Submit Bullion Wire ($28,500.00 untrusted) -> proves pre-settlement HTTP 403 DECLINED abort.
+//   Step 7: Confirm Triage store captured ONLY the 2 flagged cases (REVIEW + DECLINED) & Ops Hub recorded >=3 events!
 func TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage(t *testing.T) {
 	// Reset isolated hub, triage queue, and fallback fraud scorer cleanly for test isolation:
 	hub := ws.NewHub()
@@ -2239,6 +2302,16 @@ func TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage(t *testing.
 // PURPOSE: Strict Immutable Domain Types for Interactive Checkout Submissions,
 //          5-Layer Gateway Defense Receipts & Live Telemetry Cross-Linking
 // ==============================================================================
+//
+// 📚 TYPE SAFETY PRIMER FOR BEGINNERS:
+//   1. Why mark every field `readonly`? React relies on object identity (`Object.is`)
+//      to detect state changes. `readonly` guarantees TypeScript fails compilation if
+//      any handler accidentally tries `receipt.amountCents = 0` or `.push()` in place.
+//   2. Why represent amounts strictly as `amountCents: number` (whole integers) on wire
+//      contracts while editing strings in `CheckoutFormState.amountDollars`? Because user
+//      typing needs `"48."` intermediate strings, while settled financial APIs demand exact
+//      whole integer subunits (`4850`) free of binary IEEE-754 float drift!
+// ==============================================================================
 
 /** Hardware trust posture sent cleanly to Gateway CircuitBreaker + Fraud-ML. */
 export type CheckoutDeviceTrust = 'trusted' | 'new_device' | 'untrusted';
@@ -2385,13 +2458,25 @@ export const DEFAULT_CHECKOUT_PRESETS: ReadonlyArray<CheckoutScenarioPreset> = O
   },
 ]);
 
-/** Generates a clean traceable Idempotency-Key per checkout form attempt. */
+/**
+ * Generates a clean traceable Idempotency-Key per checkout form attempt (`chk-<ts>-<rand>`).
+ * Keeping a fixed key across retries exercises Layer 4 `Idempotent-Replayed: true`; rotating
+ * via **Rotate Key** mints a brand-new payment attempt cleanly!
+ */
 export function generateCheckoutIdempotencyKey(): string {
   const randomTail = Math.random().toString(36).slice(2, 8);
   return `chk-${Date.now().toString(36)}-${randomTail}`;
 }
 
-/** Converts user USD input (`"48.50"`) into safe integer cents (`4850`) cleanly. */
+/**
+ * Converts user USD input (`"$6,250.00"` or `"48.50"`) into exact integer cents (`625000` / `4850`).
+ *
+ * Step-by-step financial hygiene guards:
+ *   1. Strip display punctuation (`$`, commas `,`, spaces) without mutating decimal digits.
+ *   2. Reject negatives, scientific notation (`1e4`), or >2 fractional digits via `/^\d+(\.\d{1,2})?$/`.
+ *   3. Multiply by `100` and apply `Math.round` (avoiding `Math.floor(19.99 * 100) === 1998`!).
+ *   4. Guarantee `Number.isSafeInteger(cents)` inside `[1, MAX_CHECKOUT_CENTS]`.
+ */
 export function parseUsdInputToCents(rawDollars: string): number | null {
   const normalized = rawDollars.trim().replace(/[$,\s]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
@@ -2408,7 +2493,10 @@ export function parseUsdInputToCents(rawDollars: string): number | null {
   return cents;
 }
 
-/** Formats exact integer cents cleanly into localized USD (`$6,250.00`). */
+/**
+ * Formats integer ledger cents cleanly into US currency strings (`625000 -> "$6,250.00"`).
+ * Division by `100` occurs STRICTLY here at display render time — never inside calculations!
+ */
 export function formatCentsUsd(amountCents: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -2418,7 +2506,10 @@ export function formatCentsUsd(amountCents: number): string {
   }).format(amountCents / 100);
 }
 
-/** Validates complete controlled checkout form state before submitting to Gateway. */
+/**
+ * Validates complete controlled checkout form state synchronously before issuing `fetch()`.
+ * Gives instant beginner-clear errors without burning Gateway rate limits or network round-trips!
+ */
 export function validateCheckoutForm(form: CheckoutFormState): {
   readonly valid: boolean;
   readonly amountCents: number | null;
@@ -2626,7 +2717,9 @@ export function CheckoutSimulatorPane({
     return stream.events.some((evt: LiveTelemetryEvent) => evt.transactionId === activeReceipt.transactionId);
   }, [activeReceipt, stream.events]);
 
-  // Handler 1: Scenario Preset Selection (`onClick` fills merchant order cleanly):
+  // Handler 1 (`Responding to Events` -> Preset `onClick`):
+  // Overwrites controlled form fields immutably via functional state updater `(prev) => ({ ... })`
+  // AND mints a fresh `Idempotency-Key` so selecting another scenario never collides on an old key!
   function handleApplyPreset(preset: CheckoutScenarioPreset): void {
     setSelectedPresetId(preset.id);
     setFormError(null);
@@ -2640,12 +2733,18 @@ export function CheckoutSimulatorPane({
     }));
   }
 
-  // Handler 2: Mint fresh Idempotency-Key (`onClick` for distinct non-duplicate payments):
+  // Handler 2 (`onClick` explicit `type="button"` inside `<form>`):
+  // NOTE: All secondary buttons inside `<form>` MUST set `type="button"` per HTML5 spec —
+  // otherwise clicking Rotate Key or Trust pills would default to `type="submit"` and double-charge!
   function handleRotateIdempotencyKey(): void {
     setForm((prev) => ({ ...prev, idempotencyKey: generateCheckoutIdempotencyKey() }));
   }
 
-  // Handler 3: Submit Checkout Form (`onSubmit` drives full Gateway 5-layer payment pipeline):
+  // Handler 3 (`onSubmit` with `ev.preventDefault()`):
+  // Stops browser native full-page navigation so Day 59's persistent `/ws` connection stays alive!
+  // Notice structured defense codes (HTTP 403 DECLINED, HTTP 422 Tamper, HTTP 429 RateLimit) carry
+  // full `pipeline_stages` telemetry in JSON, so we render them cleanly inside the 5-Layer Receipt
+  // panel instead of throwing a generic error banner (reserving errors for network/502 outages).
   async function handleSubmitCheckout(ev: FormEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setFormError(null);
@@ -2692,6 +2791,8 @@ export function CheckoutSimulatorPane({
     }
   }
 
+  // Keep Analyst Triage uncluttered: hide `Inspect SHAP Triage` shortcut cleanly on CLEARED orders
+  // while surfacing it prominently on calibrated `REVIEW [30,70)` and `DECLINED >=70` alerts:
   const activePresetMeta = DEFAULT_CHECKOUT_PRESETS.find((p) => p.id === selectedPresetId);
   const canInspectTriage =
     activeReceipt !== null &&
@@ -3269,6 +3370,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     vi.restoreAllMocks();
   });
 
+  // Spec 1: Verify decimal string -> int64 subunit parser rejects bad inputs cleanly & stops float drift
   it('converts USD strings into integer cents cleanly without IEEE-754 float drift', () => {
     expect(parseUsdInputToCents('48.50')).toBe(4850);
     expect(parseUsdInputToCents('$6,250.00')).toBe(625000);
@@ -3279,6 +3381,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(generateCheckoutIdempotencyKey().startsWith('chk-')).toBe(true);
   });
 
+  // Spec 2: Verify React `onClick` preset population + client pre-flight validation prevents bad fetch()
   it('handles React scenario preset clicks and rejects invalid currency input before network dispatch', async () => {
     const fetchSpy = vi.fn();
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -3299,6 +3402,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  // Spec 3: Prove zero-refresh Checkout -> Gateway receipt -> async WS push -> Triage navigation (`1` WS socket!)
   it('submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -3399,6 +3503,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(MockCheckoutWebSocket.instances).toHaveLength(1);
   });
 
+  // Spec 4: Prove same-key double-click retry reveals `Idempotent-Replayed: true` badge visually
   it('displays Idempotent-Replayed badge clearly when operator retries an identical payment key', async () => {
     let callCount = 0;
     globalThis.fetch = vi.fn(async () => {
@@ -3442,6 +3547,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(screen.getByTestId('checkout-session-history')).toBeInTheDocument();
   });
 
+  // Spec 5: Prove CLEARED checks hide noisy Triage CTA cleanly while jumping directly into Ops ECharts
   it('allows jumping directly from settled CLEARED receipt straight to Live Ops ECharts telemetry', async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).endsWith('/v1/checkout/simulate')) {
@@ -4330,463 +4436,888 @@ With Checkout (`Day 63`), Live Ops (`Day 60`), Live WebSocket (`Day 59`), and An
 ---
 
 
-## 79. `150` Worked Engineering, Financial Math & Cryptography Drills (`Day 63`)
+## 83. Complete Phase 1 -> Phase 5 Convergence Map Inside One Checkout Click
 
-Every single drill below is a distinct scenario testing exact NOVARIS invariants across React, Go, cryptography, IEEE-754 arithmetic, and fraud calibration:
+To appreciate how every earlier day converges inside **Day 63**, trace which past NOVARIS milestone runs underneath one click of **Pay Now**:
+
+| Phase / Day | Original Subsystem Built | Exact Execution Hook Invoked During Day 63 Checkout Click |
+| :---: | :--- | :--- |
+| **Phase 1 • Day 02** | **JWT Bearer Auth (`internal/auth/jwt.go`)** | `checkoutSimulateHandler` mints ephemeral 5m HS256 JWT (`merchant_admin`); Layer 1 middleware validates signature! |
+| **Phase 1 • Day 03** | **HMAC-SHA256 & Anti-Replay (`internal/auth/hmac.go`)** | `auth.ComputeHMACSignature(payReqBytes, tsUnix, auth.GetHMACSecret())` signs canonical timestamped payload! |
+| **Phase 1 • Day 04** | **Token-Bucket RateLimiter (`internal/ratelimit`)** | Layer 2 evaluates lazy continuous bucket (`Capacity=10, Refill=2/s`) per `merchant_id` (`HTTP 429` if burst exceeds limit)! |
+| **Phase 1 • Day 09** | **Optimistic Concurrency Control (`version` SQL)** | `direct-call` mode locks atomic double-entry wallet balance updates cleanly (`Direct OCC Ledger Commit`)! |
+| **Phase 1 • Day 10** | **SHA-256 Idempotency Store (`idempotency.go`)** | Same `Idempotency-Key` + identical body -> `Idempotent-Replayed: true`; altered body -> `HTTP 422` tamper guard! |
+| **Phase 2 • Day 16–24** | **Kafka Producer & Event Mode (`internal/streaming`)** | Switching Checkout toggle to `Kafka Event-Driven` sets `X-Novaris-Mode: event-driven` -> emits `novaris.tx.initiated`! |
+| **Phase 2 • Day 20** | **Sliding-Window Velocity (`internal/redis`)** | `[VELOCITY] Account ... live 5m velocity: count=..., total=$...` updates rolling frequency counters live! |
+| **Phase 3 • Day 32–53** | **Resilient Circuit Breaker (`internal/resilience`)** | Wraps ONNX calls cleanly; trips `OPEN` to deterministic `fallback_rules` cleanly if Fraud-ML `:8090` is offline! |
+| **Phase 4 • Day 46–54** | **C++ ONNX + Calibrated TreeSHAP (`services/fraud-ml`)** | Classifies checkout into `[0,30) CLEARED`, `[30,70) REVIEW`, `[70,100] DECLINED HTTP 403` + exact $\phi_j$ risk factors! |
+| **Phase 5 • Day 57–62** | **React 19, Tailwind v4, WS Hub, ECharts, Triage** | Real-time WS badge confirms receipt, ECharts updates P50/P95/P99 latency, and `REVIEW`/`DECLINED` open in SHAP Triage! |
+
+---
+
+## 84. Full Technology Stack Reference Manual for Complete Beginners (Every Library Used on Day 63)
+
+Even if you have never touched modern TypeScript frontend tooling or Go financial backends before, here is the exact purpose, runtime model, and why-we-picked-it rationale for **every** single library operating during Day 63:
+
+### 84.1 Backend Stack (`services/gateway` + `services/fraud-ml`)
+
+| Technology | Version / Spec | Beginner Plain-English Purpose | Why NOVARIS Uses It Instead of Alternatives |
+| :--- | :--- | :--- | :--- |
+| **Go (`net/http`, `crypto/*`)** | Go `1.25+` | Compiled systems language running Gateway `:8080` cleanly in single-digit ms | Predictable low GC pauses, `httptest.NewRequest` internal pipeline calls, native goroutine concurrency |
+| **RFC 7519 HS256 JWT** | `crypto/hmac` + Base64URL | Tamper-evident signed JSON pass proving who triggered checkout (`merchant_admin`) | Zero database session round-trip needed per API call; fast stateless auth verification |
+| **HMAC-SHA256** | FIPS 198-1 + FIPS 180-4 | Cryptographic message seal binding timestamp + JSON body together | Detects even a 1-cent (`4850` -> `4851`) modification reliably with `~50%` bit avalanche |
+| **RFC 6455 WebSocket Hub** | `internal/ws` (`ws.Hub`) | Persistent TCP-upgraded pipe pushing live `tx.event` frames straight to Chrome | Zero polling interval waste; powers sub-millisecond `WS Broadcast Confirmed` UX |
+| **Python FastAPI + ONNX + TreeSHAP** | Python `3.11+` (`:8090`) | High-speed C++ ONNX Runtime inference + exact Shapley game-theory explainability | Runs XGBoost at `<1 ms` inference latency while outputting auditable human feature drivers |
+
+### 84.2 Frontend Stack (`frontend/`)
+
+| Technology | Version / Spec | Beginner Plain-English Purpose | Why NOVARIS Uses It Instead of Alternatives |
+| :--- | :--- | :--- | :--- |
+| **React 19** | `19.3.1` | Declarative UI library re-rendering ONLY modified DOM elements when state changes | Root event delegation + automatic microtask batching keep checkout + live charts silky smooth |
+| **TypeScript 7** | `7.1.2` (`strict`) | Adds compile-time financial contract checks (`readonly`, `noUncheckedIndexedAccess`) | Catches missing fields, undefined preset lookups, or cent-vs-dollar mismatches *before* Chrome runs |
+| **Vite 8 + Rolldown** | `8.4.5` | Ultra-fast dev proxy (`:5173`) & ES module production bundler (`698ms`) | Splits `react-vendor`, `echarts-vendor`, & `ui-vendor` cleanly; zero proxy CORS headaches |
+| **TailwindCSS v4 + Shadcn UI** | `v4.3.5` | Utility CSS design system + accessible Card/Button/Badge primitives | Gives `tabular-nums`, dark/light polarity, & responsive grids (`Mobile -> Desktop`) consistently |
+| **Lucide React** | Vector SVG icons | Crisp tree-shaken UI icons (`CreditCard`, `ShieldCheck`, `KeyRound`, `RefreshCw`) | Only imported icons enter bundle — zero icon-font payload bloat |
+| **Vitest + React Testing Library** | Vitest `5.1.2` | JSDOM automated UI test runner executing all `30` specs in `~6 s` | Verifies real button clicks (`fireEvent`), `ev.preventDefault()`, mock WS pushes, & navigation jumps |
+
+---
+
+## 85. Cryptographic First Principles: Understanding SHA-256 Avalanche & Constant-Time `hmac.Equal`
+
+Why do both Layer 3 (`HMAC-SHA256`) and Layer 4 (`SHA-256` request fingerprint) rely on the cryptographic hash function **SHA-256**?
+
+### 85.1 The Avalanche Property ($P(\text{bit flip}) \approx 0.5$)
+
+A hash function $H: \{0,1\}^* \to \{0,1\}^{256}$ maps arbitrary-length JSON payloads deterministically into a fixed $256$-bit ($64$-hex-character) digest. **Strict Avalanche Criterion** requires that changing **one single bit** in the input (for example, changing `"amount_cents":4850` to `"amount_cents":4851`, ASCII `'0'` `0x30` -> `'1'` `0x31`) flips each output bit independently with probability $p \approx 0.5$, yielding an expected Hamming distance of $128 \pm \sqrt{64} = 128 \pm 8$ flipped bits! Therefore:
+* An attacker cannot adjust `amount_cents` from `4850` to `99999` and tweak another JSON space to preserve the hash (collision & second-preimage resistance $\approx 2^{128}$ / $2^{256}$ work).
+* Inside Layer 4 Idempotency, storing `SHA-256(body_1)` in memory (`32` fixed bytes instead of kilobytes of raw JSON) makes `HTTP 422` payload mismatch comparison **constant size (`32` bytes)** regardless of request payload size!
+
+### 85.2 Why Naive `==` Leaks HMAC Secrets & `hmac.Equal` Prevents It
+
+Suppose a naive verify function ran:
+```go
+// ❌ VULNERABLE: exits loop on the first differing byte!
+func insecureEqual(a, b []byte) bool {
+    for i := range a {
+        if a[i] != b[i] { return false } // Early return leaks matching prefix length!
+    }
+    return true
+}
+```
+An attacker guessing byte `0` across `256` values observes statistically longer response latency (`~5–15 ns`) on the correct byte `0`, then solves byte `1`, byte `2`, ..., bypassing $2^{256}$ security in merely $256 \times 32 = 8{,}192$ guesses! Go's `crypto/hmac.Equal(mac1, mac2)` XORs every byte across the entire slice and accumulates via bitwise OR (`v |= x[i] ^ y[i]`), returning `subtle.ConstantTimeByteEq(v, 0) == 1` in **strictly invariant time**!
+
+---
+
+## 86. React 19 Event Lifecycle Deep Dive: From Hardware Mouse Click to DOM Patch
+
+Trace every microsecond step occurring inside Chrome's V8 + Blink engine when an operator clicks **`Pro Workstation ($6,250.00)`**:
+
+1. **OS / Blink Input Dispatch:** Hardware pointer click triggers a native Chromium `PointerEvent` / `MouseEvent` targeting `<button data-testid="checkout-preset-workstation-review">`.
+2. **Capture & Bubble Traversal:** Event bubbles upward through DOM ancestors until it reaches `<div id="root">` where React 19 installed its single delegated event listener.
+3. **SyntheticEvent Normalization & Handler Execution:** React invokes `onClick={() => handleApplyPreset(preset)}`. Inside `handleApplyPreset`, three `useState` setters run (`setSelectedPresetId`, `setFormError(null)`, `setForm(prev => ...)`).
+4. **Automatic Microtask Batching:** Rather than rendering three times, React 19 queues all three state deltas and performs **one single Render Phase** (`CheckoutSimulatorPane` re-executes as a pure TypeScript function).
+5. **`useMemo` Evaluation:** `liveCentsPreview` recomputes `parseUsdInputToCents("6250.00") -> 625000` cleanly in `< 5 us` while returning `"625000 cents"` to the USD `<label>`.
+6. **Fiber Reconciliation (`Object.is` Diff):** React compares the previous Fiber VDOM tree against the new VDOM tree. Unchanged nodes (`ShellHeader`, sibling sidebar links, `useNovarisWebSocket`) bail out cleanly! Only changed attributes (`amount-input` value `"6250.00"`, `selected` card Tailwind border class, `"625000 cents"` text node, & educational tip `<p>`) flush in **one atomic Commit Phase** before the next `16.6 ms` (`60 Hz`) display VSync!
+
+---
+
+## 87. Financial Decimal & Rounding Safety Comparison Across Languages
+
+| Language / Layer | Naive Unsafe Approach (Causes Penny Loss!) | NOVARIS Day 63 Production Pattern | Error After 10,000,000 Ops |
+| :--- | :--- | :--- | :---: |
+| **JavaScript Input** | `Math.floor(parseFloat(str) * 100)` (`19.99 -> 1998`) ❌ | Regex `/^\d+(\.\d{1,2})?$/` + `Math.round(Number(s) * 100)` + `isSafeInteger` ✅ | **`0` cents** |
+| **TypeScript Transport** | `{ amount_dollars: 48.50 }` binary IEEE-754 float ❌ | `{ amount_cents: 4850 }` whole integer in strict `readonly` contracts ✅ | **`0` cents** |
+| **Go Backend & Signing** | `float64` JSON marshaling (`48.5` vs `48.50`) ❌ | `int64 AmountCents` (`1 .. 50_000_000`) canonical integer JSON ✅ | **`0` cents** |
+| **UI Display (`formatCentsUsd`)** | `(cents / 100).toFixed(2)` without locale grouping | `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ... })` ✅ | **Localized `$6,250.00`** |
+
+---
+
+## 88. Vite 8 + Rolldown Code-Splitting Budget Analysis After Day 63
+
+Look closely at the exact `npm run build` chunk table verified cleanly after adding `CheckoutSimulatorPane.tsx`:
+
+| Output Chunk (`dist/assets/`) | Raw Size | Gzip Size | Contents & Optimization Proof |
+| :--- | :---: | :---: | :--- |
+| `index-*.html` | `2.22 kB` | `1.12 kB` | Minimal entry bootstrap loading module scripts |
+| `index-*.css` | `53.78 kB` | `9.50 kB` | Purged TailwindCSS v4 utility + theme token sheet |
+| `rolldown-runtime-*.js` | `0.77 kB` | `0.44 kB` | ESM chunk loader runtime |
+| `ui-vendor-*.js` | `40.25 kB` | `14.20 kB` | Lucide SVG icons + Radix utility helpers |
+| `index-*.js` | `139.29 kB` | `38.65 kB` | NOVARIS app shell, WS hook, Triage logic, & Checkout Workbench |
+| `react-vendor-*.js` | `217.89 kB` | `67.93 kB` | Cached React 19 + ReactDOM reconciler |
+| **`echarts-vendor-*.js`** | `566.79 kB` | **`191.57 kB`** | Tree-shaken `echarts/core` charts (`+0.00 kB` bloat on Day 63!) |
+
+Notice how cleanly manual Rolldown chunk grouping isolates `react-vendor` and `echarts-vendor`: deploying Day 63 (`CheckoutSimulatorPane.tsx`) only invalidates the tiny `38.65 kB` gzip `index-*.js` chunk in CDN/browser caches while `react-vendor` (`67.93 kB`) and `echarts-vendor` (`191.57 kB`) stay **100% browser-cache warm**!
+
+---
+
+## 89. Cross-Checking Backend Consistency Between Go & TypeScript Preset Catalogs
+
+Notice a subtle maintenance invariant across our polyglot monorepo: both Go (`services/gateway/internal/checkout/simulator.go`) and React (`frontend/src/lib/checkoutSimulator.ts`) define the 4 store scenarios (`coffee-cleared`, `workstation-review`, `fx-untrusted-review`, `whale-declined`) and the exact `$500,000.00` upper cap (`50_000_000` cents). Why keep a frozen fallback copy (`DEFAULT_CHECKOUT_PRESETS`) inside React in addition to exposing `GET /v1/checkout/presets` from Go?
+* **Instant Zero-Spinner First Paint:** `CheckoutSimulatorPane` renders all 4 scenario cards **synchronously on mount in `< 1 ms`** without waiting for an initial GET round-trip or showing blank skeleton cards — and works instantaneously even inside offline Vitest JSDOM specs!
+* **Authoritative Server Verification:** `GET /v1/checkout/presets` remains live for external API consumers, Playwright probes, and Day 64 `TanStack Query` background hydration (`useQuery(['checkout-presets'])`).
+
+---
+
+## 90. Deep Dive: How `App.tsx` Preserves WebSocket Continuity Across View Jumps
+
+Look at how [`App.tsx`](../../../frontend/src/App.tsx) wires `useNovarisWebSocket` and passes `stream` cleanly as a prop into every operational pane:
+* `LiveOpsFeedPane` (Day 59): Reads `stream.events`, `stream.connectionState`, triggers `stream.sendPing()`.
+* `OpsDashboardPane` (Day 60): Feeds `stream.events` + REST quantiles into 4 Apache ECharts series.
+* `AnalystTriagePane` (Day 61): Captures incoming `REVIEW`/`DECLINED` events dynamically into the queue.
+* `CheckoutSimulatorPane` (Day 63): Watches `stream.events` via `useMemo` to light up `WS Broadcast Confirmed` as soon as the payment echo returns from Go `ws.Hub`, and invokes `onNavigate('telemetry' | 'triage')` without unmounting `App.tsx` or calling `ws.close()`!
+
+---
+
+## 91. Complete Day 63 Go & Frontend Verification Matrix (`All Checks Passing`)
+
+| Test / Script Target | Scope Covered | Exact Count / Result | Runtime |
+| :--- | :--- | :---: | :---: |
+| `internal/checkout` | Bounds, defaults, presets, HMAC mask, 5-stage audit builder | `2/2` functions PASS | `~0.9 s` |
+| `TestDay63_CheckoutSimulator...` | Full `/presets` + `/simulate` -> CLEARED/Replay/`422`/REVIEW/`403` + Triage + WS | PASS (`2` Triage + `3+` WS) | `0.01 s` (`0.28 s` pkg) |
+| `go test -p 1 -count=1 ./...` | Sequential full Go monorepo regression check across ALL subsystems | **`48`** Go packages PASS | `~180 s` |
+| `go run ./cmd/week9audit` | `W9-01..W9-06` React + WS + Ops + SHAP + Multi-Tab Zero-Refresh + ADR-0019 | **`6/6` PASS** | `< 0.1 s` |
+| `npm run typecheck` | Strict TypeScript (`strict`, `noUncheckedIndexedAccess`) | **`0` errors** | `~1 s` |
+| `npm run test` (Vitest) | All `7` frontend test suites (`App`, `UI`, `WS`, `ECharts`, `Triage`, `Week9`, `Checkout`) | **`30/30` PASS** | `~6 s` |
+| `npm run build` | `tsc -b` + Vite 8 tree-shaken production build | **`2,876` modules** (`698 ms`) | `~2 s` |
+| `verify_day63_checkout.{ps1,sh}` | Dual-process live Gateway `:18080` + Vite `:15173` Checkout E2E smoke check | **`DAY_63_CHECKOUT_SIMULATOR_VERIFIED`** | `~22 s` |
+| `day63_checkout_simulator_e2e.ipynb` | Executed dark-theme mathematical & empirical checkout telemetry | **`52` cells, `25` PNGs, `0` err** | `~12 s` |
+
+---
+
+## 92. Comparing Legacy Monolithic Checkouts vs NOVARIS Day 63 Event-Driven Architecture
+
+| Engineering Capability | Typical Beginner Toy Checkout Demo | NOVARIS Day 63 Merchant Checkout Architecture |
+| :--- | :--- | :--- |
+| **Signing Secret Handling** | Hardcoded API key in React `fetch()` headers ❌ | Zero browser secrets (`POST /v1/checkout/simulate` Go BFF signs HS256 JWT + HMAC server-side) ✅ |
+| **Double-Click Handling** | Debounce timer only (charges twice on refresh) ❌ | UI `disabled` lock + Layer 4 `Idempotency-Key` SHA-256 `200 Replayed` + `422` tamper guard ✅ |
+| **Money Representation** | Floating-point `price * 1.0` float JSON ❌ | Strict integer `int64 amount_cents` + boundary `/^\d+(\.\d{1,2})?$/` regex ✅ |
+| **Fraud Check Visibility** | Fake `Math.random() > 0.8` decline alert ❌ | Real 5-layer pipeline -> ONNX / CircuitBreaker fallback -> TreeSHAP attributions ✅ |
+| **Post-Submit Observability** | Static "Thank You" modal requiring F5 elsewhere ❌ | Instant WS confirmation + 1-click zero-refresh jump to Live Ops ECharts & SHAP Triage ✅ |
+
+---
+
+## 93. Security Threat Model Self-Audit Against OWASP Top 10 & API Security Top 10
+
+| Risk Threat | How NOVARIS Day 63 Mitigates It Automatically |
+| :--- | :--- |
+| **API2 Broken Authentication** | HS256 JWT never stored in localStorage/JS; minted inside Go scoped `5m` to validated merchant. |
+| **API3 Broken Object Property Authorization** | Strict Go `SimulationRequest` struct whitelist ignores extra JSON keys and validates `Currency`/`DeviceTrust`/`AmountCents`. |
+| **API4 Unrestricted Resource Consumption** | Layer 2 Token Bucket (`C=10, R=2/s`) + `MaxSimulationAmountCents` (`50_000_000`) + `MAX_CHECKOUT_HISTORY` (`12`) bound both server and browser RAM/CPU. |
+| **Injection / XSS in Receipt Display** | React JSX automatically escapes `itemTitle`, `merchantId`, & `transactionId` text nodes cleanly (`dangerouslySetInnerHTML` never used!). |
+| **API8 Security Misconfiguration (CORS / Secrets)** | Vite same-origin `/api/gateway` proxy eliminates permissive wildcard `*` CORS headers in dev; `MaskHMACSignature` hides full 256-bit HMAC tags. |
+
+---
+
+## 94. Beginner Learning Takeaways: 10 Lifetime Rules Learned Building Day 63
+
+1. **Money is always an integer of the smallest currency subunit (`cents`), never a binary `float64`.**
+2. **Every `<button>` inside a HTML `<form>` that should NOT submit needs explicit `type="button"`.**
+3. **Every React `<form onSubmit>` handler in a real-time SPA starts with `ev.preventDefault()`.**
+4. **Never pass `fn(arg)` directly to `onClick` in JSX; pass `() => fn(arg)`.**
+5. **Never embed signing keys or secrets inside Vite/React client bundles; build a Go/Backend signing facade (`BFF`).**
+6. **Idempotency protects double clicks (`200 Replayed`) while SHA-256 request body hashing blocks silent key reuse tampering (`422`).**
+7. **High-signal fraud triage UIs hide benign `CLEARED` clutter (`<30%`) so analysts focus strictly on calibrated `REVIEW` and `DECLINED` risks.**
+8. **Lifting shared real-time hooks (`useNovarisWebSocket`) above route switches guarantees zero socket drops across views.**
+9. **Isolating pure domain math inside framework-free modules (`src/lib/*.ts`, `internal/checkout/*.go`) makes unit testing fast and exact.**
+10. **Never claim completion from unit mocks alone — prove compiled processes (`:18080 <-> :15173`) communicating end-to-end!**
+
+---
+
+## 95. Phase 5 Week 10 Horizon: Connecting Checkout Into Days 64–70 (`TanStack + Airflow + MLflow + Evidently`)
+
+Look at how Day 63 anchors the final stretch of Phase 5 (**Week 10, Days 64–70**):
+* **Day 64 (`Full Wiring — TanStack Query`):** Upgrades Checkout presets, Ops telemetry polling backup, and Triage queue queries/mutations cleanly onto `@tanstack/react-query` (`useQuery`, `useMutation`, & WS invalidation).
+* **Day 65–66 (`Apache Airflow Retraining DAG`):** Extracts verified human labels generated from Checkout -> SHAP Triage sessions (`fraud_reviews`) to train candidate XGBoost models cleanly.
+* **Day 67 (`MLflow Registry`):** Logs precision/recall/PR-AUC metrics & promotes calibrated ONNX models seamlessly.
+* **Day 68–69 (`Evidently AI Drift + Deploy Loop`):** Monitors distribution shift across live simulated checkouts and hot-swaps Fraud-ML scoring artifacts cleanly.
+* **Day 70 (`Phase 5 Capstone Sign-Off`):** Certifies real-time bi-directional push & full closed-loop MLOps end-to-end!
+
+
+---
+
+
+## 79. `225` Worked Engineering, Financial Math & Cryptography Drills (`Day 63`)
+
+Every single drill below is a distinct scenario testing exact NOVARIS invariants across React, Go, cryptography, IEEE-754 arithmetic, Token Buckets, and fraud calibration:
 
 1. **Drill 1 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.01')` return, and why?
    * **Solution:** Returns **`1`** — PASSED (minimum valid `$0.01` checkout).
 
-2. **Drill 2 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.10')` return, and why?
-   * **Solution:** Returns **`10`** — PASSED (avoids binary 0.1 repeating representation error).
-
-3. **Drill 3 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.29')` return, and why?
-   * **Solution:** Returns **`29`** — PASSED (`Math.round(0.29 * 100)` avoids float `28.999999999999996`).
-
-4. **Drill 4 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.30')` return, and why?
-   * **Solution:** Returns **`30`** — PASSED (verified directly in `checkout.test.tsx`).
-
-5. **Drill 5 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1.05')` return, and why?
-   * **Solution:** Returns **`105`** — PASSED.
-
-6. **Drill 6 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('19.99')` return, and why?
-   * **Solution:** Returns **`1999`** — PASSED (`Math.round` avoids `Math.floor` 1998 cent loss).
-
-7. **Drill 7 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('48.50')` return, and why?
-   * **Solution:** Returns **`4850`** — PASSED (`coffee-cleared` Express Retail preset).
-
-8. **Drill 8 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('99.95')` return, and why?
-   * **Solution:** Returns **`9995`** — PASSED.
-
-9. **Drill 9 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('100.00')` return, and why?
-   * **Solution:** Returns **`10000`** — PASSED.
-
-10. **Drill 10 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('249.99')` return, and why?
-   * **Solution:** Returns **`24999`** — PASSED.
-
-11. **Drill 11 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$1,250.50')` return, and why?
-   * **Solution:** Returns **`125050`** — PASSED (strips currency symbol and thousands commas).
-
-12. **Drill 12 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('2,490.00')` return, and why?
-   * **Solution:** Returns **`249000`** — PASSED (`fx-untrusted-review` FX Remittance preset).
-
-13. **Drill 13 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('6250.00')` return, and why?
-   * **Solution:** Returns **`625000`** — PASSED (`workstation-review` Pro Workstation preset).
-
-14. **Drill 14 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('28,500.00')` return, and why?
-   * **Solution:** Returns **`2850000`** — PASSED (`whale-declined` High-Risk Wire preset).
-
-15. **Drill 15 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$500,000.00')` return, and why?
-   * **Solution:** Returns **`50000000`** — PASSED (exact inclusive ceiling `MAX_CHECKOUT_CENTS`).
-
-16. **Drill 16 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.00')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (`cents <= 0` rejected client-side before `fetch()`).
-
-17. **Drill 17 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('-0.01')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (negative sign disallowed by `/^\d+(\.\d{1,2})?$/`).
-
-18. **Drill 18 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('-48.50')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (disallowed negative transfer).
-
-19. **Drill 19 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('500000.01')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (1 cent above `MAX_CHECKOUT_CENTS`).
-
-20. **Drill 20 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('12.345')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (3 decimals rejected by `\d{1,2}` regex).
-
-21. **Drill 21 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('19.999')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (sub-cent precision banned).
-
-22. **Drill 22 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (empty payload blocked).
-
-23. **Drill 23 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('   ')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (whitespace-only fails digit check).
-
-24. **Drill 24 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1e4')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (scientific notation banned cleanly).
-
-25. **Drill 25 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('Infinity')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (non-numeric literal rejected).
-
-26. **Drill 26 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('NaN')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (`Number.isFinite` / regex guard).
-
-27. **Drill 27 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$48.5')` return, and why?
-   * **Solution:** Returns **`4850`** — PASSED (`\d{1,2}` allows single trailing decimal digit).
-
-28. **Drill 28 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('7')` return, and why?
-   * **Solution:** Returns **`700`** — PASSED (whole integer dollar string).
-
-29. **Drill 29 (Boundary Subunit Parsing):** What does `parseUsdInputToCents(' 6250.00 ')` return, and why?
-   * **Solution:** Returns **`625000`** — PASSED (trims surrounding whitespace before regex).
-
-30. **Drill 30 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('999.99')` return, and why?
-   * **Solution:** Returns **`99999`** — PASSED (exact amount tested in `HTTP 422` payload tamper check).
-
-31. **Drill 31 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1000.00')` return, and why?
-   * **Solution:** Returns **`100000`** — PASSED (`$1,000.00` boundary often crossed by untrusted terminals).
-
-32. **Drill 32 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.99')` return, and why?
-   * **Solution:** Returns **`99`** — PASSED.
-
-33. **Drill 33 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('14.37')` return, and why?
-   * **Solution:** Returns **`1437`** — PASSED (`Math.round(14.37 * 100) === 1437`).
-
-34. **Drill 34 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('75.02')` return, and why?
-   * **Solution:** Returns **`7502`** — PASSED.
-
-35. **Drill 35 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('333.33')` return, and why?
-   * **Solution:** Returns **`33333`** — PASSED.
-
-36. **Drill 36 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('420.69')` return, and why?
-   * **Solution:** Returns **`42069`** — PASSED.
-
-37. **Drill 37 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1999.99')` return, and why?
-   * **Solution:** Returns **`199999`** — PASSED.
-
-38. **Drill 38 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('5000.00')` return, and why?
-   * **Solution:** Returns **`500000`** — PASSED.
-
-39. **Drill 39 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('10000.00')` return, and why?
-   * **Solution:** Returns **`1000000`** — PASSED.
-
-40. **Drill 40 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('499999.99')` return, and why?
-   * **Solution:** Returns **`49999999`** — PASSED (1 cent below ceiling).
-
-41. **Drill 41 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('48..50')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (malformed double decimal point fails regex).
-
-42. **Drill 42 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('12.0')` return, and why?
-   * **Solution:** Returns **`1200`** — PASSED.
-
-43. **Drill 43 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('+$10.00')` return, and why?
-   * **Solution:** Returns **`null`** — REJECTED (`+` prefix rejected cleanly).
-
-44. **Drill 44 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('8888.88')` return, and why?
-   * **Solution:** Returns **`888888`** — PASSED.
-
-45. **Drill 45 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.05')` return, and why?
+2. **Drill 2 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.05')` return, and why?
    * **Solution:** Returns **`5`** — PASSED.
 
-46. **Drill 46 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 10.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+3. **Drill 3 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.10')` return, and why?
+   * **Solution:** Returns **`10`** — PASSED (avoids binary `0.1` repeating error).
+
+4. **Drill 4 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.29')` return, and why?
+   * **Solution:** Returns **`29`** — PASSED (`Math.round(0.29 * 100)` avoids float `28.999999999999996`).
+
+5. **Drill 5 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.30')` return, and why?
+   * **Solution:** Returns **`30`** — PASSED (verified directly in `checkout.test.tsx`).
+
+6. **Drill 6 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.99')` return, and why?
+   * **Solution:** Returns **`99`** — PASSED.
+
+7. **Drill 7 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1.05')` return, and why?
+   * **Solution:** Returns **`105`** — PASSED.
+
+8. **Drill 8 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('14.37')` return, and why?
+   * **Solution:** Returns **`1437`** — PASSED (`Math.round(14.37 * 100) === 1437`).
+
+9. **Drill 9 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('19.99')` return, and why?
+   * **Solution:** Returns **`1999`** — PASSED (`Math.round` prevents `Math.floor` 1998 penny loss).
+
+10. **Drill 10 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('48.50')` return, and why?
+   * **Solution:** Returns **`4850`** — PASSED (`coffee-cleared` Express Retail preset).
+
+11. **Drill 11 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('75.02')` return, and why?
+   * **Solution:** Returns **`7502`** — PASSED.
+
+12. **Drill 12 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('99.95')` return, and why?
+   * **Solution:** Returns **`9995`** — PASSED.
+
+13. **Drill 13 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('100.00')` return, and why?
+   * **Solution:** Returns **`10000`** — PASSED.
+
+14. **Drill 14 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('249.99')` return, and why?
+   * **Solution:** Returns **`24999`** — PASSED.
+
+15. **Drill 15 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('333.33')` return, and why?
+   * **Solution:** Returns **`33333`** — PASSED.
+
+16. **Drill 16 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('420.69')` return, and why?
+   * **Solution:** Returns **`42069`** — PASSED.
+
+17. **Drill 17 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('999.99')` return, and why?
+   * **Solution:** Returns **`99999`** — PASSED (exact tamper amount tested in `HTTP 422` verification).
+
+18. **Drill 18 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1000.00')` return, and why?
+   * **Solution:** Returns **`100000`** — PASSED (`$1,000.00` boundary crossed by untrusted terminals).
+
+19. **Drill 19 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$1,250.50')` return, and why?
+   * **Solution:** Returns **`125050`** — PASSED (strips `$` currency prefix and `,` separator).
+
+20. **Drill 20 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1999.99')` return, and why?
+   * **Solution:** Returns **`199999`** — PASSED.
+
+21. **Drill 21 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('2,490.00')` return, and why?
+   * **Solution:** Returns **`249000`** — PASSED (`fx-untrusted-review` FX preset).
+
+22. **Drill 22 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('5000.00')` return, and why?
+   * **Solution:** Returns **`500000`** — PASSED.
+
+23. **Drill 23 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('6250.00')` return, and why?
+   * **Solution:** Returns **`625000`** — PASSED (`workstation-review` preset).
+
+24. **Drill 24 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('8888.88')` return, and why?
+   * **Solution:** Returns **`888888`** — PASSED.
+
+25. **Drill 25 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('10000.00')` return, and why?
+   * **Solution:** Returns **`1000000`** — PASSED.
+
+26. **Drill 26 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('28,500.00')` return, and why?
+   * **Solution:** Returns **`2850000`** — PASSED (`whale-declined` High-Risk Wire preset).
+
+27. **Drill 27 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('499999.99')` return, and why?
+   * **Solution:** Returns **`49999999`** — PASSED (1 cent below ceiling).
+
+28. **Drill 28 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$500,000.00')` return, and why?
+   * **Solution:** Returns **`50000000`** — PASSED (exact inclusive `MAX_CHECKOUT_CENTS` ceiling).
+
+29. **Drill 29 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('500000.01')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (1 cent above `MAX_CHECKOUT_CENTS`).
+
+30. **Drill 30 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.00')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (`cents <= 0` rejected cleanly before `fetch()`).
+
+31. **Drill 31 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('-0.01')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (minus sign disallowed by `/^\d+(\.\d{1,2})?$/`).
+
+32. **Drill 32 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('-15.00')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (verified cleanly in `checkout.test.tsx` Test 1).
+
+33. **Drill 33 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('-48.50')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (negative payment disallowed).
+
+34. **Drill 34 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('12.345')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (`\d{1,2}` blocks 3 decimal digits cleanly).
+
+35. **Drill 35 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('19.999')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (sub-cent precision rejected).
+
+36. **Drill 36 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.001')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (sub-cent millis disallowed).
+
+37. **Drill 37 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (empty input string blocked).
+
+38. **Drill 38 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('   ')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (whitespace-only string blocked).
+
+39. **Drill 39 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('1e4')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (scientific notation banned by regex).
+
+40. **Drill 40 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('Infinity')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (`Number.isFinite` & regex guard).
+
+41. **Drill 41 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('NaN')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (non-numeric literal rejected).
+
+42. **Drill 42 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('$48.5')` return, and why?
+   * **Solution:** Returns **`4850`** — PASSED (`\d{1,2}` allows single trailing decimal digit).
+
+43. **Drill 43 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('7')` return, and why?
+   * **Solution:** Returns **`700`** — PASSED (whole integer dollar string).
+
+44. **Drill 44 (Boundary Subunit Parsing):** What does `parseUsdInputToCents(' 6250.00 ')` return, and why?
+   * **Solution:** Returns **`625000`** — PASSED (trims surrounding whitespace cleanly).
+
+45. **Drill 45 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('48..50')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (double dot fails strict regex).
+
+46. **Drill 46 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('12.0')` return, and why?
+   * **Solution:** Returns **`1200`** — PASSED.
+
+47. **Drill 47 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('+$10.00')` return, and why?
+   * **Solution:** Returns **`null`** — REJECTED (`+` sign rejected cleanly).
+
+48. **Drill 48 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('0.02')` return, and why?
+   * **Solution:** Returns **`2`** — PASSED.
+
+49. **Drill 49 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('42.19')` return, and why?
+   * **Solution:** Returns **`4219`** — PASSED.
+
+50. **Drill 50 (Boundary Subunit Parsing):** What does `parseUsdInputToCents('314.15')` return, and why?
+   * **Solution:** Returns **`31415`** — PASSED.
+
+51. **Drill 51 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 10.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 10.0 + 2 \times 0.0)$ -> **Allow (10 -> 9 remaining)**.
 
-47. **Drill 47 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 9.0$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
+52. **Drill 52 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 9.0$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 9.0 + 2 \times 0.5)$ -> **Allow (refill min(10, 9+1)=10 -> consume 1 -> 9)**.
 
-48. **Drill 48 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.4\text{ s}$. Decide Allow vs Reject.
+53. **Drill 53 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.4\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 0.4)$ -> **HTTP 429 BLOCKED (0 + 0.8 = 0.8 < 1.0)**.
 
-49. **Drill 49 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
+54. **Drill 54 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 0.5)$ -> **Allow (0 + 1.0 = 1.0 -> 0)**.
 
-50. **Drill 50 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.5$, elapsed $\Delta t = 0.25\text{ s}$. Decide Allow vs Reject.
+55. **Drill 55 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.5$, elapsed $\Delta t = 0.25\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.5 + 2 \times 0.25)$ -> **Allow (0.5 + 0.5 = 1.0 -> 0)**.
 
-51. **Drill 51 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.3\text{ s}$. Decide Allow vs Reject.
+56. **Drill 56 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.3\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.2 + 2 \times 0.3)$ -> **HTTP 429 BLOCKED (0.2 + 0.6 = 0.8 < 1.0)**.
 
-52. **Drill 52 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 3.0$, elapsed $\Delta t = 10.0\text{ s}$. Decide Allow vs Reject.
+57. **Drill 57 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 3.0$, elapsed $\Delta t = 10.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 3.0 + 2 \times 10.0)$ -> **Allow (capped at C=10 -> 9)**.
 
-53. **Drill 53 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 5.0\text{ s}$. Decide Allow vs Reject.
+58. **Drill 58 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 5.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 5.0)$ -> **Allow (0 + 10 = C=10 -> 9)**.
 
-54. **Drill 54 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+59. **Drill 59 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 1.0 + 2 \times 0.0)$ -> **Allow (1 -> 0; consecutive immediate call returns 429)**.
 
-55. **Drill 55 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.99$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+60. **Drill 60 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.99$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.99 + 2 \times 0.0)$ -> **HTTP 429 BLOCKED (< 1.0 token)**.
 
-56. **Drill 56 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 2.0$, elapsed $\Delta t = 2.0\text{ s}$. Decide Allow vs Reject.
+61. **Drill 61 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 2.0$, elapsed $\Delta t = 2.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 2.0 + 2 \times 2.0)$ -> **Allow (min(10, 6) -> 5)**.
 
-57. **Drill 57 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 8.5$, elapsed $\Delta t = 1.0\text{ s}$. Decide Allow vs Reject.
+62. **Drill 62 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 8.5$, elapsed $\Delta t = 1.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 8.5 + 2 \times 1.0)$ -> **Allow (capped min(10, 10.5)=10 -> 9)**.
 
-58. **Drill 58 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 2.5\text{ s}$. Decide Allow vs Reject.
+63. **Drill 63 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 2.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 2.5)$ -> **Allow (0 + 5 = 5 -> 4)**.
 
-59. **Drill 59 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.1$, elapsed $\Delta t = 0.45\text{ s}$. Decide Allow vs Reject.
+64. **Drill 64 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.1$, elapsed $\Delta t = 0.45\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.1 + 2 \times 0.45)$ -> **Allow (0.1 + 0.9 = 1.0 -> 0)**.
 
-60. **Drill 60 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.49\text{ s}$. Decide Allow vs Reject.
+65. **Drill 65 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.49\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 0.49)$ -> **HTTP 429 BLOCKED (0.98 < 1.0)**.
 
-61. **Drill 61 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 4.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+66. **Drill 66 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 4.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 4.0 + 2 \times 0.0)$ -> **Allow (4 -> 3)**.
 
-62. **Drill 62 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 5.0$, elapsed $\Delta t = 3.0\text{ s}$. Decide Allow vs Reject.
+67. **Drill 67 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 5.0$, elapsed $\Delta t = 3.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 5.0 + 2 \times 3.0)$ -> **Allow (capped at 10 -> 9)**.
 
-63. **Drill 63 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 1.0\text{ s}$. Decide Allow vs Reject.
+68. **Drill 68 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 1.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 1.0)$ -> **Allow (2.0 -> 1.0)**.
 
-64. **Drill 64 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.1\text{ s}$. Decide Allow vs Reject.
+69. **Drill 69 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.1\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 0.1)$ -> **HTTP 429 BLOCKED (0.2 < 1.0)**.
 
-65. **Drill 65 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.75$, elapsed $\Delta t = 0.125\text{ s}$. Decide Allow vs Reject.
+70. **Drill 70 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.75$, elapsed $\Delta t = 0.125\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.75 + 2 \times 0.125)$ -> **Allow (0.75 + 0.25 = 1.0 -> 0)**.
 
-66. **Drill 66 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.75$, elapsed $\Delta t = 0.1\text{ s}$. Decide Allow vs Reject.
+71. **Drill 71 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.75$, elapsed $\Delta t = 0.1\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.75 + 2 \times 0.1)$ -> **HTTP 429 BLOCKED (0.95 < 1.0)**.
 
-67. **Drill 67 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 6.0$, elapsed $\Delta t = 1.5\text{ s}$. Decide Allow vs Reject.
+72. **Drill 72 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 6.0$, elapsed $\Delta t = 1.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 6.0 + 2 \times 1.5)$ -> **Allow (9.0 -> 8.0)**.
 
-68. **Drill 68 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 7.5$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
+73. **Drill 73 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 7.5$, elapsed $\Delta t = 0.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 7.5 + 2 \times 0.5)$ -> **Allow (8.5 -> 7.5)**.
 
-69. **Drill 69 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 9.9$, elapsed $\Delta t = 0.05\text{ s}$. Decide Allow vs Reject.
+74. **Drill 74 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 9.9$, elapsed $\Delta t = 0.05\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 9.9 + 2 \times 0.05)$ -> **Allow (10.0 -> 9.0)**.
 
-70. **Drill 70 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 3.5\text{ s}$. Decide Allow vs Reject.
+75. **Drill 75 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 3.5\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 3.5)$ -> **Allow (7.0 -> 6.0)**.
 
-71. **Drill 71 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.2$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+76. **Drill 76 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.2$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 1.2 + 2 \times 0.0)$ -> **Allow (1.2 -> 0.2)**.
 
-72. **Drill 72 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.39\text{ s}$. Decide Allow vs Reject.
+77. **Drill 77 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.39\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.2 + 2 \times 0.39)$ -> **HTTP 429 BLOCKED (0.98 < 1.0)**.
 
-73. **Drill 73 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.4\text{ s}$. Decide Allow vs Reject.
+78. **Drill 78 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.2$, elapsed $\Delta t = 0.4\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.2 + 2 \times 0.4)$ -> **Allow (1.0 -> 0.0)**.
 
-74. **Drill 74 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 3.5$, elapsed $\Delta t = 0.25\text{ s}$. Decide Allow vs Reject.
+79. **Drill 79 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 3.5$, elapsed $\Delta t = 0.25\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 3.5 + 2 \times 0.25)$ -> **Allow (4.0 -> 3.0)**.
 
-75. **Drill 75 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
+80. **Drill 80 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.0$, elapsed $\Delta t = 0.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.0 + 2 \times 0.0)$ -> **HTTP 429 BLOCKED (bucket dry)**.
 
-76. **Drill 76 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 10.0$, elapsed $\Delta t = 100.0\text{ s}$. Decide Allow vs Reject.
+81. **Drill 81 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 10.0$, elapsed $\Delta t = 100.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 10.0 + 2 \times 100.0)$ -> **Allow (burst capacity never exceeds 10 -> 9)**.
 
-77. **Drill 77 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.3$, elapsed $\Delta t = 0.35\text{ s}$. Decide Allow vs Reject.
+82. **Drill 82 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.3$, elapsed $\Delta t = 0.35\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.3 + 2 \times 0.35)$ -> **Allow (0.3 + 0.7 = 1.0 -> 0)**.
 
-78. **Drill 78 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.3$, elapsed $\Delta t = 0.34\text{ s}$. Decide Allow vs Reject.
+83. **Drill 83 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.3$, elapsed $\Delta t = 0.34\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 0.3 + 2 \times 0.34)$ -> **HTTP 429 BLOCKED (0.98 < 1.0)**.
 
-79. **Drill 79 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 2.4$, elapsed $\Delta t = 0.3\text{ s}$. Decide Allow vs Reject.
+84. **Drill 84 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 2.4$, elapsed $\Delta t = 0.3\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 2.4 + 2 \times 0.3)$ -> **Allow (3.0 -> 2.0)**.
 
-80. **Drill 80 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.5$, elapsed $\Delta t = 4.0\text{ s}$. Decide Allow vs Reject.
+85. **Drill 85 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.5$, elapsed $\Delta t = 4.0\text{ s}$. Decide Allow vs Reject.
    * **Solution:** $B(\Delta t) = \min(10,\, 1.5 + 2 \times 4.0)$ -> **Allow (9.5 -> 8.5)**.
 
-81. **Drill 81 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+0 s`. Verdict?
+86. **Drill 86 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.6$, elapsed $\Delta t = 0.2\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.6 + 2 \times 0.2)$ -> **Allow (0.6 + 0.4 = 1.0 -> 0)**.
+
+87. **Drill 87 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.6$, elapsed $\Delta t = 0.19\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.6 + 2 \times 0.19)$ -> **HTTP 429 BLOCKED (0.98 < 1.0)**.
+
+88. **Drill 88 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 5.5$, elapsed $\Delta t = 2.25\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 5.5 + 2 \times 2.25)$ -> **Allow (5.5 + 4.5 = 10 -> 9)**.
+
+89. **Drill 89 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 1.1$, elapsed $\Delta t = 0.45\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 1.1 + 2 \times 0.45)$ -> **Allow (2.0 -> 1.0)**.
+
+90. **Drill 90 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.8$, elapsed $\Delta t = 0.05\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.8 + 2 \times 0.05)$ -> **HTTP 429 BLOCKED (0.9 < 1.0)**.
+
+91. **Drill 91 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.8$, elapsed $\Delta t = 0.1\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.8 + 2 \times 0.1)$ -> **Allow (0.8 + 0.2 = 1.0 -> 0)**.
+
+92. **Drill 92 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 7.0$, elapsed $\Delta t = 2.0\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 7.0 + 2 \times 2.0)$ -> **Allow (min(10, 11)=10 -> 9)**.
+
+93. **Drill 93 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 2.5$, elapsed $\Delta t = 0.75\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 2.5 + 2 \times 0.75)$ -> **Allow (4.0 -> 3.0)**.
+
+94. **Drill 94 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.05$, elapsed $\Delta t = 0.47\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.05 + 2 \times 0.47)$ -> **HTTP 429 BLOCKED (0.99 < 1.0)**.
+
+95. **Drill 95 (Token Bucket `C=10, R=2/s`):** Start tokens $B_0 = 0.05$, elapsed $\Delta t = 0.48\text{ s}$. Decide Allow vs Reject.
+   * **Solution:** $B(\Delta t) = \min(10,\, 0.05 + 2 \times 0.48)$ -> **Allow (1.01 -> 0.01)**.
+
+96. **Drill 96 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+0 s`. Verdict?
    * **Solution:** Since $|0| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-82. **Drill 82 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+1 s`. Verdict?
+97. **Drill 97 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+1 s`. Verdict?
    * **Solution:** Since $|1| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-83. **Drill 83 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-1 s`. Verdict?
+98. **Drill 98 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-1 s`. Verdict?
    * **Solution:** Since $|-1| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-84. **Drill 84 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+15 s`. Verdict?
+99. **Drill 99 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+15 s`. Verdict?
    * **Solution:** Since $|15| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-85. **Drill 85 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-45 s`. Verdict?
+100. **Drill 100 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-45 s`. Verdict?
    * **Solution:** Since $|-45| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-86. **Drill 86 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+120 s`. Verdict?
+101. **Drill 101 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+120 s`. Verdict?
    * **Solution:** Since $|120| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-87. **Drill 87 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-180 s`. Verdict?
+102. **Drill 102 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-180 s`. Verdict?
    * **Solution:** Since $|-180| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-88. **Drill 88 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+299 s`. Verdict?
+103. **Drill 103 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+299 s`. Verdict?
    * **Solution:** Since $|299| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-89. **Drill 89 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-299 s`. Verdict?
+104. **Drill 104 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-299 s`. Verdict?
    * **Solution:** Since $|-299| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-90. **Drill 90 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+300 s`. Verdict?
+105. **Drill 105 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+300 s`. Verdict?
    * **Solution:** Since $|300| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-91. **Drill 91 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-300 s`. Verdict?
+106. **Drill 106 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-300 s`. Verdict?
    * **Solution:** Since $|-300| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-92. **Drill 92 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+301 s`. Verdict?
+107. **Drill 107 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+301 s`. Verdict?
    * **Solution:** Since $|301| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-93. **Drill 93 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-301 s`. Verdict?
+108. **Drill 108 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-301 s`. Verdict?
    * **Solution:** Since $|-301| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-94. **Drill 94 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+450 s`. Verdict?
+109. **Drill 109 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+450 s`. Verdict?
    * **Solution:** Since $|450| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-95. **Drill 95 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-600 s`. Verdict?
+110. **Drill 110 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-600 s`. Verdict?
    * **Solution:** Since $|-600| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-96. **Drill 96 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+3600 s`. Verdict?
+111. **Drill 111 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+3600 s`. Verdict?
    * **Solution:** Since $|3600| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-97. **Drill 97 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-3600 s`. Verdict?
+112. **Drill 112 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-3600 s`. Verdict?
    * **Solution:** Since $|-3600| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-98. **Drill 98 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+86400 s`. Verdict?
+113. **Drill 113 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+86400 s`. Verdict?
    * **Solution:** Since $|86400| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-99. **Drill 99 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+250 s`. Verdict?
+114. **Drill 114 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+250 s`. Verdict?
    * **Solution:** Since $|250| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-100. **Drill 100 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-250 s`. Verdict?
+115. **Drill 115 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-250 s`. Verdict?
    * **Solution:** Since $|-250| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-101. **Drill 101 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+5 s`. Verdict?
+116. **Drill 116 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+5 s`. Verdict?
    * **Solution:** Since $|5| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-102. **Drill 102 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+60 s`. Verdict?
+117. **Drill 117 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+60 s`. Verdict?
    * **Solution:** Since $|60| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-103. **Drill 103 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-60 s`. Verdict?
+118. **Drill 118 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-60 s`. Verdict?
    * **Solution:** Since $|-60| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-104. **Drill 104 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+180 s`. Verdict?
+119. **Drill 119 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+180 s`. Verdict?
    * **Solution:** Since $|180| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-105. **Drill 105 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+295 s`. Verdict?
+120. **Drill 120 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+295 s`. Verdict?
    * **Solution:** Since $|295| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-106. **Drill 106 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-295 s`. Verdict?
+121. **Drill 121 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-295 s`. Verdict?
    * **Solution:** Since $|-295| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-107. **Drill 107 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+305 s`. Verdict?
+122. **Drill 122 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+305 s`. Verdict?
    * **Solution:** Since $|305| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-108. **Drill 108 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-310 s`. Verdict?
+123. **Drill 123 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-310 s`. Verdict?
    * **Solution:** Since $|-310| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-109. **Drill 109 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+1000 s`. Verdict?
+124. **Drill 124 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+1000 s`. Verdict?
    * **Solution:** Since $|1000| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-110. **Drill 110 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-1000 s`. Verdict?
+125. **Drill 125 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-1000 s`. Verdict?
    * **Solution:** Since $|-1000| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-111. **Drill 111 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+12 s`. Verdict?
+126. **Drill 126 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+12 s`. Verdict?
    * **Solution:** Since $|12| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-112. **Drill 112 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-12 s`. Verdict?
+127. **Drill 127 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-12 s`. Verdict?
    * **Solution:** Since $|-12| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-113. **Drill 113 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+240 s`. Verdict?
+128. **Drill 128 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+240 s`. Verdict?
    * **Solution:** Since $|240| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
 
-114. **Drill 114 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+302 s`. Verdict?
+129. **Drill 129 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+302 s`. Verdict?
    * **Solution:** Since $|302| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-115. **Drill 115 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-305 s`. Verdict?
+130. **Drill 130 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-305 s`. Verdict?
    * **Solution:** Since $|-305| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
 
-116. **Drill 116 (End-to-End Checkout & Security Scenario):** Key `K1` submits `amount_cents=4850`; same `K1` retries with `4850`.
+131. **Drill 131 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+42 s`. Verdict?
+   * **Solution:** Since $|42| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
+
+132. **Drill 132 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-42 s`. Verdict?
+   * **Solution:** Since $|-42| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
+
+133. **Drill 133 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+289 s`. Verdict?
+   * **Solution:** Since $|289| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
+
+134. **Drill 134 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-289 s`. Verdict?
+   * **Solution:** Since $|-289| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
+
+135. **Drill 135 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+315 s`. Verdict?
+   * **Solution:** Since $|315| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
+
+136. **Drill 136 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-315 s`. Verdict?
+   * **Solution:** Since $|-315| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
+
+137. **Drill 137 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+720 s`. Verdict?
+   * **Solution:** Since $|720| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
+
+138. **Drill 138 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-720 s`. Verdict?
+   * **Solution:** Since $|-720| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
+
+139. **Drill 139 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `+298 s`. Verdict?
+   * **Solution:** Since $|298| \le 300$ is true, request is **ACCEPTED (inside `±300 s` anti-replay window)**.
+
+140. **Drill 140 (HMAC Anti-Replay Clock Window):** Header `X-Novaris-Timestamp` skew relative to server UTC is `-302 s`. Verdict?
+   * **Solution:** Since $|-302| \le 300$ is false, request is **REJECTED (`401` stale/future clock skew outside `±300 s`)**.
+
+141. **Drill 141 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `0.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+142. **Drill 142 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `2.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+143. **Drill 143 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `5.80%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+144. **Drill 144 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `11.20%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+145. **Drill 145 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `18.90%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+146. **Drill 146 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `24.99%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+147. **Drill 147 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `29.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+148. **Drill 148 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `29.99%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+149. **Drill 149 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `30.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+150. **Drill 150 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `31.40%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+151. **Drill 151 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `35.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+152. **Drill 152 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `42.80%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+153. **Drill 153 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `49.99%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+154. **Drill 154 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `50.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+155. **Drill 155 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `55.20%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+156. **Drill 156 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `58.40%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+157. **Drill 157 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `62.10%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+158. **Drill 158 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `67.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+159. **Drill 159 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `69.90%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+160. **Drill 160 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `69.99%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+161. **Drill 161 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `70.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+162. **Drill 162 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `70.01%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+163. **Drill 163 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `74.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+164. **Drill 164 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `79.90%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+165. **Drill 165 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `83.20%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+166. **Drill 166 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `88.60%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+167. **Drill 167 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `91.40%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+168. **Drill 168 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `94.80%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+169. **Drill 169 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `97.30%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+170. **Drill 170 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `99.90%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+171. **Drill 171 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `9.10%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+172. **Drill 172 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `15.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+173. **Drill 173 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `28.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+174. **Drill 174 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `30.01%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+175. **Drill 175 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `45.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+176. **Drill 176 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `60.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+177. **Drill 177 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `69.50%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+178. **Drill 178 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `71.20%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+179. **Drill 179 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `78.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+180. **Drill 180 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `85.00%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+181. **Drill 181 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `3.10%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+182. **Drill 182 (Fraud Tier Calibration):** Fraud Engine scores checkout on `trusted` at calibrated probability `21.75%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`CLEARED`**, HTTP **`200 OK`**, Triage Shortcut: **Hidden & bypassed cleanly**.
+
+183. **Drill 183 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `39.60%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+184. **Drill 184 (Fraud Tier Calibration):** Fraud Engine scores checkout on `new_device` at calibrated probability `66.40%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`REVIEW`**, HTTP **`200 OK`**, Triage Shortcut: **Visible & auto-queued in Analyst SHAP Triage**.
+
+185. **Drill 185 (Fraud Tier Calibration):** Fraud Engine scores checkout on `untrusted` at calibrated probability `92.15%`. Determine Decision, HTTP Code, & Triage action.
+   * **Solution:** Decision **`DECLINED`**, HTTP **`403 Forbidden`**, Triage Shortcut: **Visible & pre-settlement aborted**.
+
+186. **Drill 186 (End-to-End Checkout & Security Scenario):** Key `K1` submits `amount_cents=4850`; same `K1` retries with `4850`.
    * **Solution:** Returns `200 Cached` + `Idempotent-Replayed: true`; Stage 4 badge shows cyan `REPLAYED`.
 
-117. **Drill 117 (End-to-End Checkout & Security Scenario):** Key `K1` submits `4850`; second request reuses `K1` with `99999`.
+187. **Drill 187 (End-to-End Checkout & Security Scenario):** Key `K1` submits `4850`; second request reuses `K1` with `99999`.
    * **Solution:** Returns `HTTP 422 Unprocessable Entity`; SHA-256 payload mismatch blocks key tampering.
 
-118. **Drill 118 (End-to-End Checkout & Security Scenario):** Key `K1` submits `$6,250.00` `new_device`; retry reuses `K1` with `trusted`.
-   * **Solution:** Returns `HTTP 422` because altering `device_trust` inside JSON changes request body SHA-256 digest.
+188. **Drill 188 (End-to-End Checkout & Security Scenario):** Key `K1` submits `$6,250.00` `new_device`; retry reuses `K1` with `trusted`.
+   * **Solution:** Returns `HTTP 422` because altering `device_trust` inside JSON flips the SHA-256 request digest.
 
-119. **Drill 119 (End-to-End Checkout & Security Scenario):** Calibration score lands at `29.99%` on `trusted` posture.
-   * **Solution:** Decision **`CLEARED`** (`< 30%`); settles via `200 OK`, bypasses Triage Queue.
+189. **Drill 189 (End-to-End Checkout & Security Scenario):** Key `K1` submits `4850` (`USD`); retry reuses `K1` with different `recipient` UUID.
+   * **Solution:** Returns `HTTP 422` because `PaymentRequest` includes `Recipient` cleanly inside canonical JSON.
 
-120. **Drill 120 (End-to-End Checkout & Security Scenario):** Calibration score lands at exact boundary `30.00%` on `new_device`.
-   * **Solution:** Decision **`REVIEW`** (`[30%, 70%)`); settles provisionally and queues TreeSHAP drivers in Triage.
+190. **Drill 190 (End-to-End Checkout & Security Scenario):** User omits `type="button"` on **Rotate Key** button inside `<form>`.
+   * **Solution:** HTML5 defaults `<button>` inside `<form>` to `type="submit"`, triggering unintended submit cleanly prevented by explicit `type="button"`.
 
-121. **Drill 121 (End-to-End Checkout & Security Scenario):** Calibration score lands at `69.99%` on `untrusted` FX order.
-   * **Solution:** Decision **`REVIEW`** (`< 70%`); analyst reviews top SHAP log-odds before finalizing.
+191. **Drill 191 (End-to-End Checkout & Security Scenario):** Developer omits `ev.preventDefault()` in `handleSubmitCheckout`.
+   * **Solution:** Browser executes native page reload, terminating Day 59 WebSocket connection and resetting ECharts state cleanly.
 
-122. **Drill 122 (End-to-End Checkout & Security Scenario):** Calibration score hits exact upper threshold `70.00%` on `untrusted` wire.
-   * **Solution:** Decision **`DECLINED`** (`>= 70%`); **`HTTP 403`** pre-settlement abort saves funds!
+192. **Drill 192 (End-to-End Checkout & Security Scenario):** Developer writes `onClick={handleApplyPreset(preset)}` in JSX.
+   * **Solution:** Executes state setter synchronously during React render pass causing infinite re-render loop.
 
-123. **Drill 123 (End-to-End Checkout & Security Scenario):** User omits `type="button"` on **Rotate Key** button inside `<form>`.
-   * **Solution:** HTML5 defaults `<button>` inside `<form>` to `type="submit"`, accidentally charging card cleanly prevented by explicit `type="button"`.
+193. **Drill 193 (End-to-End Checkout & Security Scenario):** Developer puts `VITE_HMAC_SECRET` inside Vite `.env` file.
+   * **Solution:** Exposes raw signing secret to anyone pressing F12 -> defeated by server-side `POST /v1/checkout/simulate`.
 
-124. **Drill 124 (End-to-End Checkout & Security Scenario):** Developer omits `ev.preventDefault()` in `handleSubmitCheckout`.
-   * **Solution:** Browser navigates/reloads page cleanly, dropping Day 59 WebSocket connection and resetting chart buffers.
+194. **Drill 194 (End-to-End Checkout & Security Scenario):** Developer calls `history.push(normalized)` directly on state array.
+   * **Solution:** Mutates array in place (`Object.is` stays equal) causing missing UI table updates and unbounded memory leak.
 
-125. **Drill 125 (End-to-End Checkout & Security Scenario):** Developer writes `onClick={handleApplyPreset(preset)}` in JSX.
-   * **Solution:** Executes handler synchronously during React render pass causing infinite re-render crash.
+195. **Drill 195 (End-to-End Checkout & Security Scenario):** Session executes `25` consecutive storefront checkouts (`history`).
+   * **Solution:** Bounded `MAX_CHECKOUT_HISTORY = 12` caps React DOM table rows cleanly to latest `12` entries (`O(1)` heap).
 
-126. **Drill 126 (End-to-End Checkout & Security Scenario):** Developer puts `VITE_HMAC_SECRET` inside Vite `.env` file.
-   * **Solution:** Ships secret plaintext inside browser bundle cleanly defeated by server-side `POST /v1/checkout/simulate`.
-
-127. **Drill 127 (End-to-End Checkout & Security Scenario):** Developer calls `history.push(normalized)` directly on state array.
-   * **Solution:** Mutates array in place (`Object.is` stays equal) causing missing UI table update and unbounded growth.
-
-128. **Drill 128 (End-to-End Checkout & Security Scenario):** Session runs `20` consecutive storefront checkouts (`history`).
-   * **Solution:** Bounded `MAX_CHECKOUT_HISTORY = 12` caps React DOM table rows cleanly to latest `12` entries (`O(1)` memory).
-
-129. **Drill 129 (End-to-End Checkout & Security Scenario):** Browser submits `currency: "EUR"` to `/v1/checkout/simulate`.
+196. **Drill 196 (End-to-End Checkout & Security Scenario):** Browser submits `currency: "EUR"` to `/v1/checkout/simulate`.
    * **Solution:** Go `ValidateAndNormalizeRequest` returns `ErrInvalidCurrency` -> `HTTP 400 Bad Request` before signing.
 
-130. **Drill 130 (End-to-End Checkout & Security Scenario):** Browser submits `amount_cents: 50000001` (`$500,000.01`).
+197. **Drill 197 (End-to-End Checkout & Security Scenario):** Browser submits `amount_cents: 50000001` (`$500,000.01`).
    * **Solution:** Go returns `ErrInvalidAmount` (`MaxSimulationAmountCents = 50_000_000`) -> `HTTP 400 Bad Request`.
 
-131. **Drill 131 (End-to-End Checkout & Security Scenario):** Browser submits `device_trust: "spoofed"`.
+198. **Drill 198 (End-to-End Checkout & Security Scenario):** Browser submits `device_trust: "spoofed"`.
    * **Solution:** Go returns `ErrInvalidDeviceTrust` -> `HTTP 400 Bad Request` cleanly.
 
-132. **Drill 132 (End-to-End Checkout & Security Scenario):** Browser sends whitespace `" NEW_DEVICE "`.
+199. **Drill 199 (End-to-End Checkout & Security Scenario):** Browser sends mixed case whitespace `" NEW_DEVICE "`.
    * **Solution:** Go normalizes cleanly via `strings.ToLower(strings.TrimSpace(...))` to `"new_device"`.
 
-133. **Drill 133 (End-to-End Checkout & Security Scenario):** Caller omits `Idempotency-Key` (`""`) when POSTing to `/v1/checkout/simulate`.
-   * **Solution:** Go generates fresh `"chk-" + uuid.New().String()` cleanly so each empty-key call executes independently.
+200. **Drill 200 (End-to-End Checkout & Security Scenario):** Caller omits `Idempotency-Key` (`""`) when POSTing to `/v1/checkout/simulate`.
+   * **Solution:** Go generates fresh `"chk-" + uuid.New().String()` cleanly so each empty-key request runs independently.
 
-134. **Drill 134 (End-to-End Checkout & Security Scenario):** Caller provides explicit `idempotency_key: "chk-retry-1"`.
+201. **Drill 201 (End-to-End Checkout & Security Scenario):** Caller provides explicit `idempotency_key: "chk-retry-1"`.
    * **Solution:** Go forwards exact key verbatim to `/v1/payments` so second call proves `Idempotent-Replayed: true`.
 
-135. **Drill 135 (End-to-End Checkout & Security Scenario):** `checkoutSimulateHandler` dispatches via `paymentPipeline.ServeHTTP(rec, innerReq)`.
+202. **Drill 202 (End-to-End Checkout & Security Scenario):** `checkoutSimulateHandler` dispatches via `paymentPipeline.ServeHTTP(rec, innerReq)`.
    * **Solution:** In-memory `httptest.NewRequest` executes real 5-layer pipeline in `<10us` overhead without TCP loopback sockets.
 
-136. **Drill 136 (End-to-End Checkout & Security Scenario):** Checkout submits `$48.50 CLEARED`; user inspects receipt footer.
+203. **Drill 203 (End-to-End Checkout & Security Scenario):** Checkout submits `$48.50 CLEARED`; user inspects receipt footer.
    * **Solution:** `Inspect SHAP Triage` button is **hidden** cleanly (`canInspectTriage` requires `REVIEW` or `DECLINED`).
 
-137. **Drill 137 (End-to-End Checkout & Security Scenario):** Checkout submits `$6,250.00 REVIEW`; WebSocket pushes `tx.event` frame.
+204. **Drill 204 (End-to-End Checkout & Security Scenario):** Checkout submits `$6,250.00 REVIEW`; WebSocket pushes `tx.event` frame.
    * **Solution:** `wsConfirmedTx` detects matching `transactionId` in `stream.events` -> renders green `WS Broadcast Confirmed` pill.
 
-138. **Drill 138 (End-to-End Checkout & Security Scenario):** Operator clicks `Inspect SHAP Triage` from active Checkout Receipt.
+205. **Drill 205 (End-to-End Checkout & Security Scenario):** Operator clicks `Inspect SHAP Triage` from active Checkout Receipt.
    * **Solution:** `onNavigate('triage')` swaps `activeView` purely in React state; `MockCheckoutWebSocket.instances` stays length `1`!
 
-139. **Drill 139 (End-to-End Checkout & Security Scenario):** Operator toggles `Kafka Event-Driven` mode before paying.
+206. **Drill 206 (End-to-End Checkout & Security Scenario):** Operator toggles `Kafka Event-Driven` mode before paying.
    * **Solution:** `X-Novaris-Mode: event-driven` emits Kafka `novaris.tx.initiated` (`Stage 5: Kafka novaris.tx.initiated Dispatch`).
 
-140. **Drill 140 (End-to-End Checkout & Security Scenario):** Operator toggles `Direct OCC Ledger` mode before paying.
+207. **Drill 207 (End-to-End Checkout & Security Scenario):** Operator toggles `Direct OCC Ledger` mode before paying.
    * **Solution:** `X-Novaris-Mode: direct-call` runs synchronous ledger write (`Stage 5: Direct OCC Ledger Commit`).
 
-141. **Drill 141 (End-to-End Checkout & Security Scenario):** Python Fraud-ML `:8001` is stopped while Go Gateway `:8080` serves Checkout.
+208. **Drill 208 (End-to-End Checkout & Security Scenario):** Python Fraud-ML `:8090` is stopped while Go Gateway `:8080` serves Checkout.
    * **Solution:** Day 53 Circuit Breaker flips `OPEN` and evaluates `fallback_rules`: `$48.50 -> CLEARED`, `$6,250 -> REVIEW`, `$28,500 -> DECLINED 403`!
 
-142. **Drill 142 (End-to-End Checkout & Security Scenario):** `MaskHMACSignature` receives a 64-character hex SHA-256 HMAC digest.
+209. **Drill 209 (End-to-End Checkout & Security Scenario):** `MaskHMACSignature` receives a 64-character hex SHA-256 HMAC digest.
    * **Solution:** Returns `sig[:12] + "..." + sig[60:]` (`19` chars), hiding `48` hex characters (`192` bits) cleanly.
 
-143. **Drill 143 (End-to-End Checkout & Security Scenario):** Merchant floods `>10` sequential requests inside `100 ms` with same `merchant_id`.
+210. **Drill 210 (End-to-End Checkout & Security Scenario):** Merchant floods `>10` sequential requests inside `100 ms` with same `merchant_id`.
    * **Solution:** Layer 2 Token-Bucket exhausts `C=10` capacity -> returns `HTTP 429` (`Stage 2: BLOCKED`), skipping Fraud AI compute.
 
-144. **Drill 144 (End-to-End Checkout & Security Scenario):** Bundle audit checks `vite build` gzip output after adding `CheckoutSimulatorPane.tsx`.
+211. **Drill 211 (End-to-End Checkout & Security Scenario):** Bundle audit checks `vite build` gzip output after adding `CheckoutSimulatorPane.tsx`.
    * **Solution:** `echarts-vendor` stays unchanged at **`191.57 kB` gzip** (`+0.00 kB` chart bundle bloat!).
 
-145. **Drill 145 (End-to-End Checkout & Security Scenario):** Vite dev server on `:5173` handles `fetch('/api/gateway/v1/checkout/simulate')`.
+212. **Drill 212 (End-to-End Checkout & Security Scenario):** Vite dev server on `:5173` handles `fetch('/api/gateway/v1/checkout/simulate')`.
    * **Solution:** Vite dev proxy forwards cleanly to `:8080/v1/checkout/simulate` on same origin with zero CORS preflight!
 
-146. **Drill 146 (End-to-End Checkout & Security Scenario):** Screen reader focuses Checkout amount input & error banner.
+213. **Drill 213 (End-to-End Checkout & Security Scenario):** Screen reader focuses Checkout amount input & error banner.
    * **Solution:** `htmlFor="checkout-amount-input"` + `inputMode="decimal"` + `<div role="alert">` ensure accessible feedback.
 
-147. **Drill 147 (End-to-End Checkout & Security Scenario):** User types `0.00` and clicks Pay Now.
+214. **Drill 214 (End-to-End Checkout & Security Scenario):** User types `0.00` and clicks Pay Now.
    * **Solution:** `validateCheckoutForm` triggers `checkout-error-banner` synchronously with zero network `fetch()` calls.
 
-148. **Drill 148 (End-to-End Checkout & Security Scenario):** `TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage` completes 6 requests.
+215. **Drill 215 (End-to-End Checkout & Security Scenario):** `TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage` completes 6 requests.
    * **Solution:** `store.List("PENDING", "ALL")` has exactly `TotalCases == 2` (`1 REVIEW + 1 DECLINED`; clean `$48.50` stayed OUT).
 
-149. **Drill 149 (End-to-End Checkout & Security Scenario):** `verify_day63_checkout.ps1` encounters an unexpected failure mid-test.
+216. **Drill 216 (End-to-End Checkout & Security Scenario):** `verify_day63_checkout.ps1` encounters an unexpected failure mid-test.
    * **Solution:** PowerShell `try { ... } finally { Stop-Process }` cleans `:18080` Gateway and `:15173` Vite cleanly.
 
-150. **Drill 150 (End-to-End Checkout & Security Scenario):** Developer prepares Day 64 `TanStack Query` upgrade over Day 63 endpoints.
+217. **Drill 217 (End-to-End Checkout & Security Scenario):** Developer prepares Day 64 `TanStack Query` upgrade over Day 63 endpoints.
    * **Solution:** Clean REST seams (`GET /v1/checkout/presets`, `POST /v1/checkout/simulate`, `GET /v1/triage/queue`) drop directly into `useQuery` / `useMutation`.
+
+218. **Drill 218 (End-to-End Checkout & Security Scenario):** GET request hits `POST`-only `/v1/checkout/simulate`.
+   * **Solution:** Handler immediately returns `HTTP 405 Method Not Allowed` (`method_not_allowed`).
+
+219. **Drill 219 (End-to-End Checkout & Security Scenario):** POST request hits `GET`-only `/v1/checkout/presets`.
+   * **Solution:** Handler immediately returns `HTTP 405 Method Not Allowed`.
+
+220. **Drill 220 (End-to-End Checkout & Security Scenario):** Truncated / malformed JSON body arrives at `/v1/checkout/simulate`.
+   * **Solution:** Returns `HTTP 400 Bad Request` (`invalid_json`) before touching validation or signing.
+
+221. **Drill 221 (End-to-End Checkout & Security Scenario):** User pastes formatted string `"  $28,500.00  "` into USD input.
+   * **Solution:** `parseUsdInputToCents` strips `$`, commas, and whitespace cleanly -> returns `2850000`.
+
+222. **Drill 222 (End-to-End Checkout & Security Scenario):** User pastes `"café_tx"` as amount.
+   * **Solution:** Regex fails cleanly -> returns `null` -> inline alert banner rendered without network request.
+
+223. **Drill 223 (End-to-End Checkout & Security Scenario):** Server receives empty `recipient` field cleanly.
+   * **Solution:** Go populates `DefaultRecipientAccountID` (`c0000000-0000-0000-0000-000000000002`).
+
+224. **Drill 224 (End-to-End Checkout & Security Scenario):** Checkout receives `HTTP 403` structured body from `/v1/checkout/simulate`.
+   * **Solution:** React parses JSON `pipeline_stages` cleanly so operators inspect Stage 5 `BLOCKED` badge rather than generic crash text.
+
+225. **Drill 225 (End-to-End Checkout & Security Scenario):** Go tests run sequentially with `-p 1 -count=1 ./...` across repo.
+   * **Solution:** Forces fresh zero-cache execution across all **`48`** Go packages with zero parallel port collisions.
 
 ---
 
-## 80. `100` Rapid-Recall Engineering & Payment Systems Flashcards (`Day 63`)
+## 80. `225` Rapid-Recall Engineering & Payment Systems Flashcards (`Day 63`)
 
 - **Card 001 — What is the Day 63 React curriculum resource?** -> `React: Learn — Responding to Events` (`onClick`, `onChange`, `onSubmit`).
 - **Card 002 — Why does `POST /v1/checkout/simulate` live inside Go Gateway instead of React?** -> So HS256 JWT + HMAC-SHA256 keys remain strictly in Go server memory and are never exposed in Chrome JS bundles.
@@ -4828,7 +5359,7 @@ Every single drill below is a distinct scenario testing exact NOVARIS invariants
 - **Card 038 — What recipient account UUID is defaulted cleanly when checkout omits `recipient`?** -> `c0000000-0000-0000-0000-000000000002` (`DefaultRecipientAccountID`).
 - **Card 039 — What status does Stage 5 report when `HTTP 403 DECLINED` blocks a wire?** -> `BLOCKED` (`Ledger Write Aborted (Pre-Settlement Block)`).
 - **Card 040 — What status does Stage 4 report on a duplicate retry?** -> `REPLAYED` (`Idempotent-Replayed: true — exact cached ledger receipt returned`).
-- **Card 041 — What happens in Checkout if Fraud-ML `:8001` is stopped?** -> Circuit Breaker enters `OPEN` mode and runs `fallback_rules` deterministically (`$48.50->CLEARED`, `$6,250->REVIEW`, `$28,500->DECLINED`).
+- **Card 041 — What happens in Checkout if Fraud-ML `:8090` is stopped?** -> Circuit Breaker enters `OPEN` mode and runs `fallback_rules` deterministically (`$48.50->CLEARED`, `$6,250->REVIEW`, `$28,500->DECLINED`).
 - **Card 042 — How many Vitest tests run and pass after Day 63?** -> `30/30` across `7` test files (`5` new Day 63 tests in `frontend/tests/checkout.test.tsx`).
 - **Card 043 — What `ui.test.tsx` assertion changed on Day 63?** -> Clicking `'Checkout Simulator'` now checks `checkout-simulator-pane`; `'MLOps & Drift Loop'` verifies `scheduled-route-mlops`.
 - **Card 044 — What is the Vite gzip size of `echarts-vendor` after Day 63?** -> `191.57 kB` gzip (`+0.00 kB` bloat).
@@ -4848,7 +5379,7 @@ Every single drill below is a distinct scenario testing exact NOVARIS invariants
 - **Card 058 — Why put pure currency parsing inside `frontend/src/lib/checkoutSimulator.ts` instead of inside the JSX component?** -> Enables blazing fast framework-free Vitest coverage and mirrors `lib/websocket.ts`, `lib/opsTelemetry.ts`, and `lib/triageShap.ts`.
 - **Card 059 — Which TypeScript compiler option catches unchecked array indexing on presets?** -> `noUncheckedIndexedAccess: true` inside `frontend/tsconfig.json`.
 - **Card 060 — Which file holds immutable `readonly` Day 63 storefront interfaces?** -> `frontend/src/types/checkout.ts`.
-- **Card 061 — Which property holds `builtPhase` and `MODULE_REGISTRY` status?** -> `checkout-wire` switched to `'ACTIVE'` and `buildPhase` updated to `'Phase 5 • Day 63 Checkout Simulator Live'` in `environment.ts`.
+- **Card 061 — Which property holds `buildPhase` and `MODULE_REGISTRY` status?** -> `checkout-wire` switched to `'ACTIVE'` and `buildPhase` updated to `'Phase 5 • Day 63 Checkout Simulator Live'` in `environment.ts`.
 - **Card 062 — Which header navigation array lists active Day 63 tabs cleanly?** -> `QUICK_TABS` inside `frontend/src/components/ShellHeader.tsx`.
 - **Card 063 — How does `App.tsx` pass route-switching capability into `CheckoutSimulatorPane`?** -> Passes `onNavigate={setActiveView}` typed cleanly via `ShellViewMode`.
 - **Card 064 — Why avoid sending raw 16-digit PANs in `SimulationRequest`?** -> Follows PCI-DSS SAQ-A/tokenization best practices where settlement APIs receive opaque merchant, device posture, and `int64 amount_cents`.
@@ -4860,34 +5391,158 @@ Every single drill below is a distinct scenario testing exact NOVARIS invariants
 - **Card 070 — What are the 5 stages returned by `checkout.BuildPipelineStages`?** -> `1. JWT Bearer Auth`, `2. Token-Bucket Rate Limiter`, `3. HMAC-SHA256 + Anti-Replay`, `4. SHA-256 Idempotency Guard`, `5. Fraud AI + Settlement Core`.
 - **Card 071 — What happens if `validateCheckoutForm` fails on negative amount `'-15.00'`?** -> Returns `{ valid: false, amountCents: null, error: ... }` synchronously; `fetchSpy` stays uncalled.
 - **Card 072 — Which React hook memoizes live cent preview cleanly without effect loops?** -> `useMemo(() => parseUsdInputToCents(form.amountDollars), [form.amountDollars])`.
-- **Card 073 — What happens in Layer 4 if `AmountCents` stays equal (`4850`) but `ItemTitle` differs on `/v1/checkout/simulate`?** -> Wait — `payReqBytes` marshals `PaymentRequest{AmountCents, Recipient, Currency, DeviceTrust}`! So `PaymentRequest` fields control Layer 4 SHA-256 parity cleanly.
-- **Card 074 — Which 4 fields make up internal `PaymentRequest` signed by Layer 3 HMAC?** -> `amount_cents`, `recipient`, `currency`, and `device_trust`.
-- **Card 075 — What HTTP verb does `/v1/checkout/presets` enforce?** -> `GET` strictly (other verbs return `HTTP 405 Method Not Allowed`).
-- **Card 076 — What HTTP verb does `/v1/checkout/simulate` enforce?** -> `POST` strictly (other verbs return `HTTP 405 Method Not Allowed`).
-- **Card 077 — Which Day 63 visualization proves `0.01` payload tampering flips ~50% of HMAC-SHA256 bits?** -> Notebook Visual `V14` (`Cryptographic Signature Avalanche Proof`).
-- **Card 078 — Which Day 63 visualization compares post-settlement review vs synchronous `403` pre-block?** -> Notebook Visual `V15` (`Pre-Settlement HTTP 403 DECLINED Protection`).
-- **Card 079 — What Phase 5 milestone immediately follows Day 63?** -> **Day 64 (`TanStack Query / State`)** — declarative REST cache invalidation synced with live WebSockets!
-- **Card 080 — What Phase 5 MLOps pipeline will consume labels created from Checkout -> SHAP Triage verdicts?** -> **Days 66–68** Apache Airflow automated retraining DAG + MLflow registry + Evidently AI drift alerts!
-- **Card 081 — State the exact Day 63 curriculum Outcome verdict.** -> **`End-to-end demo flow works visually.`**
-- **Card 082 — Why does `Stage 4` show `SKIP` / `BLOCKED` cleanly when Layer 2 returns `HTTP 429`?** -> Fail-fast middleware short-circuits RateLimit rejections before Idempotency hash lookup or Fraud ML execution.
-- **Card 083 — How many fields exist on `CheckoutSimulationResult` in `types/checkout.ts`?** -> `19` strictly typed `readonly` properties covering status, IDs, security masks, latency, and `pipelineStages`.
-- **Card 084 — What color variants does `decisionBadgeVariant` assign across verdicts?** -> `CLEARED -> 'emerald'`, `REVIEW -> 'amber'`, `DECLINED -> 'destructive'`, fallback `'outline'`.
-- **Card 085 — What color variants does `stageBadgeVariant` assign across middleware outcomes?** -> `PASSED -> 'emerald'`, `REPLAYED -> 'cyan'`, `FLAGGED -> 'amber'`, `BLOCKED -> 'destructive'`.
-- **Card 086 — Why keep `Object.freeze([...])` around `DEFAULT_CHECKOUT_PRESETS`?** -> Guarantees runtime immutability in strict JS mode alongside TypeScript compile-time `ReadonlyArray` enforcement.
-- **Card 087 — How does `checkoutSimulateHandler` compute `gateway_ms` accurately?** -> `float64(time.Since(start).Microseconds()) / 1000.0` providing sub-millisecond floating latency in JSON receipts.
-- **Card 088 — Why strip `[$,\s]` before running regex inside `parseUsdInputToCents`?** -> Allows pasting formatted accounting strings like `"$6,250.00"` cleanly while keeping strict decimal grammar checks.
-- **Card 089 — What happens when an operator clicks **FX Remittance (`$2,490.00`)** preset card?** -> `handleApplyPreset` populates `merchant_fx_novaris`, `2490.00`, `untrusted`, clears `formError`, and mints a fresh `chk-...` idempotency key.
-- **Card 090 — What does `normalizeSimulationResponse` do when `raw.payment.fraud_risk_score` is missing?** -> Defaults `fraudRiskScore` cleanly to `null` (avoiding bogus `0%` or `NaN%` display on errors).
-- **Card 091 — Why is `run_day63_gates.py` valuable before creating `Day_63_Action_Log.md`?** -> Eliminates fake logs: captures verbatim real stdout across `go test -p 1`, `week9audit`, and all `verify_day57..63` scripts straight from disk!
-- **Card 092 — How does React Fiber keep `ShellHeader` DOM untouched during Checkout -> WebSocket ticks?** -> Only components reading subscribed changing slices (`CheckoutSimulatorPane` + live event badge) reconcile cleanly.
-- **Card 093 — What Day 62 ADR established our zero-refresh browser architecture contract?** -> `docs/ADR-0019-Week9-Frontend-Core-Architecture-and-Zero-Refresh-Review.md` (`9,706` bytes verified by `W9-06`).
-- **Card 094 — Which Phase 4 model serves predictions behind Gateway's Layer 5 Fraud AI call when `:8001` is online?** -> Day 47/48 C++ ONNX Runtime XGBoost engine (`PR-AUC=0.8452`) + Day 50 exact TreeSHAP engine.
-- **Card 095 — What is the exact byte size of `day63_checkout_simulator_e2e.ipynb` generated & executed cleanly?** -> `2,235,426` bytes containing `52` cells and `25` rendered dark PNG charts (`0` errors).
-- **Card 096 — How does `CheckoutSimulatorPane` prevent broken base URLs with trailing slashes?** -> `const base = env.gatewayBaseUrl.replace(/\/$/, '');` trims trailing `/` cleanly before appending `/v1/checkout/simulate`.
-- **Card 097 — Which Day 57–63 scripts prove zero regressions after adding Checkout?** -> `verify_day57_react.ps1`, `verify_day58_ui.ps1`, `verify_day59_websocket.ps1`, `verify_day60_echarts.ps1`, `verify_day61_triage_shap.ps1`, `verify_day62_week9_review.ps1`, and `verify_day63_checkout.ps1`.
-- **Card 098 — What happens if an attacker sends raw HTTP requests directly to `POST /v1/payments` without using `/v1/checkout/simulate`?** -> Layer 1 immediately rejects with `HTTP 401 Unauthorized` unless they hold valid `JWT_SECRET` + `HMAC_SECRET` signatures!
-- **Card 099 — Why verify `hub.MetricsSnapshot().TotalEvents >= 3` inside `checkout_day63_test.go`?** -> Confirms real WebSocket telemetry & Ops ECharts quantile aggregation fired across clean, review, and declined checkouts!
-- **Card 100 — What command builds production TypeScript + static minified bundle inside `frontend/`?** -> `npm run build` (`tsc -b && vite build`).
+- **Card 073 — Which 4 fields make up internal `PaymentRequest` signed by Layer 3 HMAC?** -> `amount_cents`, `recipient`, `currency`, and `device_trust`.
+- **Card 074 — What HTTP verb does `/v1/checkout/presets` enforce?** -> `GET` strictly (other verbs return `HTTP 405 Method Not Allowed`).
+- **Card 075 — What HTTP verb does `/v1/checkout/simulate` enforce?** -> `POST` strictly (other verbs return `HTTP 405 Method Not Allowed`).
+- **Card 076 — Which Day 63 visualization proves `0.01` payload tampering flips ~50% of HMAC-SHA256 bits?** -> Notebook Visual `V14` (`Cryptographic Signature Avalanche Proof`).
+- **Card 077 — Which Day 63 visualization compares post-settlement review vs synchronous `403` pre-block?** -> Notebook Visual `V15` (`Pre-Settlement HTTP 403 DECLINED Protection`).
+- **Card 078 — What Phase 5 milestone immediately follows Day 63?** -> **Day 64 (`TanStack Query / State`)** — declarative REST cache invalidation synced with live WebSockets!
+- **Card 079 — What Phase 5 MLOps pipeline will consume labels created from Checkout -> SHAP Triage verdicts?** -> **Days 66–68** Apache Airflow automated retraining DAG + MLflow registry + Evidently AI drift alerts!
+- **Card 080 — State the exact Day 63 curriculum Outcome verdict.** -> **`End-to-end demo flow works visually.`**
+- **Card 081 — Why does `Stage 4` show `BLOCKED` cleanly when Layer 2 returns `HTTP 429`?** -> Fail-fast middleware short-circuits RateLimit rejections before Idempotency hash lookup or Fraud ML execution.
+- **Card 082 — How many fields exist on `CheckoutSimulationResult` in `types/checkout.ts`?** -> `19` strictly typed `readonly` properties covering status, IDs, security masks, latency, and `pipelineStages`.
+- **Card 083 — What color variants does `decisionBadgeVariant` assign across verdicts?** -> `CLEARED -> 'emerald'`, `REVIEW -> 'amber'`, `DECLINED -> 'destructive'`, fallback `'outline'`.
+- **Card 084 — What color variants does `stageBadgeVariant` assign across middleware outcomes?** -> `PASSED -> 'emerald'`, `REPLAYED -> 'cyan'`, `FLAGGED -> 'amber'`, `BLOCKED -> 'destructive'`.
+- **Card 085 — Why keep `Object.freeze([...])` around `DEFAULT_CHECKOUT_PRESETS`?** -> Guarantees runtime immutability in strict JS mode alongside TypeScript compile-time `ReadonlyArray` enforcement.
+- **Card 086 — How does `checkoutSimulateHandler` compute `gateway_ms` accurately?** -> `float64(time.Since(start).Microseconds()) / 1000.0` providing sub-millisecond floating latency in JSON receipts.
+- **Card 087 — Why strip `[$,\s]` before running regex inside `parseUsdInputToCents`?** -> Allows pasting formatted accounting strings like `"$6,250.00"` cleanly while keeping strict decimal grammar checks.
+- **Card 088 — What happens when an operator clicks **FX Remittance (`$2,490.00`)** preset card?** -> `handleApplyPreset` populates `merchant_fx_novaris`, `2490.00`, `untrusted`, clears `formError`, and mints a fresh `chk-...` idempotency key.
+- **Card 089 — What does `normalizeSimulationResponse` do when `raw.payment.fraud_risk_score` is missing?** -> Defaults `fraudRiskScore` cleanly to `null` (avoiding bogus `0%` or `NaN%` display on errors).
+- **Card 090 — Why is `run_day63_gates.py` valuable before creating `Day_63_Action_Log.md`?** -> Eliminates fake logs: captures verbatim real stdout across `go test -p 1`, `week9audit`, and all `verify_day57..63` scripts straight from disk!
+- **Card 091 — How does React Fiber keep `ShellHeader` DOM untouched during Checkout -> WebSocket ticks?** -> Only components reading subscribed changing slices (`CheckoutSimulatorPane` + live event badge) reconcile cleanly.
+- **Card 092 — What Day 62 ADR established our zero-refresh browser architecture contract?** -> `docs/ADR-0019-Week9-Frontend-Core-Architecture-and-Zero-Refresh-Review.md` (`9,706` bytes verified by `W9-06`).
+- **Card 093 — Which Phase 4 model serves predictions behind Gateway's Layer 5 Fraud AI call when `:8090` is online?** -> Day 47/48 C++ ONNX Runtime XGBoost engine (`PR-AUC=0.8452`) + Day 50 exact TreeSHAP engine.
+- **Card 094 — How does `CheckoutSimulatorPane` prevent broken base URLs with trailing slashes?** -> `const base = env.gatewayBaseUrl.replace(/\/$/, '');` trims trailing `/` cleanly before appending `/v1/checkout/simulate`.
+- **Card 095 — Which Day 57–63 scripts prove zero regressions after adding Checkout?** -> `verify_day57_react.ps1`, `verify_day58_ui.ps1`, `verify_day59_websocket.ps1`, `verify_day60_echarts.ps1`, `verify_day61_triage_shap.ps1`, `verify_day62_week9_review.ps1`, and `verify_day63_checkout.ps1`.
+- **Card 096 — What happens if an attacker sends raw HTTP requests directly to `POST /v1/payments` without using `/v1/checkout/simulate`?** -> Layer 1 immediately rejects with `HTTP 401 Unauthorized` unless they hold valid `JWT_SECRET` + `HMAC_SECRET` signatures!
+- **Card 097 — Why verify `hub.MetricsSnapshot().TotalEvents >= 3` inside `checkout_day63_test.go`?** -> Confirms real WebSocket telemetry & Ops ECharts quantile aggregation fired across clean, review, and declined checkouts!
+- **Card 098 — What command builds production TypeScript + static minified bundle inside `frontend/`?** -> `npm run build` (`tsc -b && vite build`).
+- **Card 099 — What default `Fraud-ML` HTTP base URL does `LoadHTTPFraudScoringConfigFromEnv` use?** -> `http://127.0.0.1:8090` (overridable cleanly via `NOVARIS_FRAUD_ML_URL`).
+- **Card 100 — What Python command starts NOVARIS Fraud-ML ONNX+SHAP server locally?** -> `services\fraud-ml\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090`.
+- **Card 101 — What `ProcessingMode` value triggers double-entry OCC instead of Kafka?** -> `"direct-call"` (default normalized inside `ValidateAndNormalizeRequest`).
+- **Card 102 — What `ProcessingMode` value triggers asynchronous Kafka topic ingestion?** -> `"event-driven"` (sets `X-Novaris-Mode: event-driven`).
+- **Card 103 — What is the `DefaultMerchantID` when a caller sends `merchant_id: ""`?** -> `"merchant_novaris_demo"`.
+- **Card 104 — What is the `DefaultItemTitle` when a caller omits `item_title`?** -> `"NOVARIS Demo Checkout Order"`.
+- **Card 105 — Why does Go check `strings.EqualFold(rec.Header().Get("Idempotent-Replayed"), "true")`?** -> RFC 7230 HTTP header values might arrive with varied case; `EqualFold` handles capitalization safely.
+- **Card 106 — How does Go preserve original request cancellation inside `checkoutSimulateHandler`?** -> `innerReq = innerReq.WithContext(r.Context())` forwards client disconnect cancellation downstream.
+- **Card 107 — What HTTP header carries the client's epoch timestamp into Layer 3 HMAC?** -> `X-Novaris-Timestamp` (`auth.HeaderNovarisTimestamp`).
+- **Card 108 — What HTTP header carries the client's keyed hex MAC into Layer 3 HMAC?** -> `X-Novaris-Signature` (`auth.HeaderNovarisSignature`).
+- **Card 109 — What HTTP header carries the Bearer JWT into Layer 1?** -> `Authorization: Bearer <token>`.
+- **Card 110 — Why does Go extract `fraudDecision` from both headers and `rawPayment` JSON?** -> Defense fallback ensures receipt decision stays populated even across custom middleware error wraps.
+- **Card 111 — What JWT role claim does `checkoutSimulateHandler` assign per merchant?** -> `"merchant_admin"`.
+- **Card 112 — What JWT issuer label does `POST /v1/checkout/simulate` return in receipts?** -> `"novaris-gateway"` (`jwt_issuer`).
+- **Card 113 — What HTTP `Content-Type` header is set on every JSON response from `/v1/checkout/*`?** -> `application/json`.
+- **Card 114 — Why does `ValidateAndNormalizeRequest` normalize inputs BEFORE returning structs?** -> Ensures downstream JWT minting and `PaymentRequest` marshaling see canonical trimmed values only.
+- **Card 115 — How does `nonEmptyDecision` prevent empty verdict strings in `BuildPipelineStages`?** -> Falls back to `"HTTP_<code >"` when `httpStatus >= 400`, else `"CLEARED"`.
+- **Card 116 — What does `stageBadgeVariant('REPLAYED')` return in Shadcn `<Badge>`?** -> `'cyan'` styling variant.
+- **Card 117 — What does `stageBadgeVariant('FLAGGED')` return in Shadcn `<Badge>`?** -> `'amber'` warning variant.
+- **Card 118 — What does `stageBadgeVariant('BLOCKED')` return in Shadcn `<Badge>`?** -> `'destructive'` crimson alert variant.
+- **Card 119 — What does `decisionBadgeVariant('CLEARED')` return in Shadcn `<Badge>`?** -> `'emerald'` green variant.
+- **Card 120 — Why does React use `useState(() => ({ ... }))` lazy initializer in `CheckoutSimulatorPane`?** -> Ensures `generateCheckoutIdempotencyKey()` executes only ONCE on mount rather than re-running every render!
+- **Card 121 — What Tailwind grid class creates the asymmetric 5/7 split on xl screens?** -> `xl:grid-cols-12` pairing `xl:col-span-5` form and `xl:col-span-7` receipt.
+- **Card 122 — Why apply `overflow-x-auto` around the Session Order Ledger table?** -> Prevents horizontal page overflow on narrow 375px mobile viewports cleanly.
+- **Card 123 — Why slice `item.transactionId.slice(0, 14)` in the summary history table?** -> Keeps monospace UUID columns compact and scannable alongside dollar amounts.
+- **Card 124 — Which CSS rule handles single-line ellipsis truncation on long receipt UUIDs?** -> Tailwind `truncate` (`overflow: hidden; text-overflow: ellipsis; white-space: nowrap`).
+- **Card 125 — Which Lucide icon pairs with `3. Live 5-Layer Security & AI Defense Receipt`?** -> `<ShieldCheck className="h-4 w-4 text-emerald-400" />`.
+- **Card 126 — Which Lucide icon renders inside blocked middleware rows?** -> `<ShieldAlert className="h-4 w-4 text-rose-400" />`.
+- **Card 127 — Which Lucide icon renders inside passed/flagged middleware rows?** -> `<CheckCircle2 className="h-4 w-4 text-emerald-400" />`.
+- **Card 128 — Which Lucide icon accents the `Pay Now` primary submit button?** -> `<KeyRound className="h-4 w-4" />`.
+- **Card 129 — Why wrap `history.map((item, idx) => ...)` key as `${item.transactionId}-${idx}`?** -> Safe Idempotent replays share identical `transactionId` across two rows in history, so index disambiguates React keys cleanly!
+- **Card 130 — Why does `normalizeSimulationResponse` guard `typeof raw.payment === 'object' && raw.payment !== null`?** -> Prevents TypeError crashes when `400`/`422`/`502` responses omit a nested `payment` sub-object.
+- **Card 131 — Why check `typeof riskRaw === 'number' && Number.isFinite(riskRaw)`?** -> Guards UI formatting `toFixed(1)` against server nulls, strings, or `NaN` payloads.
+- **Card 132 — What default `transactionId` string does `normalizeSimulationResponse` use if absent?** -> Falls back safely to `raw.idempotency_key` then `'pending-tx'`.
+- **Card 133 — What default `executedAt` fallback timestamp is generated if absent?** -> `new Date().toISOString()`.
+- **Card 134 — Why extract `DEFAULT_CHECKOUT_PRESETS` as `ReadonlyArray<CheckoutScenarioPreset>`?** -> Compile-time guarantee preventing any component from mutating shared preset constants.
+- **Card 135 — How many preset columns show on mobile vs tablet vs desktop (`xl`)?** -> `grid-cols-1` mobile -> `sm:grid-cols-2` tablet -> `xl:grid-cols-4` desktop.
+- **Card 136 — How does `CheckoutSimulatorPane` clear stale errors when clicking another scenario preset?** -> `handleApplyPreset` executes `setFormError(null)` cleanly alongside updating fields.
+- **Card 137 — What text shows in the empty receipt panel before submitting an order?** -> `Zero Mock Receipts Rendered` — explicitly educating reviewers against fake dashboards.
+- **Card 138 — What footer note appears at the bottom-right of the Receipt card?** -> `Secret Keys: Isolated Strictly Inside Go Gateway`.
+- **Card 139 — What footer metric appears at the bottom-left of the Receipt card?** -> `Session Dispatches: <n> / 12 (Bounded O(1) UI Ring)`.
+- **Card 140 — How does `CheckoutSimulatorPane` extract error text safely inside `catch (err)`?** -> `err instanceof Error ? ... : 'Checkout Gateway submission failed.'` (strict TS `unknown` catch handling).
+- **Card 141 — What Vite chunk size (`raw` / `gzip`) holds React 19 + ReactDOM?** -> `217.89 kB` raw / `67.93 kB` gzip (`react-vendor-*.js`).
+- **Card 142 — What Vite chunk size (`raw` / `gzip`) holds `ui-vendor`?** -> `40.25 kB` raw / `14.20 kB` gzip (`ui-vendor-*.js`).
+- **Card 143 — What Vite chunk size (`raw` / `gzip`) holds NOVARIS application JS?** -> `139.29 kB` raw / `38.65 kB` gzip (`index-*.js`).
+- **Card 144 — What CSS bundle size (`raw` / `gzip`) compiles from Tailwind v4?** -> `53.78 kB` raw / `9.50 kB` gzip (`index-*.css`).
+- **Card 145 — Why does `npm run build` execute `tsc -b && vite build`?** -> Vite 8 transpiles fast via Oxc/Rolldown without type-checking, so running `tsc -b` enforces full TypeScript soundness first.
+- **Card 146 — How does `validateCheckoutForm` behave on whitespace-only `merchantId: "   "`?** -> `!form.merchantId.trim()` rejects cleanly with `'Merchant ID cannot be empty.'`.
+- **Card 147 — How does `validateCheckoutForm` behave on empty `itemTitle: ""`?** -> Rejects cleanly with `'Order description is required.'` before any HTTP call.
+- **Card 148 — How does `validateCheckoutForm` behave on empty `idempotencyKey`?** -> Rejects with `'Idempotency-Key is required to guard against accidental double charges.'`.
+- **Card 149 — What helper clears old `checkout` placeholder checks when Day 63 activated the route?** -> `frontend/tests/ui.test.tsx` moved placeholder assertion to `'MLOps & Drift Loop'` (`scheduled-route-mlops`).
+- **Card 150 — What does `tests/App.test.tsx` continue verifying cleanly after Day 63?** -> Zero mock data leaks, shell header metadata, and tab-switching integrity across active routes.
+- **Card 151 — Why keep `MaxIdleConns = 64` and `MaxIdleConnsPerHost = 32` in Go `http_client.go`?** -> Reuses warm HTTP keep-alive sockets between Go Gateway and Fraud-ML `:8090` for `<2 ms` inference RTT.
+- **Card 152 — What is Go's `DefaultHTTPScoreTimeout` per synchronous Fraud-ML call?** -> `25 * time.Millisecond` (`ResilientFraudScorer` trips Circuit Breaker before blocking workers!).
+- **Card 153 — What happens on `W9-05` inside `cmd/week9audit`?** -> Broadcasts `90/90` telemetry frames cleanly across `3` concurrent `/ws` subscriber tabs with `0` drops!
+- **Card 154 — What does `W9-01` inside `cmd/week9audit` verify?** -> Checks presence of all `10` core frontend React/TS/ECharts/SHAP modules cleanly.
+- **Card 155 — What does `W9-02` inside `cmd/week9audit` verify?** -> Tests live RFC 6455 HTTP `101` upgrade -> `ws.hello` -> `server.pong` RTT echo.
+- **Card 156 — What does `W9-03` inside `cmd/week9audit` verify?** -> Aggregates `12` burst events inside `OpsMetricsTracker`, verifying `P50 <= P95 <= P99 <= 12.0ms` (`100.0%` SLA).
+- **Card 157 — What does `W9-04` inside `cmd/week9audit` verify?** -> Confirms `CLEARED` bypasses queue while flagged tx stores `5` `|phi_j|` drivers + sticky `CONFIRMED_FRAUD` verdict.
+- **Card 158 — Why does `verify_day63_checkout.ps1` build a temp `novaris_gateway_day63_verify.exe` instead of `go run .` in background?** -> `Start-Process` manages a clean single child PID (`$gwProc.Id`) cleanly on exit instead of leaving grandchild compiled `.exe` orphaned on Windows!
+- **Card 159 — Why pass `--strictPort` to `vite.js` in `verify_day63_checkout` scripts?** -> Ensures immediate fail-fast exit if `:15173` is already bound rather than silently hopping to `:15174`!
+- **Card 160 — What Node global WebSocket API runs cleanly inside `verify_day63_checkout`?** -> Node 20+ native built-in `new WebSocket(wsUrl)` — zero external npm packages required for E2E scripts!
+- **Card 161 — What clean WS close code does `verify_day63_checkout` send when done?** -> `ws.close(1000)` (RFC 6455 Normal Closure).
+- **Card 162 — Why check `pushedTxIds.size >= 3` inside `verify_day63_checkout.ps1`?** -> Corresponds cleanly to `$48.50 CLEARED` (fresh) + `$6,250 REVIEW` + `$28,500 DECLINED`, while the `$48.50` replay and `422` tamper emit `0` duplicate payment events!
+- **Card 163 — Why does `$48.50` cached idempotent replay emit `0` new WS payment events?** -> Layer 4 returns the cached receipt *before* Stage 5 executes Settlement/Kafka/WS Hub, preventing false inflation in Live Ops TPS charts!
+- **Card 164 — Why does `TestDay63` reset `SetWebSocketHub(nil)` and `SetTriageStore(nil)` via `defer`?** -> Guarantees zero cross-test global state leakage across sequential Go gateway test suites.
+- **Card 165 — Which test suite checks all Day 58 dark/light CSS polarity & collapse behaviors?** -> `frontend/tests/ui.test.tsx` (`5` specs).
+- **Card 166 — Which test suite checks Day 59 reconnect backoff & ping latency RTT?** -> `frontend/tests/websocket.test.tsx` (`5` specs).
+- **Card 167 — Which test suite checks Day 60 Apache ECharts 4-panel rendering?** -> `frontend/tests/echarts.test.tsx` (`4` specs).
+- **Card 168 — Which test suite checks Day 61 diverging SHAP bars & SQL analyst verdicts?** -> `frontend/tests/triage.test.tsx` (`4` specs).
+- **Card 169 — What Day 62 React test proves `ShellHeader` identity stability on WS updates?** -> `From memory: WebSocket arrival updates ONLY subscribed header pill & active pane while static shell DOM stays identical`.
+- **Card 170 — What is the formula for IEEE-754 double significand precision limit (`Number.MAX_SAFE_INTEGER`)?** -> $2^{53} - 1 = 9{,}007{,}199{,}254{,}740{,}991$ (~`$90` trillion in cents).
+- **Card 171 — Why is `MAX_CHECKOUT_CENTS = 50_000_000` (`$500,000.00`) 100% immune to safe integer overflow?** -> Because $5 	imes 10^7 \ll 9 	imes 10^{15}$ by more than 8 orders of magnitude cleanly!
+- **Card 172 — What ASCII character delimiter separates timestamp and JSON body in NOVARIS canonical HMAC strings?** -> Literal ASCII period `'.'` (`ts + "." + body`).
+- **Card 173 — What is the output bit length & hex length of SHA-256 / HMAC-SHA256?** -> `256` bits = `32` bytes = `64` lowercase hexadecimal characters.
+- **Card 174 — How many bits of cryptographic output remain hidden inside `MaskHMACSignature`?** -> `48` hex characters = `24` bytes = `192` bits omitted via `"..."`.
+- **Card 175 — What HTTP header name records internal Gateway processing mode for Day 24 Kafka switch?** -> `X-Novaris-Mode`.
+- **Card 176 — What HTTP header name returns Fraud decision directly on responses?** -> `X-Novaris-Fraud-Decision`.
+- **Card 177 — What HTTP header name returns Circuit Breaker state (`CLOSED` / `OPEN`) directly on responses?** -> `X-Novaris-Breaker-State`.
+- **Card 178 — What HTTP header name signals cached Layer 4 deduplication hit?** -> `Idempotent-Replayed: true`.
+- **Card 179 — Why does `POST /v1/checkout/simulate` log `[VELOCITY] ... count=..., total=$...` in Go stdout?** -> Because Stage 5 executes the genuine live Gateway payment handler connected to Redis VelocityTracker!
+- **Card 180 — What makes `CheckoutSimulatorPane` beginner-accessible for first-time CS students?** -> Visual 1-2-3 flow (Select Preset -> Build Payload with live cents counter -> Inspect 5 Security Layers + Triage bridge).
+- **Card 181 — Why place **Rotate Key** right next to `Idempotency-Key` label?** -> Encourages interactive hands-on testing of idempotent deduplication vs intentional new transactions!
+- **Card 182 — What helper function prevents accidental floating-point tax/subtotal rounding in JS wallets?** -> Compute in integer cents -> format ONLY at the final leaf text component (`formatCentsUsd`).
+- **Card 183 — What happens if a browser tab closes mid-`/v1/checkout/simulate` request?** -> Go propagates HTTP `r.Context()` cancellation into `innerReq`, aborting downstream DB/ML waits cleanly.
+- **Card 184 — What Go stdlib package provides `httptest.NewRequest` and `httptest.NewRecorder`?** -> `net/http/httptest`.
+- **Card 185 — How many total files exist across the `services/gateway/internal/checkout` package?** -> `3` (`simulator.go`, `simulator_test.go`, `README.md`).
+- **Card 186 — How many `data-testid` hooks are exposed cleanly across `CheckoutSimulatorPane`?** -> `21` distinct semantic selectors supporting deterministic React Testing Library & Playwright coverage.
+- **Card 187 — What CSS token highlights selected preset cards and active trust/mode buttons?** -> `border-primary` + `bg-primary/15` (`ring-1 ring-primary/35`).
+- **Card 188 — What renders inside `pipelineStages` when `fraudDecision == "REVIEW"` and `processingMode == "event-driven"`?** -> `Stage 5: FLAGGED -> Decision=REVIEW -> Kafka novaris.tx.initiated Dispatch`.
+- **Card 189 — What renders inside `pipelineStages` when `fraudDecision == "CLEARED"` and `processingMode == "direct-call"`?** -> `Stage 5: PASSED -> Decision=CLEARED -> Direct OCC Ledger Commit`.
+- **Card 190 — Why test both `verify_day57..62` AND `verify_day63` sequentially after Day 63 edits?** -> Guarantees forward progress never breaks a single prior Phase 5 milestone (`zero-regression proof`).
+- **Card 191 — What exact command audits all 15 repository Markdown files for banners, footers, balanced `<div>`, and LaTeX syntax?** -> `validate_day63_mds.py` (`TOTAL_MD_ERRORS=0`).
+- **Card 192 — What Jupyter kernel executes `day63_checkout_simulator_e2e.ipynb` cleanly?** -> `novaris-fraud-ml` inside `services/fraud-ml/.venv`.
+- **Card 193 — What dark background theme matches all 212 PNG visuals across NOVARIS notebooks?** -> GitHub/IDE slate dark canvas (`#0D1117` / `#161B22`) pairing cyan, emerald, amber, and rose telemetry accents.
+- **Card 194 — Why show both PowerShell (`ps1`) and Bash (`sh`) verification scripts in `scripts/frontend/`?** -> Ensures 100% OS-agnostic reproducibility across Windows 11 developer laptops and Linux CI pipelines.
+- **Card 195 — Why keep `gateway_ms` precision as `Microseconds / 1000.0`?** -> Sub-millisecond Go paths (`0.53 ms`, `2.25 ms`) round destructively to `0 ms` if formatted as whole milliseconds!
+- **Card 196 — Which test verifies exact `TestMerchantPresetsAndPipelineStages` coverage across all 3 bands?** -> `simulator_test.go` asserts `seen["CLEARED"]`, `seen["REVIEW"]`, and `seen["DECLINED"]` are all `true`.
+- **Card 197 — What error message renders when submitting `0.00` USD in `CheckoutSimulatorPane`?** -> `Enter a valid USD amount between $0.01 and $500,000.00 (up to 2 decimals).`
+- **Card 198 — What React hook caches active preset metadata lookup on render?** -> `DEFAULT_CHECKOUT_PRESETS.find((p) => p.id === selectedPresetId)`.
+- **Card 199 — What guarantees clean zero-leaked background processes after PowerShell verification finishes?** -> `finally { Stop-Process -Id $viteProc.Id ...; Stop-Process -Id $gwProc.Id ...; Remove-Item $TempGwExe }`.
+- **Card 200 — Summarize Day 63's entire architectural contribution in one sentence.** -> Day 63 turns NOVARIS's 5-layer security, Fraud AI calibration, Kafka/OCC settlement, WebSocket stream, Ops ECharts, and Analyst SHAP Triage into a single interactive, secret-isolated Merchant Checkout Simulator proven end-to-end with zero mocks.
+- **Card 201 — Where does the live NOVARIS UI run during interactive local browser testing?** -> `http://127.0.0.1:5173/` (`Vite 8` proxying Go Gateway `:8080` and Fraud-ML `:8090`).
+- **Card 202 — What Phase 5 milestone immediately succeeds **Day 64 (`TanStack Query`)** on the roadmap?** -> **Day 65 — Airflow Setup & Initial Scheduled DAG** launching the MLOps retraining loop!
+- **Card 203 — Why avoid importing ECharts directly inside `CheckoutSimulatorPane.tsx`?** -> Preserves `echarts-vendor` byte budget (`191.57 kB` gzip) and delegates charting cleanly to existing Ops & Triage panes via `onNavigate`.
+- **Card 204 — How does Go prevent accidental empty-key collision on concurrent anonymous checkouts?** -> Mints random UUIDv4 suffixes via `"chk-" + uuid.New().String()` whenever `valid.IdempotencyKey == ""`.
+- **Card 205 — What HTTP status code proves Gateway rejects negative amounts at `/v1/checkout/simulate`?** -> `HTTP 400 Bad Request` (`ErrInvalidAmount`).
+- **Card 206 — What happens when an operator pastes `$6,250.00` into Amount without clicking a preset?** -> `parseUsdInputToCents` normalizes `$` and `,` -> returns `625000` cents -> label updates live to `625000 cents`!
+- **Card 207 — What verifies zero mock telemetry leaks anywhere in Day 63 UI?** -> Empty state displays `Zero Mock Receipts Rendered`, and Vitest specs intercept genuine `fetch` + `WebSocket` payloads only.
+- **Card 208 — What makes `gatewayBaseUrl.replace(/\/$/, '')` resilient across `.env` configs?** -> Works whether `VITE_GATEWAY_URL` ends with `/` or not (`http://x/` vs `/api/gateway`).
+- **Card 209 — How does `CheckoutSimulatorPane` guarantee keyboard users can submit via `Enter`?** -> Wraps inputs inside standard semantic `<form onSubmit={handleSubmitCheckout}>` with explicit `<Button type="submit">`.
+- **Card 210 — Which commit tag marks Go Gateway BFF handler landing in git history?** -> `058222d` (`feat(gateway/day63): expose POST /v1/checkout/simulate...`).
+- **Card 211 — Which commit tag marks the React Checkout UI landing in git history?** -> `5789ba7` (`feat(frontend/day63): build interactive CheckoutSimulatorPane...`).
+- **Card 212 — Which commit tag marks the 25-PNG visualization notebook landing in git history?** -> `9ec112f` (`feat(notebooks/day63): add executed 52-cell 25-PNG Checkout Simulator...`).
+- **Card 213 — Why run `SetTriageStore(store)` and `bindHubTriageHook(hub)` inside `TestDay63`?** -> Mirrors production wiring (`main.go`) cleanly inside isolated single-process Go testing!
+- **Card 214 — How does `ValidateAndNormalizeRequest` avoid mutating input caller structs?** -> Accepts `SimulationRequest` by value and returns a brand-new `ValidatedRequest` value struct.
+- **Card 215 — Why include `EducationalNote` inside both Go `PresetScenario` and TS `CheckoutScenarioPreset`?** -> Documents real risk engineering context directly in API responses AND inside the live storefront UI banner!
+- **Card 216 — What prevents browser autofill heuristics from breaking currency alignment?** -> Using clean `type="text"` + `inputMode="decimal"` gives mobile keypads without browser spinner arrows corrupting values!
+- **Card 217 — What guarantees clean dark-and-light theme support in `CheckoutSimulatorPane.tsx`?** -> Every surface uses semantic Shadcn tokens (`bg-background`, `bg-muted/35`, `border-border`, `text-foreground`, `text-muted-foreground`) instead of hardcoded hex colors!
+- **Card 218 — How does Day 63 fulfill `L3: Verify: confirm the end-to-end demo flow works visually, start to finish`?** -> Verified identically via Vitest DOM specs (`30/30`), Go `TestDay63`, dual-process `verify_day63_checkout.{ps1,sh}`, live 3-server launch, and `day63_checkout_simulator_e2e.ipynb`!
+- **Card 219 — Which command verifies zero security vulnerabilities across installed npm frontend packages?** -> `npm audit` inside `frontend/`.
+- **Card 220 — Why store `activeReceipt` separately from `history` in `CheckoutSimulatorPane`?** -> Lets operators inspect the latest execution receipt hero card cleanly even before or across table slicing!
+- **Card 221 — How does `formatCentsUsd(0)` render cleanly in React?** -> `"$0.00"` via `minimumFractionDigits: 2`.
+- **Card 222 — What makes `gatewayMs.toFixed(2)` predictable for operators?** -> Fixes sub-millisecond timing formatting to exact 2 decimals (`1.20ms`, `2.25ms`, `0.53ms`) cleanly.
+- **Card 223 — Which section of `COMMANDS_RUNBOOK.md` catalogs all Day 63 CLI gates and 3-service commands?** -> **Section 7** (`7.1–7.9`).
+- **Card 224 — Why verify `seen` map across `MerchantPresets()` in Go `simulator_test.go`?** -> Guarantees any future preset edit cannot accidentally drop coverage of `CLEARED`, `REVIEW`, or `DECLINED`!
 
 ---
 
@@ -4895,13 +5550,13 @@ Every single drill below is a distinct scenario testing exact NOVARIS invariants
 
 | Gate / Verification Vector | Command / Artifact | Verified Output / Count | Status |
 | :--- | :--- | :--- | :---: |
-| **Go `internal/checkout` Unit Suite** | `go test -v -count=1 ./internal/checkout` | `2/2 PASS` (`0.906s` inside `verify_day63`) | ✅ **PASS** |
-| **Go Gateway `TestDay63` Pipeline** | `TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage` | `CLEARED`/`Replay`/`422`/`REVIEW`/`403` + `2` Triage + `3+` WS (`0.01s`) | ✅ **PASS** |
+| **Go `internal/checkout` Unit Suite** | `go test -v -count=1 ./internal/checkout` | `2/2 PASS` (validated post final comment upgrade) | ✅ **PASS** |
+| **Go Gateway `TestDay63` Pipeline** | `TestDay63_CheckoutSimulatorDrivesFullPipelineWebSocketAndTriage` | `CLEARED`/`Replay`/`422`/`REVIEW`/`403` + `2` Triage + `3+` WS | ✅ **PASS** |
 | **Full Sequential Go Monorepo** | `go test -p 1 -count=1 ./...` | **`48`** Go packages passed (`0` failures) | ✅ **PASS** |
 | **Week 9 Architectural Certifier** | `go run ./cmd/week9audit` | `6/6 PASS` (`WEEK_9_FRONTEND_CORE_FUNCTIONAL`) | ✅ **PASS** |
 | **TypeScript Strict Typecheck** | `npm run typecheck` (`tsc -b --noEmit`) | `0` compiler errors (`strict` + `noUncheckedIndexedAccess`) | ✅ **PASS** |
-| **Vitest Frontend Test Suite** | `npm run test` (`vitest run`) | **`30/30 PASS`** across **`7`** test files (`6.30s`) | ✅ **PASS** |
-| **Vite 8 Production Bundle** | `npm run build` | `2,876` modules in `698ms`; `echarts-vendor` **`191.57 kB`** gzip (`+0 kB`) | ✅ **PASS** |
+| **Vitest Frontend Test Suite** | `npm run test` (`vitest run`) | **`30/30 PASS`** across **`7`** test files | ✅ **PASS** |
+| **Vite 8 Production Bundle** | `npm run build` | `2,876` modules; `echarts-vendor` **`191.57 kB`** gzip (`+0 kB`) | ✅ **PASS** |
 | **Live Dual-Process E2E (`:18080 <-> :15173`)** | `./scripts/frontend/verify_day63_checkout.ps1` | **`DAY_63_CHECKOUT_SIMULATOR_VERIFIED`** | ✅ **PASS** |
 | **Cumulative Day 57–62 Regression Gates** | `verify_day57..62.ps1` | All `6` prior Phase 5 scripts **`PASSED`** (`0` regressions) | ✅ **PASS** |
 | **Dark Visualization Notebook** | `day63_checkout_simulator_e2e.ipynb` | **`52` cells, `25` dark PNGs, `0` errors** (`17` NBs / `212` PNGs total) | ✅ **PASS** |
@@ -4914,6 +5569,7 @@ Every single drill below is a distinct scenario testing exact NOVARIS invariants
 
 <p align="center">
   <img src="https://img.shields.io/badge/Day_63_Status-CERTIFIED_COMPLETE-00E676?style=for-the-badge&logo=checkmarx&logoColor=white" alt="Day 63 Certified" />
+  <img src="https://img.shields.io/badge/Drills_%26_Flashcards-225_Drills_%2B_225_Cards-7C4DFF?style=for-the-badge&logo=academia&logoColor=white" alt="225 Drills and Flashcards" />
   <img src="https://img.shields.io/badge/Next_Milestone-Day_64_TanStack_Query_%2B_REST_Sync-00E5FF?style=for-the-badge&logo=reactquery&logoColor=black" alt="Day 64 Next" />
 </p>
 
