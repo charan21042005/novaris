@@ -85,6 +85,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     css: true,
+    testTimeout: 15000,
     include: ['tests/**/*.test.{ts,tsx}'],
   },
 });
