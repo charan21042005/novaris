@@ -57,6 +57,44 @@ class MockCheckoutWebSocket {
   }
 }
 
+const SERVER_PRESETS_PAYLOAD = {
+  presets: [
+    {
+      id: 'coffee-cleared',
+      label: 'Express Retail ($48.50)',
+      merchant_id: 'merchant_novaris_cafe',
+      item_title: 'Espresso Machine Calibration Kit',
+      amount_cents: 4850,
+      currency: 'USD',
+      device_trust: 'trusted',
+      expected_band: 'CLEARED',
+      educational_note: 'Express retail clean flow.',
+    },
+    {
+      id: 'workstation-review',
+      label: 'Pro Workstation ($6,250.00)',
+      merchant_id: 'merchant_novaris_hardware',
+      item_title: 'NOVARIS Studio GPU Workstation',
+      amount_cents: 625000,
+      currency: 'USD',
+      device_trust: 'new_device',
+      expected_band: 'REVIEW',
+      educational_note: 'Workstation calibrated REVIEW.',
+    },
+    {
+      id: 'whale-declined',
+      label: 'High-Risk Wire ($28,500.00)',
+      merchant_id: 'merchant_luxury_vault',
+      item_title: 'High-Value Bearer Precious Bullion Order',
+      amount_cents: 2850000,
+      currency: 'USD',
+      device_trust: 'untrusted',
+      expected_band: 'DECLINED',
+      educational_note: 'Pre-settlement block.',
+    },
+  ],
+};
+
 describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX', () => {
   const OriginalWebSocket = globalThis.WebSocket;
   const OriginalFetch = globalThis.fetch;
@@ -85,29 +123,43 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
 
   // Spec 2: Verify React `onClick` preset population + client pre-flight validation prevents bad fetch()
   it('handles React scenario preset clicks and rejects invalid currency input before network dispatch', async () => {
-    const fetchSpy = vi.fn();
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/v1/checkout/presets')) {
+        return new Response(JSON.stringify(SERVER_PRESETS_PAYLOAD), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Checkout Simulator' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('checkout-preset-whale-declined')).toBeInTheDocument();
+    });
 
     // Clicking high-risk preset populates amount ($28,500.00) & untrusted hardware cleanly:
     fireEvent.click(screen.getByTestId('checkout-preset-whale-declined'));
     expect(screen.getByTestId('checkout-amount-input')).toHaveValue('28500.00');
     expect(screen.getByTestId('checkout-merchant-input')).toHaveValue('merchant_luxury_vault');
 
-    // Entering invalid dollar input triggers inline validation without hitting Gateway:
+    // Entering invalid dollar input triggers inline validation without hitting POST /v1/checkout/simulate:
     fireEvent.change(screen.getByTestId('checkout-amount-input'), { target: { value: '0.00' } });
     fireEvent.submit(screen.getByTestId('checkout-submit-form'));
 
     expect(screen.getByTestId('checkout-error-banner')).toHaveTextContent(/valid USD amount/i);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(
+      fetchSpy.mock.calls.some(([req]) => String(req).includes('/v1/checkout/simulate')),
+    ).toBe(false);
   });
 
   // Spec 3: Prove zero-refresh Checkout -> Gateway receipt -> async WS push -> Triage navigation (`1` WS socket!)
   it('submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.endsWith('/v1/checkout/presets')) {
+        return new Response(JSON.stringify(SERVER_PRESETS_PAYLOAD), { status: 200 });
+      }
       if (url.endsWith('/v1/checkout/simulate')) {
         return new Response(
           JSON.stringify({
@@ -157,6 +209,9 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     act(() => sock?.triggerOpen());
 
     fireEvent.click(screen.getByRole('tab', { name: 'Checkout Simulator' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('checkout-preset-workstation-review')).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByTestId('checkout-preset-workstation-review'));
     fireEvent.click(screen.getByTestId('checkout-mode-event-driven'));
     fireEvent.click(screen.getByTestId('checkout-pay-btn'));
@@ -208,7 +263,14 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
   // Spec 4: Prove same-key double-click retry reveals `Idempotent-Replayed: true` badge visually
   it('displays Idempotent-Replayed badge clearly when operator retries an identical payment key', async () => {
     let callCount = 0;
-    globalThis.fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/v1/checkout/presets')) {
+        return new Response(JSON.stringify(SERVER_PRESETS_PAYLOAD), { status: 200 });
+      }
+      if (!url.endsWith('/v1/checkout/simulate')) {
+        return new Response(JSON.stringify({ total_events: 0, cases: [] }), { status: 200 });
+      }
       callCount++;
       return new Response(
         JSON.stringify({
@@ -252,6 +314,9 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
   // Spec 5: Prove CLEARED checks hide noisy Triage CTA cleanly while jumping directly into Ops ECharts
   it('allows jumping directly from settled CLEARED receipt straight to Live Ops ECharts telemetry', async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/v1/checkout/presets')) {
+        return new Response(JSON.stringify(SERVER_PRESETS_PAYLOAD), { status: 200 });
+      }
       if (String(input).endsWith('/v1/checkout/simulate')) {
         return new Response(
           JSON.stringify({
