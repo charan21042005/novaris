@@ -21,7 +21,7 @@
 //       `POST /api/gateway/v1/triage/cases/{id}/verdict` cleanly into `fraud_reviews`.
 // ==============================================================================
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -44,13 +44,16 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  useSeedTriageProbesMutation,
+  useSubmitTriageVerdictMutation,
+  useTriageCaseDetailQuery,
+  useTriageQueueQuery,
+} from '@/hooks/useNovarisQueries';
+import {
   computeShapAdditivityBreakdown,
   formatTriageUsd,
   mergeStreamAndApiTriageCases,
-  normalizeTriageCase,
   type FlaggedTriageCase,
-  type RawFlaggedTriageCase,
-  type RawTriageQueueResponse,
   type TriageDecisionFilter,
   type TriageStatusFilter,
   type TriageVerdictChoice,
@@ -78,14 +81,14 @@ function verdictBadgeVariant(
 }
 
 export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps) {
-  // Strip any trailing slash on VITE/env gateway base URL so `/v1/triage/*` joins cleanly.
-  const gatewayRoot = env.gatewayBaseUrl.replace(/\/+$/, '');
-  // Persisted queue cases returned from Go `/v1/triage/queue` (contains SQL + ring state).
-  const [apiCases, setApiCases] = useState<readonly FlaggedTriageCase[]>([]);
+  // Day 64 TanStack Query server-state hooks (replaces manual fetch + useEffect loops cleanly):
+  const queueQuery = useTriageQueueQuery(env);
+  const seedProbesMutation = useSeedTriageProbesMutation(env);
+  const submitVerdictMutation = useSubmitTriageVerdictMutation(env);
+  const apiCases = useMemo(() => queueQuery.data ?? [], [queueQuery.data]);
+
   // Active transaction ID highlighted in the right-hand TreeSHAP inspector pane.
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
-  // Lazily fetched `/v1/triage/cases/{id}` payload when a streaming row lacked SHAP drivers.
-  const [hydratedDetail, setHydratedDetail] = useState<FlaggedTriageCase | null>(null);
   // Filter states for status tabs (`ALL`/`PENDING`/`RESOLVED`) and risk band (`REVIEW`/`DECLINED`).
   const [statusFilter, setStatusFilter] = useState<TriageStatusFilter>('ALL');
   const [decisionFilter, setDecisionFilter] = useState<TriageDecisionFilter>('ALL');
@@ -93,10 +96,13 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
   const [shapMetricMode, setShapMetricMode] = useState<'log_odds' | 'probability'>('log_odds');
   // Compliance rationale input sent alongside `CONFIRMED_FRAUD` or `FALSE_POSITIVE` verdict.
   const [analystNotes, setAnalystNotes] = useState<string>('');
-  const [isLoadingQueue, setIsLoadingQueue] = useState<boolean>(false);
-  const [isSubmittingVerdict, setIsSubmittingVerdict] = useState<boolean>(false);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+
+  const isLoadingQueue = queueQuery.isFetching || seedProbesMutation.isPending;
+  const isSubmittingVerdict = submitVerdictMutation.isPending;
+  const actionError =
+    mutationError ?? (queueQuery.error instanceof Error ? queueQuery.error.message : null);
 
   // Merge live WebSocket REVIEW/DECLINED telemetry packets with persisted Gateway queue rows:
   const mergedCases = useMemo(
@@ -122,29 +128,40 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     [mergedCases, statusFilter, decisionFilter],
   );
 
-  // Auto-select newest visible case if current selection is unset or filtered out:
-  const activeCase = useMemo(() => {
-    const candidate =
+  const baseActiveCase = useMemo(
+    () =>
       (selectedTxId && filteredCases.find((c) => c.transactionId === selectedTxId)) ||
       filteredCases[0] ||
-      null;
-    if (!candidate) return null;
-    // Prefer lazily fetched `/v1/triage/cases/{id}` detail when it contains richer SHAP factors.
+      null,
+    [filteredCases, selectedTxId],
+  );
+
+  // On-demand TanStack detail hydration when a streaming case omits SHAP factors:
+  const detailQuery = useTriageCaseDetailQuery(
+    env,
+    baseActiveCase?.transactionId ?? null,
+    Boolean(baseActiveCase && baseActiveCase.explanationFactors.length === 0),
+  );
+  const hydratedDetail = detailQuery.data ?? null;
+
+  // Auto-select newest visible case and overlay richer `/v1/triage/cases/{id}` drivers if present:
+  const activeCase = useMemo(() => {
+    if (!baseActiveCase) return null;
     if (
       hydratedDetail &&
-      hydratedDetail.transactionId === candidate.transactionId &&
-      hydratedDetail.explanationFactors.length >= candidate.explanationFactors.length
+      hydratedDetail.transactionId === baseActiveCase.transactionId &&
+      hydratedDetail.explanationFactors.length >= baseActiveCase.explanationFactors.length
     ) {
       return {
-        ...candidate,
+        ...baseActiveCase,
         explanationFactors: hydratedDetail.explanationFactors,
         shapBaseValue: hydratedDetail.shapBaseValue,
         shapBaselineRiskPct: hydratedDetail.shapBaselineRiskPct,
         explanationSummary: hydratedDetail.explanationSummary,
       };
     }
-    return candidate;
-  }, [filteredCases, selectedTxId, hydratedDetail]);
+    return baseActiveCase;
+  }, [baseActiveCase, hydratedDetail]);
 
   // Compute live operational triage counters (Pending, REVIEW [30, 70), Confirmed, False Positive).
   const queueCounts = useMemo(() => {
@@ -167,126 +184,48 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
     };
   }, [mergedCases]);
 
-  // Synchronizes flagged queue state from Go Gateway HTTP API (`GET /v1/triage/queue`).
-  const fetchQueue = useCallback(async () => {
-    setIsLoadingQueue(true);
-    setActionError(null);
-    try {
-      const resp = await fetch(`${gatewayRoot}/v1/triage/queue`);
-      if (!resp.ok) {
-        throw new Error(`Gateway /v1/triage/queue returned HTTP ${resp.status}`);
-      }
-      const data = (await resp.json()) as RawTriageQueueResponse;
-      setApiCases((data.cases ?? []).map(normalizeTriageCase));
-    } catch (err) {
-      // Allow seamless JSDOM / standalone WS testing when optional HTTP backend is offline:
-      setActionError(
-        err instanceof Error ? err.message : 'Unable to reach Gateway /v1/triage/queue',
-      );
-    } finally {
-      setIsLoadingQueue(false);
-    }
-  }, [gatewayRoot]);
-
-  // Initial queue load on mount:
-  useEffect(() => {
-    void fetchQueue();
-  }, [fetchQueue]);
-
-  // When an analyst inspects a case missing local SHAP drivers, hydrate on demand via Gateway `/v1/triage/cases/{id}`:
-  useEffect(() => {
-    if (!activeCase || activeCase.explanationFactors.length > 0) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const resp = await fetch(
-          `${gatewayRoot}/v1/triage/cases/${encodeURIComponent(activeCase.transactionId)}`,
-        );
-        if (!resp.ok || cancelled) return;
-        const raw = (await resp.json()) as RawFlaggedTriageCase;
-        if (!cancelled) {
-          setHydratedDetail(normalizeTriageCase(raw));
-        }
-      } catch {
-        // Ignore silent fetch failures in isolated unit harness
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCase, gatewayRoot]);
+  // Synchronizes flagged queue state from Go Gateway HTTP API cleanly via TanStack Query.
+  async function fetchQueue(): Promise<void> {
+    setMutationError(null);
+    await queueQuery.refetch();
+  }
 
   // Seeds realistic REVIEW + DECLINED TreeSHAP cases via Gateway `POST /v1/triage/probe` (zero client mocks).
   async function handleSeedDiagnosticProbes(): Promise<void> {
-    setIsLoadingQueue(true);
-    setActionError(null);
+    setMutationError(null);
     setActionBanner(null);
     try {
-      const resp = await fetch(`${gatewayRoot}/v1/triage/probe`, { method: 'POST' });
-      if (!resp.ok) {
-        throw new Error(`Gateway /v1/triage/probe failed (HTTP ${resp.status})`);
-      }
-      const body = (await resp.json()) as { cases?: readonly RawFlaggedTriageCase[] };
-      const seeded = (body.cases ?? []).map(normalizeTriageCase);
+      const seeded = await seedProbesMutation.mutateAsync();
       if (seeded.length > 0) {
-        // Prepend freshly seeded probes while deduplicating any matching transaction IDs cleanly.
-        setApiCases((prev) => {
-          const seen = new Set(seeded.map((s) => s.transactionId));
-          return [...seeded, ...prev.filter((p) => !seen.has(p.transactionId))];
-        });
         setSelectedTxId(seeded[0]?.transactionId ?? null);
         setActionBanner(
           `Seeded ${seeded.length} TreeSHAP diagnostic triage cases (REVIEW + DECLINED).`,
         );
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed seeding triage probes');
-    } finally {
-      setIsLoadingQueue(false);
+      setMutationError(err instanceof Error ? err.message : 'Failed seeding triage probes');
     }
   }
 
   // Dispatches verified human label (`CONFIRMED_FRAUD` or `FALSE_POSITIVE`) to Gateway + `fraud_reviews` SQL.
   async function handleSubmitVerdict(verdict: TriageVerdictChoice): Promise<void> {
     if (!activeCase) return;
-    setIsSubmittingVerdict(true);
-    setActionError(null);
+    setMutationError(null);
     setActionBanner(null);
 
-    const txId = activeCase.transactionId;
     try {
-      const resp = await fetch(
-        `${gatewayRoot}/v1/triage/cases/${encodeURIComponent(txId)}/verdict`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            verdict,
-            analyst_id: 'analyst-novaris-day61',
-            notes: analystNotes.trim() || `Triaged interactively via Day 61 SHAP Workbench`,
-          }),
-        },
-      );
-      if (!resp.ok) {
-        throw new Error(`Verdict submission rejected (HTTP ${resp.status})`);
-      }
-      const rawUpdated = (await resp.json()) as RawFlaggedTriageCase;
-      const updated = normalizeTriageCase(rawUpdated);
-      // Merge saved human verdict directly into local React queue while clearing stale note input.
-      setApiCases((prev) => {
-        const exists = prev.some((c) => c.transactionId === updated.transactionId);
-        return exists
-          ? prev.map((c) => (c.transactionId === updated.transactionId ? updated : c))
-          : [updated, ...prev];
+      const updated = await submitVerdictMutation.mutateAsync({
+        transactionId: activeCase.transactionId,
+        verdict,
+        analystId: 'analyst-novaris-day64',
+        notes: analystNotes.trim() || 'Triaged interactively via Day 64 SHAP Workbench',
       });
       setAnalystNotes('');
       setActionBanner(
         `Saved ${updated.status} verdict for ${updated.transactionId} -> fraud_reviews audit ready.`,
       );
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed saving analyst verdict');
-    } finally {
-      setIsSubmittingVerdict(false);
+      setMutationError(err instanceof Error ? err.message : 'Failed saving analyst verdict');
     }
   }
 
@@ -308,7 +247,9 @@ export function AnalystTriagePane({ stream, env, theme }: AnalystTriagePaneProps
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="amber">Day 61 • Analyst SHAP Triage</Badge>
-              <Badge variant="cyan">Calibrated Band: REVIEW [30, 70)</Badge>
+              <Badge variant="cyan" data-testid="triage-tanstack-badge">
+                Day 64 • TanStack Cache Synced
+              </Badge>
               <Badge variant="outline" className="font-mono">
                 Lundberg Exact TreeSHAP + Feast Parity
               </Badge>

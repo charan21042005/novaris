@@ -21,7 +21,7 @@
 //       `Live Ops Telemetry` charts & `Analyst SHAP Triage` without reloading!
 // ==============================================================================
 
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -46,10 +46,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  DEFAULT_CHECKOUT_PRESETS,
+  useCheckoutPresetsQuery,
+  useCheckoutSimulationMutation,
+} from '@/hooks/useNovarisQueries';
+import {
   formatCentsUsd,
   generateCheckoutIdempotencyKey,
-  normalizeSimulationResponse,
   parseUsdInputToCents,
   validateCheckoutForm,
 } from '@/lib/checkoutSimulator';
@@ -96,23 +98,38 @@ export function CheckoutSimulatorPane({
   stream,
   onNavigate,
 }: CheckoutSimulatorPaneProps) {
-  const initialPreset = DEFAULT_CHECKOUT_PRESETS[0]!;
+  // Day 64 Full Wiring: fetch store presets strictly from Go Gateway `GET /v1/checkout/presets`
+  // via TanStack Query — zero hardcoded client-side preset arrays anywhere in UI code!
+  const presetsQuery = useCheckoutPresetsQuery(env);
+  const simulateMutation = useCheckoutSimulationMutation(env);
+  const serverPresets = presetsQuery.data ?? [];
 
-  // Controlled React form state initialized to express retail preset ($48.50):
+  // Controlled React form state initialized cleanly with editable defaults:
   const [form, setForm] = useState<CheckoutFormState>(() => ({
-    merchantId: initialPreset.merchantId,
-    itemTitle: initialPreset.itemTitle,
-    amountDollars: (initialPreset.amountCents / 100).toFixed(2),
-    deviceTrust: initialPreset.deviceTrust,
+    merchantId: 'merchant_novaris_cafe',
+    itemTitle: 'Espresso Machine Calibration Kit',
+    amountDollars: '48.50',
+    deviceTrust: 'trusted',
     processingMode: 'direct-call',
     idempotencyKey: generateCheckoutIdempotencyKey(),
   }));
 
-  const [selectedPresetId, setSelectedPresetId] = useState<string>(initialPreset.id);
-  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [history, setHistory] = useState<ReadonlyArray<CheckoutSimulationResult>>([]);
   const [activeReceipt, setActiveReceipt] = useState<CheckoutSimulationResult | null>(null);
+
+  const submitting = simulateMutation.isPending;
+
+  // Hydrate first server preset metadata once Go `/v1/checkout/presets` completes cleanly:
+  useEffect(() => {
+    if (!selectedPresetId && serverPresets.length > 0) {
+      const first = serverPresets[0];
+      if (first) {
+        setSelectedPresetId(first.id);
+      }
+    }
+  }, [selectedPresetId, serverPresets]);
 
   // Compute safe integer cents preview synchronously so operators see zero float ambiguity:
   const liveCentsPreview = useMemo(() => parseUsdInputToCents(form.amountDollars), [form.amountDollars]);
@@ -147,10 +164,8 @@ export function CheckoutSimulatorPane({
   }
 
   // Handler 3 (`onSubmit` with `ev.preventDefault()`):
-  // Stops browser native full-page navigation so Day 59's persistent `/ws` connection stays alive!
-  // Notice structured defense codes (HTTP 403 DECLINED, HTTP 422 Tamper, HTTP 429 RateLimit) carry
-  // full `pipeline_stages` telemetry in JSON, so we render them cleanly inside the 5-Layer Receipt
-  // panel instead of throwing a generic error banner (reserving errors for network/502 outages).
+  // Dispatches checkout cleanly via TanStack Query `useMutation`, automatically invalidating
+  // live Ops Metrics, Triage Queue, and System Health caches upon completion!
   async function handleSubmitCheckout(ev: FormEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setFormError(null);
@@ -161,29 +176,15 @@ export function CheckoutSimulatorPane({
       return;
     }
 
-    setSubmitting(true);
     try {
-      const base = env.gatewayBaseUrl.replace(/\/$/, '');
-      const res = await fetch(`${base}/v1/checkout/simulate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          merchant_id: form.merchantId.trim(),
-          item_title: form.itemTitle.trim(),
-          amount_cents: validation.amountCents,
-          currency: 'USD',
-          device_trust: form.deviceTrust,
-          processing_mode: form.processingMode,
-          idempotency_key: form.idempotencyKey.trim(),
-        }),
+      const normalized = await simulateMutation.mutateAsync({
+        merchantId: form.merchantId,
+        itemTitle: form.itemTitle,
+        amountCents: validation.amountCents,
+        deviceTrust: form.deviceTrust,
+        processingMode: form.processingMode,
+        idempotencyKey: form.idempotencyKey,
       });
-
-      const raw = (await res.json()) as Record<string, unknown>;
-      if (!raw || (typeof raw.payment !== 'object' && typeof raw.error === 'string' && !raw.http_status)) {
-        throw new Error(String(raw?.message ?? raw?.error ?? `Gateway returned HTTP ${res.status}`));
-      }
-
-      const normalized = normalizeSimulationResponse(raw);
       setActiveReceipt(normalized);
       setHistory((prev) => [normalized, ...prev].slice(0, MAX_CHECKOUT_HISTORY));
     } catch (err) {
@@ -192,14 +193,12 @@ export function CheckoutSimulatorPane({
           ? `${err.message} (Verify Go Gateway is active or proxy is reachable.)`
           : 'Checkout Gateway submission failed.',
       );
-    } finally {
-      setSubmitting(false);
     }
   }
 
   // Keep Analyst Triage uncluttered: hide `Inspect SHAP Triage` shortcut cleanly on CLEARED orders
   // while surfacing it prominently on calibrated `REVIEW [30,70)` and `DECLINED >=70` alerts:
-  const activePresetMeta = DEFAULT_CHECKOUT_PRESETS.find((p) => p.id === selectedPresetId);
+  const activePresetMeta = serverPresets.find((p) => p.id === selectedPresetId);
   const canInspectTriage =
     activeReceipt !== null &&
     (activeReceipt.fraudDecision === 'REVIEW' || activeReceipt.fraudDecision === 'DECLINED');
@@ -236,42 +235,74 @@ export function CheckoutSimulatorPane({
           </CardDescription>
         </CardHeader>
 
-        {/* Curated Scenario Presets (`React Responding to Events` onClick Matrix) */}
+        {/* Live Server Scenario Presets (`GET /v1/checkout/presets` via TanStack Query — Zero Mocks!) */}
         <CardContent>
-          <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            1. Choose a Curated Payment Scenario (Or Customize Below)
-          </p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-            {DEFAULT_CHECKOUT_PRESETS.map((preset) => {
-              const selected = selectedPresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleApplyPreset(preset)}
-                  data-testid={`checkout-preset-${preset.id}`}
-                  className={
-                    selected
-                      ? 'cursor-pointer rounded-xl border border-primary/70 bg-primary/12 p-3 text-left transition-all ring-1 ring-primary/35'
-                      : 'cursor-pointer rounded-xl border border-border bg-muted/35 p-3 text-left transition-all hover:border-primary/40 hover:bg-muted/60'
-                  }
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-foreground">{preset.label}</span>
-                    <Badge variant={decisionBadgeVariant(preset.expectedBand)}>
-                      {preset.expectedBand}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 line-clamp-1 text-xs font-medium text-foreground/85">
-                    {preset.itemTitle}
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-                    device: {preset.deviceTrust}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              1. Choose a Live Server Payment Scenario (`GET /v1/checkout/presets`)
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void presetsQuery.refetch()}
+              disabled={presetsQuery.isFetching}
+              data-testid="checkout-refresh-presets-btn"
+            >
+              <RefreshCw className={presetsQuery.isFetching ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} />
+              Sync Presets
+            </Button>
           </div>
+          {presetsQuery.isLoading ? (
+            <div
+              className="rounded-xl border border-dashed border-border bg-muted/25 p-4 font-mono text-xs text-muted-foreground"
+              data-testid="checkout-presets-loading"
+            >
+              Fetching live store scenarios from Go Gateway `/v1/checkout/presets`...
+            </div>
+          ) : presetsQuery.isError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300"
+              data-testid="checkout-presets-error"
+            >
+              <span>
+                Backend presets unavailable (`{presetsQuery.error instanceof Error ? presetsQuery.error.message : 'unreachable'}`). Start Go Gateway `:8080` or customize fields manually below (Zero Mock Fallback).
+              </span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+              {serverPresets.map((preset) => {
+                const selected = selectedPresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleApplyPreset(preset)}
+                    data-testid={`checkout-preset-${preset.id}`}
+                    className={
+                      selected
+                        ? 'cursor-pointer rounded-xl border border-primary/70 bg-primary/12 p-3 text-left transition-all ring-1 ring-primary/35'
+                        : 'cursor-pointer rounded-xl border border-border bg-muted/35 p-3 text-left transition-all hover:border-primary/40 hover:bg-muted/60'
+                    }
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-foreground">{preset.label}</span>
+                      <Badge variant={decisionBadgeVariant(preset.expectedBand)}>
+                        {preset.expectedBand}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-xs font-medium text-foreground/85">
+                      {preset.itemTitle}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                      device: {preset.deviceTrust}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {activePresetMeta && (
             <p className="mt-2.5 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
               <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-primary" />

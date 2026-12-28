@@ -5,7 +5,7 @@
 // PURPOSE: Styled & Responsive Tailwind + Shadcn UI Shell Workspace (Zero Mocks)
 // ==============================================================================
 
-import { ArrowRight, CheckCircle2, Layers } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers, RefreshCw, Server, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { PHASE5_CAPABILITY_SLOTS } from '@/config/environment';
+import { useFullBackendStatusQuery } from '@/hooks/useNovarisQueries';
 import { cn } from '@/lib/utils';
 import type { ModuleSlotStatus, ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
 
@@ -36,6 +37,10 @@ function toneForStatus(status: ModuleSlotStatus): 'emerald' | 'amber' | 'outline
  * Card, Badge, & Button primitives + Tailwind responsive grid layouts (`Zero Mock Data`).
  */
 export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasProps) {
+  const statusQuery = useFullBackendStatusQuery(env);
+  const probes = statusQuery.data?.probes ?? [];
+  const onlineCount = probes.filter((p) => p.online).length;
+
   return (
     <div className="flex flex-col gap-6">
       <Card
@@ -45,7 +50,7 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
         <CardContent className="grid grid-cols-1 items-center gap-6 p-6 lg:grid-cols-[1.5fr_1fr] lg:p-7">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="cyan">Day 59 Live • WebSocket + Tailwind v4 + Shadcn UI</Badge>
+              <Badge variant="cyan">Day 64 Full Wiring • TanStack Query + Zero Mocks</Badge>
               <Badge variant="emerald">
                 <CheckCircle2 className="h-3 w-3" />
                 Zero Mock Data Policy Active
@@ -159,6 +164,65 @@ export function BlankWorkspaceCanvas({ env, onNavigate }: BlankWorkspaceCanvasPr
                 </Button>
               </CardFooter>
             </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Day 64 Live Multi-Service TanStack Query Backend Connectivity Matrix (Zero Mock Data) */}
+      <section aria-labelledby="day64-wiring-heading" className="flex flex-col gap-3.5" data-testid="live-backend-wiring-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Server className="h-4 w-4 text-primary" />
+            <h3 id="day64-wiring-heading" className="text-base font-semibold text-foreground">
+              Live Backend Wiring Matrix (`TanStack Query` • Zero Static Mocks)
+            </h3>
+            <Badge variant={onlineCount > 0 ? 'emerald' : 'amber'} data-testid="backend-probes-summary">
+              {statusQuery.isLoading
+                ? 'Probing Live APIs...'
+                : `${onlineCount} / ${probes.length} Services Live`}
+            </Badge>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void statusQuery.refetch()}
+            disabled={statusQuery.isFetching}
+            data-testid="refresh-backend-probes-btn"
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', statusQuery.isFetching && 'animate-spin')} />
+            Re-Probe All Services
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {probes.map((probe) => (
+            <div
+              key={probe.id}
+              data-testid={`backend-probe-${probe.id}`}
+              className={cn(
+                'rounded-xl border p-3.5 transition-colors',
+                probe.online
+                  ? 'border-emerald-500/35 bg-emerald-500/5'
+                  : 'border-amber-500/35 bg-amber-500/5',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-foreground">{probe.label}</span>
+                <Badge variant={probe.online ? 'emerald' : 'amber'}>
+                  {probe.online ? `${probe.latencyMs.toFixed(1)}ms` : (
+                    <span className="inline-flex items-center gap-1">
+                      <WifiOff className="h-3 w-3" /> OFFLINE
+                    </span>
+                  )}
+                </Badge>
+              </div>
+              <p className="mt-1.5 font-mono text-[11px] font-semibold text-foreground/90">
+                {probe.summary}
+              </p>
+              <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                {probe.route}
+              </p>
+            </div>
           ))}
         </div>
       </section>

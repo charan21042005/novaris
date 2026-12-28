@@ -18,6 +18,7 @@
 // ==============================================================================
 
 import { useEffect, useState } from 'react';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { AnalystTriagePane } from '@/components/AnalystTriagePane';
 import { ArchitectureBlueprintPane } from '@/components/ArchitectureBlueprintPane';
 import { BlankWorkspaceCanvas } from '@/components/BlankWorkspaceCanvas';
@@ -29,10 +30,29 @@ import { SidebarNav } from '@/components/SidebarNav';
 import { VirtualDomProbe } from '@/components/VirtualDomProbe';
 import { SHELL_NAV_ITEMS, getShellEnvironmentConfig } from '@/config/environment';
 import { useNovarisWebSocket } from '@/hooks/useNovarisWebSocket';
+import { NOVARIS_QUERY_KEYS, createNovarisQueryClient } from '@/lib/queryClient';
 import type { ShellDensity, ShellThemeMode, ShellViewMode } from '@/types/shell';
+
+/**
+ * Day 64 WebSocket -> TanStack Query Cache Synchronizer:
+ * Every time Go Gateway pushes a new RFC 6455 sequence number, mark `opsMetrics`,
+ * `triageQueueAll`, and `systemHealth` stale cleanly so HTTP metrics stay synchronized
+ * automatically without `setInterval` polling!
+ */
+function WebSocketQuerySyncBridge({ lastSequence }: { readonly lastSequence: number }) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (lastSequence <= 0) return;
+    void queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.opsMetrics });
+    void queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.triageQueueAll });
+    void queryClient.invalidateQueries({ queryKey: NOVARIS_QUERY_KEYS.systemHealth });
+  }, [lastSequence, queryClient]);
+  return null;
+}
 
 export function App() {
   const env = getShellEnvironmentConfig();
+  const [queryClient] = useState(() => createNovarisQueryClient());
   const wsStream = useNovarisWebSocket(env.webSocketUrl);
   const [activeView, setActiveView] = useState<ShellViewMode>('canvas');
   const [density, setDensity] = useState<ShellDensity>('comfortable');
@@ -64,12 +84,14 @@ export function App() {
   const activeNavItem = SHELL_NAV_ITEMS.find((item) => item.id === activeView);
 
   return (
-    <div
-      className="nv-canvas-atmosphere relative flex min-h-screen flex-col text-foreground transition-colors"
-      data-density={density}
-      data-theme={theme}
-      data-testid="novaris-app-frame"
-    >
+    <QueryClientProvider client={queryClient}>
+      <WebSocketQuerySyncBridge lastSequence={wsStream.session.lastSequence} />
+      <div
+        className="nv-canvas-atmosphere relative flex min-h-screen flex-col text-foreground transition-colors"
+        data-density={density}
+        data-theme={theme}
+        data-testid="novaris-app-frame"
+      >
       {/* Subtle fixed blueprint dot mesh rendered strictly behind interactive UI */}
       <div className="nv-dot-grid pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
 
@@ -108,7 +130,9 @@ export function App() {
           {activeView === 'canvas' && (
             <BlankWorkspaceCanvas env={env} onNavigate={handleSelectView} />
           )}
-          {activeView === 'telemetry' && <LiveOpsFeedPane stream={wsStream} theme={theme} />}
+          {activeView === 'telemetry' && (
+            <LiveOpsFeedPane stream={wsStream} env={env} theme={theme} />
+          )}
           {activeView === 'triage' && (
             <AnalystTriagePane stream={wsStream} env={env} theme={theme} />
           )}
@@ -133,14 +157,15 @@ export function App() {
         data-testid="novaris-shell-footer"
       >
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs text-muted-foreground sm:px-6">
-          <span>{env.appName} • Phase 5 Tailwind v4 + Shadcn UI Shell</span>
+          <span>{env.appName} • Phase 5 TanStack Query + Shadcn UI Shell</span>
           <span>
             Mode: {env.isStrictDevMode ? 'Vite Native ESM Dev' : 'Production Bundle'} • Zero Mock
-            Data
+            Data (All Views Live Wired)
           </span>
         </div>
       </footer>
-    </div>
+      </div>
+    </QueryClientProvider>
   );
 }
 

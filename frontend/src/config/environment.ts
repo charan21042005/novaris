@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 63 Checkout Simulator Live',
+    buildPhase: 'Phase 5 • Day 64 Full TanStack Query Wiring (Zero Mocks)',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',

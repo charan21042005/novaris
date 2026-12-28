@@ -25,57 +25,37 @@ import type {
 /** Maximum per-checkout demo cap matching Gateway `internal/checkout` ($500,000.00). */
 export const MAX_CHECKOUT_CENTS = 50_000_000;
 
-/** Curated demo storefront catalog matching Gateway `GET /v1/checkout/presets`. */
-export const DEFAULT_CHECKOUT_PRESETS: ReadonlyArray<CheckoutScenarioPreset> = Object.freeze([
-  {
-    id: 'coffee-cleared',
-    label: 'Express Retail ($48.50)',
-    merchantId: 'merchant_novaris_cafe',
-    itemTitle: 'Espresso Machine Calibration Kit',
-    amountCents: 4850,
-    currency: 'USD',
-    deviceTrust: 'trusted',
-    expectedBand: 'CLEARED',
-    educationalNote:
-      'Low-dollar trusted hardware checkout; clears fraud screening and settles atomically in milliseconds.',
-  },
-  {
-    id: 'workstation-review',
-    label: 'Pro Workstation ($6,250.00)',
-    merchantId: 'merchant_novaris_hardware',
-    itemTitle: 'NOVARIS Studio GPU Workstation',
-    amountCents: 625000,
-    currency: 'USD',
-    deviceTrust: 'new_device',
-    expectedBand: 'REVIEW',
-    educationalNote:
-      'High-value order from a fresh device; triggers live calibrated REVIEW routing straight into Analyst SHAP Triage.',
-  },
-  {
-    id: 'fx-untrusted-review',
-    label: 'FX Remittance ($2,490.00)',
-    merchantId: 'merchant_fx_novaris',
-    itemTitle: 'Cross-Border B2B Invoice #6302',
-    amountCents: 249000,
-    currency: 'USD',
-    deviceTrust: 'untrusted',
-    expectedBand: 'REVIEW',
-    educationalNote:
-      'Untrusted browser signature >= $1,000 triggers calibrated [30, 70) review without auto-blocking.',
-  },
-  {
-    id: 'whale-declined',
-    label: 'High-Risk Wire ($28,500.00)',
-    merchantId: 'merchant_luxury_vault',
-    itemTitle: 'High-Value Bearer Precious Bullion Order',
-    amountCents: 2850000,
-    currency: 'USD',
-    deviceTrust: 'untrusted',
-    expectedBand: 'DECLINED',
-    educationalNote:
-      'Extreme amount + untrusted terminal triggers pre-settlement HTTP 403 block and alerts Ops + Triage queues.',
-  },
-]);
+/**
+ * Normalizes live `GET /v1/checkout/presets` payloads served by Go Gateway `internal/checkout`
+ * cleanly into immutable TypeScript `CheckoutScenarioPreset[]` objects (`Zero Mock Data`).
+ */
+export function normalizeCheckoutPresets(raw: unknown): ReadonlyArray<CheckoutScenarioPreset> {
+  const payload =
+    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const listRaw = Array.isArray(payload.presets) ? payload.presets : [];
+  return listRaw
+    .map((entry) => {
+      const p = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>) : {};
+      const bandRaw = String(p.expected_band ?? 'CLEARED').toUpperCase();
+      const expectedBand: CheckoutScenarioPreset['expectedBand'] =
+        bandRaw === 'DECLINED' ? 'DECLINED' : bandRaw === 'REVIEW' ? 'REVIEW' : 'CLEARED';
+      const trustRaw = String(p.device_trust ?? 'trusted').toLowerCase();
+      const deviceTrust: CheckoutDeviceTrust =
+        trustRaw === 'untrusted' ? 'untrusted' : trustRaw === 'new_device' ? 'new_device' : 'trusted';
+      return {
+        id: String(p.id ?? ''),
+        label: String(p.label ?? ''),
+        merchantId: String(p.merchant_id ?? 'merchant_novaris_demo'),
+        itemTitle: String(p.item_title ?? 'NOVARIS Demo Checkout Order'),
+        amountCents: Number(p.amount_cents ?? 0),
+        currency: 'USD' as const,
+        deviceTrust,
+        expectedBand,
+        educationalNote: String(p.educational_note ?? ''),
+      };
+    })
+    .filter((item) => item.id.length > 0 && item.amountCents > 0);
+}
 
 /**
  * Generates a clean traceable Idempotency-Key per checkout form attempt (`chk-<ts>-<rand>`).

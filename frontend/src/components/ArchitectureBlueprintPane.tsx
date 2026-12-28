@@ -5,9 +5,12 @@
 // PURPOSE: Inspectable Tailwind v4 Theme Polarity & Vite Same-Origin Proxy Spec
 // ==============================================================================
 
+import { RefreshCw, Server } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useFullBackendStatusQuery } from '@/hooks/useNovarisQueries';
 import type { ShellEnvironmentConfig, ShellThemeMode } from '@/types/shell';
 
 interface ArchitectureBlueprintPaneProps {
@@ -17,22 +20,42 @@ interface ArchitectureBlueprintPaneProps {
 
 /**
  * Summarizes NOVARIS's Tailwind v4 + Shadcn design-system architecture alongside
- * Vite's same-origin proxy map bridging UI `:5173` -> Go `:8080` & Fraud-ML `:8090`.
+ * live TanStack Query status probes for Go Gateway `:8080` & Fraud-ML `:8090`.
  */
 export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintPaneProps) {
+  const statusQuery = useFullBackendStatusQuery(env);
+  const statusData = statusQuery.data;
+
   return (
-    <Card className="border-border shadow-md">
+    <Card className="border-border shadow-md" data-testid="architecture-blueprint-pane">
       <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="cyan">Day 58 Design System • TailwindCSS v4 + Shadcn UI</Badge>
-          <Badge variant="emerald">Active Theme: {theme.toUpperCase()}</Badge>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="cyan">Day 58 Design System • Day 64 Live Wired</Badge>
+            <Badge variant="emerald">Active Theme: {theme.toUpperCase()}</Badge>
+            <Badge variant={statusData?.gatewayOnline ? 'emerald' : 'amber'} data-testid="blueprint-gw-badge">
+              Gateway: {statusData?.gatewayOnline ? 'ONLINE' : 'STANDBY'}
+            </Badge>
+            <Badge variant={statusData?.fraudMlOnline ? 'emerald' : 'amber'} data-testid="blueprint-ml-badge">
+              Fraud-ML: {statusData?.fraudMlOnline ? 'READY' : 'STANDBY'}
+            </Badge>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void statusQuery.refetch()}
+            disabled={statusQuery.isFetching}
+          >
+            <RefreshCw className={statusQuery.isFetching ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+            Verify Live Proxies
+          </Button>
         </div>
         <CardTitle className="mt-1 text-xl">
           Polyglot Frontend-to-Backend Routing &amp; Theme Polarity Specification
         </CardTitle>
         <CardDescription>
           Semantic CSS variables switch instantaneously between Dark Obsidian and Daylight modes
-          while preserving identical relative `/api/*` proxy contracts cleanly.
+          while TanStack Query verifies live relative `/api/*` proxy health cleanly.
         </CardDescription>
       </CardHeader>
 
@@ -47,16 +70,24 @@ export function ArchitectureBlueprintPane({ env, theme }: ArchitectureBlueprintP
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
 {`Browser (:5173)
-  ├── ${env.gatewayBaseUrl}/*  ──► Go 5-Layer Gateway (:8080)
-  ├── ${env.fraudMlBaseUrl}/*    ──► Fraud-ML ONNX + SHAP (:8090)
-  └── ${env.webSocketUrl}            ──► Full-Duplex WS Hub (Day 59)`}
+  ├── ${env.gatewayBaseUrl}/*  ──► Go 5-Layer Gateway (:8080) [${statusData?.gatewayOnline ? 'ONLINE' : 'OFFLINE'}]
+  ├── ${env.fraudMlBaseUrl}/*    ──► Fraud-ML ONNX + SHAP (:8090) [${statusData?.fraudMlOnline ? 'READY' : 'OFFLINE'}]
+  └── ${env.webSocketUrl}            ──► Full-Duplex WS Hub (${statusData?.breakerState ?? 'PROBE'})`}
               </pre>
-              <pre className="m-0 overflow-x-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs text-foreground">
-{`npm run typecheck   # tsc -b --noEmit (0 errors)
-npm run test        # Vitest JSDOM + Testing Library
-npm run build       # TypeScript + Vite 8 + Tailwind v4
-npm run dev         # Native ESM HMR on 127.0.0.1:5173`}
-              </pre>
+              <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/35 p-4">
+                <div className="flex items-center gap-2 font-mono text-xs font-bold text-foreground">
+                  <Server className="h-3.5 w-3.5 text-primary" />
+                  Live Wired Backend Probes (`useFullBackendStatusQuery`)
+                </div>
+                {(statusData?.probes ?? []).map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <span className="text-muted-foreground">{p.label}</span>
+                    <span className={p.online ? 'text-emerald-400' : 'text-amber-400'}>
+                      {p.online ? `${p.summary} (${p.latencyMs}ms)` : 'UNREACHABLE'}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </TabsContent>
 

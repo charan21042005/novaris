@@ -46,9 +46,11 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { getShellEnvironmentConfig } from '@/config/environment';
+import { useOpsMetricsQuery } from '@/hooks/useNovarisQueries';
 import { effectiveEventLatencyMs } from '@/lib/opsMetrics';
 import { cn } from '@/lib/utils';
-import type { ShellThemeMode } from '@/types/shell';
+import type { ShellEnvironmentConfig, ShellThemeMode } from '@/types/shell';
 import type {
   LiveTelemetryEvent,
   UseNovarisWebSocketResult,
@@ -57,6 +59,7 @@ import type {
 
 interface LiveOpsFeedPaneProps {
   readonly stream: UseNovarisWebSocketResult;
+  readonly env?: ShellEnvironmentConfig;
   readonly theme?: ShellThemeMode;
 }
 
@@ -128,7 +131,11 @@ function buildAccessibleStatusSummary(events: readonly LiveTelemetryEvent[]): st
  * Day 59 Real-Time Operations Console panel displaying live Go Gateway payments
  * and fraud verdicts pushed instantaneously via RFC 6455 WebSockets (`Zero Mock Data`).
  */
-export function LiveOpsFeedPane({ stream, theme = 'dark' }: LiveOpsFeedPaneProps) {
+export function LiveOpsFeedPane({ stream, env, theme = 'dark' }: LiveOpsFeedPaneProps) {
+  const resolvedEnv = env ?? getShellEnvironmentConfig();
+  const serverOpsQuery = useOpsMetricsQuery(resolvedEnv);
+  const serverMetrics = serverOpsQuery.data;
+
   const {
     resolvedWsUrl,
     connectionState,
@@ -340,7 +347,35 @@ export function LiveOpsFeedPane({ stream, theme = 'dark' }: LiveOpsFeedPaneProps
         </CardContent>
       </Card>
 
-      {/* 2. Day 60 Apache ECharts Live Throughput, Sub-12ms Percentiles & Histogram Deck */}
+      {/* 2. Day 64 Live Go Gateway /v1/ops/metrics TanStack Query Hydration Strip */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-card/90 px-4 py-2.5 text-xs"
+        data-testid="server-ops-metrics-strip"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={serverMetrics ? 'emerald' : 'amber'}>
+            {serverMetrics ? 'REST /v1/ops/metrics SYNCED' : 'REST /v1/ops/metrics STANDBY'}
+          </Badge>
+          {serverMetrics && (
+            <span className="font-mono text-muted-foreground tabular-nums">
+              Server Window: {serverMetrics.totalEvents} events • P50 {serverMetrics.p50Ms.toFixed(2)}ms • P99{' '}
+              {serverMetrics.p99Ms.toFixed(2)}ms • SLA {serverMetrics.slaCompliancePct.toFixed(1)}% (&lt;=12ms)
+            </span>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => void serverOpsQuery.refetch()}
+          disabled={serverOpsQuery.isFetching}
+          data-testid="ops-rest-sync-btn"
+        >
+          <RefreshCw className={cn('h-3 w-3', serverOpsQuery.isFetching && 'animate-spin')} />
+          Sync Server Quantiles
+        </Button>
+      </div>
+
+      {/* 3. Day 60 Apache ECharts Live Throughput, Sub-12ms Percentiles & Histogram Deck */}
       <OpsChartsDeck stream={stream} theme={theme} />
 
       {/* 3. Bounded Stream KPI Counters (`tabular-nums` prevents reflow flicker) */}
