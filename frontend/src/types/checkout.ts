@@ -5,6 +5,16 @@
 // PURPOSE: Strict Immutable Domain Types for Interactive Checkout Submissions,
 //          5-Layer Gateway Defense Receipts & Live Telemetry Cross-Linking
 // ==============================================================================
+//
+// 📚 TYPE SAFETY PRIMER FOR BEGINNERS:
+//   1. Why mark every field `readonly`? React relies on object identity (`Object.is`)
+//      to detect state changes. `readonly` guarantees TypeScript fails compilation if
+//      any handler accidentally tries `receipt.amountCents = 0` or `.push()` in place.
+//   2. Why represent amounts strictly as `amountCents: number` (whole integers) on wire
+//      contracts while editing strings in `CheckoutFormState.amountDollars`? Because user
+//      typing needs `"48."` intermediate strings, while settled financial APIs demand exact
+//      whole integer subunits (`4850`) free of binary IEEE-754 float drift!
+// ==============================================================================
 
 /** Hardware trust posture sent cleanly to Gateway CircuitBreaker + Fraud-ML. */
 export type CheckoutDeviceTrust = 'trusted' | 'new_device' | 'untrusted';

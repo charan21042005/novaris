@@ -72,6 +72,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     vi.restoreAllMocks();
   });
 
+  // Spec 1: Verify decimal string -> int64 subunit parser rejects bad inputs cleanly & stops float drift
   it('converts USD strings into integer cents cleanly without IEEE-754 float drift', () => {
     expect(parseUsdInputToCents('48.50')).toBe(4850);
     expect(parseUsdInputToCents('$6,250.00')).toBe(625000);
@@ -82,6 +83,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(generateCheckoutIdempotencyKey().startsWith('chk-')).toBe(true);
   });
 
+  // Spec 2: Verify React `onClick` preset population + client pre-flight validation prevents bad fetch()
   it('handles React scenario preset clicks and rejects invalid currency input before network dispatch', async () => {
     const fetchSpy = vi.fn();
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
@@ -102,6 +104,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  // Spec 3: Prove zero-refresh Checkout -> Gateway receipt -> async WS push -> Triage navigation (`1` WS socket!)
   it('submits REVIEW workstation checkout, renders 5-layer receipt + WS confirmation, and jumps cleanly to SHAP Triage', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -202,6 +205,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(MockCheckoutWebSocket.instances).toHaveLength(1);
   });
 
+  // Spec 4: Prove same-key double-click retry reveals `Idempotent-Replayed: true` badge visually
   it('displays Idempotent-Replayed badge clearly when operator retries an identical payment key', async () => {
     let callCount = 0;
     globalThis.fetch = vi.fn(async () => {
@@ -245,6 +249,7 @@ describe('NOVARIS Day 63 — Merchant Checkout Simulator & End-to-End Visual UX'
     expect(screen.getByTestId('checkout-session-history')).toBeInTheDocument();
   });
 
+  // Spec 5: Prove CLEARED checks hide noisy Triage CTA cleanly while jumping directly into Ops ECharts
   it('allows jumping directly from settled CLEARED receipt straight to Live Ops ECharts telemetry', async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).endsWith('/v1/checkout/simulate')) {

@@ -123,7 +123,9 @@ export function CheckoutSimulatorPane({
     return stream.events.some((evt: LiveTelemetryEvent) => evt.transactionId === activeReceipt.transactionId);
   }, [activeReceipt, stream.events]);
 
-  // Handler 1: Scenario Preset Selection (`onClick` fills merchant order cleanly):
+  // Handler 1 (`Responding to Events` -> Preset `onClick`):
+  // Overwrites controlled form fields immutably via functional state updater `(prev) => ({ ... })`
+  // AND mints a fresh `Idempotency-Key` so selecting another scenario never collides on an old key!
   function handleApplyPreset(preset: CheckoutScenarioPreset): void {
     setSelectedPresetId(preset.id);
     setFormError(null);
@@ -137,12 +139,18 @@ export function CheckoutSimulatorPane({
     }));
   }
 
-  // Handler 2: Mint fresh Idempotency-Key (`onClick` for distinct non-duplicate payments):
+  // Handler 2 (`onClick` explicit `type="button"` inside `<form>`):
+  // NOTE: All secondary buttons inside `<form>` MUST set `type="button"` per HTML5 spec —
+  // otherwise clicking Rotate Key or Trust pills would default to `type="submit"` and double-charge!
   function handleRotateIdempotencyKey(): void {
     setForm((prev) => ({ ...prev, idempotencyKey: generateCheckoutIdempotencyKey() }));
   }
 
-  // Handler 3: Submit Checkout Form (`onSubmit` drives full Gateway 5-layer payment pipeline):
+  // Handler 3 (`onSubmit` with `ev.preventDefault()`):
+  // Stops browser native full-page navigation so Day 59's persistent `/ws` connection stays alive!
+  // Notice structured defense codes (HTTP 403 DECLINED, HTTP 422 Tamper, HTTP 429 RateLimit) carry
+  // full `pipeline_stages` telemetry in JSON, so we render them cleanly inside the 5-Layer Receipt
+  // panel instead of throwing a generic error banner (reserving errors for network/502 outages).
   async function handleSubmitCheckout(ev: FormEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setFormError(null);
@@ -189,6 +197,8 @@ export function CheckoutSimulatorPane({
     }
   }
 
+  // Keep Analyst Triage uncluttered: hide `Inspect SHAP Triage` shortcut cleanly on CLEARED orders
+  // while surfacing it prominently on calibrated `REVIEW [30,70)` and `DECLINED >=70` alerts:
   const activePresetMeta = DEFAULT_CHECKOUT_PRESETS.find((p) => p.id === selectedPresetId);
   const canInspectTriage =
     activeReceipt !== null &&

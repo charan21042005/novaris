@@ -77,13 +77,25 @@ export const DEFAULT_CHECKOUT_PRESETS: ReadonlyArray<CheckoutScenarioPreset> = O
   },
 ]);
 
-/** Generates a clean traceable Idempotency-Key per checkout form attempt. */
+/**
+ * Generates a clean traceable Idempotency-Key per checkout form attempt (`chk-<ts>-<rand>`).
+ * Keeping a fixed key across retries exercises Layer 4 `Idempotent-Replayed: true`; rotating
+ * via **Rotate Key** mints a brand-new payment attempt cleanly!
+ */
 export function generateCheckoutIdempotencyKey(): string {
   const randomTail = Math.random().toString(36).slice(2, 8);
   return `chk-${Date.now().toString(36)}-${randomTail}`;
 }
 
-/** Converts user USD input (`"48.50"`) into safe integer cents (`4850`) cleanly. */
+/**
+ * Converts user USD input (`"$6,250.00"` or `"48.50"`) into exact integer cents (`625000` / `4850`).
+ *
+ * Step-by-step financial hygiene guards:
+ *   1. Strip display punctuation (`$`, commas `,`, spaces) without mutating decimal digits.
+ *   2. Reject negatives, scientific notation (`1e4`), or >2 fractional digits via `/^\d+(\.\d{1,2})?$/`.
+ *   3. Multiply by `100` and apply `Math.round` (avoiding `Math.floor(19.99 * 100) === 1998`!).
+ *   4. Guarantee `Number.isSafeInteger(cents)` inside `[1, MAX_CHECKOUT_CENTS]`.
+ */
 export function parseUsdInputToCents(rawDollars: string): number | null {
   const normalized = rawDollars.trim().replace(/[$,\s]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
@@ -100,7 +112,10 @@ export function parseUsdInputToCents(rawDollars: string): number | null {
   return cents;
 }
 
-/** Formats exact integer cents cleanly into localized USD (`$6,250.00`). */
+/**
+ * Formats integer ledger cents cleanly into US currency strings (`625000 -> "$6,250.00"`).
+ * Division by `100` occurs STRICTLY here at display render time — never inside calculations!
+ */
 export function formatCentsUsd(amountCents: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -110,7 +125,10 @@ export function formatCentsUsd(amountCents: number): string {
   }).format(amountCents / 100);
 }
 
-/** Validates complete controlled checkout form state before submitting to Gateway. */
+/**
+ * Validates complete controlled checkout form state synchronously before issuing `fetch()`.
+ * Gives instant beginner-clear errors without burning Gateway rate limits or network round-trips!
+ */
 export function validateCheckoutForm(form: CheckoutFormState): {
   readonly valid: boolean;
   readonly amountCents: number | null;
