@@ -1145,7 +1145,7 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 
 ---
 
-### 7.7 Cumulative All-Days (`57–63`) Regression Verification & Day 63 Comment Density Check
+### 7.7 Cumulative All-Days (`57–63`) Regression Verification
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
@@ -1156,6 +1156,62 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_da
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day61_triage_shap.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day62_week9_review.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\frontend\verify_day63_checkout.ps1
+```
+
+---
+
+### 7.8 Full 3-Service Live Stack Launch (`Fraud-ML :8090` + `Go Gateway :8080` + `Vite :5173`) & Burst `429` Check
+
+```powershell
+# Terminal 1 — Start Python Fraud-ML ONNX + SHAP + Feast Server (:8090):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8090
+
+# Terminal 2 — Start Go Gateway pointing directly to Fraud-ML (:8080 -> :8090):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+$env:PORT="8080" ; $env:NOVARIS_FRAUD_ML_URL="http://127.0.0.1:8090" ; go run .
+
+# Terminal 3 — Start Vite React 19 UI (:5173 -> Open http://127.0.0.1:5173/ -> Checkout Simulator):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run dev
+
+# Optional Burst Rate-Limit Check (`Capacity=10, Refill=2/s` -> 11th+ rapid burst yields HTTP 429):
+1..13 | ForEach-Object {
+  $b = @{ merchant_id="merchant_burst_63"; item_title="Burst #$_"; amount_cents=4850; currency="USD"; device_trust="trusted"; idempotency_key="burst-$_" } | ConvertTo-Json
+  try { $r = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/v1/checkout/simulate" -ContentType "application/json" -Body $b; "Req $_ -> $($r.http_status) $($r.fraud_decision)" }
+  catch { "Req $_ -> HTTP $($_.Exception.Response.StatusCode.value__)" }
+}
+```
+
+---
+
+### 7.9 Day 63 Code Comment Density, Vite Chunk Budget & Git Commit Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Inspect enriched Day 63 comment density across Go, TypeScript, React, Vitest, & E2E Scripts:
+$d63Files = @(
+  'services/gateway/internal/checkout/simulator.go',
+  'services/gateway/internal/checkout/simulator_test.go',
+  'services/gateway/checkout_day63_test.go',
+  'frontend/src/types/checkout.ts',
+  'frontend/src/lib/checkoutSimulator.ts',
+  'frontend/src/components/CheckoutSimulatorPane.tsx',
+  'frontend/tests/checkout.test.tsx',
+  'scripts/frontend/verify_day63_checkout.ps1',
+  'scripts/frontend/verify_day63_checkout.sh'
+)
+foreach ($f in $d63Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*)' }).Count
+  "{0,-55} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+
+# 2. Confirm Vite echarts-vendor tree-shaken budget remained untouched (`191.57 kB` gzip) & clean git history:
+Get-ChildItem .\frontend\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+git status --short
+git log -n 10 --oneline
 ```
 
 ---
