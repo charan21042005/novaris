@@ -44,8 +44,10 @@ import {
 } from '@/components/ui/card';
 import {
   useMlopsAirflowStatusQuery,
+  useMlopsRegistryStatusQuery,
   useMlopsRetrainingStatusQuery,
 } from '@/hooks/useNovarisQueries';
+import type { MlflowVersionEntry } from '@/lib/novarisApi';
 import { cn } from '@/lib/utils';
 import type { ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
 
@@ -101,6 +103,51 @@ function buildChampionVsCandidateOption(
   };
 }
 
+// buildMlflowVersionComparisonOption charts every registered MLflow model version
+// side-by-side (`v1 @production`, `v2 @staging`, `v3 @challenger`) via existing BarChart!
+function buildMlflowVersionComparisonOption(
+  versions: ReadonlyArray<MlflowVersionEntry>,
+): NovarisChartOption {
+  const palette = ['#64748B', '#00E5FF', '#A855F7', '#10B981'];
+  const metrics = ['PR-AUC', 'ROC-AUC', 'Precision', 'Recall', 'F1 Score'];
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: {
+      top: 4,
+      textStyle: { color: '#94A3B8', fontSize: 11 },
+    },
+    grid: { left: 16, right: 20, top: 38, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: metrics,
+      axisLabel: { color: '#CBD5E1', fontSize: 11 },
+    },
+    yAxis: {
+      type: 'value',
+      min: 0.7,
+      max: 1.0,
+      axisLabel: { color: '#94A3B8', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.14)' } },
+    },
+    series: versions.slice(0, 4).map((v, idx) => ({
+      name: `v${v.version} (@${v.aliases[0] ?? v.lifecycleStage})`,
+      type: 'bar',
+      itemStyle: {
+        color: palette[idx % palette.length],
+        borderRadius: [4, 4, 0, 0],
+      },
+      data: [
+        Number(v.prAuc.toFixed(4)),
+        Number(v.rocAuc.toFixed(4)),
+        Number(v.precision.toFixed(4)),
+        Number(v.recall.toFixed(4)),
+        Number(v.f1.toFixed(4)),
+      ],
+    })),
+  };
+}
+
 /**
  * Days 65–66 Apache Airflow Orchestration & Closed-Loop Nightly Retraining Console.
  */
@@ -109,9 +156,11 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
   // (`retry: 0` guarantees offline Gateway banners render instantaneously without stalling):
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const retrainQuery = useMlopsRetrainingStatusQuery(env);
+  const mlflowQuery = useMlopsRegistryStatusQuery(env);
 
   const data = airflowQuery.data;
   const rData = retrainQuery.data;
+  const mData = mlflowQuery.data;
 
   // Compute accessible Day 65 Airflow status polarity:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
@@ -129,11 +178,20 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
-  // Unified manual sync button revalidates both Day 65 heartbeat & Day 66 candidate state:
-  const isSyncing = airflowQuery.isFetching || retrainQuery.isFetching;
+  // Compute accessible Day 67 MLflow Registry status polarity:
+  const isMlflowReady = mData?.status === 'MLFLOW_REGISTRY_VERIFIED';
+  const mlflowVariant = mlflowQuery.isError
+    ? 'destructive'
+    : isMlflowReady
+      ? 'emerald'
+      : 'amber';
+
+  // Unified manual sync button revalidates Day 65 Airflow, Day 66 Retraining & Day 67 MLflow:
+  const isSyncing = airflowQuery.isFetching || retrainQuery.isFetching || mlflowQuery.isFetching;
   const handleSyncAll = () => {
     void airflowQuery.refetch();
     void retrainQuery.refetch();
+    void mlflowQuery.refetch();
   };
 
   const candPrAuc = rData?.candidateMetrics?.pr_auc;
@@ -368,6 +426,153 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
           ) : (
             <p className="font-mono text-xs text-muted-foreground" data-testid="retrain-empty-topology">
               No Day 66 retraining receipt persisted yet (`services/mlops/reports/day66_retraining_report.json`). Execute `verify_day66_retraining.ps1`.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Day 67 MLflow Experiment Tracking & Model Registry Panel */}
+      <Card className="border-cyan-500/25 shadow-md" data-testid="mlflow-registry-card">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="cyan">Day 67 • MLflow Model Registry</Badge>
+              <Badge variant={mlflowVariant} data-testid="mlflow-status-badge">
+                {mlflowQuery.isLoading
+                  ? 'PROBING MLFLOW...'
+                  : mlflowQuery.isError
+                    ? 'GATEWAY OFFLINE'
+                    : (mData?.status ?? 'UNRUN')}
+              </Badge>
+              {mData?.dbPresent && (
+                <Badge variant="emerald">SQLite Registry Locked</Badge>
+              )}
+            </div>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {mData?.mlflowVersion ? `MLflow v${mData.mlflowVersion}` : 'Zero Mock Data'}
+            </span>
+          </div>
+          <CardTitle className="mt-1 flex items-center gap-2 text-lg">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Experiment Lineage &amp; Model Version Comparison (`{mData?.registeredModelName ?? 'novaris-fraud-xgb-onnx'}`)
+          </CardTitle>
+          <CardDescription>
+            Tracks every training run (`{mData?.experimentName ?? 'novaris-fraud-detection'}`), immutable `.onnx` SHA-256 checksum, and `@production` / `@staging` deployment aliases with automated promotion guardrails.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Production Alias
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-emerald-400"
+                data-testid="mlflow-production-version"
+              >
+                {mData?.productionVersion != null ? `v${mData.productionVersion} (@production)` : '—'}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Staging Alias
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-primary"
+                data-testid="mlflow-staging-version"
+              >
+                {mData?.stagingVersion != null ? `v${mData.stagingVersion} (@staging)` : '—'}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Tracked Versions / Runs
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-foreground"
+                data-testid="mlflow-total-versions"
+              >
+                {mData?.totalVersions ?? 0} / {mData?.totalRuns ?? 0}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Promotion Safety Gate
+              </span>
+              <span
+                className={cn(
+                  'mt-1 block truncate font-mono text-xs font-bold',
+                  mData?.comparison?.promotionGatePassed ? 'text-emerald-400' : 'text-amber-300',
+                )}
+                data-testid="mlflow-gate-verdict"
+              >
+                {mData?.comparison
+                  ? `${mData.comparison.promotionGatePassed ? 'PASS' : 'BLOCKED'} (${mData.comparison.deltaPrAuc >= 0 ? '+' : ''}${mData.comparison.deltaPrAuc.toFixed(4)} PR-AUC)`
+                  : 'Awaiting >= 2 Versions'}
+              </span>
+            </div>
+          </div>
+
+          {mData && mData.versions.length > 0 ? (
+            <>
+              <div className="rounded-xl border border-border bg-background/60 p-3">
+                <span className="mb-1 block font-mono text-[11px] font-semibold uppercase text-muted-foreground">
+                  Cross-Version MLflow Registry Benchmark (`v1..v{mData.versions.length}`)
+                </span>
+                <EChartCanvas
+                  option={buildMlflowVersionComparisonOption(mData.versions)}
+                  heightPx={220}
+                  testId="mlflow-versions-chart"
+                  ariaLabel="MLflow Registered Model Versions Comparison Chart"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+                {mData.versions.map((ver) => (
+                  <div
+                    key={ver.version}
+                    data-testid={`mlflow-version-card-v${ver.version}`}
+                    className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/25 p-3 font-mono text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-foreground">
+                        Version {ver.version} • Day {ver.dayTag}
+                      </span>
+                      <Badge
+                        variant={
+                          ver.aliases.includes('production')
+                            ? 'emerald'
+                            : ver.aliases.includes('staging')
+                              ? 'cyan'
+                              : 'violet'
+                        }
+                      >
+                        @{ver.aliases[0] ?? ver.lifecycleStage}
+                      </Badge>
+                    </div>
+                    <span className="truncate text-[11px] text-primary">{ver.runName}</span>
+                    <div className="mt-1 grid grid-cols-2 gap-1 text-[11px] text-muted-foreground">
+                      <span>PR-AUC: {ver.prAuc.toFixed(4)}</span>
+                      <span>ROC-AUC: {ver.rocAuc.toFixed(4)}</span>
+                      <span>Precision: {ver.precision.toFixed(4)}</span>
+                      <span>F1 Score: {ver.f1.toFixed(4)}</span>
+                      <span>ECE: {ver.expectedCalibrationError != null ? ver.expectedCalibrationError.toFixed(5) : 'n/a'}</span>
+                      <span>Size: {(ver.onnxBytes / 1024).toFixed(1)} KB</span>
+                    </div>
+                    <span className="truncate text-[10px] text-muted-foreground">
+                      SHA: {ver.onnxSha256 ? ver.onnxSha256.slice(0, 14) : 'n/a'}…
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="font-mono text-xs text-muted-foreground" data-testid="mlflow-empty-state">
+              No MLflow Model Registry receipt synced yet (`services/mlops/reports/day67_mlflow_registry_report.json`). Run `verify_day67_mlflow.ps1`.
             </p>
           )}
         </CardContent>

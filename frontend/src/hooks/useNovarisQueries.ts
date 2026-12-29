@@ -24,6 +24,7 @@ import {
   fetchAirflowStatus,
   fetchCheckoutPresets,
   fetchFullBackendStatus,
+  fetchMlflowRegistryStatus,
   fetchRetrainingStatus,
   fetchServerOpsMetrics,
   fetchTriageCaseDetail,
@@ -170,6 +171,16 @@ export function useMlopsRetrainingStatusQuery(env: ShellEnvironmentConfig) {
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.mlopsRetrainingStatus,
     queryFn: () => fetchRetrainingStatus(env),
+    staleTime: 10_000,
+    retry: 0,
+  });
+}
+
+/** Queries live Day 67 MLflow Tracking Server & Registered Model Versions (`GET /v1/mlops/mlflow/registry`). */
+export function useMlopsRegistryStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsMlflowRegistry,
+    queryFn: () => fetchMlflowRegistryStatus(env),
     staleTime: 10_000,
     retry: 0,
   });

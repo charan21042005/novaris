@@ -116,6 +116,101 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
         );
       }
 
+      if (url.endsWith('/api/gateway/v1/mlops/mlflow/registry')) {
+        return new Response(
+          JSON.stringify({
+            day: 67,
+            dag_id: 'novaris_day67_mlflow_registry_sync',
+            status: 'MLFLOW_REGISTRY_VERIFIED',
+            mlflow_version: '2.22.5',
+            experiment_name: 'novaris-fraud-detection',
+            registered_model_name: 'novaris-fraud-xgb-onnx',
+            db_present: true,
+            report_present: true,
+            dag_file_present: true,
+            production_version: 1,
+            staging_version: 2,
+            total_runs: 3,
+            total_versions: 3,
+            outcome_certified: 'Model versions tracked and comparable.',
+            comparison: {
+              champion_version: 1,
+              candidate_version: 2,
+              champion_alias: 'production',
+              candidate_alias: 'staging',
+              delta_pr_auc: -0.0041,
+              delta_roc_auc: -0.0012,
+              delta_precision: -0.0083,
+              delta_recall: -0.0071,
+              delta_f1: -0.0076,
+              promotion_gate_passed: true,
+              gate_reason: 'PROMOTION_GATE_PASSED(delta_pr_auc=-0.0041)',
+              recommended_action: 'READY_FOR_PRODUCTION_PROMOTION',
+            },
+            versions: [
+              {
+                version: 1,
+                run_id: 'run-v1',
+                run_name: 'Day_46_Champion_Baseline',
+                aliases: ['production'],
+                lifecycle_stage: 'production',
+                day_tag: 46,
+                model_name_label: 'Day 46 Baseline Champion',
+                pr_auc: 0.8452,
+                roc_auc: 0.9825,
+                precision: 0.9339,
+                recall: 0.7958,
+                f1: 0.8593,
+                accuracy: 0.999565,
+                onnx_sha256: 'fde725299700db6f60',
+                onnx_bytes: 115993,
+                parity_passed: true,
+              },
+              {
+                version: 2,
+                run_id: 'run-v2',
+                run_name: 'Day_66_Nightly_Candidate',
+                aliases: ['staging'],
+                lifecycle_stage: 'staging',
+                day_tag: 66,
+                model_name_label: 'Day 66 Retrained Candidate',
+                pr_auc: 0.8411,
+                roc_auc: 0.9813,
+                precision: 0.9256,
+                recall: 0.7887,
+                f1: 0.8517,
+                accuracy: 0.999542,
+                expected_calibration_error: 0.000162,
+                onnx_sha256: 'fc949a92ad37a8be78',
+                onnx_bytes: 146253,
+                parity_passed: true,
+              },
+              {
+                version: 3,
+                run_id: 'run-v3',
+                run_name: 'Day_67_Conservative_Threshold_Shadow',
+                aliases: ['challenger'],
+                lifecycle_stage: 'challenger',
+                day_tag: 67,
+                model_name_label: 'Day 67 Shadow Policy Benchmark',
+                pr_auc: 0.8411,
+                roc_auc: 0.9813,
+                precision: 0.9412,
+                recall: 0.7887,
+                f1: 0.8582,
+                accuracy: 0.999542,
+                expected_calibration_error: 0.000154,
+                onnx_sha256: 'fc949a92ad37a8be78',
+                onnx_bytes: 146253,
+                parity_passed: true,
+              },
+            ],
+            tasks: [],
+          }),
+          { status: 200 },
+        );
+      }
+
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
 
@@ -125,6 +220,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
     await waitFor(() => {
       expect(screen.getByTestId('airflow-status-badge')).toHaveTextContent('HEALTHY_SCHEDULED');
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('RETRAINED_CANDIDATE_READY');
+      expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('MLFLOW_REGISTRY_VERIFIED');
     });
 
     expect(screen.getByTestId('airflow-scheduled-count')).toHaveTextContent('1');
@@ -135,6 +231,14 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
     expect(screen.getByTestId('retrain-candidate-prauc')).toHaveTextContent('0.8494');
     expect(screen.getByTestId('retrain-onnx-sha')).toHaveTextContent('abc123def45678');
     expect(screen.getByTestId('retrain-task-emit_retraining_schedule_report')).toBeInTheDocument();
+
+    expect(screen.getByTestId('mlflow-production-version')).toHaveTextContent('v1 (@production)');
+    expect(screen.getByTestId('mlflow-staging-version')).toHaveTextContent('v2 (@staging)');
+    expect(screen.getByTestId('mlflow-total-versions')).toHaveTextContent('3 / 3');
+    expect(screen.getByTestId('mlflow-gate-verdict')).toHaveTextContent('PASS (-0.0041 PR-AUC)');
+    expect(screen.getByTestId('mlflow-version-card-v1')).toBeInTheDocument();
+    expect(screen.getByTestId('mlflow-version-card-v2')).toBeInTheDocument();
+    expect(screen.getByTestId('mlflow-version-card-v3')).toBeInTheDocument();
   });
 
   it('surfaces honest GATEWAY OFFLINE alert cleanly when Gateway is stopped (Zero Mock Data)', async () => {
@@ -148,6 +252,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
     await waitFor(() => {
       expect(screen.getByTestId('airflow-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
+      expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
     });
     expect(screen.getByTestId('airflow-offline-alert')).toHaveTextContent(/Zero Mock Data/i);
   });

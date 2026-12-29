@@ -181,6 +181,74 @@ export interface RetrainingStatusSnapshot {
   readonly recentRuns: ReadonlyArray<RetrainingRunEntry>;
 }
 
+/** Immutable registered MLflow model version snapshot returned by Day 67 `/v1/mlops/mlflow/registry`. */
+export interface MlflowVersionEntry {
+  readonly version: number;
+  readonly runId: string;
+  readonly runName: string;
+  readonly aliases: ReadonlyArray<string>;
+  readonly lifecycleStage: string;
+  readonly dayTag: number;
+  readonly modelNameLabel: string;
+  readonly prAuc: number;
+  readonly rocAuc: number;
+  readonly precision: number;
+  readonly recall: number;
+  readonly f1: number;
+  readonly accuracy: number;
+  readonly brierScore: number | null;
+  readonly logLossValue: number | null;
+  readonly expectedCalibrationError: number | null;
+  readonly onnxMaxAbsDiff: number | null;
+  readonly onnxSha256: string;
+  readonly onnxBytes: number;
+  readonly featureStoreVersion: string;
+  readonly parityPassed: boolean;
+  readonly createdAtUtc: string;
+  readonly artifactUri: string;
+}
+
+export interface MlflowComparisonRow {
+  readonly championVersion: number;
+  readonly candidateVersion: number;
+  readonly championAlias: string;
+  readonly candidateAlias: string;
+  readonly deltaPrAuc: number;
+  readonly deltaRocAuc: number;
+  readonly deltaPrecision: number;
+  readonly deltaRecall: number;
+  readonly deltaF1: number;
+  readonly deltaEce: number | null;
+  readonly promotionGatePassed: boolean;
+  readonly gateReason: string;
+  readonly recommendedAction: string;
+}
+
+export interface MlflowRegistrySnapshot {
+  readonly day: number;
+  readonly dagId: string;
+  readonly runId: string;
+  readonly status: string;
+  readonly generatedAtUtc: string;
+  readonly updatedAtUtc: string;
+  readonly mlflowVersion: string;
+  readonly trackingUri: string;
+  readonly experimentName: string;
+  readonly experimentId: string;
+  readonly registeredModelName: string;
+  readonly dbPresent: boolean;
+  readonly reportPresent: boolean;
+  readonly dagFilePresent: boolean;
+  readonly productionVersion: number | null;
+  readonly stagingVersion: number | null;
+  readonly totalRuns: number;
+  readonly totalVersions: number;
+  readonly versions: ReadonlyArray<MlflowVersionEntry>;
+  readonly comparison: MlflowComparisonRow | null;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly outcomeCertified: string;
+}
+
 function cleanBase(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -444,6 +512,95 @@ export async function fetchRetrainingStatus(
         candidatePrAuc: typeof rec.candidate_pr_auc === 'number' ? rec.candidate_pr_auc : null,
         candidateOnnxSha256: String(rec.candidate_onnx_sha256 ?? ''),
         parityPassed: Boolean(rec.parity_passed ?? false),
+      };
+    }),
+  };
+}
+
+/** Fetches live Day 67 MLflow Tracking & Model Registry versions (`Zero Mock Data`). */
+export async function fetchMlflowRegistryStatus(
+  env: ShellEnvironmentConfig,
+): Promise<MlflowRegistrySnapshot> {
+  const raw = await fetchJsonStrict<Record<string, unknown>>(
+    `${cleanBase(env.gatewayBaseUrl)}/v1/mlops/mlflow/registry`,
+  );
+  const rawVersions = Array.isArray(raw.versions) ? raw.versions : [];
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+  const rawComp =
+    typeof raw.comparison === 'object' && raw.comparison !== null
+      ? (raw.comparison as Record<string, unknown>)
+      : null;
+
+  return {
+    day: Number(raw.day ?? 67),
+    dagId: String(raw.dag_id ?? 'novaris_day67_mlflow_registry_sync'),
+    runId: String(raw.run_id ?? ''),
+    status: String(raw.status ?? 'UNRUN'),
+    generatedAtUtc: String(raw.generated_at_utc ?? ''),
+    updatedAtUtc: String(raw.updated_at_utc ?? ''),
+    mlflowVersion: String(raw.mlflow_version ?? ''),
+    trackingUri: String(raw.tracking_uri ?? ''),
+    experimentName: String(raw.experiment_name ?? 'novaris-fraud-detection'),
+    experimentId: String(raw.experiment_id ?? ''),
+    registeredModelName: String(raw.registered_model_name ?? 'novaris-fraud-xgb-onnx'),
+    dbPresent: Boolean(raw.db_present),
+    reportPresent: Boolean(raw.report_present),
+    dagFilePresent: Boolean(raw.dag_file_present),
+    productionVersion: typeof raw.production_version === 'number' ? raw.production_version : null,
+    stagingVersion: typeof raw.staging_version === 'number' ? raw.staging_version : null,
+    totalRuns: Number(raw.total_runs ?? 0),
+    totalVersions: Number(raw.total_versions ?? 0),
+    outcomeCertified: String(raw.outcome_certified ?? ''),
+    tasks: rawTasks.map((t) => {
+      const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
+      return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };
+    }),
+    comparison: rawComp
+      ? {
+          championVersion: Number(rawComp.champion_version ?? 0),
+          candidateVersion: Number(rawComp.candidate_version ?? 0),
+          championAlias: String(rawComp.champion_alias ?? 'production'),
+          candidateAlias: String(rawComp.candidate_alias ?? 'staging'),
+          deltaPrAuc: Number(rawComp.delta_pr_auc ?? 0),
+          deltaRocAuc: Number(rawComp.delta_roc_auc ?? 0),
+          deltaPrecision: Number(rawComp.delta_precision ?? 0),
+          deltaRecall: Number(rawComp.delta_recall ?? 0),
+          deltaF1: Number(rawComp.delta_f1 ?? 0),
+          deltaEce: typeof rawComp.delta_ece === 'number' ? rawComp.delta_ece : null,
+          promotionGatePassed: Boolean(rawComp.promotion_gate_passed),
+          gateReason: String(rawComp.gate_reason ?? ''),
+          recommendedAction: String(rawComp.recommended_action ?? ''),
+        }
+      : null,
+    versions: rawVersions.map((v) => {
+      const rec = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+      return {
+        version: Number(rec.version ?? 0),
+        runId: String(rec.run_id ?? ''),
+        runName: String(rec.run_name ?? ''),
+        aliases: Array.isArray(rec.aliases) ? rec.aliases.map(String) : [],
+        lifecycleStage: String(rec.lifecycle_stage ?? ''),
+        dayTag: Number(rec.day_tag ?? 0),
+        modelNameLabel: String(rec.model_name_label ?? ''),
+        prAuc: Number(rec.pr_auc ?? 0),
+        rocAuc: Number(rec.roc_auc ?? 0),
+        precision: Number(rec.precision ?? 0),
+        recall: Number(rec.recall ?? 0),
+        f1: Number(rec.f1 ?? 0),
+        accuracy: Number(rec.accuracy ?? 0),
+        brierScore: typeof rec.brier_score === 'number' ? rec.brier_score : null,
+        logLossValue: typeof rec.log_loss_value === 'number' ? rec.log_loss_value : null,
+        expectedCalibrationError:
+          typeof rec.expected_calibration_error === 'number'
+            ? rec.expected_calibration_error
+            : null,
+        onnxMaxAbsDiff: typeof rec.onnx_max_abs_diff === 'number' ? rec.onnx_max_abs_diff : null,
+        onnxSha256: String(rec.onnx_sha256 ?? ''),
+        onnxBytes: Number(rec.onnx_bytes ?? 0),
+        featureStoreVersion: String(rec.feature_store_version ?? ''),
+        parityPassed: Boolean(rec.parity_passed ?? false),
+        createdAtUtc: String(rec.created_at_utc ?? ''),
+        artifactUri: String(rec.artifact_uri ?? ''),
       };
     }),
   };
