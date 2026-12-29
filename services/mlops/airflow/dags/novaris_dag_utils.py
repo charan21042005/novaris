@@ -255,3 +255,98 @@ def write_schedule_heartbeat_report(
     tmp_path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
     tmp_path.replace(report_path)
     return report_path
+
+
+def resolve_fraud_ml_python(repo_root: pathlib.Path | None = None) -> pathlib.Path:
+    """
+    Resolve the `services/fraud-ml` Python runtime carrying XGBoost + scikit-learn + ONNX Runtime.
+    Works seamlessly across native Windows, WSL2 Ubuntu (`/mnt/<drive>/...`), Linux & Docker!
+    """
+    env_py = os.environ.get("NOVARIS_FRAUD_ML_PYTHON", "").strip()
+    if env_py:
+        cand = pathlib.Path(env_py)
+        if cand.exists():
+            return cand
+
+    root = repo_root or resolve_repo_root()
+    candidates = [
+        root / "services" / "fraud-ml" / ".venv" / "Scripts" / "python.exe",
+        root / "services" / "fraud-ml" / ".venv" / "bin" / "python",
+        pathlib.Path(os.sys.executable),
+    ]
+    for cand in candidates:
+        if cand.exists():
+            return cand
+    raise FileNotFoundError(f"Unable to locate Python runtime under {root / 'services' / 'fraud-ml'}")
+
+
+def inspect_verified_reviews_count(
+    repo_root: pathlib.Path | None = None,
+    gateway_url: str | None = None,
+) -> dict[str, Any]:
+    """
+    Lightweight pure-Python verified-label counter callable inside slim Airflow containers.
+    Counts distinct `CONFIRMED_FRAUD` & `FALSE_POSITIVE` entries across JSONL + live Gateway.
+    """
+    root = repo_root or resolve_repo_root()
+    jsonl_path = root / "services" / "mlops" / "data" / "verified_fraud_reviews.jsonl"
+    dedup: dict[str, str] = {}
+
+    if jsonl_path.exists():
+        for raw_line in jsonl_path.read_text(encoding="utf-8").splitlines():
+            s = raw_line.strip()
+            if not s:
+                continue
+            try:
+                obj = json.loads(s)
+            except json.JSONDecodeError:
+                continue
+            tx_id = str(obj.get("tx_id", "")).strip()
+            verdict = str(obj.get("verdict", "")).upper().strip()
+            if tx_id and verdict in ("CONFIRMED_FRAUD", "FALSE_POSITIVE"):
+                dedup[tx_id] = verdict
+
+    gw_rows = 0
+    if gateway_url:
+        probe = probe_http_endpoint_honest("novaris-triage", f"{gateway_url.rstrip('/')}/v1/triage/queue", timeout_sec=1.5)
+        if probe.get("reachable") and isinstance(probe.get("payload"), dict):
+            for case in probe["payload"].get("cases", []):
+                if isinstance(case, dict):
+                    tx_id = str(case.get("transaction_id", "")).strip()
+                    verdict = str(case.get("status", "")).upper().strip()
+                    if tx_id and verdict in ("CONFIRMED_FRAUD", "FALSE_POSITIVE"):
+                        dedup[tx_id] = verdict
+                        gw_rows += 1
+
+    confirmed = sum(1 for v in dedup.values() if v == "CONFIRMED_FRAUD")
+    false_pos = sum(1 for v in dedup.values() if v == "FALSE_POSITIVE")
+    return {
+        "jsonl_path": str(jsonl_path),
+        "jsonl_exists": jsonl_path.exists(),
+        "gateway_live_verdicts": gw_rows,
+        "total_verified_rows": len(dedup),
+        "confirmed_fraud_count": confirmed,
+        "false_positive_count": false_pos,
+    }
+
+
+def verify_onnx_sha256_sidecar(repo_root: pathlib.Path | None = None) -> dict[str, Any]:
+    """Independently hash serialized candidate `.onnx` weights against `.onnx.meta.json`."""
+    import hashlib
+
+    root = repo_root or resolve_repo_root()
+    onnx_path = root / "services" / "fraud-ml" / "models" / "xgb_fraud_candidate_day66.onnx"
+    meta_path = root / "services" / "fraud-ml" / "models" / "xgb_fraud_candidate_day66.onnx.meta.json"
+    if not onnx_path.is_file() or not meta_path.is_file():
+        return {"verified": False, "reason": "candidate_onnx_or_meta_missing"}
+
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    actual_sha = hashlib.sha256(onnx_path.read_bytes()).hexdigest()
+    expected_sha = str(meta.get("onnx_model_sha256", ""))
+    return {
+        "verified": bool(expected_sha and actual_sha == expected_sha),
+        "onnx_path": str(onnx_path),
+        "actual_sha256": actual_sha,
+        "expected_sha256": expected_sha,
+        "onnx_bytes": onnx_path.stat().st_size,
+    }
