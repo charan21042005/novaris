@@ -41,7 +41,7 @@
 
 ---
 
-## 📑 Master Table of Contents (`138 Sections + 225 Drills + 225 Flashcards`)
+## 📑 Master Table of Contents (`180 Sections + 225 Drills + 225 Flashcards`)
 
 1. [Executive Summary](#1-executive-summary-standing-up-autonomous-pipeline-orchestration-with-apache-airflow-2104)
 2. [Beginner's Guide to Airflow & 25 Essential Terms](#2-absolute-beginners-guide-to-apache-airflow--25-essential-orchestration-terms)
@@ -83,6 +83,10 @@
 38. [Docker Compose & WSL2 Portability, `verify_day65_airflow` Tracing, TanStack Cache State Machine, WCAG Contrast, XGBoost Newton Math, Bootstrap/McNemar/ROC-vs-PR, Purged CV, Playbook & Glossary `51–80` (`Sections 109–120`)](#109-infrastructure-deep-dive--servicesmlopsdocker-composeairflowyml-line-by-line-blueprint)
 39. [Cron & Jinja Macro Reference, Test Walkthroughs (`mlops.test.tsx`, `mlops_day65_test.go`), Performance Guardrails, Information Theory Drift, Focal Loss, Bootstrap Gate Code, Phase 1–5 Blueprint, 7-Command Lab & 20 Mastery Proofs (`Sections 121–130`)](#121-production-cron-expression-algebra--airflow-preset-matrix-30-essential-schedules)
 40. [Airflow REST API v1 Reference, Complete Directory Map, Critical-Path DAG DP Lab, Orchestrator Comparison, Dollar Profit Cutoff Sweeper, Day 64->65 Delta & Sign-Off (`Sections 131–138`)](#131-apache-airflow-stable-rest-api-v1-reference-monitoring--triggering-via-http)
+41. [HA `SKIP LOCKED` Leader Election, Custom Hooks/Operators & Timetables, Arrow/Parquet Serialization, ECharts LTTB, React 19 Fibers, Go `G-M-P`, Atomic `rename(2)`, Isolation Forest, Bayesian Shrinkage & Kaplan-Meier (`Sections 139–149`)](#139-distributed-leader-election--active-active-schedulers-skip-locked-concurrency-algebra)
+42. [Streaming `ADWIN`, Graph PPR Fraud Rings, Conformal Prediction `[30,70)` Sets, `TPE` HPO, Causal `CATE`, Monotonic Constraints, SHA-256 Registry, Chaos Matrix, Cross-Stack Contracts, E2E Cycle & 25-Formula Compendium (`Sections 150–160`)](#150-streaming-adwin-adaptive-windowing-hoeffding-concept-drift-bound-vs-batch-retraining)
+43. [PostgreSQL B-Tree/BRIN Math, Vite Proxy, Circuit Breakers, Signed Feature Hashing, Smoothed OOF Target Encoding, Pinball Loss, ONNX Fusion, Kafka Idempotency & Double-Entry Ledger (`Sections 161–170`)](#161-postgresql-storage-engine-math-b-tree-vs-brin-indexes--pg_stat_statements-profiling)
+44. [Airflow Exception Classes, GIL/asyncio/Goroutines, Combined ML Sandbox, K8s `KubernetesExecutor`, HdrHistogram, Canary Rollouts, MDI vs TreeSHAP, `novaris_dag_utils` Audit & 20 Tracing Quizzes (`Sections 171–180`)](#171-airflow-exception-semantics-airflowexception-vs-airflowskipexception-vs-airflowfailexception)
 
 ---
 
@@ -4515,7 +4519,7 @@ print(f"3. Candidate PR-AUC Delta 95% CI = [{ci_low:+.4f}, {ci_high:+.4f}] -> Pr
 | **Day 62** | **Week 9 Review** | `cmd/week9audit` (`6/6`), `ADR-0019`, Zero-Refresh Fiber | `25/25` Vitest + `25`-PNG NB | `5,563` lines |
 | **Day 63** | **Checkout UX** | Go `internal/checkout` + `POST /checkout/simulate`, JWT/HMAC BFF | `30/30` Vitest + `35`-PNG NB | `6,421` lines |
 | **Day 64** | **Full Wiring** | `@tanstack/react-query` v5, `7` Probes, Zero Mocks | `35/35` Vitest + `40`-PNG NB (`DAY_64_FULL_WIRING_VERIFIED`) | `7,517` lines |
-| **Day 65** | **Airflow Setup** | **Apache Airflow `2.10.4` (WSL2+Docker), Kahn DAG, Go `internal/mlops`, `MlopsConsolePane`** | **`6/6` Pytest + Real Cron `scheduled__` (`2` Runs) + `49` Go Pkgs + `37/37` Vitest (`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`)** | **`6,124` lines** |
+| **Day 65** | **Airflow Setup** | **Apache Airflow `2.10.4` (WSL2+Docker), Kahn DAG, Go `internal/mlops`, `MlopsConsolePane`** | **`6/6` Pytest + Real Cron `scheduled__` (`2` Runs) + `49` Go Pkgs + `37/37` Vitest (`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`)** | **`7,028` lines** |
 
 
 
@@ -6086,6 +6090,906 @@ If you started Day 65 having never installed Apache Airflow or traced a Directed
 * A **React 19 + TanStack Query v5 MLOps Console (`MlopsConsolePane.tsx`)** certifying `HEALTHY_SCHEDULED` vs `UNRUN` vs `GATEWAY OFFLINE` cleanly with **Zero Mock Data** and **`+0 kB` ECharts bundle overhead**!
 
 From **Day 66 onward**, swapping heartbeat probes inside this exact DAG for **PostgreSQL `fraud_reviews` extraction, Feast Point-in-Time feature assembly, XGBoost retraining, MLflow tracking, and statistical promotion gates** becomes structured, repeatable engineering rather than fragile glue scripts.
+
+
+
+---
+
+## 139. Distributed Leader Election & Active-Active Schedulers (`SKIP LOCKED` Concurrency Algebra)
+
+When scaling NOVARIS beyond a single WSL2 node or Docker container to **two or more redundant Apache Airflow Schedulers** (`High Availability / Active-Active`), a beginner naturally asks: *"Won't Scheduler A and Scheduler B both wake up at `02:00:00 UTC` and trigger two duplicate retraining runs?"*
+
+Airflow `2.0+` eliminates ZooKeeper/Consul external locks completely by pushing mutual exclusion directly into **PostgreSQL / MySQL row-level locking (`SELECT ... FOR UPDATE SKIP LOCKED`)**:
+
+```sql
+-- Conceptual PostgreSQL query executed concurrently by Scheduler A & Scheduler B:
+BEGIN;
+SELECT dag_id, next_dagrun_create_after
+FROM dag
+WHERE is_paused = FALSE
+  AND next_dagrun_create_after <= NOW() AT TIME ZONE 'UTC'
+ORDER BY next_dagrun_create_after ASC
+LIMIT 10
+FOR UPDATE SKIP LOCKED;
+-- Scheduler A locks rows 1..10 exclusively inside transaction XID_A.
+-- Scheduler B skips rows 1..10 immediately (zero stall!) and claims rows 11..20!
+COMMIT;
+```
+
+### Why `SKIP LOCKED` Beats Naive Optimistic Locking Under High DAG Counts
+1. **Zero Polling Deadlocks:** Classic `FOR UPDATE` blocks Scheduler B until Scheduler A commits (`O(N)` head-of-line blocking). `SKIP LOCKED` skips any locked DAG/TaskInstance row in $O(1)$ without waiting!
+2. **Zombie Detection via Heartbeat Lease ($\tau_{\text{lease}}$):** Each running `SchedulerJob` writes `latest_heartbeat` every `scheduler_heartbeat_sec` (`5s`). If Scheduler A crashes (`SIGKILL` / OOM), its PostgreSQL transaction aborts automatically, releasing row locks within milliseconds, and `SchedulerJob` health monitors reap orphaned `TaskInstance` states after `scheduler_zombie_task_threshold` (`300s`).
+3. **Why SQLite Cannot Run Active-Active Schedulers:** SQLite uses coarse database-wide `PENDING -> RESERVED -> EXCLUSIVE` file locks (`fcntl`/`flock`) rather than row-level `SKIP LOCKED`. That is precisely why Day 65 pairs SQLite strictly with single-process `SequentialExecutor` in WSL2 and upgrades immediately to **PostgreSQL 16** inside [`services/mlops/docker-compose.airflow.yml`](../../../services/mlops/docker-compose.airflow.yml)!
+
+---
+
+## 140. Authoring Custom Airflow Hooks & Operators (`BaseHook` & `BaseOperator` Blueprint)
+
+While `@task` covers 85% of Python DAG logic cleanly, shared enterprise integrations (e.g., calling NOVARIS Go Gateway's health endpoints or validating Feast feature freshness cleanly across `10` different DAGs) belong inside **reusable `BaseHook` + `BaseOperator` classes**:
+
+* **`Hook` (`BaseHook`):** Encapsulates connection lookup (`Connection.get_connection_from_secrets`), HTTP pooling/retries, TLS certs, and timeout defaults. Think *"driver/client"*.
+* **`Operator` (`BaseOperator`):** Declares *what* unit of idempotent work executes inside a DAG, exposing `template_fields` so Jinja expressions (`{{ ds }}`) resolve cleanly at runtime before `execute(context)` runs!
+
+```python
+from typing import Any, Sequence
+import urllib.request
+import json
+
+# Conceptual educational blueprint mirroring Airflow BaseHook / BaseOperator contracts:
+class NovarisGatewayHook:
+    '''Encapsulates base URL, timeouts, and structured JSON parsing for Go Gateway.'''
+
+    def __init__(self, base_url: str = "http://127.0.0.1:8080", timeout_sec: float = 2.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout_sec = timeout_sec
+
+    def fetch_json(self, path: str) -> dict[str, Any]:
+        req = urllib.request.Request(f"{self.base_url}/{path.lstrip('/')}", method="GET")
+        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+
+class NovarisAirflowProbeOperator:
+    '''
+    Educational custom Operator pattern:
+      - `template_fields` lets Airflow render `{{ ds }}` / `{{ run_id }}` before `execute()`
+      - `ui_color` tints node boxes cleanly inside Airflow Graph View (:8088)
+      - Raises skip/fail explicitly instead of swallowing network failures!
+    '''
+    template_fields: Sequence[str] = ("target_path", "logical_ds")
+    ui_color: str = "#00E5FF"
+
+    def __init__(self, task_id: str, target_path: str, logical_ds: str = "{{ ds }}") -> None:
+        self.task_id = task_id
+        self.target_path = target_path
+        self.logical_ds = logical_ds
+
+    def execute(self, context: dict[str, Any]) -> dict[str, Any]:
+        hook = NovarisGatewayHook()
+        payload = hook.fetch_json(self.target_path)
+        payload["observed_for_ds"] = self.logical_ds
+        return payload
+```
+
+Notice the separation of concerns: **no URL strings or JSON decoders clutter `@dag` topology files**; you swap `base_url` cleanly via environment Connections between WSL2 (`127.0.0.1:8080`), Docker (`host.docker.internal:8080`), and Kubernetes (`novaris-gateway.prod.svc.cluster.local:8080`)!
+
+---
+
+## 141. Custom Airflow Timetables (`Banking Cutoffs, Holidays & Non-Cron Intervals`)
+
+Standard 5-field UNIX Cron (`0 2 * * *`) struggles with real payment banking schedules such as:
+* *"Run only on Federal Reserve / ACH business days (`Mon–Fri` excluding market holidays), after `17:30 ET` settlement cutoff!"*
+* *"Run twice monthly on the `15th` and `last calendar day` regardless of `28/30/31` month lengths!"*
+
+Since **Airflow 2.2+**, the **`Timetable` plugin interface** lets Python replace Cron completely by overriding two deterministic methods:
+1. `infer_manual_data_interval(run_after)`: Defines what historical `[start, end)` window gets tagged when an analyst triggers a manual run at timestamp `run_after`.
+2. `next_dagrun_info(last_automated_data_interval, restriction)`: Computes `(data_interval, earliest_run_after)` for the *next* scheduled tick, skipping closed weekends/holidays cleanly!
+
+```python
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+@dataclass(frozen=True)
+class DataInterval:
+    start: datetime
+    end: datetime
+
+class SettlementBusinessDayTimetable:
+    '''Educational business-day settlement scheduler (skips Saturday=5, Sunday=6 & holidays).'''
+
+    def __init__(self, holidays_ymd: set[str], cutoff_hour_utc: int = 22) -> None:
+        self.holidays_ymd = holidays_ymd
+        self.cutoff_hour_utc = cutoff_hour_utc
+
+    def _is_business_day(self, dt: datetime) -> bool:
+        return dt.weekday() < 5 and dt.strftime("%Y-%m-%d") not in self.holidays_ymd
+
+    def next_business_interval(self, prev_end: datetime) -> DataInterval:
+        cursor = prev_end
+        while not self._is_business_day(cursor):
+            cursor += timedelta(days=1)
+        end_dt = cursor.replace(hour=self.cutoff_hour_utc, minute=0, second=0, microsecond=0)
+        if end_dt <= prev_end:
+            cursor += timedelta(days=1)
+            while not self._is_business_day(cursor):
+                cursor += timedelta(days=1)
+            end_dt = cursor.replace(hour=self.cutoff_hour_utc, minute=0, second=0, microsecond=0)
+        return DataInterval(start=prev_end, end=end_dt)
+
+if __name__ == "__main__":
+    tt = SettlementBusinessDayTimetable(holidays_ymd={"2027-01-01"})
+    fri = datetime(2026, 12, 31, 22, 0, tzinfo=timezone.utc)
+    # Skips Friday night -> Jan 1 holiday -> Jan 2 Sat -> Jan 3 Sun -> fires cleanly Monday Jan 4!
+    nxt = tt.next_business_interval(fri)
+    print(f"Settlement DataInterval: [{nxt.start.isoformat()} .. {nxt.end.isoformat()})")
+```
+
+---
+
+## 142. Data Serialization Engineering (`JSON` vs `Pickle RCE` vs `Parquet` vs `Apache Arrow`)
+
+Understanding **how bytes move between Airflow tasks, Feast feature stores, Go services, and ML trainers** avoids massive security holes and `10x` latency bugs:
+
+| Format | Encoding Model | Compression / Speed | Safety / Schema Risk | NOVARIS Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **JSON (`UTF-8`)** | Row text (`key: value`) | Verbose (`3x–8x` larger), human-readable | Strict JSON parser (`json.loads` safe) | Airflow schedule receipts (`day65_airflow_schedule_report.json`) & Go REST APIs |
+| **Python `pickle`** | Arbitrary bytecode stack VM | Fast for local NumPy objects | **CRITICAL RCE RISK** if untrusted bytes deserialize! | **BANNED** on network boundaries & cross-service XCom (`AIRFLOW__CORE__ENABLE_XCOM_PICKLING=False`) |
+| **Apache Parquet** | Hybrid columnar row-groups + Dictionary/RLE + ZSTD | **`5x–20x` smaller** + column pushdown (`SELECT 3 of 37 cols`) | Strict Arrow/Parquet schema enforcement | Feast offline store & nightly Airflow historical training snapshots |
+| **Apache Arrow IPC** | **Zero-Copy Columnar RAM Buffers** (`64-byte` aligned) | Microsecond inter-process read (`mmap`) | Strict strongly-typed field offsets | Python <-> C++ PyArrow / XGBoost zero-copy matrix assembly |
+
+Notice why **`enable_xcom_pickling=False`** (Airflow default since 2.x) matters for financial cybersecurity: unpickling poisoned bytes inside PostgreSQL's `xcom` table can execute arbitrary shell commands inside worker containers via `__reduce__` gadgets! JSON-only XCom + Parquet/Arrow data files completely closes that attack vector.
+
+---
+
+## 143. Apache ECharts Canvas Internals — `devicePixelRatio`, LTTB Downsampling & Ring Buffers
+
+Why does NOVARIS's real-time telemetry view sustain crisp `60fps` updates via `echarts/core` while keeping `echarts-vendor` locked at `191.57 kB` gzip across Days 60–65? Three internal graphics algorithms do the heavy lifting inside ZRender (ECharts' `<canvas>` rendering engine):
+
+1. **HiDPI Retina Canvas Scaling (`devicePixelRatio` = `DPR`):**
+   On a `2x` Windows/Mac display (`1000x400` CSS pixels), ECharts allocates a `2000x800` backing bitmap and scales the 2D transformation context via `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)`, ensuring text and thin latency spikes stay razor-sharp rather than blurry!
+2. **Largest-Triangle-Three-Buckets (`LTTB`) Visual Downsampling ($O(N)$):**
+   When plotting `50,000` raw gateway latency samples onto a `1,000`-pixel wide chart, rendering every point wastes CPU (`50` samples fall inside the exact same pixel column!). ECharts partitions points into $M$ buckets and picks inside bucket $k$ the exact point $p_j$ maximizing triangle area against the previous chosen point $A$ and next bucket centroid $C$:
+
+$$
+\text{Area}(A, p_j, C) = \frac{1}{2}\Big|(x_A - x_C)(y_{p_j} - y_A) - (x_A - x_{p_j})(y_C - y_A)\Big|
+$$
+
+Unlike naive every-$k$-th decimation (which accidentally deletes single `250 ms` p99 spikes!), **LTTB mathematically guarantees every visual outlier spike is preserved!**
+
+```python
+def lttb_downsample(points: list[tuple[float, float]], threshold: int) -> list[tuple[float, float]]:
+    '''Exact Sveinn Steinarsson LTTB O(N) visual spike-preserving downsampler.'''
+    n = len(points)
+    if threshold >= n or threshold < 3:
+        return points
+    sampled = [points[0]]
+    bucket_size = (n - 2) / (threshold - 2)
+    a_idx = 0
+    for i in range(threshold - 2):
+        # Compute centroid C of NEXT bucket (i + 1)
+        next_start = int((i + 1) * bucket_size) + 1
+        next_end = min(int((i + 2) * bucket_size) + 1, n)
+        c_span = max(1, next_end - next_start)
+        avg_x = sum(points[k][0] for k in range(next_start, next_end)) / c_span
+        avg_y = sum(points[k][1] for k in range(next_start, next_end)) / c_span
+
+        # Sweep CURRENT bucket i for max triangle area
+        cur_start = int(i * bucket_size) + 1
+        cur_end = int((i + 1) * bucket_size) + 1
+        ax, ay = points[a_idx]
+        best_area, best_idx = -1.0, cur_start
+        for j in range(cur_start, min(cur_end, n)):
+            area = abs((ax - avg_x) * (points[j][1] - ay) - (ax - points[j][0]) * (avg_y - ay)) * 0.5
+            if area > best_area:
+                best_area, best_idx = area, j
+        sampled.append(points[best_idx])
+        a_idx = best_idx
+    sampled.append(points[-1])
+    return sampled
+```
+
+---
+
+## 144. React 19 Concurrent Fiber Architecture (`WorkInProgress Tree`, Priority Lanes & Smooth Live Feeds)
+
+In older synchronous UI frameworks, receiving a heavy WebSocket burst or re-rendering `MlopsConsolePane` alongside a `1,000`-row table locked the browser main thread for `120 ms` (visible typing lag!). React 19's **Concurrent Fiber Engine** prevents main-thread jank through three data structures:
+
+```text
++-------------------------------------------------------------------------------------------------+
+|                          REACT 19 DOUBLE-BUFFERED FIBER RECONCILIATION                          |
+|                                                                                                 |
+|  [CURRENT TREE]  <-- alternate pointer -->  [WORK-IN-PROGRESS (WIP) TREE]                      |
+|  (live screen DOM)                           (built interruptibly in 5ms scheduler slices)      |
+|                                                                                                 |
+|  Priority Lanes (31-bit bitmask):                                                               |
+|    Bit 1: `SyncLane`       (click, keystroke -> flush immediately)                              |
+|    Bit 4: `InputContinuous`(scroll, chart hover tooltip -> high priority)                       |
+|    Bit 7: `DefaultLane`    (TanStack Query / WebSocket arrival -> normal async commit)          |
+|    Bit 9: `TransitionLane` (`startTransition(...)` -> yield mid-render if user clicks button!)  |
++-------------------------------------------------------------------------------------------------+
+```
+
+1. **Interruptible Linked-List Fibers:** Every JSX component (`MlopsConsolePane`, `Badge`, `Card`) becomes a lightweight heap Fiber node (`child`, `sibling`, `return` pointers) rather than an uninterruptible JS call stack! Between slices (`~5 ms`), React yields to check `navigator.scheduling.isInputPending()`.
+2. **Double-Buffered Commit (`commitRoot`):** Only once the entire `workInProgress` subtree finishes computing diffs cleanly does React atomically swap `fiberRoot.current = finishedWork`, touching the real DOM in one flicker-free micro-commit!
+
+---
+
+## 145. Go 1.24 Runtime Internals Behind `internal/mlops` (`G-M-P` Scheduler & Escape Analysis)
+
+When React clicks `"Sync Schedule State"` (`GET /v1/mlops/airflow/status`) simultaneously with thousands of WebSocket frames and payment settlements, why does Go Gateway handle concurrency in `<1 ms` with tiny RAM?
+
+1. **The `G-M-P` Work-Stealing Scheduler:**
+   - **`G` (Goroutine):** Lightweight user-space coroutine (`2 KB` initial stack vs `1–8 MB` POSIX pthread stack!).
+   - **`M` (Machine):** Kernel OS thread bound to CPU cores.
+   - **`P` (Processor):** Logical execution context (`GOMAXPROCS`) owning a lock-free local run queue of `G`s. If `M1`'s local queue empties, it **steals half** of a peer `P`'s queue or polls Go's integrated `epoll`/`IOCP` netpoller seamlessly!
+2. **Non-Blocking Netpoller vs Blocking `os.ReadFile`:** Network sockets (`net.Conn`) park goroutines inside `runtime.netpoll` without stalling kernel OS threads, while filesystem reads (`os.ReadFile(reportPath)`) in `InspectAirflowStatus` execute fast sub-millisecond reads (`~1–4 KB` JSON receipt).
+3. **Escape Analysis & Pre-Allocated Slices:** Returning `AirflowStatusSnapshot` **by value** (`return snap`) in `InspectAirflowStatus` keeps small header structs cleanly aligned until `json.NewEncoder(w).Encode(snap)` streams directly onto `http.ResponseWriter` with zero intermediate `string` copies!
+
+---
+
+## 146. Crash-Safe Persistence Math (`POSIX rename(2)`, `fsync` Barriers & NTFS/Ext4 Atomicity)
+
+Why did [`novaris_dag_utils.py`](../../../services/mlops/airflow/dags/novaris_dag_utils.py) refuse plain `Path(report).write_text(...)` and instead insist on:
+
+```text
+Step 1: Open `day65_airflow_schedule_report.json.tmp.<pid>`
+Step 2: Write UTF-8 JSON bytes -> Python `.flush()` -> OS `os.fsync(fd)` (flush page cache to disk blocks!)
+Step 3: Atomic kernel metadata swap `os.replace(tmp_path, final_path)`
+```
+
+Consider the two hardware hazards solved by those 3 steps:
+1. **Torn Reads (`Reader-Writer Race`):** Suppose Python opened `final_path` with mode `"w"` (`O_TRUNC`). Between kernel `truncate(0)` and `write(json_bytes)`, `final_path` briefly contains **`0` bytes** or half a JSON object (`{"dag_id": "novaris...`). If Go's `InspectAirflowStatus` executes `os.ReadFile` in that 10-microsecond window, `json.Unmarshal` fails with `unexpected end of JSON input`!
+2. **Atomic Directory Inode Swap (`POSIX rename(2)`):** Because `.tmp` resides in the **same directory** (same filesystem mount!), `os.replace` mutates the directory dentry pointer **atomically** in a single kernel metadata lock: Go reads either the **complete old JSON inode** OR the **complete new JSON inode** — NEVER a torn intermediate byte slice!
+
+---
+
+## 147. Unsupervised Fraud Anomaly Detection (`Isolation Forest Path Length Math + Python Lab`)
+
+Supervised XGBoost requires confirmed labels (`CONFIRMED_FRAUD` / `FALSE_POSITIVE`). What happens when fraudsters invent a **brand-new zero-day attack pattern** on Tuesday night before any analyst has labeled a single sample?
+
+Liu, Ting & Zhou's **Isolation Forest (`iForest`)** exploits a brilliant geometric property: *anomalies are few and different, so random axis-aligned cuts isolate them near the root of a binary partition tree in far fewer splits (`h(x)` small) than dense normal clusters!*
+
+Given subsample size $\psi = 256$, the average path length of unsuccessful search in a Binary Search Tree of $n$ points is:
+
+$$
+c(n) = 2 H(n - 1) - \frac{2(n - 1)}{n}, \qquad H(k) \approx \ln(k) + \gamma_{\text{Euler}} \;\; (\gamma_{\text{Euler}} \approx 0.5772156649)
+$$
+
+Normalized anomaly score $s(x, \psi) \in (0, 1]$ across an ensemble average depth $\mathbb{E}[h(x)]$:
+
+$$
+s(x, \psi) = 2^{-\frac{\mathbb{E}[h(x)]}{c(\psi)}} \implies
+\begin{cases}
+s \to 1.0 & \text{if } \mathbb{E}[h(x)] \ll c(\psi) \quad (\text{strong outlier anomaly!}) \\
+s \approx 0.5 & \text{if } \mathbb{E}[h(x)] \approx c(\psi) \quad (\text{indistinguishable normal core}) \\
+s \to 0.0 & \text{if } \mathbb{E}[h(x)] \gg c(\psi) \quad (\text{deep inside dense cluster})
+\end{cases}
+$$
+
+```python
+import math
+import random
+
+def bst_avg_path(n: int) -> float:
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    euler = 0.5772156649
+    harmonic = math.log(n - 1) + euler
+    return 2.0 * harmonic - (2.0 * (n - 1) / n)
+
+def isolation_depth(sample: list[float], population: list[list[float]], max_depth: int = 8) -> float:
+    pts = population
+    depth = 0
+    while len(pts) > 1 and depth < max_depth:
+        dim = random.randrange(len(sample))
+        col = [p[dim] for p in pts]
+        lo, hi = min(col), max(col)
+        if lo == hi:
+            break
+        split = random.uniform(lo, hi)
+        if sample[dim] < split:
+            pts = [p for p in pts if p[dim] < split]
+        else:
+            pts = [p for p in pts if p[dim] >= split]
+        depth += 1
+    return depth + bst_avg_path(len(pts))
+
+if __name__ == "__main__":
+    random.seed(9)
+    normal_cluster = [[random.gauss(0.0, 1.0), random.gauss(0.0, 1.0)] for _ in range(128)]
+    c_psi = bst_avg_path(len(normal_cluster))
+    for label, pt in [("Normal center", [0.1, -0.2]), ("Zero-day outlier", [7.5, 6.8])]:
+        avg_h = sum(isolation_depth(pt, normal_cluster) for _ in range(40)) / 40.0
+        score = 2.0 ** (-avg_h / c_psi)
+        print(f"{label:18s} -> E[h(x)]={avg_h:.2f}, c(128)={c_psi:.2f}, anomaly_score={score:.4f}")
+```
+
+---
+
+## 148. Bayesian Empirical Prior Shrinkage & Thompson Sampling for Cold-Start Merchants
+
+Imagine merchant `M_new` joins NOVARIS today (`n = 2` orders, `1` fraud chargeback -> raw empirical rate **`50.0%`!**). Blocking a brand-new merchant permanently over a noisy $n = 2$ sample would kill onboarding growth!
+
+Modeling true merchant fraud rate $\theta_m \sim \text{Beta}(\alpha_0, \beta_0)$ with platform-wide prior baseline (e.g., `0.5%` fraud $\implies \alpha_0 = 1.0, \beta_0 = 199.0$, effective prior pseudocount $\alpha_0 + \beta_0 = 200$ orders), conjugacy yields exact posterior **Beta($\alpha_0 + k_m, \beta_0 + n_m - k_m$)** and shrunk posterior mean:
+
+$$
+\hat{\theta}_{\text{Bayes}}(m) = \frac{\alpha_0 + k_m}{\alpha_0 + \beta_0 + n_m}
+$$
+
+Look how cleanly **prior shrinkage prevents cold-start overreaction**:
+* At $n = 2, k = 1$: raw MLE = $50.0\%$, **Bayesian shrunk rate** = $(1 + 1)/(200 + 2) = 0.99\%$ (`watch closely, don't auto-ban!`).
+* At $n = 1{,}000, k = 450$: **Bayesian shrunk rate** = $(1 + 450)/(200 + 1{,}000) = 37.58\%$ (`evidence overwhelms prior smoothly -> freeze merchant!`).
+
+---
+
+## 149. Survival Analysis (`Kaplan-Meier` Chargeback Curve) Fixing Right-Censoring Bias
+
+Why is treating `"yesterday's unsettled transaction with no dispute yet"` as clean non-fraud ($y = 0$) statistically biased? Because credit card chargebacks take $T \in [3, 45]$ days to arrive! A transaction from `2` days ago is **right-censored** — not guaranteed fraud-free!
+
+Let $d_t$ be chargebacks observed at exact day lag $t$ and $n_t$ be total surviving at-risk transactions reaching lag $t$ cleanly. The non-parametric **Kaplan-Meier Survival Function** estimates the cumulative fraction of eventual frauds still unseen by day lag $t$:
+
+$$
+\hat{S}(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right) \implies \text{Sample Weight } w_{\text{maturity}}(t) = 1 - \hat{S}(t)
+$$
+
+```python
+def kaplan_meier_maturity_weights(lags_and_disputes: list[tuple[int, int]]) -> list[tuple[int, float, float]]:
+    '''
+    Input: list of (age_days, 1 if chargeback occurred at age_days else 0/censored)
+    Returns [(t, S(t), maturity_revealed_fraction = 1 - S(t)), ...]
+    '''
+    max_t = max(t for t, _ in lags_and_disputes)
+    s = 1.0
+    curve = []
+    for t in range(1, max_t + 1):
+        at_risk = sum(1 for age, _ in lags_and_disputes if age >= t)
+        events = sum(1 for age, evt in lags_and_disputes if age == t and evt == 1)
+        if at_risk > 0 and events > 0:
+            s *= 1.0 - (events / at_risk)
+        curve.append((t, round(s, 4), round(1.0 - s, 4)))
+    return curve
+```
+
+Day 66+ Airflow retraining pipelines can either drop unmatured rows inside the **Purged Embargo Window** OR weight recent non-disputed rows proportionally by $1 - \hat{S}(t)$, eliminating false `"clean"` label contamination!
+
+---
+
+## 150. Streaming `ADWIN` Adaptive Windowing (`Hoeffding Concept-Drift Bound`) vs Batch Retraining
+
+How does real-time Kafka telemetry decide *whether* to wait until `02:00 UTC` Airflow cron vs triggering an emergency out-of-band Airflow DAG run via `POST /api/v1/dags/{id}/dagRuns`?
+
+Bifet & Gavalda's **`ADWIN` (ADaptive WINdowing)** maintains a dynamic sliding window $W$ of streaming error rates $e_t \in \{0, 1\}$ and continuously splits $W = W_0 \cdot W_1$ into every prefix/suffix boundary. Whenever empirical means $\hat{\mu}_{W_0}$ and $\hat{\mu}_{W_1}$ diverge past the **Hoeffding statistical bound** $\epsilon_{\text{cut}}$:
+
+$$
+\epsilon_{\text{cut}} = \sqrt{\frac{1}{2 m}\ln\frac{4 |W|}{\delta}}, \qquad m = \frac{1}{\frac{1}{|W_0|} + \frac{1}{|W_1|}}
+$$
+
+`ADWIN` drops stale prefix $W_0$ immediately (`drift confirmed with confidence 1 - delta!`) and fires an emergency retraining alert cleanly! Notice the mathematical beauty: harmonic window factor $m$ automatically narrows $\epsilon_{\text{cut}}$ as more samples accumulate, eliminating arbitrary fixed `24h` window tuning.
+
+---
+
+## 151. Graph Fraud Rings & Personalized PageRank Risk Propagation (`2-Hop` Entity Linkage)
+
+Organized fraud syndicates swap stolen cards across shared **devices (`device_fingerprint`)**, **IP subnets**, and **shipping addresses**. Looking strictly at single-row card velocity misses distributed botnets spreading `$95` charges across `40` cards from `1` emulator phone!
+
+Modeling transactions as a bipartite graph $G = (V_{\text{card}} \cup V_{\text{device}}, E)$ with row-normalized transition matrix $P = D^{-1}A$, **Personalized PageRank (`PPR`)** diffuses known chargeback risk seed vector $s$ across neighbors in $k$ power iterations with teleportation restart factor $\alpha \in (0, 1)$:
+
+$$
+\pi^{(k+1)} = (1 - \alpha)\,\pi^{(k)} P + \alpha\, s
+$$
+
+```python
+def personalized_pagerank_risk(
+    adj: dict[str, list[str]], seed_risk: dict[str, float], alpha: float = 0.25, iters: int = 12
+) -> dict[str, float]:
+    '''Pure-Python power iteration spreading confirmed fraud risk across shared card/device graphs.'''
+    pi = {u: seed_risk.get(u, 0.0) for u in adj}
+    for _ in range(iters):
+        nxt = {u: alpha * seed_risk.get(u, 0.0) for u in adj}
+        for u, neighbors in adj.items():
+            if not neighbors:
+                continue
+            share = (1.0 - alpha) * pi[u] / len(neighbors)
+            for v in neighbors:
+                nxt[v] += share
+        pi = nxt
+    return pi
+
+if __name__ == "__main__":
+    # Card_1 confirmed fraud shares Device_X with brand-new Card_2 and Card_3!
+    graph = {
+        "Card_1_FRAUD": ["Device_X"],
+        "Device_X": ["Card_1_FRAUD", "Card_2_NEW", "Card_3_NEW", "Device_Clean"],
+        "Card_2_NEW": ["Device_X"],
+        "Card_3_NEW": ["Device_X"],
+        "Device_Clean": ["Card_Clean"],
+        "Card_Clean": ["Device_Clean"],
+    }
+    risk = personalized_pagerank_risk(graph, seed_risk={"Card_1_FRAUD": 1.0})
+    for node, score in sorted(risk.items(), key=lambda kv: -kv[1]):
+        print(f"  {node:14s} -> graph_risk_ppr = {score:.4f}")
+```
+
+Running this graph propagation nightly inside Apache Airflow writes `ppr_device_risk` into Feast's Redis store, giving Day 43–56's ONNX model relational syndicate vision in `<1 ms` online lookup!
+
+---
+
+## 152. Split Conformal Prediction (`Distribution-Free [30, 70)` Analyst Triage Uncertainty Sets)
+
+Even a well-calibrated probability `0.48` doesn't tell an analyst *"how certain is the model on this unfamiliar outlier region?"* **Split Conformal Prediction (Vovk / Shafer / Angelopoulos)** converts *any* black-box fraud score into prediction sets $\mathcal{C}(X_{n+1}) \subseteq \{0, 1\}$ with a **rigorous finite-sample coverage guarantee** requiring zero Gaussian or parametric assumptions:
+
+$$
+\mathbb{P}\Big(Y_{n+1} \in \mathcal{C}(X_{n+1})\Big) \ge 1 - \alpha
+$$
+
+### How It Works in 4 Lines of Math
+1. Hold out a calibration split $(X_i, Y_i)_{i=1}^{n_{\text{cal}}}$ untouched by XGBoost training.
+2. Compute nonconformity residual $s_i = 1 - \hat{p}_{Y_i}(X_i)$ (large when the true class received low predicted confidence!).
+3. Compute exact finite-sample quantile $\hat{q} = \text{Quantile}_{\lceil (n_{\text{cal}} + 1)(1 - \alpha) \rceil / n_{\text{cal}}}(\{s_i\})$.
+4. At inference time on new checkout $X_{n+1}$:
+   - Include label $y \in \{0, 1\}$ inside $\mathcal{C}(X_{n+1})$ iff $1 - \hat{p}_y(X_{n+1}) \le \hat{q}$.
+   - **Routing Rule:** `{0}` = instant **Approve**; `{1}` = instant **Decline**; **`{0, 1}` (both labels plausible!) = route directly to NOVARIS Analyst Triage (`[30, 70)` queue)!**
+
+```python
+import math
+
+def conformal_calibration_quantile(y_cal: list[int], p_cal: list[float], alpha: float = 0.05) -> float:
+    scores = sorted(1.0 - (p if y == 1 else (1.0 - p)) for y, p in zip(y_cal, p_cal))
+    n = len(scores)
+    k = min(n, max(1, math.ceil((n + 1) * (1.0 - alpha))))
+    return scores[k - 1]
+
+def conformal_decision_set(p_fraud: float, q_hat: float) -> set[int]:
+    pred_set: set[int] = set()
+    if (1.0 - (1.0 - p_fraud)) <= q_hat:  # p_fraud <= q_hat -> label 0 plausible
+        pred_set.add(0)
+    if (1.0 - p_fraud) <= q_hat:          # 1 - p_fraud <= q_hat -> label 1 plausible
+        pred_set.add(1)
+    return pred_set
+
+if __name__ == "__main__":
+    y_c = [0, 0, 0, 0, 0, 1, 1, 0, 1, 0]
+    p_c = [0.05, 0.12, 0.18, 0.25, 0.09, 0.88, 0.72, 0.22, 0.91, 0.30]
+    q = conformal_calibration_quantile(y_c, p_c, alpha=0.10)
+    for pf in [0.04, 0.48, 0.94]:
+        cs = conformal_decision_set(pf, q)
+        route = "APPROVE" if cs == {0} else ("DECLINE" if cs == {1} else "ANALYST_TRIAGE")
+        print(f"p_fraud={pf:.2f}, q_hat={q:.3f} -> C(x)={cs} => {route}")
+```
+
+---
+
+## 153. Hyperparameter Optimization Theory (`Grid` vs `Random Search` vs `Tree-Structured Parzen Estimator`)
+
+Inside Day 66's weekly/nightly XGBoost tuning loop, why does Optuna / Ray Tune use **TPE (Tree-Structured Parzen Estimator)** instead of uniform Grid Search across `7` hyperparameters (`max_depth`, `learning_rate`, `subsample`, `colsample_bytree`, `min_child_weight`, `reg_lambda`, `scale_pos_weight`)?
+
+1. **Bergstra & Bengio Geometry Theorem:** On a $5 \times 5 = 25$ Grid Search where only 1 parameter strongly moves `PR-AUC`, **you test merely `5` distinct values of the important hyperparameter**! Under `25` Random Search trials, you probe **`25` distinct values** across that active axis!
+2. **Bayesian `TPE` Acquisition Function ($l(x) / g(x)$):** Partitions historical runs at quantile threshold $y^*$ into good models $l(x) = p(x \mid y < y^*)$ and weak models $g(x) = p(x \mid y \ge y^*)$, selecting the next candidate maximizing Expected Improvement ratio:
+
+$$
+x_{\text{next}} = \arg\max_x \frac{l(x)}{g(x)}
+$$
+
+---
+
+## 154. Causal Uplift Modeling (`T-Learner CATE`) — Smart 3DS Step-Up Friction Without False Declines
+
+Blocking outright isn't the only payment action — merchants can challenge borderline checkouts (`score in [30, 70)`) with **3DS / Biometric OTP Step-Up ($T = 1$)** vs silent approval ($T = 0$). However, challenging a loyal rushed customer sometimes triggers **cart abandonment**!
+
+Causal **Conditional Average Treatment Effect (`CATE`)** predicts the *net fraud-loss reduction minus conversion drop* induced specifically by triggering 3DS:
+
+$$
+\tau(x) = \mathbb{E}\big[Y(1) - Y(0) \mid X = x\big] \approx \hat{\mu}_1(x) - \hat{\mu}_0(x)
+$$
+
+* **`Persuadables` ($\tau(x) \ll 0$ on fraud outcome):** Legitimate users fail rarely, bots fail OTP (`challenge strongly!`).
+* **`Sure Things` ($\tau(x) \approx 0$, already safe):** Challenging only annoys good buyers (`skip 3DS!`).
+* **`Lost Causes` (`score > 90` stolen cards failing OTP too):** Decline immediately rather than wasting 3DS gateway fees!
+
+---
+
+## 155. Adversarial Robustness & Monotonic Constraints (`XGBoost monotone_constraints`)
+
+Real fraudsters test checkout probes interactively (`"card testing"`) looking for model blind spots — for example discovering that adding `$1` or splitting `1` big swipe causes an unregularized tree leaf to dip slightly!
+
+XGBoost enforces domain physics cleanly at tree-split time via **`monotone_constraints`**:
+
+```text
+Example constraint vector on NOVARIS feature slice:
+  [amount_zscore: +1, tx_count_5m: +1, account_age_days: -1, device_trust_score: -1]
+```
+
+During split gain calculation, XGBoost rejects or caps child leaf weights $(w_L^*, w_R^*)$ whenever parent split direction violates $w_R^* \ge w_L^*$ for `+1` monotonic features (`higher 5-min card velocity can NEVER lower fraud probability!`).
+
+---
+
+## 156. Cryptographic Artifact Lineage & Atomic ONNX Hot-Swap Protocol (`Zero Broken Weights`)
+
+When Day 66–69's Airflow DAG promotes a retrained `.onnx` model into `services/fraud-ml`, how do we guarantee C++ ONNX Runtime never loads corrupted bytes or unauthorized weights?
+
+1. **Deterministic Manifest (`model_manifest.json`):** Stores `{run_id, git_sha, training_dataset_hash, pr_auc, brier_score, sha256_onnx}`.
+2. **SHA-256 Digest Verification Before Load:** Before updating the production symlink/alias, an evaluation task computes `hashlib.sha256(onnx_bytes).hexdigest()` and matches MLflow's registered artifact digest cleanly.
+3. **Atomic Directory Swap (`rename` + Double-Buffer Inference Slot):** Go/C++ loads candidate `.onnx` session into an off-thread `Ort::Session` pointer, verifies `10` synthetic golden latency vectors in `<5 ms`, swaps the atomic `std::shared_ptr` / `atomic.Pointer`, and drains in-flight requests cleanly — **zero dropped transactions during nightly updates!**
+
+---
+
+## 157. MLOps Chaos Engineering & Failure Injection Matrix (`5 Nightmare Scenarios Solved`)
+
+| Failure Mode Injected | Detection Signal | Automated Recovery Behavior |
+| :--- | :--- | :--- |
+| **1. PostgreSQL / Disk Full During JSON Write** | `os.write` / `fsync` raises `OSError(ENOSPC)` | `.tmp` file aborts cleanly; **existing `day65_airflow_schedule_report.json` stays 100% intact!** |
+| **2. Cyclic Edit Committed Into `dags/*.py`** | `test_day65_airflow_dags.py` + `DagBag` `import_error` | CI & `DagBag` block broken DAG parse; Kahn `assert_acyclic` raises exact offending edges |
+| **3. Retrained XGBoost Overfits (`PR-AUC` drops `-3%`)** | Paired Bootstrap Gate $Q_{0.025} \le 0$ | Promotion branch skipped; **existing C++ Champion model remains active untouched!** |
+| **4. Feast Redis Offline During Live Checkout** | Go Circuit Breaker trips cleanly (`<2 ms`) | Degrades gracefully to baseline stateless model features without crashing checkout! |
+| **5. Go Gateway Stopped While Analyst Views UI** | TanStack `retry: 0` catches `ECONNREFUSED` | `MlopsConsolePane` renders red **`GATEWAY OFFLINE`** banner honestly — zero fake status! |
+
+---
+
+## 158. Cross-Language Contract Symmetry Matrix (`Python <-> JSON <-> Go <-> TypeScript`)
+
+One of the hardest bugs in polyglot stacks (`Python + Go + TypeScript`) is silent field drift (e.g. camelCase vs snake_case, `null` vs `[]`, integer vs float). Here is the **verified Day 65 field-for-field wire map**:
+
+| Python (`novaris_dag_utils.py`) | Wire JSON (`/v1/mlops/airflow/status`) | Go (`internal/mlops/status.go`) | TypeScript (`novarisApi.ts`) |
+| :--- | :--- | :--- | :--- |
+| `"dag_id": str` | `"dag_id"` | `DagID string` | `dagId: string` |
+| `"schedule": "* * * * *"` | `"schedule"` | `Schedule string` | `schedule: string` |
+| `len(scheduled_runs) > 0` | `"status": "HEALTHY_SCHEDULED" \| "UNRUN"` | `Status string` | `status: 'HEALTHY_SCHEDULED' \| 'UNRUN'` |
+| `len(scheduled_runs)` | `"scheduled_runs_count"` | `ScheduledRunsCount int` | `scheduledRunsCount: number` |
+| `topo_order` (list) | `"topo_order": [...]` (`never null`) | `TopoOrder []string` (`[]string{}`) | `topoOrder: string[]` |
+| `tasks` (`list[dict]`) | `"tasks": [{"task_id", "stage"}]` | `Tasks []TaskNode` (`[]TaskNode{}`) | `tasks: AirflowTaskNode[]` |
+| `recent_runs` (`list`) | `"recent_runs": [...]` | `RecentRuns []RunRecord` (`[]RunRecord{}`) | `recentRuns: AirflowRunRecord[]` |
+
+---
+
+## 159. End-to-End Trace of One Autonomous Nightly Cycle (`From 02:00 UTC Cron to Analyst Screen`)
+
+Follow a single transaction cohort cleanly across all systems we built from Day 1 to Day 65+:
+
+1. **`02:00:00 UTC` (Cron Tick):** PostgreSQL `SKIP LOCKED` lets `airflow-scheduler` claim `novaris_day66_nightly_retraining`, creating `DagRun` `scheduled__2026-12-29T02:00:00+00:00`.
+2. **`02:00:02 UTC` (Kahn + Readiness):** Task `validate_environment` confirms DAG acyclicity (`O(V+E)`), checks PostgreSQL & Feast health.
+3. **`02:00:15 UTC` (Point-in-Time Extract):** Airflow pulls `fraud_reviews` verdicts entered earlier in React's Analyst Triage tab + Feast causal `AS-OF` historical features cleanly avoiding chargeback censoring leakage.
+4. **`02:02:40 UTC` (Train + Calibrate + Register):** Candidate XGBoost trains with `monotone_constraints`, undergoes Platt calibration (`ECE < 0.015`), logs `TreeSHAP` summary + `SHA-256` ONNX manifest to MLflow.
+5. **`02:03:05 UTC` (Statistical Promotion Gate):** Paired Bootstrap (`B=1,000`) confirms $Q_{0.025}(\Delta \text{PR-AUC}) > 0$ AND feature `PSI < 0.25` -> Champion alias updates cleanly and C++ ONNX hot-swaps atomically.
+6. **`02:03:10 UTC` (Atomic Receipt + Live UI):** Task writes `.tmp -> fsync -> os.replace` onto `services/mlops/reports/`, and any engineer viewing [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) sees green **`HEALTHY_SCHEDULED`** telemetry via Go Gateway `/v1/mlops/airflow/status` cleanly!
+
+---
+
+## 160. Master Quantitative Equation Compendium (`25 Essential Formulas Across Phase 5 Day 65`)
+
+| # | Concept / Subsystem | Exact Governing Formula | Practical Engineering Meaning |
+| :---: | :--- | :--- | :--- |
+| **1** | **Kahn Complexity** | $T(V,E) = \Theta(V + E)$ | Linear-time cycle proof before Airflow runs |
+| **2** | **Retry Geometric Expectation** | $\mathbb{E}[\text{Success}] = 1 - (1 - p)^{r + 1}$ | Transient outage survival after $r$ retries |
+| **3** | **Exponential Backoff Wait** | $t_k = \min(t_{\max},\, b \cdot 2^{k-1})$ | Prevents retry stampedes on struggling DBs |
+| **4** | **Little's Law Capacity** | $L = \lambda \cdot W$ | Minimum Airflow worker slots before backlog grows |
+| **5** | **Bayes Optimal Fraud Cutoff** | $p^* = \frac{C_{\text{FP}}}{C_{\text{FP}} + C_{\text{FN}}}$ | True economic threshold (e.g. `~4.5%`, not `50%`) |
+| **6** | **Population Stability Index** | $\text{PSI} = \sum (Q_b - P_b)\ln(Q_b / P_b)$ | Symmetrized KL drift alarm (`>= 0.25` critical) |
+| **7** | **Kullback-Leibler Divergence** | $D_{\text{KL}}(P \parallel Q) = \sum P_b \ln(P_b / Q_b)$ | Directional surprise shift from training baseline |
+| **8** | **Jensen-Shannon Distance** | $d_{\text{JS}} = \sqrt{\frac{1}{2}D_{\text{KL}}(P \parallel M) + \frac{1}{2}D_{\text{KL}}(Q \parallel M)}$ | Bounded finite symmetric drift metric (`[0, sqrt(ln 2)]`) |
+| **9** | **Brier Score** | $\text{BS} = \frac{1}{N}\sum_{i=1}^N (\hat{p}_i - y_i)^2$ | Proper quadratic probability calibration loss |
+| **10** | **Expected Calibration Error** | $\text{ECE} = \sum_{m=1}^M \frac{|B_m|}{N}|\text{acc}(B_m) - \text{conf}(B_m)|$ | Weighted bin reliability gap in probabilities |
+| **11** | **Platt Logistic Scaling** | $\hat{p}_{\text{cal}} = \frac{1}{1 + \exp(a z + b)}$ | Post-hoc margin recalibration after class weighting |
+| **12** | **XGBoost Newton Leaf Weight** | $w_j^* = -\frac{\sum g_i}{\sum h_i + \lambda}$ | Closed-form optimal split step under L2 penalty |
+| **13** | **XGBoost Split Gain** | $\frac{1}{2}\left[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right]-\gamma$ | Criterion deciding whether a tree node splits |
+| **14** | **Lin's Focal Loss** | $\mathcal{L} = -\alpha_t (1 - p_t)^\gamma \ln(p_t)$ | Attenuates easy negatives to focus on borderline fraud |
+| **15** | **TreeSHAP Efficiency Axiom** | $f(x) = \phi_0 + \sum_{j=1}^M \phi_j(x)$ | Additive local feature contributions explaining declines |
+| **16** | **Sigmoid Probability Jacobian** | $\Delta p_j \approx p(1 - p)\phi_j$ | Maps log-odds Shapley contributions into probability shift |
+| **17** | **Feast AS-OF Causality** | $\tau_k \le t_i \;\wedge\; (t_i - \tau_k) \le \text{TTL}$ | Eliminates future-feature data leakage in training |
+| **18** | **McNemar's Error Test** | $\chi^2 = \frac{(|n_{01} - n_{10}| - 1)^2}{n_{01} + n_{10}}$ | Paired statistical test comparing two fraud classifiers |
+| **19** | **Paired Bootstrap Promotion** | $Q_{0.025}(\{\Delta^{(b)}\}_{b=1}^B) > 0$ | Guarantees `95%` confidence improvement before deploy |
+| **20** | **Isolation Forest Anomaly** | $s(x, \psi) = 2^{-\mathbb{E}[h(x)] / c(\psi)}$ | Zero-label structural anomaly score (`-> 1` outlier) |
+| **21** | **Bayesian Beta Shrinkage** | $\hat{\theta}_m = \frac{\alpha_0 + k_m}{\alpha_0 + \beta_0 + n_m}$ | Protects cold-start merchants from noisy $n=2$ bans |
+| **22** | **Kaplan-Meier Maturity** | $\hat{S}(t) = \prod_{t_i \le t}(1 - d_i / n_i)$ | Adjusts for right-censored delayed chargebacks |
+| **23** | **Personalized PageRank Risk** | $\pi^{(k+1)} = (1 - \alpha)\pi^{(k)} P + \alpha s$ | Spreads known fraud risk across shared card-device graphs |
+| **24** | **Split Conformal Guarantee** | $\mathbb{P}(Y_{n+1} \in \mathcal{C}(X_{n+1})) \ge 1 - \alpha$ | Rigorous finite-sample routing into `[30, 70)` triage |
+| **25** | **WCAG Surface Contrast** | $C = \frac{L_1 + 0.05}{L_2 + 0.05} \ge 4.5$ | Accessible dark-mode luminance safety for SOC monitors |
+
+
+
+---
+
+## 161. PostgreSQL Storage Engine Math (`B-Tree` vs `BRIN` Indexes & `pg_stat_statements` Profiling)
+
+Whenever Apache Airflow writes scheduled receipts or Day 66 queries `fraud_reviews` and append-only `ledger_entries` across millions of rows, choosing the right PostgreSQL index structure decides whether an Airflow extract takes `80 ms` vs `45 seconds`:
+
+1. **B-Tree Index (`O(log_B N)` Point Lookups):**
+   With `8 KB` PostgreSQL pages and branching factor $B \approx 300$ keys per internal node, indexing $N = 100{,}000{,}000$ transaction IDs requires tree height:
+
+$$
+h = \lceil \log_{300}(10^8) \rceil = 4 \text{ page reads} \quad (\approx 32\text{ KB I/O!})
+$$
+
+2. **Block Range Index (`BRIN`) for Time-Ordered Append Logs (`100x` Smaller RAM Footprint):**
+   Because payment timestamps and Airflow `logical_date` audit rows append chronologically, physical disk pages correlate tightly with time! Instead of indexing *every* row ID, `BRIN` stores strictly `(min_ts, max_ts)` per `128`-page physical block (`1 MB`), shrinking a `4 GB` timestamp B-Tree down to `40 KB` cleanly in shared buffers:
+
+```sql
+-- Ideal time-window range index for Day 66 Airflow incremental nightly extraction:
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_fraud_reviews_created_brin
+ON fraud_reviews USING BRIN (created_at) WITH (pages_per_range = 64);
+
+-- Inspect slowest queries across Airflow + NOVARIS Gateway via pg_stat_statements:
+SELECT calls,
+       ROUND(total_exec_time::numeric, 2) AS total_ms,
+       ROUND(mean_exec_time::numeric, 2) AS mean_ms,
+       LEFT(query, 90) AS sql_preview
+FROM pg_stat_statements
+ORDER BY mean_exec_time DESC
+LIMIT 10;
+```
+
+---
+
+## 162. Vite 8 Reverse Proxy & Go HTTP Middleware Chaining Architecture
+
+Look closely at [`frontend/vite.config.ts`](../../../frontend/vite.config.ts): Chrome connects to `http://localhost:5173/api/gateway/v1/mlops/airflow/status`, yet Go listens on `:8080/v1/mlops/airflow/status`. How do they meet without CORS headaches?
+
+```text
+Browser (`:5173`)  -->  GET /api/gateway/v1/mlops/airflow/status (Same-Origin -> 0 CORS Preflights!)
+       |
+       v (Vite HTTP Proxy strips `/api/gateway` prefix)
+Go Gateway (`:8080`) --> `SetupServerMux` -> RateLimit / Auth Middleware -> `internal/mlops` -> `200 JSON`
+```
+
+1. **Same-Origin Cookie & CORS Elimination:** Because Vite proxies `/api/gateway` -> `http://127.0.0.1:8080` and `/ws` -> `ws://127.0.0.1:8080`, the browser perceives **one unified origin** (`localhost:5173`), skipping extra `OPTIONS` CORS round-trips entirely during development!
+2. **Nginx Production Parity:** In Phase 6 Docker/Kubernetes production deploys, Nginx serves static compiled `frontend/dist` (`191.57 kB` gzip `echarts-vendor`) and routes `/api/gateway/` cleanly to the Go container using identical path prefixes — zero code differences between dev & prod!
+
+---
+
+## 163. Distributed Circuit Breaker Pattern (`Closed -> Open -> Half-Open` Protecting Sub-12ms Checkout)
+
+Suppose Feast Redis or Fraud-ML (`:8090`) stalls for `2,000 ms` under an upstream GC pause while `1,000 req/s` of live checkouts arrive. Without a **Circuit Breaker**, Go HTTP workers pile up waiting on dead sockets until memory exhausts (`Cascading Failure`).
+
+```text
+                 5 consecutive failures / timeouts
+  [ CLOSED ] ----------------------------------------> [ OPEN (Fail-Fast in 0 ms!) ]
+  (normal calls)                                            |
+       ^                                                    | Cooldown timer expires (e.g. 15s)
+       |      2 consecutive health probes succeed           v
+       +-------------------------------------------- [ HALF-OPEN ]
+                   (rejects back to OPEN cleanly on 1 failure!)
+```
+
+Notice how Day 65's honest Airflow sensor helper `probe_http_endpoint_honest(..., timeout_sec=1.5)` mirrors the exact fail-fast bounded timeout principle: never leave network `urlopen()` calls unbounded without an explicit timeout!
+
+---
+
+## 164. Feature Hashing (`Weinberger Signed Murmur Projection` for High-Cardinality Fraud Keys)
+
+Credit card networks carry millions of unique `merchant_id`, `ip_subnet`, `email_domain`, and `user_agent` tokens. Maintaining a mutable One-Hot lookup dictionary across daily Airflow retraining breaks immediately whenever a brand-new merchant joins tomorrow (`OOV crash`).
+
+The **Hashing Trick** projects arbitrary key string $k$ onto a fixed $D$-dimensional numeric vector ($D = 2^{14} = 16{,}384$) using two independent hashes $h_1(k) \in \{0, \dots, D-1\}$ and sign bit $\xi(k) \in \{-1, +1\}$:
+
+$$
+\phi_i(k) = \sum_{k : h_1(k) = i} \xi(k) \cdot v_k \implies \mathbb{E}\big[\langle \phi(a), \phi(b) \rangle\big] = \langle a, b \rangle \quad (\text{Unbiased Inner Product!})
+$$
+
+Including random sign $\xi(k) \in \{-1, +1\}$ cancels collision bias mathematically to **zero expectation**!
+
+---
+
+## 165. Out-of-Fold Smoothed Target Encoding (`Zero Leakage for MCC & Merchant Categories`)
+
+Replacing categorical `merchant_category_code` (`MCC = 5999` vs `4829` wire transfer) with its global fraud rate leaks the row's own target $y_i$ directly into $X_i$ (`instant overfitting`!). **Out-of-Fold ($K$-Fold) Smoothed Target Encoding** computes the statistic strictly on out-of-fold rows and shrinks small categories toward global fraud prior $\bar{y}$:
+
+$$
+\hat{x}_c^{(-\text{fold}(i))} = \frac{\sum_{j \notin \text{fold}(i),\, c_j = c} y_j + m \cdot \bar{y}}{N_c^{(-\text{fold}(i))} + m}
+$$
+
+where smoothing strength $m \ge 10$ pulls rare merchants (`N_c = 1`) smoothly back toward platform baseline $\bar{y}$, avoiding synthetic noise spikes!
+
+---
+
+## 166. Explainability Modalities (`TreeSHAP Waterfall` vs `Beeswarm` vs `Dependence`)
+
+| Plot Family | Scope | Audience in NOVARIS | Mathematical Identity Displayed |
+| :--- | :--- | :--- | :--- |
+| **Waterfall / Tornado Bar** | Single transaction (`Local`) | **Analyst Triage UI (`Day 61`)** | $\phi_0 + \sum_{j=1}^M \phi_j(x) = z$ exact log-odds breakdown |
+| **Beeswarm Summary** | Holdout validation fold (`Global`) | **MLflow Day 67 Retraining Audit** | Mean $\mathbb{E}[|\phi_j|]$ magnitude + feature-value correlation tint |
+| **SHAP Dependence Plot** | Feature pair $(x_j, x_k)$ | Fraud Research Notebooks (`Phase 4`) | Interaction non-linearity between `tx_velocity_5m` and `amount_z` |
+
+---
+
+## 167. Quantile Regression & Pinball Loss (`Forecasting 95th-Percentile Nightly Fraud Reserves`)
+
+Treasury teams don't just ask for expected *average* daily fraud losses — they must hold liquid capital reserves against worst-case **`95%` Value-at-Risk (`VaR`)** days! Optimizing asymmetric **Pinball (Quantile) Loss** at level $\tau = 0.95$ trains trees or linear models directly to target the upper conditional quantile $Q_{0.95}(Y \mid X)$:
+
+$$
+\rho_\tau(u) = \begin{cases} \tau \cdot u & u \ge 0 \\ (\tau - 1) \cdot u & u < 0 \end{cases}, \qquad u = y - \hat{y}_\tau
+$$
+
+At $\tau = 0.95$, under-predicting ($u > 0$) incurs **`19x`** higher gradient slope ($0.95$ vs $0.05$) than over-predicting, pushing estimates naturally up to the 95th percentile!
+
+---
+
+## 168. C++ ONNX Runtime Execution Engine (`Why Day 66 Exports XGBoost to .onnx`)
+
+Why doesn't Go Gateway invoke `xgboost.Booster.predict()` directly via a Flask API on the checkout hot path?
+1. **Python GIL Serialization Bottleneck:** High-concurrency checkouts under CPython threads contend on the Global Interpreter Lock.
+2. **ONNX Static Graph Fusion (`ORTOptimizationLevel`):** Exporting XGBoost to [`xgb_fraud_baseline_v1.onnx`](../../../services/fraud-ml/models/xgb_fraud_baseline_v1.onnx) runs dead-node elimination, constant folding, and SIMD AVX2/AVX-512 C++ TreeEnsemble traversal, holding inference p99 under `12 ms` cleanly without Python GC pauses!
+
+---
+
+## 169. Apache Kafka Consumer Offsets & PostgreSQL Idempotent Upsert Semantics
+
+Notice why Phase 2–3 Kafka consumers fuel clean Phase 5 Airflow datasets without duplicate training labels:
+* Kafka guarantees **`At-Least-Once`** delivery on partition rebalance (`commitSync` happens *after* DB flush, so crash-restarts replay the last uncommitted offset batch).
+* Downstream PostgreSQL writers guard cleanly with:
+  ```sql
+  INSERT INTO fraud_reviews (tx_id, decision, analyst_id, updated_at)
+  VALUES ($1, $2, $3, NOW())
+  ON CONFLICT (tx_id) DO UPDATE SET decision = EXCLUDED.decision, updated_at = NOW();
+  ```
+* Result: **Exact-Once effective state** (`At-Least-Once transport + Idempotent Storage Key`) feeding nightly Airflow training queries!
+
+---
+
+## 170. Double-Entry Ledger Chargeback Accounting Invariant (`Compensating Entries, Zero Deletes`)
+
+Financial ledgers NEVER execute `DELETE FROM ledger_entries WHERE tx_id = ...` when an analyst marks a settlement as **`CONFIRMED_FRAUD`**. Why?
+Because accounting law (`GAAP / SOX`) mandates immutability:
+
+$$
+\sum_{\text{all } e \in \text{ledger}} \big(\text{Credit}(e) - \text{Debit}(e)\big) \equiv 0 \quad \text{at EVERY instant } t
+$$
+
+Instead of erasing history, a fraud reversal appends a **paired compensating credit/debit entry** transferring funds from `settlement_escrow` back into `chargeback_reserve`, preserving `100%` reconstructible audit lineage for Day 66 retraining labels!
+
+---
+
+## 171. Airflow Exception Semantics (`AirflowException` vs `AirflowSkipException` vs `AirflowFailException`)
+
+Not all task failures should retry blindly! Picking the wrong exception class wastes hours of compute or triggers bogus PagerDuty pages:
+
+| Exception Class | Immediate Task State | Triggers Retries? | Downstream `ALL_SUCCESS` Impact | Ideal NOVARIS Use Case |
+| :--- | :--- | :---: | :--- | :--- |
+| **`AirflowException`** (or `RuntimeError`) | `up_for_retry` -> `failed` | **Yes** (`retries=2`) | Downstream marked `upstream_failed` | Transient DB timeout, temporary HTTP `503` |
+| **`AirflowSkipException`** | `skipped` (`pink`) | **No** | Downstream `ALL_SUCCESS` skips cleanly | Zero new `fraud_reviews` rows tonight — normal empty partition! |
+| **`AirflowFailException`** | **`failed` immediately** | **NO (`0` retries)** | Downstream halts cleanly | Invalid model signature (`SHA-256` mismatch!) or cycle error! |
+
+---
+
+## 172. Concurrency Models Across NOVARIS (`Python GIL` vs `asyncio` vs `Multiprocessing` vs `Go Goroutines`)
+
+| Runtime Mechanism | Parallelism Type | Memory / Switch Cost | Best Workload Fit Inside NOVARIS |
+| :--- | :--- | :---: | :--- |
+| **Python `threading`** | Concurrent I/O only (`GIL` locks CPU!) | ~8 MB stack | Never scales heavy NumPy/XGBoost across cores |
+| **Python `asyncio`** | Single-thread cooperative event loop | Bytes per coroutine | Airflow **`Triggerer`** deferrable sensors (`1,000+` concurrent HTTP/SQL polls) |
+| **Python `multiprocessing`** | True multi-core OS processes | Full copy-on-write fork | Airflow `LocalExecutor` tasks & `n_jobs=-1` tree building |
+| **Go Goroutines (`G-M-P`)** | Multi-core preemptive + `epoll` | **`2 KB`** initial stack | Go Gateway `:8080` WebSocket Hub, Checkout proxy & `internal/mlops` API! |
+
+---
+
+## 173. Unified Pure-Python Sandbox (`Signed Feature Hashing + Smoothed Target Encoding + Pinball Loss`)
+
+Run this self-contained educational Python 3.10+ script cleanly from any terminal to see all three ML techniques execute side-by-side:
+
+```python
+import hashlib
+import math
+
+# 1. Signed Feature Hashing (zero OOV dictionary crash!)
+def signed_feature_hash(tokens: list[str], dim: int = 32) -> list[float]:
+    vec = [0.0] * dim
+    for tok in tokens:
+        digest = hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest()
+        h = int.from_bytes(digest[:4], "little") % dim
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        vec[h] += sign
+    return vec
+
+# 2. Out-of-Fold Smoothed Target Encoding (prevents target leakage!)
+def oof_smoothed_target_encode(categories: list[str], y: list[int], m: float = 10.0) -> list[float]:
+    n = len(y)
+    global_mean = sum(y) / n
+    encoded = []
+    for i in range(n):
+        # Leave-one-out / out-of-fold exclusion ensures y[i] NEVER leaks into encoded[i]!
+        cat = categories[i]
+        sum_other = sum(y[j] for j in range(n) if j != i and categories[j] == cat)
+        cnt_other = sum(1 for j in range(n) if j != i and categories[j] == cat)
+        encoded.append(round((sum_other + m * global_mean) / (cnt_other + m), 4))
+    return encoded
+
+# 3. Quantile Pinball Loss (VaR 95th-percentile reserve evaluation!)
+def pinball_loss(y_true: list[float], y_pred: list[float], tau: float = 0.95) -> float:
+    total = 0.0
+    for y, yh in zip(y_true, y_pred):
+        u = y - yh
+        total += tau * u if u >= 0.0 else (tau - 1.0) * u
+    return total / len(y_true)
+
+if __name__ == "__main__":
+    hv = signed_feature_hash(["mcc=4829", "device=emu_x99", "bin=411111"], dim=16)
+    cats = ["GAMING", "GAMING", "WIRE", "WIRE", "GROCERY", "GAMING"]
+    labels = [1, 0, 1, 1, 0, 0]
+    te = oof_smoothed_target_encode(cats, labels, m=4.0)
+    pb = pinball_loss([120.0, 450.0, 900.0], [150.0, 400.0, 820.0], tau=0.95)
+    print("Non-zero hashed indices:", [(i, v) for i, v in enumerate(hv) if v != 0.0])
+    print("OOF Smoothed Target Encodings:", te)
+    print(f"95th-Percentile Reserve Pinball Loss = ${pb:.2f}")
+```
+
+---
+
+## 174. Kubernetes `CronJob` vs Airflow `KubernetesExecutor` (`Phase 6 Cloud Scaling Bridge`)
+
+| Criterion | Raw K8s `CronJob` | Airflow `KubernetesExecutor` | Why Day 65 Airflow Scales Cleanly Into Phase 6 |
+| :--- | :--- | :--- | :--- |
+| **Multi-Step Fan-Out/In** | Single container script only | Native DAG across independent Pods | `feast_export` (CPU) passes receipt to `xgb_train` (High-RAM Pod) seamlessly |
+| **Retry & Backfill UX** | Must inspect `kubectl get jobs` manually | Web UI Gantt, click `Clear Task`, automatic logs | Analysts inspect failures graphically without cluster SSH |
+| **Dependency Isolation** | One container | **Custom Pod image per task (`pod_override`)** | Go CLI audit & PyTorch GPU trainer never clash in the same container! |
+
+---
+
+## 175. Prometheus & OpenTelemetry Latency Histograms (`Why Bucket Averages Lie & DDSketch/HDR Wins`)
+
+Measuring Checkout + Fraud inference `p99` accurately cannot be done by averaging pre-computed node averages (`mean(p99) != global p99`!). Production telemetry uses:
+1. **Prometheus Log-Linear Histogram Buckets (`le="0.005", "0.012", "0.025", "0.050"`):** Aggregatable across pods via `histogram_quantile(0.99, sum(rate(fraud_score_latency_seconds_bucket[5m])) by (le))`.
+2. **HdrHistogram / DDSketch Bounded Error:** Keeps memory constant while measuring microsecond tails across Day 60's ECharts latency telemetry panel (`<12 ms` SLA monitoring)!
+
+---
+
+## 176. Safe Production Rollout Progression (`Shadow Dark Launch -> Canary 5% -> Full 100% Swap`)
+
+Before a Day 66–69 retrained `.onnx` model takes full checkout traffic:
+1. **Stage 1 — Shadow (`Dark Launch`):** Production checkout mirrors async copy to Candidate model (`0%` customer decision impact; logs agreement vs Champion!).
+2. **Stage 2 — Canary (`5%` Randomized Traffic Bucket):** Monitored closely by `Visa VAMP` bps + latency SLA (`<12 ms`).
+3. **Stage 3 — Blue-Green Instant Atomic Swap (`100%`):** Only after statistical promotion gates clear cleanly; one click or automated Day 69 Drift Rollback reverts instantly back to immutable Champion hash!
+
+---
+
+## 177. Why Classic Gini Feature Importance (`MDI`) Misleads Fraud Engineers vs `TreeSHAP`
+
+| Importance Method | Correlated Feature Bias | Continuous vs Categorical Cardinality Bias | Local Per-Transaction Explanation? |
+| :--- | :--- | :---: | :---: |
+| **MDI (`Gini / Gain`)** | Splits importance capriciously (`50/50`) across twins | **Severely inflates noisy high-cardinality IDs!** | No (Global only) |
+| **Permutation Importance** | Drops artificially when redundant twin remains | Unbiased on holdout set | No (Global only) |
+| **Lundberg `TreeSHAP`** | Axiomatically satisfies **Symmetry & Efficiency** | Consistent across cardinalities | **Yes — Exact per-row $\phi_j$!** |
+
+---
+
+## 178. Verified Contract Walkthrough of [`novaris_dag_utils.py`](../../../services/mlops/airflow/dags/novaris_dag_utils.py)
+
+Inspecting lines `1–190` directly confirms four clean architectural pillars reusable across every upcoming Day 66–69 DAG:
+1. **`resolve_repo_root()`:** Resolves repository root identically across Windows paths, WSL2 `/mnt/c/...`, and Docker mounts (honoring optional `NOVARIS_REPO_ROOT` override cleanly before scanning parent `services/` & `frontend/`).
+2. **`verify_dag_is_acyclic(edges, nodes)`:** Executes Kahn's $O(V + E)$ topological sweep (`deque` + `in_degree`), validates every endpoint exists in `nodes`, and raises descriptive `ValueError` naming any remaining cyclic tasks!
+3. **`check_storage_and_model_contracts(repo_root)`:** Audits real files (`services/fraud-ml/app/main.py`, `feature_store.yaml`, `xgb_fraud_baseline_v1.onnx`, `migrations/*.sql`, `services/gateway/main.go`) cleanly inside the task body rather than module parse time.
+4. **`probe_http_endpoint_honest(name, url, timeout_sec=1.5)` & `write_schedule_heartbeat_report(...)`:** Surfaces real HTTP reachability (`reachable: False` when offline — zero mocks!) and persists atomic receipts into [`resolve_mlops_reports_dir()`](../../../services/mlops/reports).
+
+---
+
+## 179. 20 Practical Code-Tracing & Mathematical Debugging Exercises (`Test Yourself`)
+
+Trace each prompt mentally first, then check the concise answer right beside it:
+
+1. **Trace:** Graph `A -> B`, `B -> C`, `C -> B`. What does `verify_dag_is_acyclic` raise? -> **`ValueError` naming remaining cyclic nodes `['B', 'C']`.**
+2. **Trace:** DAG has `start_date = 2026-12-01`, `schedule = "0 2 * * *"`, `catchup=False`. Started Dec 28. How many backdated runs fire immediately? -> **`0` old runs; only current/next tick fires cleanly.**
+3. **Trace:** `probe_http_endpoint_honest` hits stopped port `:8090`. Does it raise an exception crashing the DAG? -> **No; catches `URLError`/`OSError`, returns `reachable: False, http_status: 0` cleanly.**
+4. **Trace:** Fraud costs `$380` FN, false decline costs `$20` FP. Compute Bayes cutoff $p^*$. -> **$20 / (20 + 380) = 0.050$ (`5.0%`).**
+5. **Trace:** `PSI` across 5 equal baseline bins (`0.20` each) shifts one bin to `0.50` while another drops to `0.05`. Is traffic stable? -> **No (`PSI >> 0.25` critical shift!).**
+6. **Trace:** XGBoost node has $G_L = -2.0, H_L = 4.0, \lambda = 1.0$. What optimal leaf update $w_L^*$ applies? -> **$-(-2.0)/(4.0 + 1.0) = +0.40$ log-odds!**
+7. **Trace:** Candidate model wins `+0.0005` PR-AUC, but Paired Bootstrap `Q_0.025 = -0.008`. Should Airflow promote? -> **No (`95% CI` crosses zero -> Retain Champion!).**
+8. **Trace:** Chrome opens `MlopsConsolePane` while Go Gateway is offline (`ECONNREFUSED`). Does `useMlopsAirflowStatusQuery` stall 3 retries? -> **No (`retry: 0` renders `GATEWAY OFFLINE` instantly).**
+9. **Trace:** Go `InspectAirflowStatus` runs on a fresh clone with DAG present and no JSON report yet. What `Status` returns? -> **`"UNRUN"` with empty slice `[]`, NEVER `null` and NEVER fake green!**
+10. **Trace:** Running `SequentialExecutor` in WSL2 without exporting `~/.venvs/novaris-airflow/bin` on `$PATH`. Result? -> **DagBag parses fine, then `airflow tasks run` fails to locate binary!**
+11. **Trace:** Switching a Sensor from `mode="poke"` to `mode="reschedule"`. Effect on worker slots? -> **Releases slot between `poke_interval` checks, eliminating starvation deadlock!**
+12. **Trace:** `1,000`-row cluster uses Isolation Forest with `E[h(x)] = 2.0` and `c(256) = 10.17`. Anomaly score? -> **$2^{-2.0 / 10.17} \approx 0.873$ (`high anomaly!`).**
+13. **Trace:** Cold merchant has `n=1, k=1` under `Beta(1, 199)` prior. Shrunk Bayesian fraud estimate? -> **$(1 + 1)/(200 + 1) = 0.995\%$ (`protects onboarding`).**
+14. **Trace:** Transaction occurred `1` day ago with no chargeback yet; Kaplan-Meier $\hat{S}(1) = 0.92$. Revealed maturity fraction? -> **$1 - 0.92 = 0.08$ (`92%` of eventual disputes haven't matured!).**
+15. **Trace:** Why do we replace `pickle` XComs with JSON + Parquet/Arrow URIs? -> **Eliminates Python pickle RCE gadget execution AND keeps Metadata DB fast!**
+16. **Trace:** Conformal quantile $\hat{q} = 0.72$, new score $\hat{p}_1 = 0.50$. Which labels enter $\mathcal{C}(x)$? -> **Both `0.50 <= 0.72` and `0.50 <= 0.72` hold -> `{0, 1}` routes directly to Analyst Triage!**
+17. **Trace:** `scale_pos_weight = 99` trained XGBoost cleanly. Can raw `predict_proba()` be plugged directly into $p^* = C_{\text{FP}}/(C_{\text{FP}}+C_{\text{FN}})$? -> **No! Must Platt-calibrate raw margins first (`ECE` check)!**
+18. **Trace:** Adding `echarts/core` MLOps duration charts later — will `echarts-vendor` jump above `191.57 kB`? -> **Only if importing unregistered new module charts; `BarChart`/`LineChart` are already compiled inside!**
+19. **Trace:** What happens if `fsync` + `os.replace` aborts before swap due to disk full? -> **`.tmp` fails cleanly; previous verified `day65_airflow_schedule_report.json` stays uncorrupted!**
+20. **Trace:** Why run `dag_run WHERE run_type = 'scheduled'` instead of counting `airflow dags test`? -> **Only `scheduled` proves real autonomous Scheduler cron execution end-to-end!**
+
+---
+
+## 180. Complete 180-Section Phase 5 Day 65 Reference Closure
+
+With **180 structured technical sections, 225 worked drills, and 225 rapid-recall flashcards**, [`Day_65_Action_Log.md`](file:///C:/Users/Tokachichu%20SriCharan/OneDrive/Documents/GitHub/novaris/bin/Daily_Actions/Phase_5_Frontend_MLOps/Day_65_Action_Log.md) serves as an end-to-end self-contained textbook covering **distributed Apache Airflow orchestration, Linux/WSL2/Docker container internals, atomic Go Gateway API adapters, React 19 Fiber + TanStack Query + Apache ECharts engineering, and graduate-level quantitative Fraud ML & financial domain governance** — ready cleanly for **Day 66 (`Nightly Retraining DAG`)**!
 ---
 
 ## 33. Day 65 Final Readiness Certification Matrix & Sign-Off Seal
