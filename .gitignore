@@ -59,6 +59,10 @@ services/fraud-ml/feature_repo/data/*.db
 services/fraud-ml/feature_repo/data/*.db-*
 services/fraud-ml/feature_repo/.feastignore
 
+# MLflow Local Runtime SQLite DB & Artifact Blobs (rebuilt cleanly via cli_mlflow_registry / Airflow)
+services/mlops/mlflow/mlflow.db*
+services/mlops/mlflow/artifacts/
+
 # Node & Frontend
 node_modules/
 npm-debug.log*
