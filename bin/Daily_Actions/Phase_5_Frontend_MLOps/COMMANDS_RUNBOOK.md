@@ -1665,9 +1665,79 @@ git log -n 16 --oneline
 
 ---
 
-## 11. Day 67 — MLflow Model Registry & Run Comparison `[Pending]`
+## 11. Day 67 — MLflow Model Registry & Run Comparison
 
-*MLflow tracking server startup (`:5000`), experiment logging, and version promotion commands will be added here on Day 67.*
+### 11.1 One-Command End-to-End Day 67 Certification (Windows PowerShell + WSL2)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\scripts\mlops\verify_day67_mlflow.ps1
+# Expected final signature: DAY_67_MLFLOW_REGISTRY_VERIFIED
+```
+
+### 11.2 Standalone MLflow Tracking Sync, CLI Promotion & Live UI Server (`:5000`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run Day 67 MLflow Tracking, Version Comparison & Gate Block Pytest Suite
+.\.venv\Scripts\pytest.exe -v tests/test_day67_mlflow_registry.py
+
+# 2. Seed / Sync ACID SQLite Model Registry (v1 @production, v2 @staging, v3 @challenger)
+.\.venv\Scripts\python.exe -m app.cli_mlflow_registry --run-id "manual__cli_day67"
+
+# 3. Optional: Launch Live MLflow Tracking & Registry UI on http://127.0.0.1:5000
+.\.venv\Scripts\mlflow.exe ui `
+  --backend-store-uri "sqlite:///C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/mlflow.db" `
+  --default-artifact-root "file:///C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/artifacts" `
+  --port 5000
+```
+
+### 11.3 Query SQLite Model Registry & Compare Versions Programmatically
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "from mlflow.tracking import MlflowClient; from app.mlflow_registry import resolve_mlflow_paths, compare_registered_versions; uri, _, _ = resolve_mlflow_paths(); c = MlflowClient(uri); print('Registered:', c.get_registered_model('novaris-fraud-xgb-onnx').aliases); print(compare_registered_versions(tracking_uri=uri, registered_model_name='novaris-fraud-xgb-onnx', champion_version=1, candidate_version=2))"
+```
+
+### 11.4 WSL2 Apache Airflow `2.10.4` MLflow Sync DAG (`DagBag` + `airflow dags test`)
+
+```powershell
+$RepoWsl = "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris"
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "$RepoWsl/services/mlops/airflow/tests/test_day67_mlflow_dags.py"
+
+@'
+set -euo pipefail
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export AIRFLOW_HOME="/tmp/novaris_airflow_d67_home"
+export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d67_home/airflow.db"
+mkdir -p "$AIRFLOW_HOME"
+airflow db migrate >/dev/null
+airflow dags test novaris_day67_mlflow_registry_sync
+'@ | wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
+```
+
+### 11.5 Go Gateway `/v1/mlops/mlflow/registry` & React 19 UI + Vite Bundle Verification
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay6(5|6|7)" .
+
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck; npm run test; npm run build
+# Expected: 9 test files, 37 passed (37), echarts-vendor LOCKED at 191.57 kB gzip (+0 kB)!
+```
+
+### 11.6 Containerized MLflow Server via Docker Compose
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops"
+docker compose -f docker-compose.mlflow.yml up -d
+# MLflow UI live on http://127.0.0.1:5000
+```
 
 ---
 
