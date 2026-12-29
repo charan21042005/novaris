@@ -1153,8 +1153,10 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	mux.HandleFunc("/v1/checkout/presets", checkoutPresetsHandler())
 	mux.HandleFunc("/v1/checkout/simulate", checkoutSimulateHandler(fullPipeline))
 
-	// 2f. Day 65 Closed-Loop MLOps & Apache Airflow Schedule Inspection Route:
-	mux.HandleFunc("/v1/mlops/airflow/status", mlops.NewAirflowStatusHandler(mlops.ResolveRepoRootFromWD()))
+	// 2f. Day 65-66 Closed-Loop MLOps & Apache Airflow Schedule Inspection Routes:
+	repoRoot := mlops.ResolveRepoRootFromWD()
+	mux.HandleFunc("/v1/mlops/airflow/status", mlops.NewAirflowStatusHandler(repoRoot))
+	mux.HandleFunc("/v1/mlops/retraining/status", mlops.NewRetrainingStatusHandler(repoRoot))
 
 	return loggingMiddleware(mux)
 }
