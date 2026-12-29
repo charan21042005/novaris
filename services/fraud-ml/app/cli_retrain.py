@@ -5,6 +5,22 @@
 # USAGE: python -m app.cli_retrain [--run-id scheduled__...] [--json]
 # PURPOSE: Entrypoint Invoked Both by Humans AND Apache Airflow Task 4 Subprocess
 # ==============================================================================
+#
+# 📚 BEGINNER ARCHITECTURE PRIMER — WHY WRAP RETRAINING BEHIND A STANDALONE CLI?
+#    1. Runtime Isolation (Slim Airflow Container vs Heavy ML Environment):
+#       Apache Airflow schedules DAGs inside a lightweight Python/SQLAlchemy
+#       environment that intentionally omits heavy C++ ML dependencies (`xgboost`,
+#       `scikit-learn`, `onnxruntime`). Exposing `app.cli_retrain` cleanly lets
+#       Airflow Task 4 invoke `services/fraud-ml/.venv` over a narrow CLI boundary!
+#    2. Zero-Copy Machine Handoff (`--json`):
+#       Passing `--json` prints strictly one valid JSON payload onto `stdout`,
+#       enabling Apache Airflow Python `subprocess.run(...)` callers to deserialize
+#       exact calibration, `PR-AUC`, and `.onnx` SHA-256 digests directly into XCom!
+#    3. Reproducibility Parity:
+#       Every parameter (`--run-id`, `--logical-date`, `--min-labels`, `--n-estimators`)
+#       is parameterized explicitly so local human debugging reproduces overnight
+#       Airflow runs bit-for-bit!
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -18,6 +34,7 @@ from app.retrain_pipeline import run_closed_loop_retraining
 
 
 def _default_repo_root() -> Path:
+    """Resolve NOVARIS root reliably even when WSL2 strips `/mnt/...` env vars cleanly."""
     # `<repo>/services/fraud-ml/app/cli_retrain.py` -> parents[3] == `<repo>`
     env_val = os.environ.get("NOVARIS_REPO_ROOT", "").strip()
     if env_val and Path(env_val).exists():
@@ -26,15 +43,18 @@ def _default_repo_root() -> Path:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
+    """Define explicit CLI flags shared identically by human operators and Airflow Task 4."""
     parser = argparse.ArgumentParser(
         description="NOVARIS Day 66 Closed-Loop XGBoost + ONNX Retraining CLI"
     )
+    # Airflow stamps `scheduled__<iso>` or `manual__<iso>` for idempotent receipt dedup:
     parser.add_argument(
         "--run-id",
         type=str,
         default="manual__day66_cli",
         help="Airflow or CLI execution identifier (`scheduled__...` or `manual__...`).",
     )
+    # DataInterval UTC anchor recorded alongside each historical candidate run:
     parser.add_argument(
         "--logical-date",
         type=str,
@@ -47,12 +67,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default="novaris_day66_nightly_retraining",
         help="Airflow DAG identifier stamped inside JSON receipt.",
     )
+    # Allow CI verifiers to override cron `0 2 * * *` -> `* * * * *` via environment cleanly:
     parser.add_argument(
         "--schedule",
         type=str,
         default=os.environ.get("NOVARIS_DAY66_SCHEDULE", "0 2 * * *"),
         help="Cron expression associated with the retraining schedule.",
     )
+    # Data-quality floor protecting candidate fits against degenerate tiny cohorts:
     parser.add_argument(
         "--min-labels",
         type=int,
@@ -65,6 +87,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=120,
         help="Candidate XGBoost boosting tree count.",
     )
+    # Pure-JSON stdout mode lets Airflow capture typed metrics without ANSI/banner parsing:
     parser.add_argument(
         "--json",
         action="store_true",
@@ -74,11 +97,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Orchestrate Day 66 label ingestion, gated XGB training, calibration & ONNX compile."""
     args = build_arg_parser().parse_args(argv)
     repo_root = _default_repo_root()
+    # Best-effort live endpoints: offline ports safely degrade without injecting fake labels:
     gw_url = os.environ.get("NOVARIS_GATEWAY_URL", "http://127.0.0.1:8080")
     pg_dsn = os.environ.get("NOVARIS_POSTGRES_DSN") or os.environ.get("DATABASE_URL")
 
+    # Execute end-to-end zero-leakage pipeline (`random_state=46` holdout barrier):
     report = run_closed_loop_retraining(
         repo_root=repo_root,
         run_id=args.run_id,

@@ -6,6 +6,19 @@
 #          Quality Gate Short-Circuiting, Zero-Leakage XGBoost Retraining,
 #          Brier/ECE Calibration, Candidate `.onnx` ORT Parity & Atomic Receipts!
 # ==============================================================================
+#
+# 📚 TESTING STRATEGY FOR BEGINNERS (`4 Critical Production Invariants`):
+#    1. Multi-Source Precedence & `PENDING` Rejection:
+#       Verifies live Go Gateway verdicts overwrite stale archive JSONL rows on
+#       shared `tx_id`, while unreviewed `PENDING` queue items never leak into training!
+#    2. Quality-Gate Fail-Safe (`SKIPPED_INSUFFICIENT_LABELS`):
+#       Proves empty cohorts skip safely BEFORE spending CPU or emitting artifacts.
+#    3. Probability Calibration Mathematical Sanity:
+#       Validates `compute_expected_calibration_error()` hits `0.0` on exact bins.
+#    4. End-to-End XGBoost -> C++ ONNX Parity (`<= 1e-5`):
+#       Runs an isolated `tmp_path` candidate retrain atop the genuine 48-row
+#       `verified_fraud_reviews.jsonl` and asserts ORT agreement & receipt format.
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -29,6 +42,7 @@ def _repo_root() -> Path:
 
 def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_path: Path):
     """Prove Gateway `/v1/triage/queue` skips `PENDING` and overrides archived JSONL cleanly."""
+    # Step 1: Seed archived JSONL snapshot marking `tx-001` initially FALSE_POSITIVE:
     jsonl = tmp_path / "reviews.jsonl"
     raw = {col: 0.0 for col in ["Time", *[f"V{i}" for i in range(1, 29)], "Amount"]}
     raw["Amount"] = 125.0
@@ -46,6 +60,8 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
         encoding="utf-8",
     )
 
+    # Step 2: Boot an in-process HTTP server mimicking Go Gateway `/v1/triage/queue`
+    # returning a newer `CONFIRMED_FRAUD` verdict on `tx-001` plus an unreviewed `PENDING` item:
     class MockTriageHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             payload = {
@@ -76,6 +92,7 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
         server.shutdown()
         server.server_close()
 
+    # Step 3: Verify deduplication kept exactly 1 resolved row and excluded PENDING:
     assert counts["jsonl_rows"] == 1
     assert counts["gateway_triage_rows"] == 1  # PENDING filtered out!
     assert len(records) == 1  # Deduplicated by tx_id cleanly!
@@ -84,6 +101,7 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
 
 def test_label_quality_gate_skips_safely_when_insufficient_labels(tmp_path: Path):
     """Prove empty/tiny feedback cohorts return SKIPPED_INSUFFICIENT_LABELS cleanly."""
+    # Empty JSONL + unreachable Gateway -> 0 labels -> gate MUST short-circuit cleanly:
     empty_jsonl = tmp_path / "empty.jsonl"
     empty_jsonl.write_text("", encoding="utf-8")
 
@@ -135,6 +153,7 @@ def test_closed_loop_retraining_trains_candidate_and_exports_verified_onnx(tmp_p
         n_estimators=40,
     )
 
+    # Assert full lifecycle artifacts: candidate weights, `.onnx`, `.onnx.meta.json`, parity & receipt:
     assert report.status == "RETRAINED_CANDIDATE_READY"
     assert report.run_type == "scheduled"
     assert report.verified_labels.total_verified_rows == 48
@@ -150,6 +169,7 @@ def test_closed_loop_retraining_trains_candidate_and_exports_verified_onnx(tmp_p
     assert (models_out / "xgb_fraud_candidate_day66.onnx").exists()
     assert (models_out / "xgb_fraud_candidate_day66.onnx.meta.json").exists()
 
+    # Confirm receipt persisted atomically with `scheduled_runs_count == 1`:
     persisted = json.loads(report_path.read_text(encoding="utf-8"))
     assert persisted["scheduled_runs_count"] == 1
     assert persisted["status"] == "RETRAINED_CANDIDATE_READY"

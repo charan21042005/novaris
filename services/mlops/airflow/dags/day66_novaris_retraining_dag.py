@@ -87,7 +87,9 @@ DAG_TASK_STAGES = [
 def run_verify_retraining_topology(run_id: str = "manual__day66", logical_date: str = "") -> dict[str, Any]:
     """Task 1: Prove Kahn O(V+E) acyclicity & verify target `fraud-ml` Python binary."""
     root = resolve_repo_root()
+    # Formal graph proof BEFORE touching any files or subprocesses:
     topo_order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
+    # Locate the isolated `fraud-ml` interpreter holding XGBoost/scikit-learn/ORT:
     py_bin = resolve_fraud_ml_python(root)
     return {
         "dag_id": DAG_ID,
@@ -103,6 +105,7 @@ def run_verify_retraining_topology(run_id: str = "manual__day66", logical_date: 
 def run_collect_verified_labels() -> dict[str, Any]:
     """Task 2: Count & validate real verified `fraud_reviews` inputs before compute."""
     root = resolve_repo_root()
+    # Keep pre-flight lightweight inside Airflow's slim venv (stdlib JSON + urllib only!):
     gw_url = os.environ.get("NOVARIS_GATEWAY_URL", "http://127.0.0.1:8080")
     return inspect_verified_reviews_count(repo_root=root, gateway_url=gw_url)
 
@@ -115,6 +118,7 @@ def run_validate_label_quality_gate(
     pos = int(label_summary.get("confirmed_fraud_count", 0))
     neg = int(label_summary.get("false_positive_count", 0))
 
+    # Require minimum volume AND non-trivial class representation before XGBoost fitting:
     passed = total >= min_total and pos >= min_pos and neg >= min_neg
     reason = "GATE_PASSED" if passed else f"INSUFFICIENT_VERIFIED_LABELS(total={total},pos={pos},neg={neg})"
     return {**label_summary, "gate_passed": passed, "gate_reason": reason}
@@ -193,6 +197,7 @@ def run_emit_retraining_schedule_report(
     reports_dir = resolve_mlops_reports_dir(root)
     report_path = reports_dir / "day66_retraining_report.json"
 
+    # Re-read base receipt emitted by `cli_retrain` cleanly and stamp canonical DAG metadata:
     doc: dict[str, Any] = {}
     if report_path.exists():
         doc = json.loads(report_path.read_text(encoding="utf-8"))
@@ -207,6 +212,7 @@ def run_emit_retraining_schedule_report(
     doc["sha256_verified"] = bool(sha_payload.get("verified", False))
     doc["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
 
+    # Atomic temp swap avoids partial JSON reads by concurrent Go Gateway `/v1/mlops/retraining/status`:
     tmp_path = reports_dir / "day66_retraining_report.json.tmp"
     tmp_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     tmp_path.replace(report_path)
