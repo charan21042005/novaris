@@ -19,7 +19,7 @@ DAGS_DIR = pathlib.Path(__file__).resolve().parents[1] / "dags"
 if str(DAGS_DIR) not in sys.path:
     sys.path.insert(0, str(DAGS_DIR))
 
-from day65_novaris_heartbeat_dag import (  # noqa: E402
+from day65_novaris_heartbeat_dag import (  # type: ignore[import-not-found]  # noqa: E402
     DAG_EDGES,
     DAG_ID,
     DAG_NODES,
@@ -29,7 +29,7 @@ from day65_novaris_heartbeat_dag import (  # noqa: E402
     run_emit_schedule_heartbeat_report,
     run_validate_environment,
 )
-from novaris_dag_utils import (  # noqa: E402
+from novaris_dag_utils import (  # type: ignore[import-not-found]  # noqa: E402
     build_novaris_default_args,
     probe_http_endpoint_honest,
     resolve_repo_root,

@@ -19,7 +19,7 @@ DAGS_DIR = pathlib.Path(__file__).resolve().parents[1] / "dags"
 if str(DAGS_DIR) not in sys.path:
     sys.path.insert(0, str(DAGS_DIR))
 
-from day66_novaris_retraining_dag import (  # noqa: E402
+from day66_novaris_retraining_dag import (  # type: ignore[import-not-found]  # noqa: E402
     DAG_EDGES,
     DAG_ID,
     DAG_NODES,
@@ -29,7 +29,7 @@ from day66_novaris_retraining_dag import (  # noqa: E402
     run_validate_label_quality_gate,
     run_verify_retraining_topology,
 )
-from novaris_dag_utils import (  # noqa: E402
+from novaris_dag_utils import (  # type: ignore[import-not-found]  # noqa: E402
     inspect_verified_reviews_count,
     resolve_fraud_ml_python,
     resolve_repo_root,

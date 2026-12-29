@@ -18,7 +18,7 @@ DAGS_DIR = pathlib.Path(__file__).resolve().parents[1] / "dags"
 if str(DAGS_DIR) not in sys.path:
     sys.path.insert(0, str(DAGS_DIR))
 
-from day67_novaris_mlflow_registry_dag import (  # noqa: E402
+from day67_novaris_mlflow_registry_dag import (  # type: ignore[import-not-found]  # noqa: E402
     DAG_EDGES,
     DAG_ID,
     DAG_NODES,
@@ -27,7 +27,7 @@ from day67_novaris_mlflow_registry_dag import (  # noqa: E402
     run_emit_mlflow_registry_schedule_report,
     run_verify_mlflow_dag_topology,
 )
-from novaris_dag_utils import verify_dag_is_acyclic  # noqa: E402
+from novaris_dag_utils import verify_dag_is_acyclic  # type: ignore[import-not-found]  # noqa: E402
 
 
 def test_day67_kahn_topological_order_and_cycle_rejection():
