@@ -1,0 +1,32 @@
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: CLOSED-LOOP MLOPS & EXPERIMENT REGISTRY (Phase 5, Day 67: MLflow)
+# FILE: services/mlops/docker-compose.mlflow.yml
+# PURPOSE: Reproducible Standalone MLflow Tracking Server & Model Registry UI
+# ==============================================================================
+#
+# 📚 ARCHITECTURAL PRIMER — WHY USE SQLITE / POSTGRES + ARTIFACT STORE FOR MLFLOW?
+#    File-only `./mlruns` mode in MLflow can log basic params/metrics, BUT it
+#    CANNOT run the formal MLflow **Model Registry** (`register_model`, aliases
+#    `production` / `staging`, version lineage, or atomic stage promotion!).
+#    Backing `--backend-store-uri` with transactional SQLite (`mlflow.db`) or
+#    PostgreSQL unlocks full ACID-compliant Model Version Registration & Search,
+#    serving the live MLflow Registry UI cleanly on http://127.0.0.1:5000!
+# ==============================================================================
+
+services:
+  novaris-mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.22.5
+    container_name: novaris-mlflow-registry
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow:/opt/novaris/mlflow
+      - ../fraud-ml/models:/opt/novaris/models:ro
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////opt/novaris/mlflow/mlflow.db
+      --default-artifact-root /opt/novaris/mlflow/artifacts

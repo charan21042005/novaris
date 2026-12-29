@@ -70,4 +70,9 @@ shap>=0.46.0,<1.0.0
 # Declarative Feature Repository (`feature_repo/`) unifying Apache Parquet point-in-time
 # historical training retrieval with materialized Online Store serving (`pyarrow` + `feast`):
 feast>=0.60.0,<1.0.0
-pyarrow>=15.0.0
+pyarrow>=15.0.0,<20.0.0
+
+# --- Day 67: MLflow Experiment Tracking & Model Registry ---
+# ACID SQLite/PostgreSQL experiment tracking, ONNX/XGBoost artifact bundling,
+# alias routing (@production / @staging), and auditable version comparison:
+mlflow>=2.16.0,<3.0.0
