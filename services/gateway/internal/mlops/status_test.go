@@ -130,3 +130,67 @@ func TestInspectRetrainingStatus_ReadsRetrainedCandidateReceipt(t *testing.T) {
 		t.Fatalf("unexpected decoded retraining status: %+v", out)
 	}
 }
+
+func TestInspectMLflowRegistryStatus_HonestUnrunWhenEmpty(t *testing.T) {
+	tmp := t.TempDir()
+	snap := InspectMLflowRegistryStatus(tmp)
+	if snap.ReportPresent || snap.DBPresent || snap.DagFilePresent {
+		t.Fatalf("expected false presence flags in empty workspace, got %+v", snap)
+	}
+	if snap.Status != "UNRUN" {
+		t.Fatalf("expected Status=UNRUN, got %s", snap.Status)
+	}
+	if len(snap.Versions) != 0 || len(snap.Tasks) != 0 {
+		t.Fatalf("expected empty non-nil slices, got %+v", snap)
+	}
+}
+
+func TestInspectMLflowRegistryStatus_ReadsRealRegistryReceipt(t *testing.T) {
+	tmp := t.TempDir()
+	dagDir := filepath.Join(tmp, "services", "mlops", "airflow", "dags")
+	repDir := filepath.Join(tmp, "services", "mlops", "reports")
+	mlfDir := filepath.Join(tmp, "services", "mlops", "mlflow")
+	for _, d := range []string{dagDir, repDir, mlfDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dagDir, "day67_novaris_mlflow_registry_dag.py"), []byte("# dag"), 0o644)
+	_ = os.WriteFile(filepath.Join(mlfDir, "mlflow.db"), []byte("sqlite"), 0o644)
+
+	sample := map[string]interface{}{
+		"day":                   67,
+		"dag_id":                "novaris_day67_mlflow_registry_sync",
+		"status":                "MLFLOW_REGISTRY_VERIFIED",
+		"mlflow_version":        "2.22.5",
+		"experiment_name":       "novaris-fraud-detection",
+		"registered_model_name": "novaris-fraud-xgb-onnx",
+		"production_version":    1,
+		"staging_version":       2,
+		"total_runs":            3,
+		"total_versions":        3,
+		"outcome_certified":     "Model versions tracked and comparable.",
+		"versions": []map[string]interface{}{
+			{"version": 1, "run_name": "Day_46_Champion_Baseline", "aliases": []string{"production"}, "pr_auc": 0.8452},
+			{"version": 2, "run_name": "Day_66_Nightly_Candidate", "aliases": []string{"staging"}, "pr_auc": 0.8411},
+		},
+	}
+	raw, _ := json.Marshal(sample)
+	if err := os.WriteFile(filepath.Join(repDir, "day67_mlflow_registry_report.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h := NewMLflowRegistryHandler(tmp)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/mlops/mlflow/registry", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	var out MLflowRegistrySnapshot
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.DBPresent || !out.ReportPresent || !out.DagFilePresent || out.Status != "MLFLOW_REGISTRY_VERIFIED" || out.TotalVersions != 3 {
+		t.Fatalf("unexpected decoded mlflow registry status: %+v", out)
+	}
+}
