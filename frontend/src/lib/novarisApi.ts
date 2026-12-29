@@ -130,6 +130,57 @@ export interface AirflowStatusSnapshot {
   readonly recentRuns: ReadonlyArray<AirflowRunEntry>;
 }
 
+/** Candidate/Champion metrics & calibration payload surfaced by Day 66 `/v1/mlops/retraining/status`. */
+export interface RetrainingRunEntry {
+  readonly runId: string;
+  readonly runType: string;
+  readonly logicalDate: string;
+  readonly completedAtUtc: string;
+  readonly status: string;
+  readonly verifiedLabelsTotal: number;
+  readonly confirmedFraudCount: number;
+  readonly falsePositiveCount: number;
+  readonly candidatePrAuc: number | null;
+  readonly candidateOnnxSha256: string;
+  readonly parityPassed: boolean;
+}
+
+export interface RetrainingStatusSnapshot {
+  readonly dagId: string;
+  readonly schedule: string;
+  readonly dagFilePresent: boolean;
+  readonly reportPresent: boolean;
+  readonly candidateOnnxExists: boolean;
+  readonly status: string;
+  readonly latestRunId: string;
+  readonly latestLogicalDate: string;
+  readonly updatedAtUtc: string;
+  readonly totalRecordedRuns: number;
+  readonly scheduledRunsCount: number;
+  readonly datasetSource: string;
+  readonly candidateOnnxPath: string;
+  readonly candidateOnnxSha256: string;
+  readonly candidateOnnxBytes: number;
+  readonly deltaPrAuc: number | null;
+  readonly deltaF1: number | null;
+  readonly trainTimeMs: number;
+  readonly sha256Verified: boolean;
+  readonly outcomeCertified: string;
+  readonly verifiedLabelsTotal: number;
+  readonly confirmedFraudCount: number;
+  readonly falsePositiveCount: number;
+  readonly championMetrics: Record<string, number> | null;
+  readonly candidateMetrics: Record<string, number> | null;
+  readonly calibrationBrier: number | null;
+  readonly calibrationLogLoss: number | null;
+  readonly calibrationEce: number | null;
+  readonly parityMaxAbsDiff: number | null;
+  readonly parityPassed: boolean;
+  readonly topoOrder: ReadonlyArray<string>;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly recentRuns: ReadonlyArray<RetrainingRunEntry>;
+}
+
 function cleanBase(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -308,6 +359,91 @@ export async function fetchAirflowStatus(
         allContractsOk: Boolean(rec.all_contracts_ok),
         gatewayReachable: Boolean(rec.gateway_reachable),
         fraudMlReachable: Boolean(rec.fraud_ml_reachable),
+      };
+    }),
+  };
+}
+
+/** Fetches live Day 66 Nightly Retraining DAG telemetry cleanly (`Zero Mock Data`). */
+export async function fetchRetrainingStatus(
+  env: ShellEnvironmentConfig,
+): Promise<RetrainingStatusSnapshot> {
+  const raw = await fetchJsonStrict<Record<string, unknown>>(
+    `${cleanBase(env.gatewayBaseUrl)}/v1/mlops/retraining/status`,
+  );
+  const vl = (typeof raw.verified_labels === 'object' && raw.verified_labels !== null
+    ? raw.verified_labels
+    : {}) as Record<string, unknown>;
+  const cal = (typeof raw.calibration === 'object' && raw.calibration !== null
+    ? raw.calibration
+    : {}) as Record<string, unknown>;
+  const par = (typeof raw.onnx_parity === 'object' && raw.onnx_parity !== null
+    ? raw.onnx_parity
+    : {}) as Record<string, unknown>;
+
+  const toNumericMap = (val: unknown): Record<string, number> | null => {
+    if (typeof val !== 'object' || val === null) return null;
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  };
+
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+  const rawRuns = Array.isArray(raw.recent_runs) ? raw.recent_runs : [];
+
+  return {
+    dagId: String(raw.dag_id ?? 'novaris_day66_nightly_retraining'),
+    schedule: String(raw.schedule ?? '0 2 * * *'),
+    dagFilePresent: Boolean(raw.dag_file_present),
+    reportPresent: Boolean(raw.report_present),
+    candidateOnnxExists: Boolean(raw.candidate_onnx_exists),
+    status: String(raw.status ?? 'UNRUN'),
+    latestRunId: String(raw.latest_run_id ?? ''),
+    latestLogicalDate: String(raw.latest_logical_date ?? ''),
+    updatedAtUtc: String(raw.updated_at_utc ?? ''),
+    totalRecordedRuns: Number(raw.total_recorded_runs ?? 0),
+    scheduledRunsCount: Number(raw.scheduled_runs_count ?? 0),
+    datasetSource: String(raw.dataset_source ?? ''),
+    candidateOnnxPath: String(raw.candidate_onnx_path ?? ''),
+    candidateOnnxSha256: String(raw.candidate_onnx_sha256 ?? ''),
+    candidateOnnxBytes: Number(raw.candidate_onnx_bytes ?? 0),
+    deltaPrAuc: typeof raw.delta_pr_auc === 'number' ? raw.delta_pr_auc : null,
+    deltaF1: typeof raw.delta_f1 === 'number' ? raw.delta_f1 : null,
+    trainTimeMs: Number(raw.train_time_ms ?? 0),
+    sha256Verified: Boolean(raw.sha256_verified),
+    outcomeCertified: String(raw.outcome_certified ?? ''),
+    verifiedLabelsTotal: Number(vl.total_verified_rows ?? 0),
+    confirmedFraudCount: Number(vl.confirmed_fraud_count ?? 0),
+    falsePositiveCount: Number(vl.false_positive_count ?? 0),
+    championMetrics: toNumericMap(raw.champion_metrics),
+    candidateMetrics: toNumericMap(raw.candidate_metrics),
+    calibrationBrier: typeof cal.brier_score === 'number' ? cal.brier_score : null,
+    calibrationLogLoss: typeof cal.log_loss_value === 'number' ? cal.log_loss_value : null,
+    calibrationEce:
+      typeof cal.expected_calibration_error === 'number' ? cal.expected_calibration_error : null,
+    parityMaxAbsDiff: typeof par.max_abs_diff_prob === 'number' ? par.max_abs_diff_prob : null,
+    parityPassed: Boolean(par.parity_passed ?? false),
+    topoOrder: Array.isArray(raw.topo_order) ? raw.topo_order.map(String) : [],
+    tasks: rawTasks.map((t) => {
+      const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
+      return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };
+    }),
+    recentRuns: rawRuns.map((r) => {
+      const rec = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      return {
+        runId: String(rec.run_id ?? ''),
+        runType: String(rec.run_type ?? 'scheduled'),
+        logicalDate: String(rec.logical_date ?? ''),
+        completedAtUtc: String(rec.completed_at_utc ?? ''),
+        status: String(rec.status ?? ''),
+        verifiedLabelsTotal: Number(rec.verified_labels_total ?? 0),
+        confirmedFraudCount: Number(rec.confirmed_fraud_count ?? 0),
+        falsePositiveCount: Number(rec.false_positive_count ?? 0),
+        candidatePrAuc: typeof rec.candidate_pr_auc === 'number' ? rec.candidate_pr_auc : null,
+        candidateOnnxSha256: String(rec.candidate_onnx_sha256 ?? ''),
+        parityPassed: Boolean(rec.parity_passed ?? false),
       };
     }),
   };

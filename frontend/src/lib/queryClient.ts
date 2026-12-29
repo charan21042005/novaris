@@ -42,6 +42,7 @@ export const NOVARIS_QUERY_KEYS = Object.freeze({
   thresholdsSpec: ['novaris', 'fraud-ml', 'thresholds-spec'] as const,
   feastStatus: ['novaris', 'fraud-ml', 'feast-status'] as const,
   mlopsAirflowStatus: ['novaris', 'mlops', 'airflow-status'] as const,
+  mlopsRetrainingStatus: ['novaris', 'mlops', 'retraining-status'] as const,
 });
 
 /**

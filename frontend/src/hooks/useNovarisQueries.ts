@@ -24,6 +24,7 @@ import {
   fetchAirflowStatus,
   fetchCheckoutPresets,
   fetchFullBackendStatus,
+  fetchRetrainingStatus,
   fetchServerOpsMetrics,
   fetchTriageCaseDetail,
   fetchTriageQueueCases,
@@ -159,6 +160,16 @@ export function useMlopsAirflowStatusQuery(env: ShellEnvironmentConfig) {
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.mlopsAirflowStatus,
     queryFn: () => fetchAirflowStatus(env),
+    staleTime: 10_000,
+    retry: 0,
+  });
+}
+
+/** Queries live Day 66 Nightly Retraining DAG candidate XGBoost, calibration & ONNX parity (`GET /v1/mlops/retraining/status`). */
+export function useMlopsRetrainingStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsRetrainingStatus,
+    queryFn: () => fetchRetrainingStatus(env),
     staleTime: 10_000,
     retry: 0,
   });
