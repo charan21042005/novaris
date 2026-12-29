@@ -1520,9 +1520,72 @@ git log -n 10 --oneline
 
 ---
 
-## 10. Day 66 — Nightly Retraining DAG (`Verified Labels -> Candidate Model`) `[Pending]`
+## 10. Day 66 — Nightly Retraining DAG (`Verified Labels -> Candidate Model`) `[VERIFIED]`
 
-*Scheduled retraining DAG trigger, Postgres verified-label extraction, and candidate ONNX export checks will be added here on Day 66.*
+### 10.1 End-to-End Automated Day 66 Retraining DAG Proof (`WSL2 Airflow Cron + ML + Go + React`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\scripts\mlops\verify_day66_retraining.ps1
+# Expected final line: `DAY_66_RETRAINING_DAG_VERIFIED`
+```
+
+```bash
+# Linux / macOS / WSL2 Ubuntu equivalent:
+bash ./scripts/mlops/verify_day66_retraining.sh
+```
+
+---
+
+### 10.2 Fraud-ML Retraining Engine Unit & CLI Execution (`app.retrain_pipeline` & `app.cli_retrain`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+
+# 1. Run all 4 Day 66 closed-loop retraining, calibration & ONNX parity unit tests:
+.\.venv\Scripts\python.exe -m pytest -v tests/test_day66_retrain_pipeline.py
+
+# 2. Execute standalone closed-loop CLI retraining on real creditcard.csv + 48 verified labels:
+.\.venv\Scripts\python.exe -m app.cli_retrain --run-id manual__runbook_probe --n-estimators 120
+```
+
+---
+
+### 10.3 WSL2 Apache Airflow `2.10.4` Day 66 `DagBag` & Live Scheduler Inspection
+
+```powershell
+# Run 6/6 Day 66 Airflow DAG topology, verified-label counter, gate & DagBag checks inside WSL2:
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/test_day66_retraining_dags.py"
+
+# Pretty-print persisted real Day 66 scheduled execution receipt + SHA-256 + parity metrics:
+python -c "import json, pathlib; d=json.loads(pathlib.Path(r'services\mlops\reports\day66_retraining_report.json').read_text()); print('DAG:', d['dag_id'], '| Status:', d['status'], '| Verified:', d['verified_labels']['total_verified_rows'], '| PR-AUC:', d['candidate_metrics']['pr_auc'], '| MaxDiff:', d['onnx_parity']['max_abs_diff_prob'], '| SHA:', d['candidate_onnx_sha256'][:12])"
+```
+
+---
+
+### 10.4 Execute Day 66 Visualization Notebook (`8` Dark Multi-Panel PNGs / `12` Visuals)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=180 "notebooks/day66_nightly_retraining_dag.ipynb"
+```
+
+---
+
+### 10.5 Go Gateway & React 19 + TanStack Retraining Verification (`+0 kB` ECharts Bloat)
+
+```powershell
+# Go internal/mlops + TestDay65/66 endpoint checks:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay6(5|6)" .
+go test -p 1 -count=1 ./...
+
+# React 19 strict typecheck, Vitest (`37/37` across 9 files) & Vite bundle check:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck; npm run test; npm run build
+Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+```
 
 ---
 

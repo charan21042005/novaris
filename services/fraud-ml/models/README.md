@@ -30,6 +30,10 @@ This folder stores immutable serialized fraud detection model artifacts produced
 | **`xgb_fraud_baseline_v1.meta.json`** | **Day 46** | Reproducible model sidecar sealing `feature_names`, `schema_sha256`, hyperparameters & holdout metrics (`Precision`, `Recall`, `PR-AUC`, `ROC-AUC`) | [`xgb_fraud_baseline_v1.meta.json`](./xgb_fraud_baseline_v1.meta.json) |
 | **`xgb_fraud_baseline_v1.onnx`** | **Day 47** | Compiled language-neutral Protobuf computation graph (`ai.onnx=15`, `ai.onnx.ml=1`, `TreeEnsembleClassifier`, `2.24x` smaller, `0.0555ms` ORT 1-row) | [`xgb_fraud_baseline_v1.onnx`](./xgb_fraud_baseline_v1.onnx) |
 | **`xgb_fraud_baseline_v1.onnx.meta.json`** | **Day 47** | ONNX binary SHA-256 lock (`72d533cd...`), tensor shape `[None, 37]`, opset & `<= 1e-5` parity contract sidecar | [`xgb_fraud_baseline_v1.onnx.meta.json`](./xgb_fraud_baseline_v1.onnx.meta.json) |
+| **`xgb_fraud_candidate_day66.json`** | **Day 66** | Retrained candidate XGBoost native JSON (`120` trees, depth `5`) incorporating `48` verified `fraud_reviews` feedback rows | [`xgb_fraud_candidate_day66.json`](./xgb_fraud_candidate_day66.json) |
+| **`xgb_fraud_candidate_day66.meta.json`** | **Day 66** | Candidate training sidecar sealing holdout `PR-AUC`, `ROC-AUC`, `Brier Score`, `ECE`, & verified label source counts | [`xgb_fraud_candidate_day66.meta.json`](./xgb_fraud_candidate_day66.meta.json) |
+| **`xgb_fraud_candidate_day66.onnx`** | **Day 66** | Compiled C++ ONNX candidate produced cleanly by `novaris_day66_nightly_retraining` (`146,253` bytes, `max_abs_diff = 1.8e-7 <= 1e-5`) | [`xgb_fraud_candidate_day66.onnx`](./xgb_fraud_candidate_day66.onnx) |
+| **`xgb_fraud_candidate_day66.onnx.meta.json`** | **Day 66** | Candidate `.onnx` SHA-256 cryptographic digest lock (`fc949a92...` / verified by Airflow Task 5) | [`xgb_fraud_candidate_day66.onnx.meta.json`](./xgb_fraud_candidate_day66.onnx.meta.json) |
 
 ```powershell
 # Re-train Day 46 baseline & re-compile Day 47 .onnx + parity proof cleanly

@@ -9,7 +9,7 @@
 ### Automated Cross-Platform Certification Runners (`Day 65+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_65_VERIFIED_(Apache_Airflow)-00E676?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 65 Verified" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_66_VERIFIED_(Retraining_DAG)-00E676?style=flat-square&logo=apacheairflow&logoColor=white" alt="Day 66 Verified" />
   <img src="https://img.shields.io/badge/Targets-Windows_WSL2_%7C_Linux_%7C_macOS-00E5FF?style=flat-square&logo=windowsterminal&logoColor=white" alt="Cross-Platform" />
 </p>
 
@@ -23,6 +23,8 @@
 | :--- | :--- | :--- | :---: |
 | **`verify_day65_airflow.ps1`** | Windows PowerShell + WSL2 Ubuntu | `6/6` Airflow Pytest + DagBag check, `airflow db migrate`, live `airflow scheduler` cron run (`scheduled__... -> success`), Go `internal/mlops` + `TestDay65`, TS strict check, `37/37` Vitest & Vite bundle (`DAY_65_AIRFLOW_SCHEDULE_VERIFIED`) | [`verify_day65_airflow.ps1`](./verify_day65_airflow.ps1) |
 | **`verify_day65_airflow.sh`** | Linux / macOS / WSL2 Bash | Cross-platform equivalent running Pytest, `airflow scheduler` cron execution, Go `TestDay65`, & Vite/Vitest end-to-end | [`verify_day65_airflow.sh`](./verify_day65_airflow.sh) |
+| **`verify_day66_retraining.ps1`** | Windows PowerShell + WSL2 Ubuntu | Day 66 ML retraining & ORT parity pytest (`4/4`), WSL2 `DagBag` pytest (`6/6`), live `novaris_day66_nightly_retraining` cron tick (`scheduled__... -> success`), Go `TestDay65/66`, TS, Vitest & Vite build (`DAY_66_RETRAINING_DAG_VERIFIED`) | [`verify_day66_retraining.ps1`](./verify_day66_retraining.ps1) |
+| **`verify_day66_retraining.sh`** | Linux / macOS / WSL2 Bash | Cross-platform Day 66 Retraining DAG end-to-end scheduler + Go + React verifier | [`verify_day66_retraining.sh`](./verify_day66_retraining.sh) |
 
 ---
 

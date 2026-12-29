@@ -17,9 +17,12 @@
 
 </div>
 
-## 📌 Purpose
+## 📌 Persisted Receipts
 
-Every time Apache Airflow's scheduler executes `novaris_day65_pipeline_heartbeat` cleanly on schedule (`* * * * *`), task `emit_schedule_heartbeat_report` atomically updates [`day65_airflow_schedule_report.json`](./day65_airflow_schedule_report.json) with exact run IDs (`scheduled__...`), contract validation flags, and service probe statuses read directly by Go Gateway (`internal/mlops`).
+| Receipt File | Producing DAG | Go / React Consumer | Link |
+| :--- | :--- | :--- | :---: |
+| **`day65_airflow_schedule_report.json`** | `novaris_day65_pipeline_heartbeat` (`* * * * *`) | `GET /v1/mlops/airflow/status` (`InspectAirflowStatus`) | [`day65_airflow_schedule_report.json`](./day65_airflow_schedule_report.json) |
+| **`day66_retraining_report.json`** | `novaris_day66_nightly_retraining` (`0 2 * * *`) | `GET /v1/mlops/retraining/status` (`InspectRetrainingStatus`) | [`day66_retraining_report.json`](./day66_retraining_report.json) |
 
 ---
 

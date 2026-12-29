@@ -9,7 +9,7 @@
 ### Topological Proof, Offline Honesty & Live `DagBag` Verification (`Day 65+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Pytest-6%2F6_Specs_PASSED-00E676?style=flat-square&logo=pytest&logoColor=white" alt="6/6 Pytest" />
+  <img src="https://img.shields.io/badge/Pytest-12%2F12_Specs_PASSED-00E676?style=flat-square&logo=pytest&logoColor=white" alt="12/12 Pytest" />
   <img src="https://img.shields.io/badge/DagBag-0_Import_Errors-017CEE?style=flat-square&logo=apacheairflow&logoColor=white" alt="0 Import Errors" />
 </p>
 
@@ -21,7 +21,8 @@
 
 | File | Coverage Scope | Link |
 | :--- | :--- | :---: |
-| **`test_day65_airflow_dags.py`** | Verifies Kahn topological cycle rejection, default retry/catchup settings, real repo contract detection, honest offline HTTP probes, atomic JSON deduplication, & live Apache Airflow `DagBag` task edges | [`test_day65_airflow_dags.py`](./test_day65_airflow_dags.py) |
+| **`test_day65_airflow_dags.py`** | Verifies Day 65 Kahn topological cycle rejection, default retry/catchup settings, real repo contract detection, honest offline HTTP probes, atomic JSON deduplication, & live Apache Airflow `DagBag` task edges | [`test_day65_airflow_dags.py`](./test_day65_airflow_dags.py) |
+| **`test_day66_retraining_dags.py`** | Verifies Day 66 6-stage retraining DAG acyclicity, `resolve_fraud_ml_python`, real 48-row `verified_fraud_reviews.jsonl` counts, insufficient-label gate blocking, atomic topology sealing & live `DagBag` check | [`test_day66_retraining_dags.py`](./test_day66_retraining_dags.py) |
 
 ---
 
