@@ -72,3 +72,61 @@ func TestInspectAirflowStatus_ReadsRealScheduledScheduleReceipt(t *testing.T) {
 		t.Fatalf("unexpected decoded status: %+v", out)
 	}
 }
+
+func TestInspectRetrainingStatus_HonestUnrunWhenNoReportExists(t *testing.T) {
+	tmp := t.TempDir()
+	snap := InspectRetrainingStatus(tmp)
+	if snap.ReportPresent || snap.CandidateONNXExists {
+		t.Fatalf("expected unrun false flags in empty tempdir, got %+v", snap)
+	}
+	if snap.Status != "UNRUN" {
+		t.Fatalf("expected Status=UNRUN, got %s", snap.Status)
+	}
+	if len(snap.Tasks) != 0 || len(snap.RecentRuns) != 0 {
+		t.Fatalf("expected preinitialized empty slices, got %+v", snap)
+	}
+}
+
+func TestInspectRetrainingStatus_ReadsRetrainedCandidateReceipt(t *testing.T) {
+	tmp := t.TempDir()
+	dagDir := filepath.Join(tmp, "services", "mlops", "airflow", "dags")
+	repDir := filepath.Join(tmp, "services", "mlops", "reports")
+	modDir := filepath.Join(tmp, "services", "fraud-ml", "models")
+	for _, d := range []string{dagDir, repDir, modDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dagDir, "day66_novaris_retraining_dag.py"), []byte("# dag"), 0o644)
+	_ = os.WriteFile(filepath.Join(modDir, "xgb_fraud_candidate_day66.onnx"), []byte("onnx"), 0o644)
+
+	sample := map[string]interface{}{
+		"dag_id":                "novaris_day66_nightly_retraining",
+		"schedule":              "0 2 * * *",
+		"status":                "RETRAINED_CANDIDATE_READY",
+		"latest_run_id":         "scheduled__2026-12-29T02:00:00+00:00",
+		"scheduled_runs_count":  1,
+		"total_recorded_runs":   1,
+		"candidate_onnx_sha256": "deadbeef1234",
+		"sha256_verified":       true,
+		"topo_order":            []string{"verify_retraining_topology", "collect_verified_labels"},
+	}
+	raw, _ := json.Marshal(sample)
+	if err := os.WriteFile(filepath.Join(repDir, "day66_retraining_report.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h := NewRetrainingStatusHandler(tmp)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/mlops/retraining/status", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	var out RetrainingStatusSnapshot
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.DagFilePresent || !out.ReportPresent || !out.CandidateONNXExists || out.Status != "RETRAINED_CANDIDATE_READY" {
+		t.Fatalf("unexpected decoded retraining status: %+v", out)
+	}
+}

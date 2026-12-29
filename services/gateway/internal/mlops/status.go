@@ -155,3 +155,120 @@ func NewAirflowStatusHandler(repoRoot string) http.HandlerFunc {
 		_ = json.NewEncoder(w).Encode(snap)
 	}
 }
+
+// ==============================================================================
+// DAY 66: NIGHTLY RETRAINING DAG & CANDIDATE MODEL INSPECTION (`Zero Mock Data`)
+// ==============================================================================
+
+// RetrainingRunRecord captures one real Day 66 retraining execution tick.
+type RetrainingRunRecord struct {
+	RunID               string   `json:"run_id"`
+	RunType             string   `json:"run_type"`
+	LogicalDate         string   `json:"logical_date"`
+	CompletedAtUTC      string   `json:"completed_at_utc"`
+	Status              string   `json:"status"`
+	VerifiedLabelsTotal int      `json:"verified_labels_total"`
+	ConfirmedFraudCount int      `json:"confirmed_fraud_count"`
+	FalsePositiveCount  int      `json:"false_positive_count"`
+	CandidatePRAUC      *float64 `json:"candidate_pr_auc,omitempty"`
+	CandidateONNXSHA256 string   `json:"candidate_onnx_sha256,omitempty"`
+	ParityPassed        bool     `json:"parity_passed"`
+}
+
+// RetrainingStatusSnapshot represents honest on-disk Day 66 retraining DAG telemetry.
+type RetrainingStatusSnapshot struct {
+	DagID               string                 `json:"dag_id"`
+	Schedule            string                 `json:"schedule"`
+	DagFilePresent      bool                   `json:"dag_file_present"`
+	ReportPresent       bool                   `json:"report_present"`
+	CandidateONNXExists bool                   `json:"candidate_onnx_exists"`
+	Status              string                 `json:"status"`
+	LatestRunID         string                 `json:"latest_run_id,omitempty"`
+	LatestLogicalDate   string                 `json:"latest_logical_date,omitempty"`
+	UpdatedAtUTC        string                 `json:"updated_at_utc"`
+	TotalRecordedRuns   int                    `json:"total_recorded_runs"`
+	ScheduledRunsCount  int                    `json:"scheduled_runs_count"`
+	DatasetSource       string                 `json:"dataset_source,omitempty"`
+	CandidateJSONPath   string                 `json:"candidate_json_path,omitempty"`
+	CandidateONNXPath   string                 `json:"candidate_onnx_path,omitempty"`
+	CandidateONNXSHA256 string                 `json:"candidate_onnx_sha256,omitempty"`
+	CandidateONNXBytes  int64                  `json:"candidate_onnx_bytes"`
+	DeltaPRAUC          *float64               `json:"delta_pr_auc,omitempty"`
+	DeltaF1             *float64               `json:"delta_f1,omitempty"`
+	TrainTimeMs         float64                `json:"train_time_ms"`
+	SHA256Verified      bool                   `json:"sha256_verified"`
+	OutcomeCertified    string                 `json:"outcome_certified,omitempty"`
+	TopoOrder           []string               `json:"topo_order"`
+	Tasks               []TaskNode             `json:"tasks"`
+	Edges               [][]string             `json:"edges"`
+	VerifiedLabels      map[string]interface{} `json:"verified_labels,omitempty"`
+	ChampionMetrics     map[string]interface{} `json:"champion_metrics,omitempty"`
+	CandidateMetrics    map[string]interface{} `json:"candidate_metrics,omitempty"`
+	Calibration         map[string]interface{} `json:"calibration,omitempty"`
+	ONNXParity          map[string]interface{} `json:"onnx_parity,omitempty"`
+	RecentRuns          []RetrainingRunRecord  `json:"recent_runs"`
+}
+
+// InspectRetrainingStatus reads genuine Day 66 DAG + retraining report + `.onnx` state cleanly.
+func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
+	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day66_novaris_retraining_dag.py")
+	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day66_retraining_report.json")
+	onnxPath := filepath.Join(repoRoot, "services", "fraud-ml", "models", "xgb_fraud_candidate_day66.onnx")
+
+	_, dagErr := os.Stat(dagPath)
+	_, onnxErr := os.Stat(onnxPath)
+
+	snap := RetrainingStatusSnapshot{
+		DagID:               "novaris_day66_nightly_retraining",
+		Schedule:            "0 2 * * *",
+		DagFilePresent:      dagErr == nil,
+		ReportPresent:       false,
+		CandidateONNXExists: onnxErr == nil,
+		Status:              "UNRUN",
+		UpdatedAtUTC:        time.Now().UTC().Format(time.RFC3339),
+		TopoOrder:           []string{},
+		Tasks:               []TaskNode{},
+		Edges:               [][]string{},
+		RecentRuns:          []RetrainingRunRecord{},
+	}
+
+	raw, err := os.ReadFile(reportPath)
+	if err != nil {
+		return snap
+	}
+
+	var parsed RetrainingStatusSnapshot
+	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		return snap
+	}
+	parsed.DagFilePresent = dagErr == nil
+	parsed.ReportPresent = true
+	parsed.CandidateONNXExists = onnxErr == nil
+	if parsed.TopoOrder == nil {
+		parsed.TopoOrder = []string{}
+	}
+	if parsed.Tasks == nil {
+		parsed.Tasks = []TaskNode{}
+	}
+	if parsed.Edges == nil {
+		parsed.Edges = [][]string{}
+	}
+	if parsed.RecentRuns == nil {
+		parsed.RecentRuns = []RetrainingRunRecord{}
+	}
+	return parsed
+}
+
+// NewRetrainingStatusHandler exposes read-only Day 66 Retraining DAG status via HTTP GET.
+func NewRetrainingStatusHandler(repoRoot string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		snap := InspectRetrainingStatus(repoRoot)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(snap)
+	}
+}
