@@ -106,7 +106,7 @@ def test_real_airflow_dagbag_loads_day66_dag_with_zero_import_errors():
     """Verify genuine Apache Airflow `DagBag` parses Day 66 DAG with zero import errors."""
     airflow_mod = pytest.importorskip("airflow")
     assert airflow_mod is not None
-    from airflow.models import DagBag
+    from airflow.models import DagBag  # type: ignore[import-not-found]
 
     bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
     assert bag.import_errors == {}, f"Unexpected Airflow DagBag errors: {bag.import_errors}"

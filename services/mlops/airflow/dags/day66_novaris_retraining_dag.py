@@ -226,8 +226,8 @@ def run_emit_retraining_schedule_report(
 
 
 try:
-    from airflow.decorators import dag, task
-    from airflow.exceptions import AirflowSkipException
+    from airflow.decorators import dag, task  # type: ignore[import-not-found]
+    from airflow.exceptions import AirflowSkipException  # type: ignore[import-not-found]
 
     @dag(
         dag_id=DAG_ID,

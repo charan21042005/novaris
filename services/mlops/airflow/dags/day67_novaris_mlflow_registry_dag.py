@@ -151,7 +151,7 @@ def run_emit_mlflow_registry_schedule_report(
 
 
 try:
-    from airflow.decorators import dag, task
+    from airflow.decorators import dag, task  # type: ignore[import-not-found]
 
     @dag(
         dag_id=DAG_ID,

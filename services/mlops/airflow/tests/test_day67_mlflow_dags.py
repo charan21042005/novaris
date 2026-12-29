@@ -88,7 +88,7 @@ def test_emit_mlflow_registry_schedule_report_merges_topology(tmp_path: pathlib.
 def test_real_airflow_dagbag_loads_day67_dag_cleanly():
     """Verify genuine Apache Airflow `DagBag` parses Day 67 DAG with zero import errors."""
     pytest.importorskip("airflow")
-    from airflow.models import DagBag
+    from airflow.models import DagBag  # type: ignore[import-not-found]
 
     bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
     assert bag.import_errors == {}, f"Unexpected Airflow DagBag errors: {bag.import_errors}"

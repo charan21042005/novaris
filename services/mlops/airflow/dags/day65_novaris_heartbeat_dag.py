@@ -127,7 +127,7 @@ def run_emit_schedule_heartbeat_report(
 # Register the live Apache Airflow DAG only when `airflow` is present in the runtime
 # (allows lightweight Windows hosts to unit-test task functions seamlessly via pytest!):
 try:
-    from airflow.decorators import dag, task
+    from airflow.decorators import dag, task  # type: ignore[import-not-found]
 
     @dag(
         dag_id=DAG_ID,

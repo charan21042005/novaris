@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 import pathlib
+import sys
 from typing import Any, Mapping, Sequence
 import urllib.error
 import urllib.request
@@ -272,7 +273,7 @@ def resolve_fraud_ml_python(repo_root: pathlib.Path | None = None) -> pathlib.Pa
     candidates = [
         root / "services" / "fraud-ml" / ".venv" / "Scripts" / "python.exe",
         root / "services" / "fraud-ml" / ".venv" / "bin" / "python",
-        pathlib.Path(os.sys.executable),
+        pathlib.Path(sys.executable),
     ]
     for cand in candidates:
         if cand.exists():
