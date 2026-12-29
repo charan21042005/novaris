@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $FraudMlDir = Join-Path $RepoRoot "services\fraud-ml"
 $FraudMlPy = Join-Path $FraudMlDir ".venv\Scripts\python.exe"
-$WslRepo = ($RepoRoot -replace "^([A-Za-z]):", { "/mnt/" + $_.Groups[1].Value.ToLower() }) -replace "\\", "/"
+$WslRepo = ([regex]::Replace($RepoRoot, "^([A-Za-z]):", { param($m) "/mnt/" + $m.Groups[1].Value.ToLower() })) -replace "\\", "/"
 
 Write-Host "[1/5] Running Fraud-ML Day 66 Retraining & ORT Parity pytest suite..." -ForegroundColor Cyan
 Push-Location $FraudMlDir
