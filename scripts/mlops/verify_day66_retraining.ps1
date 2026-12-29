@@ -27,55 +27,55 @@ wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "$WslRepo/services/mlops
 if ($LASTEXITCODE -ne 0) { throw "Day 66 Airflow DagBag pytest failed ($LASTEXITCODE)" }
 
 Write-Host "[3/5] Running live WSL2 Airflow Scheduler cron tick (novaris_day66_nightly_retraining)..." -ForegroundColor Cyan
-$WslScript = @"
+$WslScript = @'
 set -euo pipefail
-export PATH="`$HOME/.venvs/novaris-airflow/bin:`$PATH"
-export NOVARIS_REPO_ROOT="$WslRepo"
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export NOVARIS_REPO_ROOT="__WSL_REPO_ROOT__"
 export AIRFLOW_HOME="/tmp/novaris_airflow_d66_home"
-export AIRFLOW__CORE__DAGS_FOLDER="$WslRepo/services/mlops/airflow/dags"
+export AIRFLOW__CORE__DAGS_FOLDER="$NOVARIS_REPO_ROOT/services/mlops/airflow/dags"
 export AIRFLOW__CORE__LOAD_EXAMPLES="False"
 export AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION="False"
 export AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL="5"
 export AIRFLOW__SCHEDULER__SCHEDULER_IDLE_SLEEP_TIME="1"
 export NOVARIS_DAY66_SCHEDULE="* * * * *"
 
-rm -rf "`$AIRFLOW_HOME"
-mkdir -p "`$AIRFLOW_HOME"
+rm -rf "$AIRFLOW_HOME"
+mkdir -p "$AIRFLOW_HOME"
 airflow db migrate >/dev/null
 airflow dags reserialize >/dev/null
 airflow dags unpause novaris_day66_nightly_retraining >/dev/null || true
 
 SCHED_PID=""
 cleanup_d66() {
-  if [ -n "`$SCHED_PID" ] && kill -0 "`$SCHED_PID" 2>/dev/null; then
-    kill "`$SCHED_PID" 2>/dev/null || true
-    wait "`$SCHED_PID" 2>/dev/null || true
+  if [ -n "$SCHED_PID" ] && kill -0 "$SCHED_PID" 2>/dev/null; then
+    kill "$SCHED_PID" 2>/dev/null || true
+    wait "$SCHED_PID" 2>/dev/null || true
   fi
 }
 trap cleanup_d66 EXIT
 
 airflow scheduler >/tmp/novaris_d66_sched.log 2>&1 &
-SCHED_PID=`$!
+SCHED_PID=$!
 
 FOUND=0
-for i in `$(seq 1 65); do
+for i in $(seq 1 65); do
   sleep 2
-  RUNS_JSON=`$(airflow dags list-runs -d novaris_day66_nightly_retraining -o json 2>/dev/null || echo '[]')
-  if `$HOME/.venvs/novaris-airflow/bin/python -c "import json,sys; r=json.loads(sys.argv[1]); sys.exit(0 if any(str(x.get('run_id','')).startswith('scheduled__') and x.get('state')=='success' for x in r) else 1)" "`$RUNS_JSON"; then
-    echo "LIVE_DAY66_SCHEDULED_RUN_SUCCESS: `$RUNS_JSON"
+  RUNS_JSON=$(airflow dags list-runs -d novaris_day66_nightly_retraining -o json 2>/dev/null || echo '[]')
+  if $HOME/.venvs/novaris-airflow/bin/python -c "import json,sys; r=json.loads(sys.argv[1]); sys.exit(0 if any(str(x.get('run_id','')).startswith('scheduled__') and x.get('state')=='success' for x in r) else 1)" "$RUNS_JSON"; then
+    echo "LIVE_DAY66_SCHEDULED_RUN_SUCCESS: $RUNS_JSON"
     FOUND=1
     break
   fi
 done
 
-if [ "`$FOUND" -ne 1 ]; then
+if [ "$FOUND" -ne 1 ]; then
   echo "ERROR: Timed out waiting for scheduled Day 66 cron execution!" >&2
   tail -n 60 /tmp/novaris_d66_sched.log >&2 || true
   exit 1
 fi
-"@ -replace "`r", ""
+'@ -replace "__WSL_REPO_ROOT__", $WslRepo
 
-$WslScript | wsl -d Ubuntu -- bash -s
+$WslScript | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
 if ($LASTEXITCODE -ne 0) { throw "Live Day 66 Airflow scheduled execution failed ($LASTEXITCODE)" }
 
 $ReportPath = Join-Path $RepoRoot "services\mlops\reports\day66_retraining_report.json"
