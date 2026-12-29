@@ -1,0 +1,35 @@
+{
+  "day": 66,
+  "run_id": "scheduled__2026-12-29T03:23:00+00:00",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "verified_labels": {
+    "total_verified_rows": 48,
+    "confirmed_fraud_count": 16,
+    "false_positive_count": 32,
+    "postgres_rows": 0,
+    "gateway_triage_rows": 0,
+    "jsonl_rows": 48,
+    "distinct_analysts": 2,
+    "gate_passed": true,
+    "gate_reason": "GATE_PASSED"
+  },
+  "holdout_metrics": {
+    "model_name": "XGBoost Candidate (Day 66, n=120, +verified=48)",
+    "accuracy": 0.999542,
+    "precision": 0.9256,
+    "recall": 0.7887,
+    "f1": 0.8517,
+    "roc_auc": 0.9813,
+    "pr_auc": 0.8411,
+    "true_negatives": 84967,
+    "false_positives": 9,
+    "false_negatives": 30,
+    "true_positives": 112
+  },
+  "calibration": {
+    "brier_score": 0.000384,
+    "log_loss_value": 0.002453,
+    "expected_calibration_error": 0.000162
+  }
+}

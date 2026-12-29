@@ -1,0 +1,160 @@
+{
+  "day": 66,
+  "dag_id": "novaris_day66_nightly_retraining",
+  "run_id": "scheduled__2026-12-29T03:23:00+00:00",
+  "run_type": "scheduled",
+  "logical_date": "2026-12-29 03:23:00+00:00",
+  "schedule": "* * * * *",
+  "status": "RETRAINED_CANDIDATE_READY",
+  "generated_at_utc": "2026-12-29T03:24:40Z",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "dataset_source": "kaggle-csv:creditcard.csv",
+  "verified_labels": {
+    "total_verified_rows": 48,
+    "confirmed_fraud_count": 16,
+    "false_positive_count": 32,
+    "postgres_rows": 0,
+    "gateway_triage_rows": 0,
+    "jsonl_rows": 48,
+    "distinct_analysts": 2,
+    "gate_passed": true,
+    "gate_reason": "GATE_PASSED"
+  },
+  "champion_metrics": {
+    "model_name": "XGBoost Baseline (n=100, depth=5, spw=1.0)",
+    "accuracy": 0.999565,
+    "precision": 0.9339,
+    "recall": 0.7958,
+    "f1": 0.8593,
+    "roc_auc": 0.9825,
+    "pr_auc": 0.8452,
+    "true_negatives": 84968,
+    "false_positives": 8,
+    "false_negatives": 29,
+    "true_positives": 113
+  },
+  "candidate_metrics": {
+    "model_name": "XGBoost Candidate (Day 66, n=120, +verified=48)",
+    "accuracy": 0.999542,
+    "precision": 0.9256,
+    "recall": 0.7887,
+    "f1": 0.8517,
+    "roc_auc": 0.9813,
+    "pr_auc": 0.8411,
+    "true_negatives": 84967,
+    "false_positives": 9,
+    "false_negatives": 30,
+    "true_positives": 112
+  },
+  "delta_pr_auc": -0.0041,
+  "delta_f1": -0.0076,
+  "calibration": {
+    "brier_score": 0.000384,
+    "log_loss_value": 0.002453,
+    "expected_calibration_error": 0.000162
+  },
+  "onnx_parity": {
+    "sample_count": 4000,
+    "max_abs_diff_prob": 1.8e-07,
+    "mean_abs_diff_prob": 3e-08,
+    "label_agreement_rate": 1.0,
+    "parity_passed": true
+  },
+  "candidate_json_path": "services/fraud-ml/models/xgb_fraud_candidate_day66.json",
+  "candidate_onnx_path": "services/fraud-ml/models/xgb_fraud_candidate_day66.onnx",
+  "candidate_onnx_sha256": "fc949a92ad37a8be78aac1bd36ecb20968b7136db60679e6cd76613aa297694c",
+  "candidate_onnx_bytes": 146253,
+  "train_time_ms": 1710.7,
+  "outcome_certified": "New model trained from verified data.",
+  "total_recorded_runs": 2,
+  "scheduled_runs_count": 2,
+  "latest_run_id": "scheduled__2026-12-29T03:23:00+00:00",
+  "latest_logical_date": "2026-12-29 03:23:00+00:00",
+  "updated_at_utc": "2026-12-29T03:24:47.811699+00:00",
+  "recent_runs": [
+    {
+      "run_id": "scheduled__2026-12-29T03:23:00+00:00",
+      "run_type": "scheduled",
+      "logical_date": "2026-12-29 03:23:00+00:00",
+      "completed_at_utc": "2026-12-29T03:24:40Z",
+      "status": "RETRAINED_CANDIDATE_READY",
+      "verified_labels_total": 48,
+      "confirmed_fraud_count": 16,
+      "false_positive_count": 32,
+      "candidate_pr_auc": 0.8411,
+      "candidate_onnx_sha256": "fc949a92ad37a8be78aac1bd36ecb20968b7136db60679e6cd76613aa297694c",
+      "parity_passed": true
+    },
+    {
+      "run_id": "scheduled__2026-12-29T03:21:00+00:00",
+      "run_type": "scheduled",
+      "logical_date": "2026-12-29 03:21:00+00:00",
+      "completed_at_utc": "2026-12-29T03:23:01Z",
+      "status": "RETRAINED_CANDIDATE_READY",
+      "verified_labels_total": 48,
+      "confirmed_fraud_count": 16,
+      "false_positive_count": 32,
+      "candidate_pr_auc": 0.8411,
+      "candidate_onnx_sha256": "6f945ecb53a0b99f1eabbc5cfb91b6a6360dddec76e580454355c792ebddbdab",
+      "parity_passed": true
+    }
+  ],
+  "topo_order": [
+    "verify_retraining_topology",
+    "collect_verified_labels",
+    "validate_label_quality_gate",
+    "run_xgboost_retrain_and_onnx_export",
+    "verify_candidate_onnx_parity_and_sha256",
+    "emit_retraining_schedule_report"
+  ],
+  "tasks": [
+    {
+      "task_id": "verify_retraining_topology",
+      "stage": "1-kahn-topology"
+    },
+    {
+      "task_id": "collect_verified_labels",
+      "stage": "2-verified-labels"
+    },
+    {
+      "task_id": "validate_label_quality_gate",
+      "stage": "3-quality-gate"
+    },
+    {
+      "task_id": "run_xgboost_retrain_and_onnx_export",
+      "stage": "4-xgb-retrain"
+    },
+    {
+      "task_id": "verify_candidate_onnx_parity_and_sha256",
+      "stage": "5-onnx-sha256"
+    },
+    {
+      "task_id": "emit_retraining_schedule_report",
+      "stage": "6-seal-report"
+    }
+  ],
+  "edges": [
+    [
+      "verify_retraining_topology",
+      "collect_verified_labels"
+    ],
+    [
+      "collect_verified_labels",
+      "validate_label_quality_gate"
+    ],
+    [
+      "validate_label_quality_gate",
+      "run_xgboost_retrain_and_onnx_export"
+    ],
+    [
+      "run_xgboost_retrain_and_onnx_export",
+      "verify_candidate_onnx_parity_and_sha256"
+    ],
+    [
+      "verify_candidate_onnx_parity_and_sha256",
+      "emit_retraining_schedule_report"
+    ]
+  ],
+  "sha256_verified": true
+}

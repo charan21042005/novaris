@@ -1,0 +1,10 @@
+{
+  "day": 66,
+  "run_id": "scheduled__2026-12-29T03:23:00+00:00",
+  "feature_store_version": "feast-novaris-v1.0",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "feature_count": 37,
+  "onnx_model_path": "xgb_fraud_candidate_day66.onnx",
+  "onnx_model_sha256": "fc949a92ad37a8be78aac1bd36ecb20968b7136db60679e6cd76613aa297694c",
+  "onnx_model_bytes": 146253
+}
