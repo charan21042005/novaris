@@ -1,9 +1,9 @@
 {
   "day": 67,
   "dag_id": "novaris_day67_mlflow_registry_sync",
-  "run_id": "manual__2026-12-29T05:41:39.783136+00:00",
+  "run_id": "manual__2026-12-29T05:49:05.499247+00:00",
   "status": "MLFLOW_REGISTRY_VERIFIED",
-  "generated_at_utc": "2026-12-29T05:41:58Z",
+  "generated_at_utc": "2026-12-29T05:49:21Z",
   "mlflow_version": "2.22.5",
   "tracking_uri": "sqlite:///C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/mlflow.db",
   "artifact_root": "file:///C:/Users/Tokachichu%20SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/artifacts",
@@ -152,5 +152,5 @@
       "emit_mlflow_registry_schedule_report"
     ]
   ],
-  "updated_at_utc": "2026-12-29T05:41:59.798693+00:00"
+  "updated_at_utc": "2026-12-29T05:49:22.993024+00:00"
 }
