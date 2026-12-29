@@ -210,7 +210,10 @@ type RetrainingStatusSnapshot struct {
 }
 
 // InspectRetrainingStatus reads genuine Day 66 DAG + retraining report + `.onnx` state cleanly.
+// Zero-Mock Design Rule: returns honest `UNRUN` baseline with initialized `[]` slices whenever
+// no scheduled execution receipt exists on disk, preventing synthetic green UI illusions.
 func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
+	// Resolve host paths cleanly relative to repo root:
 	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day66_novaris_retraining_dag.py")
 	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day66_retraining_report.json")
 	onnxPath := filepath.Join(repoRoot, "services", "fraud-ml", "models", "xgb_fraud_candidate_day66.onnx")
@@ -218,6 +221,7 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 	_, dagErr := os.Stat(dagPath)
 	_, onnxErr := os.Stat(onnxPath)
 
+	// Pre-initialize empty slices so Go JSON omits zero `null` arrays across TSX `.map()`:
 	snap := RetrainingStatusSnapshot{
 		DagID:               "novaris_day66_nightly_retraining",
 		Schedule:            "0 2 * * *",
@@ -239,8 +243,10 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 
 	var parsed RetrainingStatusSnapshot
 	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		// Corrupted or mid-write JSON degrades gracefully to UNRUN without HTTP 500 crashes:
 		return snap
 	}
+	// Always recompute live disk file existence rather than trusting stale report flags:
 	parsed.DagFilePresent = dagErr == nil
 	parsed.ReportPresent = true
 	parsed.CandidateONNXExists = onnxErr == nil
@@ -262,6 +268,7 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 // NewRetrainingStatusHandler exposes read-only Day 66 Retraining DAG status via HTTP GET.
 func NewRetrainingStatusHandler(repoRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Enforce read-only semantics so browser polling never mutates training state:
 		if r.Method != http.MethodGet {
 			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
 			return

@@ -54,6 +54,9 @@ interface MlopsConsolePaneProps {
   readonly onNavigate: (view: ShellViewMode) => void;
 }
 
+// buildChampionVsCandidateOption constructs a pure ECharts grouped-bar config comparing
+// Day 46 static Champion vs Day 66 closed-loop Retrained Candidate across 5 metrics.
+// Uses pre-registered `BarChart` + `CanvasRenderer` (`+0 kB` vendor bundle overhead!).
 function buildChampionVsCandidateOption(
   champion: Record<string, number> | null,
   candidate: Record<string, number> | null,
@@ -102,12 +105,15 @@ function buildChampionVsCandidateOption(
  * Days 65–66 Apache Airflow Orchestration & Closed-Loop Nightly Retraining Console.
  */
 export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
+  // Execute both MLOps telemetry probes concurrently via isolated TanStack Query cache keys
+  // (`retry: 0` guarantees offline Gateway banners render instantaneously without stalling):
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const retrainQuery = useMlopsRetrainingStatusQuery(env);
 
   const data = airflowQuery.data;
   const rData = retrainQuery.data;
 
+  // Compute accessible Day 65 Airflow status polarity:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
   const statusVariant = airflowQuery.isError
     ? 'destructive'
@@ -115,6 +121,7 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
+  // Compute accessible Day 66 Candidate Retraining status polarity:
   const isRetrained = rData?.status === 'RETRAINED_CANDIDATE_READY';
   const retrainVariant = retrainQuery.isError
     ? 'destructive'
@@ -122,6 +129,7 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
+  // Unified manual sync button revalidates both Day 65 heartbeat & Day 66 candidate state:
   const isSyncing = airflowQuery.isFetching || retrainQuery.isFetching;
   const handleSyncAll = () => {
     void airflowQuery.refetch();
