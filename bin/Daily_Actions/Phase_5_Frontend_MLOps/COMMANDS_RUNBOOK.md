@@ -1589,6 +1589,82 @@ Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
 
 ---
 
+### 10.6 Inspecting Candidate `.onnx` Cryptographic SHA-256 & Verified Feedback Cohort (`Zero Leakage`)
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Verify binary SHA-256 digest of compiled Candidate `.onnx` against its sidecar lock:
+$actual = (Get-FileHash .\services\fraud-ml\models\xgb_fraud_candidate_day66.onnx -Algorithm SHA256).Hash.ToLower()
+$meta = (Get-Content .\services\fraud-ml\models\xgb_fraud_candidate_day66.onnx.meta.json -Raw | ConvertFrom-Json).onnx_model_sha256
+Write-Host "Actual SHA-256  : $actual"
+Write-Host "Expected Sidecar: $meta"
+if ($actual -eq $meta) { Write-Host "CRYPTOGRAPHIC_ONNX_MATCH=TRUE" -ForegroundColor Green }
+
+# 2. Inspect exact CONFIRMED_FRAUD vs FALSE_POSITIVE class split inside verified JSONL store:
+python -c "import json, pathlib; from collections import Counter; rows=[json.loads(l) for l in pathlib.Path(r'services\mlops\data\verified_fraud_reviews.jsonl').read_text().splitlines() if l.strip()]; print('Verified Labels Split:', dict(Counter(r['verdict'] for r in rows)))"
+```
+
+---
+
+### 10.7 Apache Airflow `2.10.4` Metadata DB SQL Inspection (`DagRun`, `TaskInstance` & `XCom` Audit)
+
+```bash
+# Inside WSL2 Ubuntu (or PostgreSQL Compose container) inspect real Day 66 cron runs:
+sqlite3 /tmp/novaris_airflow_d66_home/airflow.db \
+  "SELECT dag_id, run_id, run_type, state, start_date, end_date FROM dag_run WHERE dag_id='novaris_day66_nightly_retraining' ORDER BY start_date DESC LIMIT 5;"
+
+# Audit per-task durations across all 6 stages of novaris_day66_nightly_retraining:
+sqlite3 /tmp/novaris_airflow_d66_home/airflow.db \
+  "SELECT task_id, state, try_number, ROUND(duration, 2) AS sec FROM task_instance WHERE dag_id='novaris_day66_nightly_retraining' ORDER BY start_date DESC LIMIT 12;"
+```
+
+---
+
+### 10.8 Live PostgreSQL `fraud_reviews` Readiness Query (`migrations/002_fraud_and_features.sql`)
+
+```sql
+-- Verify labeled rows eligible for Day 66 nightly retraining inside live PostgreSQL:
+SELECT verdict, COUNT(*) AS rows_ready, MAX(reviewed_at) AS latest_verdict_utc
+FROM fraud_reviews
+WHERE verdict IN ('CONFIRMED_FRAUD', 'FALSE_POSITIVE')
+GROUP BY verdict
+ORDER BY verdict;
+```
+
+---
+
+### 10.9 Day 66 Comment Density Audit, ECharts Zero-Bloat Verification & Git History Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+$d66Files = @(
+  'services/fraud-ml/app/retrain_pipeline.py',
+  'services/fraud-ml/app/cli_retrain.py',
+  'services/fraud-ml/tests/test_day66_retrain_pipeline.py',
+  'services/mlops/airflow/dags/novaris_dag_utils.py',
+  'services/mlops/airflow/dags/day66_novaris_retraining_dag.py',
+  'services/mlops/airflow/tests/test_day66_retraining_dags.py',
+  'services/gateway/internal/mlops/status.go',
+  'services/gateway/internal/mlops/status_test.go',
+  'services/gateway/mlops_day66_test.go',
+  'frontend/src/components/MlopsConsolePane.tsx',
+  'frontend/tests/mlops.test.tsx',
+  'scripts/mlops/verify_day66_retraining.ps1',
+  'scripts/mlops/verify_day66_retraining.sh'
+)
+foreach ($f in $d66Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*|""")' }).Count
+  "{0,-60} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+
+git log -n 16 --oneline
+```
+
+---
+
 ## 11. Day 67 — MLflow Model Registry & Run Comparison `[Pending]`
 
 *MLflow tracking server startup (`:5000`), experiment logging, and version promotion commands will be added here on Day 67.*

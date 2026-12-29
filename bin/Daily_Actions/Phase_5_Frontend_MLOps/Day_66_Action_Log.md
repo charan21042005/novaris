@@ -63,8 +63,8 @@
 18. [Principal MLOps Interview Q&A Bank (`Top 10–18`)](#18-principal-mlops--orchestration-interview-qa-bank-top-15-questions)
 19. [Deep Stack Internals, Calibration Math, Financial Compliance & Glossary (`Sections 19–60`)](#19-deep-dive-apache-airflow-metadata-db-airflowskipexception--nightly-window-semantics)
 20. [`225` Worked Drills & `225` Flashcards (`Sections 61–62`)](#61-225-worked-day-66-closed-loop-retraining-calibration--onnx-drills)
-21. [Complete Verbatim Executed Verification Outputs & Code Appendices (`Sections 63–69`)](#63-complete-verbatim-executed-verification-logs-day-66--full-go-monorepo)
-22. [Time-Decay Weighting Calculus, `retrain_pipeline` Line Walkthrough, ONNX Protobuf Anatomy, Pre-Training PSI Gate, Scaling & Empirical Certification (`Sections 70–78`)](#70-time-decay-sample-weighting-calculus-exponential-recency-weighting-for-adaptive-fraud-defense)
+22. [Time-Decay Weighting Calculus, `retrain_pipeline` Walkthrough, `TPE`, Monotonic Constraints, Conformal Triage, XGBoost JSON/SHA-256 Anatomy & 20 Scenarios (`Sections 70–125`)](#70-time-decay-sample-weighting-calculus-exponential-recency-weighting-for-adaptive-fraud-defense)
+23. [Complete Verbatim Executed Verification Outputs & Code Appendices (`Sections 63–69`)](#63-complete-verbatim-executed-verification-logs-day-66--full-go-monorepo)
 
 ---
 
@@ -670,6 +670,250 @@ if __name__ == "__main__":
 * **Day 65** stood up Apache Airflow `2.10.4` & automated heartbeat scheduling (`novaris_day65_pipeline_heartbeat`).
 * **Day 66 (Today)** turned orchestration into **real ML value**: verified `fraud_reviews` labels -> gated retraining -> calibrated `120`-tree Candidate XGBoost -> compiled `146,253`-byte `.onnx` (`max_abs_diff = 1.8e-7`) -> Go `/v1/mlops/retraining/status` -> React Champion-vs-Candidate ECharts UI -> `8`-PNG notebook -> `DAY_66_RETRAINING_DAG_VERIFIED`!
 * **Day 67 (Next)** integrates **MLflow Tracking & Model Registry (`:5000`)** so every nightly candidate trained by Day 66 gets full parameter/artifact versioning and Staging/Production alias tracking!
+
+---
+
+## 79. Tree-Structured Parzen Estimator (`TPE`) Hyperparameter Optimization Inside Automated Retraining
+
+When Day 66 retrains Candidate XGBoost automatically every night, hyperparameters (`learning_rate=0.08`, `max_depth=5`, `subsample=0.85`, `colsample_bytree=0.85`, `n_estimators=120`) shouldn't remain frozen forever as dataset volume doubles! Production retraining extensions plug **Optuna `TPE` (Tree-Structured Parzen Estimator)** inside bounded weekly trials:
+
+$$
+l(x) = p(x \mid y_{\text{loss}} < y^*), \qquad g(x) = p(x \mid y_{\text{loss}} \ge y^*), \qquad \text{EI}_{y^*}(x) \propto \frac{l(x)}{g(x)}
+$$
+
+Instead of wasting 80% of compute sweeping dead corners like a blind Grid Search, `TPE` fits two non-parametric Kernel Density Estimators over promising vs weak runs and focuses searches cleanly around parameters pushing **`PR-AUC` upward while holding `ECE < 0.001`**!
+
+---
+
+## 80. Monotonic Constraints (`XGBoost monotone_constraints`) Defending Against Evasion Probes
+
+Fraudsters actively test checkout endpoints (`"card testing"`): sending `$1 -> $5 -> $20` or splitting `3` medium purchases rapidly across `2` minutes looking for noisy tree leaves where higher velocity accidentally lowers fraud score! Enforcing domain physics inside `XGBClassifier(monotone_constraints=...)`:
+
+```text
+Example signed monotonic constraint tuple over NOVARIS key behavioral axes:
+  tx_count_5m: +1   (more transactions in 5m NEVER decreases predicted fraud risk!)
+  amount_log1p: +1  (when interacting cleanly along anomalous tails)
+  account_age:  -1  (older clean tenure NEVER increases predicted fraud score!)
+```
+
+At every tree split on constraint `+1` feature $f$, XGBoost rejects any candidate left/right weights failing $w_L^* \le w_R^*$, guaranteeing smooth adversary-proof risk contours!
+
+---
+
+## 81. Split Conformal Prediction Routing for NOVARIS `[30, 70)` Analyst Triage
+
+How can NOVARIS guarantee rigorously that borderline ambiguous transactions land inside the **Analyst Triage queue** (`fraud_reviews` source!) with bounded false-release risk? **Split Conformal Prediction** constructs distribution-free prediction sets $\mathcal{C}(X_{n+1}) \subseteq \{0, 1\}$ with guaranteed coverage:
+
+$$
+\mathbb{P}\big(Y_{n+1} \in \mathcal{C}(X_{n+1})\big) \ge 1 - \alpha
+$$
+
+When $\mathcal{C}(X_{n+1}) = \{0, 1\}$ (neither `0` nor `1` rejected at confidence $1 - \alpha$), the transaction routes explicitly to Analyst SHAP Triage — turning human analyst clicks directly into high-information Day 66 retraining labels!
+
+---
+
+## 82. Deep Anatomy of C++ `onnxruntime.SessionOptions` Inside Serve & Parity Loops
+
+Look at [`services/fraud-ml/app/retrain_pipeline.py`](../../../services/fraud-ml/app/retrain_pipeline.py) and [`onnx_serving.py`](../../../services/fraud-ml/app/onnx_serving.py):
+
+```python
+opts = ort.SessionOptions()
+opts.intra_op_num_threads = 1
+opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+```
+
+Why pin `intra_op_num_threads = 1` cleanly on single-row checkout probes (`[1, 37]`) while `XGBClassifier.fit()` uses `n_jobs = 4` during nightly batch fitting?
+1. **Batch Fitting (`198,656` rows):** Parallel `OpenMP` threads partition `256` histogram columns across `4` cores cleanly, speeding training `~3.2x` (`1,710.7 ms`).
+2. **Real-Time Inference (`1` row):** Thread-pool barrier wakeups cost `~0.15–0.40 ms` — **longer than evaluating 100 depth-5 trees on 1 CPU core (`0.05 ms`)**! Pinning `intra_op_num_threads = 1` eliminates mutex spinlocks cleanly on live checkouts!
+
+---
+
+## 83. Cross-Stack Contract Serialization Symmetry (`Python <-> JSON <-> Go <-> TypeScript`)
+
+| Concept | Python (`retrain_pipeline.py`) | Wire JSON (`/v1/mlops/retraining/status`) | Go (`internal/mlops/status.go`) | TypeScript (`novarisApi.ts`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **DAG ID** | `dag_id: str` | `"dag_id"` | `DagID string` | `dagId: string` |
+| **Run Status** | `status: str` | `"status"` | `Status string` | `status: string` |
+| **Verified Total** | `total_verified_rows: int` | `"verified_labels.total_verified_rows"` | `VerifiedLabels map[string]interface{}` | `verifiedLabelsTotal: number` |
+| **Candidate PR-AUC** | `pr_auc: float` | `"candidate_metrics.pr_auc"` | `CandidateMetrics map[string]interface{}` | `candidateMetrics: Record<string, number> \| null` |
+| **Calibration Brier** | `brier_score: float` | `"calibration.brier_score"` | `Calibration map[string]interface{}` | `calibrationBrier: number \| null` |
+| **Calibration ECE** | `expected_calibration_error: float` | `"calibration.expected_calibration_error"` | `Calibration map[string]interface{}` | `calibrationEce: number \| null` |
+| **ORT Parity Diff** | `max_abs_diff_prob: float` | `"onnx_parity.max_abs_diff_prob"` | `ONNXParity map[string]interface{}` | `parityMaxAbsDiff: number \| null` |
+| **SHA-256 Lock** | `candidate_onnx_sha256: str` | `"candidate_onnx_sha256"` | `CandidateONNXSHA256 string` | `candidateOnnxSha256: string` |
+
+---
+
+## 84. Standalone Educational Sandbox #4 — Full Stratified Holdout + Weighted Refit + Brier + ONNX Parity Micro-Pipeline
+
+Run this pure educational scikit-learn/XGBoost micro-lab cleanly to trace every internal Day 66 step in `<1` second:
+
+```python
+import numpy as np
+from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.model_selection import train_test_split
+from xgboost import XGBClassifier
+
+rng = np.random.default_rng(66)
+X = rng.normal(size=(4000, 8))
+y = (1.6 * X[:, 0] - 1.3 * X[:, 1] + rng.normal(scale=0.6, size=4000) > 2.4).astype(int)
+
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.30, random_state=46, stratify=y)
+# Simulate 40 verified human feedback rows strictly from train region weighted 2.5x:
+X_fb = X_tr[:40]
+y_fb = y_tr[:40]
+w_tr = np.concatenate([np.ones(len(X_tr)), np.full(len(X_fb), 2.5)])
+
+clf = XGBClassifier(n_estimators=40, max_depth=3, learning_rate=0.1, tree_method="hist", eval_metric="aucpr", random_state=66)
+clf.fit(np.vstack([X_tr, X_fb]), np.concatenate([y_tr, y_fb]), sample_weight=w_tr)
+probs = clf.predict_proba(X_te)[:, 1]
+print(f"Mini-Lab Holdout -> PR-AUC={average_precision_score(y_te, probs):.4f}, Brier={brier_score_loss(y_te, probs):.5f}")
+```
+
+---
+
+## 85. Production Retraining Operational Guardrails & SLA Budget Matrix
+
+| Guardrail Layer | Threshold / Limit | Automated Action on Breach | Owned File |
+| :--- | :---: | :--- | :--- |
+| **Kahn Graph Cycle Guard** | `len(topo_order) == 6` | Raises `ValueError` / fails `DagBag` CI immediately | `novaris_dag_utils.py` |
+| **Label Minimum Volume** | `total >= 20, pos >= 4, neg >= 8` | Raises `AirflowSkipException` (`SKIPPED_INSUFFICIENT_LABELS`) | `day66_novaris_retraining_dag.py` |
+| **Subprocess Timeout SLA** | `timeout = 180s` | Kills runaway trainer subprocess without wedging Airflow slots | `day66_novaris_retraining_dag.py` |
+| **ONNX ORT Parity Tolerance** | `max_abs_diff <= 1e-5` & `1.0` agree | Marks status `PARITY_FAILED`; Task 5 halts report seal | `retrain_pipeline.py` |
+| **Cryptographic SHA-256** | `actual_sha == expected_sha` | Fails Task 5 loudly before receipt updates | `novaris_dag_utils.py` |
+| **Atomic Report Persistence** | `.tmp -> os.replace()` | Guarantees Go Gateway never sees torn half-written JSON | `retrain_pipeline.py` |
+| **Frontend Query Zero-Stall** | `retry: 0` | Surfaces `GATEWAY OFFLINE` immediately without silent sleeps | `useNovarisQueries.ts` |
+| **Frontend ECharts Budget** | `echarts-vendor <= 200 kB` gzip | Reuses `<EChartCanvas>` keeping **`191.57 kB`** (`+0 kB` bloat) | `MlopsConsolePane.tsx` |
+
+---
+
+## 86–105. `20` Deep Architecture & Debugging Scenarios Across Day 66 Systems
+
+1. **Scenario 1 — Empty Postgres + Live Gateway Has 12 `PENDING` & 5 `CONFIRMED_FRAUD` Cases:** `collect_verified_fraud_labels` merges JSONL (`48`) + Gateway (`5` resolved, dropping `12 PENDING`), passing `Validate Gate` cleanly.
+2. **Scenario 2 — Accidental Edit Creates `verify_retraining_topology >> ... >> verify_retraining_topology` Loop:** Kahn `verify_dag_is_acyclic` fails `test_day66_retraining_dags.py` AND Airflow `DagBag` flags `import_errors` before any scheduler launch.
+3. **Scenario 3 — Partial Copy Corrupts Last 4 Bytes of `xgb_fraud_candidate_day66.onnx`:** Task 5 recomputes `hashlib.sha256()`, catches mismatch vs `.onnx.meta.json`, raises `RuntimeError`, and prevents bogus `RETRAINED_CANDIDATE_READY` promotion.
+4. **Scenario 4 — Fresh Team Clone (`0` Runs Executed Yet):** Go Gateway `InspectRetrainingStatus` verifies `DagFilePresent=true`, `ReportPresent=false`, `CandidateONNXExists=false` and renders amber **`UNRUN`** cleanly in Chrome.
+5. **Scenario 5 — Duplicate Cron Retries (`airflow tasks clear`):** `write_day66_retraining_receipt()` deduplicates `[r for r in previous_runs if r.get("run_id") != report.run_id]` so retries never inflate `scheduled_runs_count`.
+6. **Scenario 6 — Float64 Python vs Float32 ONNX Diverges on Synthetic Noise:** `_verify_candidate_onnx_parity` reports `max_abs_diff_prob > 1e-5`, flipping status to `PARITY_FAILED` cleanly.
+7. **Scenario 7 — WSL2 Airflow Invokes `.venv\Scripts\python.exe` While `NOVARIS_REPO_ROOT=/mnt/c/...` Set:** Task 4 strips Linux `/mnt/...` env cleanly so Windows Python resolves `C:\Users\...\novaris` natively.
+8. **Scenario 8 — React Renders While Go Gateway Restarting (`ECONNREFUSED`):** `retry: 0` fails fast cleanly, rendering `GATEWAY OFFLINE` banner (`Zero Mock Data`) within `<50 ms`.
+9. **Scenario 9 — Analyst Clicks `"Sync Schedule State"` Button:** Triggers `Promise`-style concurrent `refetch()` on BOTH Day 65 Airflow heartbeat and Day 66 Retraining queries seamlessly.
+10. **Scenario 10 — Holiday Week Generates 0 New Fraud Verdicts:** Empty DB + empty custom JSONL hits `validate_label_quality_gate` (`total < 20`), emitting `SKIPPED_INSUFFICIENT_LABELS` safely.
+11. **Scenario 11 — Candidate Score Drops `-0.0041` PR-AUC vs Champion:** Honest delta surfaces clearly inside `day66_retraining_report.json` AND `MlopsConsolePane`, protecting Champion ONNX until Day 67–69 governance!
+12. **Scenario 12 — Adding Day 66 Bar Chart Risks Exceeding JS Bundle Budget:** Reusing pre-registered `<EChartCanvas>` preserves exact `191.57 kB` gzip (`+0 kB` delta).
+13. **Scenario 13 — `nbconvert` Uses System Python Missing `onnxruntime`:** Specifying `--ExecutePreprocessor.kernel_name=novaris-fraud-ml` binds `.venv` clean execution producing `8` PNGs (`0` errors).
+14. **Scenario 14 — Windows CRLF Breaks WSL2 Bash Pipe:** Passing heredoc `@' ... '@ | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"` strips `\r` cleanly before bash execution.
+15. **Scenario 15 — Kaggle Duplicate Rows Bias Cross-Validation:** `engineer_tabular_features_batch(..., deduplicate=True)` drops `1,081` duplicates upfront prior to `random_state=46` split.
+16. **Scenario 16 — `NaN` Coordinate Injected Into JSONL Feedback Line:** `math.isfinite(v)` filters corrupted lines out cleanly without crashing XGBoost `DMatrix`.
+17. **Scenario 17 — Concurrent Chrome Fetch During `.json` Update:** Atomic `.tmp -> replace` prevents partial read crashes inside Go's `json.Unmarshal`.
+18. **Scenario 18 — `go test -p 1 -count=1 ./...` Parallel Cache Check:** Serial execution without test caching verifies every single Go monorepo package (`0` failures).
+19. **Scenario 19 — `npm run typecheck` Strict Check:** Discriminated `number | null` optional metrics catch missing null guards before bundling.
+20. **Scenario 20 — Day 67 Handoff:** Candidate weights, `delta_pr_auc`, `Brier`, `ECE`, and SHA-256 receipts stand ready for `MLflow` run logging & model registry staging!
+
+---
+
+## 106. Deep Dive Into Native XGBoost JSON Booster Format (`xgb_fraud_candidate_day66.json`)
+
+When [`save_xgb_baseline_model`](../../../services/fraud-ml/app/train_baseline.py) saves `xgb_fraud_candidate_day66.json`, beginners often wonder what lives inside that human-readable JSON file compared to the compiled binary `.onnx` file:
+
+* **`learner.feature_names`:** Preserves all `37` domain names (`Time`, `V1..V28`, `Amount`, `amount_log1p`, ..., `is_night_window`), enabling Day 50–61 Lundberg **`TreeSHAP`** explanations directly without numeric-column guessing!
+* **`learner.gradient_booster.model.trees[]`:** Array of `120` shallow regression trees (`max_depth=5`, max `31` internal nodes + `32` leaves per tree) storing exact `split_indices`, `split_conditions` (`float64` split threshold), `left_children`, `right_children`, `default_left` missing-value route, and `base_weights` ($w_j^*$).
+* **`learner.learner_model_param.base_score`:** Global log-odds offset $\phi_0 = \ln(\bar{y} / (1 - \bar{y}))$ before tree summation.
+
+Because JSON is declarative (zero Python opcodes), both **Python SHAP explainers** AND **`onnxmltools` AST converters** inspect it safely without arbitrary code execution risks!
+
+---
+
+## 107. Cryptographic Schema Fingerprinting (`e4daf486...` Across `feast-novaris-v1.0`)
+
+Why stamp `schema_sha256` inside BOTH [`xgb_fraud_candidate_day66.meta.json`](../../../services/fraud-ml/models/xgb_fraud_candidate_day66.meta.json) AND [`xgb_fraud_candidate_day66.onnx.meta.json`](../../../services/fraud-ml/models/xgb_fraud_candidate_day66.onnx.meta.json)?
+Imagine an engineer reorders two columns (`hour_sin`, `hour_cos`) in Day 45's `features.py` next month. Without a schema hash, an older `.onnx` file silently feeds `hour_sin` values into `hour_cos` tree nodes — zero exceptions thrown, catastrophic silent accuracy collapse! Checking `schema_sha256 == schema_fingerprint()` guarantees **bit-exact column name & index symmetry** cleanly from ingestion (`Day 45`) -> baseline (`Day 46`) -> `.onnx` (`Day 47`) -> serving (`Day 48`) -> automated retraining (`Day 66`)!
+
+---
+
+## 108. Airflow XCom Payload Discipline & Subprocess `stdout` Boundaries
+
+Look closely at [`run_xgboost_retrain_and_onnx_export`](../../../services/mlops/airflow/dags/day66_novaris_retraining_dag.py):
+1. Airflow passes a `~2 KB` JSON summary returned cleanly on stdout via `--json`.
+2. Notice what does **NOT** travel over Airflow XCom:
+   * `150 MB` Kaggle `creditcard.csv` frames stay inside ML subprocess RAM only.
+   * `146,253`-byte `.onnx` binary Protobuf files stay on disk inside `services/fraud-ml/models/`, passed across Airflow Task 4 -> Task 5 strictly by path + cryptographic SHA-256 checksum!
+Keeping XCom envelopes tiny guarantees Metadata DB queries (`dag_run`, `task_instance`, `xcom`) stay sub-millisecond even after 1,000+ nightly runs!
+
+---
+
+## 109. Go Database Pool & Mutex Boundaries (`PostgreSQL fraud_reviews` + HTTP Read Handlers)
+
+Review two subtle concurrency lessons reinforced across [`services/gateway/internal/triage/queue.go`](../../../services/gateway/internal/triage/queue.go) and [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go):
+* **Release Locks Before I/O:** Inside `SubmitVerdict`, Go releases `s.mu.Unlock()` **before** invoking `db.ExecContext(ctx, "INSERT INTO fraud_reviews ...")` so slow Postgres round-trips never stall concurrent payment fraud flagging!
+* **Stateless Read-Only File Inspection:** `InspectRetrainingStatus` holds **zero global locks** (`os.ReadFile` reads immutable atomic JSON swapped via `os.replace`) — scaling safely to hundreds of simultaneous React `"Sync Schedule State"` polls!
+
+---
+
+## 110. TanStack Query Structural Sharing (`replaceEqualDeep`) & ECharts Viewport Stability
+
+When an engineer clicks `"Sync Schedule State"` cleanly inside [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) and `GET /v1/mlops/retraining/status` returns identical Day 66 metrics:
+1. TanStack Query's structural sharing traverses old vs new JSON trees and preserves existing JavaScript object references wherever keys & values match (`rData.candidateMetrics === prev.candidateMetrics`).
+2. Inside `<EChartCanvas>`, `useEffect(..., [option])` triggers `chart.setOption(option)` smoothly in hardware-accelerated `<canvas>` pixels without unmounting DOM containers or flickering scrollbars!
+
+---
+
+## 111. Interactive Standalone Lab #5 — Champion vs Candidate Decision Agreement & Calibration Audit
+
+```python
+import random
+
+def score_agreement_and_calibration(
+    y_true: list[int], p_champ: list[float], p_cand: list[float], cutoff: float = 0.50
+) -> dict[str, float]:
+    n = len(y_true)
+    agree = sum(1 for a, b in zip(p_champ, p_cand) if (a >= cutoff) == (b >= cutoff)) / n
+    brier_ch = sum((p - y) ** 2 for p, y in zip(p_champ, y_true)) / n
+    brier_ca = sum((p - y) ** 2 for p, y in zip(p_cand, y_true)) / n
+    return {
+        "hard_decision_agreement": round(agree, 6),
+        "champion_brier": round(brier_ch, 6),
+        "candidate_brier": round(brier_ca, 6),
+        "brier_improvement": round(brier_ch - brier_ca, 6),
+    }
+
+if __name__ == "__main__":
+    rng = random.Random(66)
+    y = [1 if i < 20 else 0 for i in range(500)]
+    ch = [0.78 if yi else 0.06 for yi in y]
+    ca = [min(0.99, max(0.01, (0.82 if yi else 0.04) + rng.gauss(0, 0.03))) for yi in y]
+    print("Champion vs Candidate Agreement & Calibration:", score_agreement_and_calibration(y, ch, ca))
+```
+
+---
+
+## 112. Interactive Standalone Lab #6 —Simulating Airflow `run_id` Idempotent Upsert Ring (`[:20]`)
+
+```python
+def upsert_run_history(existing: list[dict], new_entry: dict, limit: int = 20) -> tuple[list[dict], int]:
+    merged = [new_entry] + [r for r in existing if r.get("run_id") != new_entry["run_id"]]
+    capped = merged[:limit]
+    sched_cnt = sum(1 for r in capped if r.get("run_type") == "scheduled")
+    return capped, sched_cnt
+
+if __name__ == "__main__":
+    hist = [{"run_id": "scheduled__2026-12-29T03:21:00+00:00", "run_type": "scheduled", "pr_auc": 0.8411}]
+    # Re-run exact same run_id (`Airflow clear / retry`):
+    after_retry, s_cnt = upsert_run_history(hist, {"run_id": "scheduled__2026-12-29T03:21:00+00:00", "run_type": "scheduled", "pr_auc": 0.8411})
+    print("After retry (zero duplicate inflation!):", len(after_retry), "scheduled_count=", s_cnt)
+    # Second distinct scheduled cron tick:
+    after_second, s_cnt2 = upsert_run_history(after_retry, {"run_id": "scheduled__2026-12-29T03:23:00+00:00", "run_type": "scheduled", "pr_auc": 0.8411})
+    print("After 2nd cron tick:", len(after_second), "scheduled_count=", s_cnt2)
+```
+
+---
+
+## 113–125. Complete Day 66 Architecture & Readiness Reflections (`Days 65–66 -> Days 67–70`)
+
+1. **Zero-Mock Integrity Verified Across Every Boundary:** Empty feedback (`SKIPPED_INSUFFICIENT_LABELS`), stopped Gateway (`UNRUN` or `GATEWAY OFFLINE`), and real offline services stay 100% honest cleanly without fake green dashboards.
+2. **Real Scheduled Proof Twice Confirmed:** Both `novaris_day65_pipeline_heartbeat` (`Day 65`) AND `novaris_day66_nightly_retraining` (`Day 66`) executed cleanly on wall-clock cron (`scheduled__... -> success`) under real Apache Airflow `2.10.4` Scheduler daemons.
+3. **Zero-Leakage ML Benchmarking:** Champion vs Candidate metrics (`PR-AUC 0.8452 vs 0.8411`, `Brier 0.000384`, `ECE 0.000162`) evaluate fairly on untouched `85,118` holdouts (`seed=46`) rather than leaked training splits.
+4. **C++ Serve Ready Weights:** [`xgb_fraud_candidate_day66.onnx`](../../../services/fraud-ml/models/xgb_fraud_candidate_day66.onnx) compiles `120` XGBoost trees into `146,253` bytes passing **`1.8e-07 <= 1e-5`** C++ ORT numerical equality and cryptographic `SHA-256` sidecar lock.
+5. **Ready Directly for Day 67 (`MLflow Model Registry`):** All metrics, hyperparameters, `.onnx` paths, SHA-256 checksums, and delta metrics plug cleanly into MLflow experiment runs & formal Staging -> Production workflows on Day 67!
 
 ---
 
@@ -2338,6 +2582,22 @@ def run_closed_loop_retraining(
 # USAGE: python -m app.cli_retrain [--run-id scheduled__...] [--json]
 # PURPOSE: Entrypoint Invoked Both by Humans AND Apache Airflow Task 4 Subprocess
 # ==============================================================================
+#
+# 📚 BEGINNER ARCHITECTURE PRIMER — WHY WRAP RETRAINING BEHIND A STANDALONE CLI?
+#    1. Runtime Isolation (Slim Airflow Container vs Heavy ML Environment):
+#       Apache Airflow schedules DAGs inside a lightweight Python/SQLAlchemy
+#       environment that intentionally omits heavy C++ ML dependencies (`xgboost`,
+#       `scikit-learn`, `onnxruntime`). Exposing `app.cli_retrain` cleanly lets
+#       Airflow Task 4 invoke `services/fraud-ml/.venv` over a narrow CLI boundary!
+#    2. Zero-Copy Machine Handoff (`--json`):
+#       Passing `--json` prints strictly one valid JSON payload onto `stdout`,
+#       enabling Apache Airflow Python `subprocess.run(...)` callers to deserialize
+#       exact calibration, `PR-AUC`, and `.onnx` SHA-256 digests directly into XCom!
+#    3. Reproducibility Parity:
+#       Every parameter (`--run-id`, `--logical-date`, `--min-labels`, `--n-estimators`)
+#       is parameterized explicitly so local human debugging reproduces overnight
+#       Airflow runs bit-for-bit!
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -2351,6 +2611,7 @@ from app.retrain_pipeline import run_closed_loop_retraining
 
 
 def _default_repo_root() -> Path:
+    """Resolve NOVARIS root reliably even when WSL2 strips `/mnt/...` env vars cleanly."""
     # `<repo>/services/fraud-ml/app/cli_retrain.py` -> parents[3] == `<repo>`
     env_val = os.environ.get("NOVARIS_REPO_ROOT", "").strip()
     if env_val and Path(env_val).exists():
@@ -2359,15 +2620,18 @@ def _default_repo_root() -> Path:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
+    """Define explicit CLI flags shared identically by human operators and Airflow Task 4."""
     parser = argparse.ArgumentParser(
         description="NOVARIS Day 66 Closed-Loop XGBoost + ONNX Retraining CLI"
     )
+    # Airflow stamps `scheduled__<iso>` or `manual__<iso>` for idempotent receipt dedup:
     parser.add_argument(
         "--run-id",
         type=str,
         default="manual__day66_cli",
         help="Airflow or CLI execution identifier (`scheduled__...` or `manual__...`).",
     )
+    # DataInterval UTC anchor recorded alongside each historical candidate run:
     parser.add_argument(
         "--logical-date",
         type=str,
@@ -2380,12 +2644,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default="novaris_day66_nightly_retraining",
         help="Airflow DAG identifier stamped inside JSON receipt.",
     )
+    # Allow CI verifiers to override cron `0 2 * * *` -> `* * * * *` via environment cleanly:
     parser.add_argument(
         "--schedule",
         type=str,
         default=os.environ.get("NOVARIS_DAY66_SCHEDULE", "0 2 * * *"),
         help="Cron expression associated with the retraining schedule.",
     )
+    # Data-quality floor protecting candidate fits against degenerate tiny cohorts:
     parser.add_argument(
         "--min-labels",
         type=int,
@@ -2398,6 +2664,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=120,
         help="Candidate XGBoost boosting tree count.",
     )
+    # Pure-JSON stdout mode lets Airflow capture typed metrics without ANSI/banner parsing:
     parser.add_argument(
         "--json",
         action="store_true",
@@ -2407,11 +2674,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Orchestrate Day 66 label ingestion, gated XGB training, calibration & ONNX compile."""
     args = build_arg_parser().parse_args(argv)
     repo_root = _default_repo_root()
+    # Best-effort live endpoints: offline ports safely degrade without injecting fake labels:
     gw_url = os.environ.get("NOVARIS_GATEWAY_URL", "http://127.0.0.1:8080")
     pg_dsn = os.environ.get("NOVARIS_POSTGRES_DSN") or os.environ.get("DATABASE_URL")
 
+    # Execute end-to-end zero-leakage pipeline (`random_state=46` holdout barrier):
     report = run_closed_loop_retraining(
         repo_root=repo_root,
         run_id=args.run_id,
@@ -2474,6 +2744,19 @@ if __name__ == "__main__":
 #          Quality Gate Short-Circuiting, Zero-Leakage XGBoost Retraining,
 #          Brier/ECE Calibration, Candidate `.onnx` ORT Parity & Atomic Receipts!
 # ==============================================================================
+#
+# 📚 TESTING STRATEGY FOR BEGINNERS (`4 Critical Production Invariants`):
+#    1. Multi-Source Precedence & `PENDING` Rejection:
+#       Verifies live Go Gateway verdicts overwrite stale archive JSONL rows on
+#       shared `tx_id`, while unreviewed `PENDING` queue items never leak into training!
+#    2. Quality-Gate Fail-Safe (`SKIPPED_INSUFFICIENT_LABELS`):
+#       Proves empty cohorts skip safely BEFORE spending CPU or emitting artifacts.
+#    3. Probability Calibration Mathematical Sanity:
+#       Validates `compute_expected_calibration_error()` hits `0.0` on exact bins.
+#    4. End-to-End XGBoost -> C++ ONNX Parity (`<= 1e-5`):
+#       Runs an isolated `tmp_path` candidate retrain atop the genuine 48-row
+#       `verified_fraud_reviews.jsonl` and asserts ORT agreement & receipt format.
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -2497,6 +2780,7 @@ def _repo_root() -> Path:
 
 def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_path: Path):
     """Prove Gateway `/v1/triage/queue` skips `PENDING` and overrides archived JSONL cleanly."""
+    # Step 1: Seed archived JSONL snapshot marking `tx-001` initially FALSE_POSITIVE:
     jsonl = tmp_path / "reviews.jsonl"
     raw = {col: 0.0 for col in ["Time", *[f"V{i}" for i in range(1, 29)], "Amount"]}
     raw["Amount"] = 125.0
@@ -2514,6 +2798,8 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
         encoding="utf-8",
     )
 
+    # Step 2: Boot an in-process HTTP server mimicking Go Gateway `/v1/triage/queue`
+    # returning a newer `CONFIRMED_FRAUD` verdict on `tx-001` plus an unreviewed `PENDING` item:
     class MockTriageHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             payload = {
@@ -2544,6 +2830,7 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
         server.shutdown()
         server.server_close()
 
+    # Step 3: Verify deduplication kept exactly 1 resolved row and excluded PENDING:
     assert counts["jsonl_rows"] == 1
     assert counts["gateway_triage_rows"] == 1  # PENDING filtered out!
     assert len(records) == 1  # Deduplicated by tx_id cleanly!
@@ -2552,6 +2839,7 @@ def test_collect_verified_labels_merges_gateway_and_jsonl_and_skips_pending(tmp_
 
 def test_label_quality_gate_skips_safely_when_insufficient_labels(tmp_path: Path):
     """Prove empty/tiny feedback cohorts return SKIPPED_INSUFFICIENT_LABELS cleanly."""
+    # Empty JSONL + unreachable Gateway -> 0 labels -> gate MUST short-circuit cleanly:
     empty_jsonl = tmp_path / "empty.jsonl"
     empty_jsonl.write_text("", encoding="utf-8")
 
@@ -2603,6 +2891,7 @@ def test_closed_loop_retraining_trains_candidate_and_exports_verified_onnx(tmp_p
         n_estimators=40,
     )
 
+    # Assert full lifecycle artifacts: candidate weights, `.onnx`, `.onnx.meta.json`, parity & receipt:
     assert report.status == "RETRAINED_CANDIDATE_READY"
     assert report.run_type == "scheduled"
     assert report.verified_labels.total_verified_rows == 48
@@ -2618,6 +2907,7 @@ def test_closed_loop_retraining_trains_candidate_and_exports_verified_onnx(tmp_p
     assert (models_out / "xgb_fraud_candidate_day66.onnx").exists()
     assert (models_out / "xgb_fraud_candidate_day66.onnx.meta.json").exists()
 
+    # Confirm receipt persisted atomically with `scheduled_runs_count == 1`:
     persisted = json.loads(report_path.read_text(encoding="utf-8"))
     assert persisted["scheduled_runs_count"] == 1
     assert persisted["status"] == "RETRAINED_CANDIDATE_READY"
@@ -3073,7 +3363,9 @@ DAG_TASK_STAGES = [
 def run_verify_retraining_topology(run_id: str = "manual__day66", logical_date: str = "") -> dict[str, Any]:
     """Task 1: Prove Kahn O(V+E) acyclicity & verify target `fraud-ml` Python binary."""
     root = resolve_repo_root()
+    # Formal graph proof BEFORE touching any files or subprocesses:
     topo_order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
+    # Locate the isolated `fraud-ml` interpreter holding XGBoost/scikit-learn/ORT:
     py_bin = resolve_fraud_ml_python(root)
     return {
         "dag_id": DAG_ID,
@@ -3089,6 +3381,7 @@ def run_verify_retraining_topology(run_id: str = "manual__day66", logical_date: 
 def run_collect_verified_labels() -> dict[str, Any]:
     """Task 2: Count & validate real verified `fraud_reviews` inputs before compute."""
     root = resolve_repo_root()
+    # Keep pre-flight lightweight inside Airflow's slim venv (stdlib JSON + urllib only!):
     gw_url = os.environ.get("NOVARIS_GATEWAY_URL", "http://127.0.0.1:8080")
     return inspect_verified_reviews_count(repo_root=root, gateway_url=gw_url)
 
@@ -3101,6 +3394,7 @@ def run_validate_label_quality_gate(
     pos = int(label_summary.get("confirmed_fraud_count", 0))
     neg = int(label_summary.get("false_positive_count", 0))
 
+    # Require minimum volume AND non-trivial class representation before XGBoost fitting:
     passed = total >= min_total and pos >= min_pos and neg >= min_neg
     reason = "GATE_PASSED" if passed else f"INSUFFICIENT_VERIFIED_LABELS(total={total},pos={pos},neg={neg})"
     return {**label_summary, "gate_passed": passed, "gate_reason": reason}
@@ -3179,6 +3473,7 @@ def run_emit_retraining_schedule_report(
     reports_dir = resolve_mlops_reports_dir(root)
     report_path = reports_dir / "day66_retraining_report.json"
 
+    # Re-read base receipt emitted by `cli_retrain` cleanly and stamp canonical DAG metadata:
     doc: dict[str, Any] = {}
     if report_path.exists():
         doc = json.loads(report_path.read_text(encoding="utf-8"))
@@ -3193,6 +3488,7 @@ def run_emit_retraining_schedule_report(
     doc["sha256_verified"] = bool(sha_payload.get("verified", False))
     doc["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
 
+    # Atomic temp swap avoids partial JSON reads by concurrent Go Gateway `/v1/mlops/retraining/status`:
     tmp_path = reports_dir / "day66_retraining_report.json.tmp"
     tmp_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     tmp_path.replace(report_path)
@@ -3781,7 +4077,10 @@ type RetrainingStatusSnapshot struct {
 }
 
 // InspectRetrainingStatus reads genuine Day 66 DAG + retraining report + `.onnx` state cleanly.
+// Zero-Mock Design Rule: returns honest `UNRUN` baseline with initialized `[]` slices whenever
+// no scheduled execution receipt exists on disk, preventing synthetic green UI illusions.
 func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
+	// Resolve host paths cleanly relative to repo root:
 	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day66_novaris_retraining_dag.py")
 	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day66_retraining_report.json")
 	onnxPath := filepath.Join(repoRoot, "services", "fraud-ml", "models", "xgb_fraud_candidate_day66.onnx")
@@ -3789,6 +4088,7 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 	_, dagErr := os.Stat(dagPath)
 	_, onnxErr := os.Stat(onnxPath)
 
+	// Pre-initialize empty slices so Go JSON omits zero `null` arrays across TSX `.map()`:
 	snap := RetrainingStatusSnapshot{
 		DagID:               "novaris_day66_nightly_retraining",
 		Schedule:            "0 2 * * *",
@@ -3810,8 +4110,10 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 
 	var parsed RetrainingStatusSnapshot
 	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		// Corrupted or mid-write JSON degrades gracefully to UNRUN without HTTP 500 crashes:
 		return snap
 	}
+	// Always recompute live disk file existence rather than trusting stale report flags:
 	parsed.DagFilePresent = dagErr == nil
 	parsed.ReportPresent = true
 	parsed.CandidateONNXExists = onnxErr == nil
@@ -3833,6 +4135,7 @@ func InspectRetrainingStatus(repoRoot string) RetrainingStatusSnapshot {
 // NewRetrainingStatusHandler exposes read-only Day 66 Retraining DAG status via HTTP GET.
 func NewRetrainingStatusHandler(repoRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Enforce read-only semantics so browser polling never mutates training state:
 		if r.Method != http.MethodGet {
 			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
 			return
@@ -4269,6 +4572,9 @@ interface MlopsConsolePaneProps {
   readonly onNavigate: (view: ShellViewMode) => void;
 }
 
+// buildChampionVsCandidateOption constructs a pure ECharts grouped-bar config comparing
+// Day 46 static Champion vs Day 66 closed-loop Retrained Candidate across 5 metrics.
+// Uses pre-registered `BarChart` + `CanvasRenderer` (`+0 kB` vendor bundle overhead!).
 function buildChampionVsCandidateOption(
   champion: Record<string, number> | null,
   candidate: Record<string, number> | null,
@@ -4317,12 +4623,15 @@ function buildChampionVsCandidateOption(
  * Days 65–66 Apache Airflow Orchestration & Closed-Loop Nightly Retraining Console.
  */
 export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
+  // Execute both MLOps telemetry probes concurrently via isolated TanStack Query cache keys
+  // (`retry: 0` guarantees offline Gateway banners render instantaneously without stalling):
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const retrainQuery = useMlopsRetrainingStatusQuery(env);
 
   const data = airflowQuery.data;
   const rData = retrainQuery.data;
 
+  // Compute accessible Day 65 Airflow status polarity:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
   const statusVariant = airflowQuery.isError
     ? 'destructive'
@@ -4330,6 +4639,7 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
+  // Compute accessible Day 66 Candidate Retraining status polarity:
   const isRetrained = rData?.status === 'RETRAINED_CANDIDATE_READY';
   const retrainVariant = retrainQuery.isError
     ? 'destructive'
@@ -4337,6 +4647,7 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
+  // Unified manual sync button revalidates both Day 65 heartbeat & Day 66 candidate state:
   const isSyncing = airflowQuery.isFetching || retrainQuery.isFetching;
   const handleSyncAll = () => {
     void airflowQuery.refetch();
