@@ -38,7 +38,7 @@
 > * **L2 (Experiment Tracking & Registry Lab):** *Installed `mlflow==2.22.5`, stood up ACID SQLite backend ([`services/mlops/mlflow/mlflow.db`](../../../services/mlops/mlflow/README.md)) + container spec ([`docker-compose.mlflow.yml`](../../../services/mlops/docker-compose.mlflow.yml)), authored [`mlflow_registry.py`](../../../services/fraud-ml/app/mlflow_registry.py) + [`cli_mlflow_registry.py`](../../../services/fraud-ml/app/cli_mlflow_registry.py), built 4-stage Airflow sync DAG [`day67_novaris_mlflow_registry_dag.py`](../../../services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py), wired Go [`/v1/mlops/mlflow/registry`](../../../services/gateway/internal/mlops/status.go), and added live React 19 cross-version ECharts comparison cards inside [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx).*  
 > * **L3 (Verification Lab):** *Ran `2/2` Pytest unit/gate tests ([`test_day67_mlflow_registry.py`](../../../services/fraud-ml/tests/test_day67_mlflow_registry.py)), `5/5` WSL2 Airflow `DagBag` tests ([`test_day67_mlflow_dags.py`](../../../services/mlops/airflow/tests/test_day67_mlflow_dags.py)) + live `airflow dags test novaris_day67_mlflow_registry_sync -> success` (`20.06s`), `6/6` Go `internal/mlops` + `TestDay65/66/67`, `37/37` Vitest (`9` files), `191.57 kB` `echarts-vendor` Vite build (`2,924` modules), `39`-PNG executed notebook ([`day67_mlflow_model_registry.ipynb`](../../../services/fraud-ml/notebooks/day67_mlflow_model_registry.ipynb)), & end-to-end verifier [`verify_day67_mlflow.ps1`](../../../scripts/mlops/verify_day67_mlflow.ps1) -> **`DAY_67_MLFLOW_REGISTRY_VERIFIED`**.*  
 > **Outcome Certified:** **`Model versions tracked and comparable.`** (`DAY_67_MLFLOW_REGISTRY_VERIFIED`)
-## 📑 Master Table of Contents (`135 Sections + 225 Drills + 225 Flashcards + 195 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints + Complete Go/TS/Python Appendices`)
+## 📑 Master Table of Contents (`135 Sections + 225 Drills + 225 Flashcards + 215 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints • 30-Step CLI Lab • 39-PNG Notebook Walkthrough + Complete Go/TS/Python Appendices`)
 
 1. [Executive Summary: Experiment Lineage & Model Version Governance](#1-executive-summary-experiment-lineage--model-version-governance)
 2. [Absolute Beginner's Guide to MLflow & 30 Essential Terminology Definitions](#2-absolute-beginners-guide-to-mlflow--30-essential-terminology-definitions)
@@ -5368,6 +5368,1158 @@ Can you explain (1) why SQLite/Postgres beats `./mlruns`, (2) `@production` vs `
 ## 195. Final `195`-Section Day 67 Principal Sign-Off
 
 **Day 67 (`MLflow Model Registry`)** is 100% complete, tested across Python, WSL2 Apache Airflow `2.10.4`, Go `internal/mlops`, React 19 + TanStack Query + ECharts, and a `39`-PNG Jupyter Notebook — certifying **`Model versions tracked and comparable.`** (`DAY_67_MLFLOW_REGISTRY_VERIFIED`).
+---
+
+## 196. Zero-Prerequisite Beginner Mental Model: The Bank Vault & Signed Experiment Receipts
+
+Imagine running a real payment bank settling thousands of card checkouts every minute. Yesterday a team member trained a fraud model on a laptop, exported `model_final.onnx`, and copied it onto the scoring server. Today a dispute team asks four simple questions:
+
+1. *"Exactly WHICH dataset rows trained the model running right now?"*
+2. *"Why did score `0.72` turn into `0.68` after last night's update?"*
+3. *"What were its `PR-AUC`, `ROC-AUC`, and `ECE` calibration errors before going live?"*
+4. *"If this new update breaks, how many seconds does it take to switch back to yesterday's safe version?"*
+
+Without an **Experiment Tracker & Model Registry**, all four questions lead to panicked Slack searches through overwritten files. **MLflow Model Registry** fixes all four cleanly:
+* **Every training run (`mlflow.start_run`)** writes an immutable diary entry containing input knobs (`params`), measured scores (`metrics`), cryptographic checksums (`tags`), and serialized model files (`artifacts`).
+* **The Registry (`MlflowClient`)** assigns clean sequential version numbers (`v1`, `v2`, `v3`, ...) inside one canonical name (`novaris-fraud-xgb-onnx`) and lets an operator point deployment tags (`@production`, `@staging`, `@challenger`) safely at vetted versions with instant `O(1)` rollback!
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CLI as app.cli_mlflow_registry
+    participant DB as SQLite mlflow.db
+    participant ART as artifacts/<run_id>/onnx_model
+    participant DAG as Airflow Day 67 DAG
+    participant GW as Go Gateway :8080
+    participant UI as React 19 + ECharts
+
+    CLI->>DB: Create/Get Experiment "novaris-fraud-detection"
+    CLI->>ART: Log .onnx + ModelSignature(float32, [-1, 37]) + .meta.json
+    CLI->>DB: Register v1 (@production), v2 (@staging), v3 (@challenger)
+    CLI->>DB: Compare v2 vs v1 (Delta PR-AUC=-0.0041, ECE=0.000162, ORT<=1e-5)
+    DAG->>CLI: Trigger nightly sync & verify >= 2 comparable versions
+    DAG->>GW: Atomic .tmp -> replace() day67_mlflow_registry_report.json
+    GW->>UI: Serve GET /v1/mlops/mlflow/registry (Zero-Mock typed JSON)
+    UI->>UI: Render grouped ECharts bars + SHA-256 version cards (191.57 kB locked)
+```
+
+---
+
+## 197. Memory Layout Deep Dive: Python `dict` vs NumPy `float32` Tensor vs `.onnx` Graph
+
+Beginners often wonder why MLflow cares so much about **`TensorSpec(np.dtype("float32"), (-1, 37), name="float_input")`**:
+
+| Data Structure | Memory Layout Per Row (`37` Features) | Access Pattern | Why MLflow Signature Locks `float32` |
+| :--- | :--- | :--- | :--- |
+| **Python `dict[str, float]`** | Scattered heap hash-table (~`2,400+` B with string keys) | Pointer chasing + hash lookup | Great for API JSON readability; way too slow for tree traversal |
+| **NumPy `ndarray (N, 37)` (`float64`)** | Contiguous `296 B/row` C-order RAM | SIMD AVX2 double vector loads | Exact XGBoost training splits (`53`-bit mantissa) |
+| **ONNX `Tensor (N, 37)` (`float32`)** | Contiguous `148 B/row` C-order RAM (`2x` denser!) | C++ `onnxruntime` cache-line execution | Strict `ModelSignature` rejects wrong column count or string/NaN drift |
+
+When `mlflow.onnx.log_model()` saves `model.onnx` alongside `MLmodel`, it locks that `37`-column `float32` contract permanently alongside `schema_sha256 = e4daf4861c024f1d...`!
+
+---
+
+## 198. Relational Database Fundamentals for ML Engineers (`mlflow.db` Schema & Foreign Keys)
+
+Why does NOVARIS pair SQLite (`mlflow.db`) with a file directory (`artifacts/`) instead of stuffing multi-megabyte `.onnx` weights directly into SQLite `BLOB` rows?
+1. **Small ACID Index Tables Stay Blazing Fast:** Storing numbers & short strings in SQLite lets `MlflowClient.search_runs` scan `metrics.pr_auc > 0.84` across thousands of experiments in `< 2 ms`.
+2. **Binary Files Stream Directly From Object/Disk Storage:** Keeping `.onnx` binaries in `artifacts/<run_id>/artifacts/` avoids vacuuming multi-gigabyte SQLite page fragmentation when historical trials expire.
+
+| SQLite Table | Primary Key | Foreign Keys | Real Day 67 Values Recorded |
+| :--- | :--- | :--- | :--- |
+| `experiments` | `experiment_id` (`1`) | — | `name="novaris-fraud-detection"` |
+| `runs` | `run_uuid` (32-hex) | `experiment_id` | `Day_46_Champion_Baseline`, `Day_66_Nightly_Candidate`, `Day_67_Conservative_Threshold_Shadow` |
+| `params` | `(key, run_uuid)` | `run_uuid` | `n_estimators`, `max_depth`, `learning_rate`, `verified_labels_used` |
+| `latest_metrics` | `(key, run_uuid)` | `run_uuid` | `pr_auc`, `roc_auc`, `precision`, `recall`, `f1`, `brier_score`, `expected_calibration_error` |
+| `tags` | `(key, run_uuid)` | `run_uuid` | `novaris_run_key`, `onnx_sha256`, `feature_store_version`, `schema_sha256` |
+| `registered_models` | `name` | — | `novaris-fraud-xgb-onnx` |
+| `model_versions` | `(name, version)` | `name`, `run_id` | `version=1`, `version=2`, `version=3` |
+| `registered_model_aliases` | `(name, alias)` | `name` | `production -> 1`, `staging -> 2`, `challenger -> 3` |
+
+---
+
+## 199. Polyglot Environment Isolation Explained (`fraud-ml .venv` + WSL2 Airflow + Go `go.work` + Vite)
+
+NOVARIS deliberately avoids cramming all dependencies into one fragile giant environment:
+1. **`services/fraud-ml/.venv` (`Python 3.10.11`):** Holds `mlflow 2.22.5`, `xgboost 2.1.4`, `onnxruntime 1.23.2`, `feast 0.67.0`, `shap 0.49.1`, `mypy 2.4.1`, `pyarrow 19.0.1`.
+2. **WSL2 `~/.venvs/novaris-airflow` (`Ubuntu Python 3.10.12`):** Runs `apache-airflow==2.10.4` with UNIX `fcntl` / `fork` support cleanly isolated from MLflow's Flask/pyarrow pins — communicating over subprocess CLI (`resolve_fraud_ml_python()` + JSON stdout)!
+3. **`services/gateway` (`Go 1.22+` / `go.work`):** Zero Python dependencies! Reads persisted atomic `.json` files cleanly in microseconds behind `GET /v1/mlops/mlflow/registry`.
+4. **`frontend/` (`Node + Vite 8 + React 19 + Vitest`):** Consumes strongly typed JSON from Go Gateway and renders `<EChartCanvas>` without pulling any extra charting packages (`echarts-vendor` remains **`191.57 kB`**).
+
+---
+
+## 200. Second-Order XGBoost Gradient Calculus Behind Registered Models `v1` & `v2`
+
+Every tree leaf weight stored inside both `v1 (@production)` and `v2 (@staging)` derives directly from a **second-order Taylor expansion** of binary log-loss around current prediction $\hat{y}_i^{(t-1)}$:
+
+$$g_i = \frac{\partial \ell(y_i, z_i)}{\partial z_i} = p_i - y_i \qquad h_i = \frac{\partial^2 \ell(y_i, z_i)}{\partial z_i^2} = p_i (1 - p_i)$$
+
+Where $p_i = \sigma(z_i) = \frac{1}{1 + e^{-z_i}}$. With verified analyst sample weight $w_i \in \{1.0, 2.5\}$:
+* Optimal leaf log-odds step: $w_j^* = -\frac{\sum_{i \in I_j} w_i g_i}{\sum_{i \in I_j} w_i h_i + \lambda}$
+* Split gain criterion: $\text{Gain} = \frac{1}{2}\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right] - \gamma$
+
+Notice why calibration stays intact on `v2` (`ECE = 0.000162`): verified samples scale *both* numerator gradients $G$ and denominator Hessians $H$ by $w = 2.5$, nudging decision boundaries toward human-verified errors while keeping overall probability curvature well-calibrated!
+
+---
+
+## 201. Exact `PR-AUC` vs `ROC-AUC` Intuition Proof Under `578:1` Fraud Imbalance
+
+| Classifier Behavior on `85,118` Holdout Rows | `TP` | `FP` | `FN` | `TN` | Accuracy | `ROC-AUC` / `TPR` / `FPR` | **Precision (`TP / (TP+FP)`)** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Dummy Always-Zero** | `0` | `0` | `142` | `84,976` | **`99.83%`** *(Trap!)* | `0.50` / `0%` / `0%` | **`0.00%`** |
+| **Noisy Alert Flood** | `130` | `2,000` | `12` | `82,976` | `97.64%` | `FPR = 2.35%` *(Looks tiny!)* | **`6.10%`** *(94% false alarms!)* |
+| **`v1` Day 46 `@production`** | `113` | `8` | `29` | `84,968` | `99.956%` | `ROC-AUC = 0.9825` | **`93.39%` (`PR-AUC = 0.8452`)** |
+| **`v2` Day 66 `@staging`** | `112` | `9` | `30` | `84,967` | `99.954%` | `ROC-AUC = 0.9813` | **`92.56%` (`PR-AUC = 0.8411`)** |
+
+That single table shows every beginner why `mlflow_registry.py` enforces its promotion safety floor directly on **`PR-AUC`** rather than Accuracy or `ROC-AUC`: on an `85k`-row dataset with only `142` fraud events, adding `2,000` false alarms barely budges `FPR` (`2.35%`), yet catastrophically destroys merchant precision down to `6.10%`!
+
+---
+
+## 202. Calibration Mathematics: Reliability Diagrams, `Brier`, `Log-Loss`, Murphy `BSS` & `ECE`
+
+Even with high ranking (`PR-AUC = 0.84+`), NOVARIS's `ADR-0011` settlement router relies on **absolute probability thresholds**:
+* $p < 0.30 \to$ **`CLEARED`**
+* $0.30 \le p < 0.70 \to$ **`REVIEW`** *(Human Analyst SHAP Queue)*
+* $p \ge 0.70 \to$ **`DECLINED`**
+
+MLflow therefore records all three proper scoring & calibration diagnostics on candidate versions:
+1. **Brier Score:** $\text{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2 = 0.000384$ (`v2`).
+2. **Murphy Brier Skill Score (`BSS`):** $\text{BSS} = 1 - \frac{\text{Brier}}{\pi(1 - \pi)} \approx 76.94\%$ skill above predicting constant fraud prevalence $\pi = 0.001668$.
+3. **Expected Calibration Error (`ECE`):** Partitions $[0, 1]$ into $M = 10$ bins and computes weighted absolute miscalibration:
+   $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left|\text{acc}(B_m) - \text{conf}(B_m)\right| = 0.000162$$
+
+---
+
+## 203. Game-Theoretic `TreeSHAP` Coalition Stability Across Registered Checkpoints (`v1` vs `v2`)
+
+Why did `day67_mlflow_model_registry.ipynb` (`Visual 15` & `Visual 33D`) run `shap.TreeExplainer` on *both* `@production v1` and `@staging v2`?
+Because Lundberg's TreeSHAP guarantees all four Cooperative Game Theory axioms simultaneously:
+1. **Efficiency:** $\phi_0 + \sum_{j=1}^{37}\phi_j(x) = z(x)$ (exact raw log-odds margin).
+2. **Symmetry:** Identical features always receive equal credit.
+3. **Dummy:** Zero-impact features always receive $\phi_j = 0$.
+4. **Additivity:** Across ensembles of $T$ boosted trees, $\phi_j(\text{ensemble}) = \sum_{t=1}^{T} \phi_j(\text{tree}_t)$.
+
+Verifying that top global & local drivers (`V14`, `V17`, `V12`, `V10`, `amount_log1p`) stay aligned between `v1` and `v2` confirms zero explanatory shock to human fraud analysts during model upgrades!
+
+---
+
+## 204. Cross-File Ide/Static Hygiene (`Pylance` / `Pyright` / `Mypy` Integration)
+
+Wait — remember the exact VS Code Explorer diagnostics spotted right after initial Day 67 push (`services/mlops/airflow/tests/*.py` reporting `2` import errors each + `novaris_dag_utils.py:275`)? Fixing real static issues permanently rather than masking bugs keeps every contributor's IDE clean:
+1. **`os.sys.executable -> sys.executable`:** `os.sys` is an unexported internal module attribute flagged as an error by `mypy` and `Pylance`. Adding explicit `import sys` cleared `novaris_dag_utils.py:275` cleanly.
+2. **Cross-OS Conditional Imports (`# type: ignore[import-not-found]`):** Apache Airflow requires POSIX syscalls and runs inside WSL2 Ubuntu (`.venvs/novaris-airflow`), whereas Windows IDEs inspect `services/fraud-ml/.venv`. Tagging only the conditional `try: from airflow...` and `pytest.importorskip("airflow")` imports eliminates noise without relaxing type checks on actual logic!
+3. **`services/mlops/pyrightconfig.json` & `.vscode/settings.json`:** Declaring `"extraPaths": ["./airflow/dags"]` informs Pylance/Pyright where dynamic `sys.path.insert`-resolved DAG test imports reside -> **`mypy services/mlops/airflow` = `0` errors across all `7` files, `17/17` WSL2 Airflow tests passing!**
+
+---
+
+## 205. `30`-Step Beginner Hands-On Verification Lab (`Copy & Run Sequentially`)
+
+```powershell
+# Steps 1-5: Inspect MLflow version, requirements pin & directory structure
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+& ".\services\fraud-ml\.venv\Scripts\python.exe" -c "import mlflow; print(mlflow.__version__)"
+Get-Content ".\services\fraud-ml\requirements.txt" | Select-Object -Last 8
+Get-Content ".\services\mlops\docker-compose.mlflow.yml"
+Get-Content ".\services\mlops\pyrightconfig.json"
+
+# Steps 6-10: Run Python unit tests, seed SQLite mlflow.db & inspect SQLite tables directly
+Set-Location ".\services\fraud-ml"
+.\.venv\Scripts\pytest.exe -v tests/test_day67_mlflow_registry.py
+.\.venv\Scripts\python.exe -m app.cli_mlflow_registry --run-id "manual__step_lab"
+.\.venv\Scripts\python.exe -c "import sqlite3; db=sqlite3.connect('../mlops/mlflow/mlflow.db'); print(db.execute('SELECT name, alias, version FROM registered_model_aliases').fetchall())"
+
+# Steps 11-15: Inspect MlflowClient runs, SHA-256 parity & safety promotion gate comparison
+.\.venv\Scripts\python.exe -c "from app.mlflow_registry import resolve_mlflow_paths, compare_registered_versions; u,_,_=resolve_mlflow_paths(); print(compare_registered_versions(tracking_uri=u, registered_model_name='novaris-fraud-xgb-onnx', champion_version=1, candidate_version=2))"
+
+# Steps 16-20: Verify static typing (`mypy`) & all 17 WSL2 Apache Airflow 2.10.4 tests
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\services\fraud-ml\.venv\Scripts\mypy.exe services\mlops\airflow
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests"
+
+# Steps 21-25: Verify Go MLOps package, HTTP multiplexer routes & `go vet`
+Set-Location ".\services\gateway"
+go vet ./...
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay6(5|6|7)" .
+
+# Steps 26-30: Verify React TypeScript, Vitest (`37/37`), Vite bundle lock & full verifier
+Set-Location "..\frontend"
+npm run typecheck; npm run test; npm run build
+Get-ChildItem .\dist\assets\echarts-vendor-*.js
+Set-Location ".."
+.\scripts\mlops\verify_day67_mlflow.ps1
+```
+
+---
+
+## 206. Updated Synchronized Source Code Appendices (`Updated Comments & Fixes Included`)
+
+> [!NOTE]
+> The appendices below reflect the **exact latest committed code** after enriching beginner comments across all Day 67 modules and resolving every `mypy` / `Pylance` diagnostic (`commits 815dcdb & 252aded`).
+
+### 206.1 Updated `services/fraud-ml/app/cli_mlflow_registry.py`
+
+```python
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: MLFLOW REGISTRY CLI ENTRYPOINT (Phase 5, Day 67: MLflow Registry)
+# FILE: services/fraud-ml/app/cli_mlflow_registry.py
+# PURPOSE: Deterministic Command-Line Sync, Version Comparison & Atomic Promotion
+#          Wrapper Invocable Directly or From Apache Airflow Tasks (`Day 67`)
+# ==============================================================================
+#
+# 📚 BEGINNER PRIMER — WHY WRAP MLFLOW SYNC IN A DEDICATED PYTHON CLI?
+#    1. Cross-Process & Cross-OS Isolation:
+#       Apache Airflow (`2.10.4`) executes inside WSL2 Ubuntu using its own
+#       slim constraint environment, whereas MLflow, XGBoost, and ONNX live in
+#       `services/fraud-ml/.venv`. Calling `python -m app.cli_mlflow_registry`
+#       via `subprocess` keeps dependencies clean with zero library conflicts!
+#    2. Machine-Readable Stdout JSON Contract:
+#       Printing clean JSON (`report.to_dict()`) to stdout lets Airflow Task 2
+#       parse exact counts (`total_versions`, `production_version`, `comparison`)
+#       directly into XCom without fragile regex log scraping!
+#    3. Explicit Two-Step Gated Promotion (`--promote-staging`):
+#       First syncs and validates all artifacts & metrics into SQLite `mlflow.db`;
+#       only when `--promote-staging` is requested AND safety gates pass does it
+#       atomically move `@production` -> `@staging` and re-emit the audit seal!
+# ==============================================================================
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Optional
+
+from app.mlflow_registry import (
+    DEFAULT_EXPERIMENT_NAME,
+    DEFAULT_REGISTERED_MODEL_NAME,
+    default_repo_root,
+    promote_model_version_to_production,
+    resolve_mlflow_paths,
+    sync_novaris_mlflow_registry,
+)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    """Parse CLI flags, synchronize NOVARIS runs/versions in MLflow, and emit JSON."""
+    parser = argparse.ArgumentParser(
+        description="Synchronize & audit NOVARIS MLflow Model Registry (`Day 67`)."
+    )
+    # Optional overrides make automated CI/pytest runs hermetic without editing code:
+    parser.add_argument("--repo-root", type=str, default=None, help="NOVARIS repository root.")
+    parser.add_argument("--dag-id", type=str, default="novaris_day67_mlflow_registry_sync")
+    parser.add_argument("--run-id", type=str, default="manual__day67_cli")
+    parser.add_argument("--experiment-name", type=str, default=DEFAULT_EXPERIMENT_NAME)
+    parser.add_argument("--model-name", type=str, default=DEFAULT_REGISTERED_MODEL_NAME)
+    parser.add_argument(
+        "--promote-staging",
+        action="store_true",
+        help="Promote current @staging version to @production if safety gates pass.",
+    )
+    parser.add_argument(
+        "--skip-challenger",
+        action="store_true",
+        help="Skip optional Day 67 shadow challenger benchmark logging.",
+    )
+    args = parser.parse_args(argv)
+
+    # Resolve root reliably whether invoked from repo root, `services/fraud-ml`, or WSL2:
+    root = Path(args.repo_root).resolve() if args.repo_root else default_repo_root()
+
+    # Step 1: Log/idempotently refresh Day 46 Champion, Day 66 Candidate & optional Challenger:
+    report = sync_novaris_mlflow_registry(
+        repo_root=root,
+        experiment_name=args.experiment_name,
+        registered_model_name=args.model_name,
+        dag_id=args.dag_id,
+        run_id=args.run_id,
+        include_challenger_tuning_run=not args.skip_challenger,
+    )
+
+    # Step 2: If operator explicitly requests promotion, enforce safety gates FIRST,
+    # flip `@production` alias atomically in SQLite, then re-snapshot final receipt cleanly:
+    if args.promote_staging and report.staging_version is not None:
+        tracking_uri, _, _ = resolve_mlflow_paths(repo_root=root)
+        promote_model_version_to_production(
+            tracking_uri=tracking_uri,
+            registered_model_name=args.model_name,
+            candidate_version=report.staging_version,
+        )
+        report = sync_novaris_mlflow_registry(
+            repo_root=root,
+            experiment_name=args.experiment_name,
+            registered_model_name=args.model_name,
+            dag_id=args.dag_id,
+            run_id=args.run_id,
+            include_challenger_tuning_run=not args.skip_challenger,
+        )
+
+    # Step 3: Emit machine-parseable JSON receipt to stdout and exit non-zero if unverified:
+    print(json.dumps(report.to_dict(), indent=2))
+    return 0 if report.status == "MLFLOW_REGISTRY_VERIFIED" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+### 206.2 Updated `services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py`
+
+```python
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: DAY 67 MLFLOW MODEL REGISTRY AIRFLOW DAG & SYNC ORCHESTRATION
+# FILE: services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py
+# PURPOSE: Scheduled Apache Airflow DAG (`novaris_day67_mlflow_registry_sync`)
+#          Synchronizing Training Runs, ONNX Artifacts, Aliases (`@production`,
+#          `@staging`) & Quantitative Version Comparisons Inside MLflow Registry!
+# ==============================================================================
+#
+# 📚 DAY 67 ORCHESTRATION TOPOLOGY (4-STAGE DETERMINISTIC DAG):
+#
+#   verify_mlflow_dag_topology        (Stage 1: Prove Kahn acyclicity + venv bin)
+#               │
+#               ▼
+#   sync_versions_to_mlflow_registry  (Stage 2: Invoke app.cli_mlflow_registry)
+#               │
+#               ▼
+#   audit_staging_vs_production_comparison  (Stage 3: Assert >=2 tracked versions)
+#               │
+#               ▼
+#   emit_mlflow_registry_schedule_report    (Stage 4: Atomic .tmp -> JSON seal)
+#
+# ==============================================================================
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+import os
+import subprocess
+import sys
+from typing import Any
+
+# Guarantee helper resolution when Apache Airflow's DagBag imports directly from `dags/`:
+_DAG_DIR = os.path.dirname(os.path.abspath(__file__))
+if _DAG_DIR not in sys.path:
+    sys.path.insert(0, _DAG_DIR)
+
+from novaris_dag_utils import (  # noqa: E402
+    build_novaris_default_args,
+    resolve_fraud_ml_python,
+    resolve_mlops_reports_dir,
+    resolve_repo_root,
+    verify_dag_is_acyclic,
+)
+
+# Canonical Airflow identifier & schedule (15 minutes after Day 66's 02:00 UTC retrain):
+DAG_ID = "novaris_day67_mlflow_registry_sync"
+DAG_SCHEDULE = os.environ.get("NOVARIS_DAY67_SCHEDULE", "15 2 * * *")
+
+# Ordered vertices and directed edges forming a strict acyclic chain:
+DAG_NODES = (
+    "verify_mlflow_dag_topology",
+    "sync_versions_to_mlflow_registry",
+    "audit_staging_vs_production_comparison",
+    "emit_mlflow_registry_schedule_report",
+)
+
+DAG_EDGES = (
+    ("verify_mlflow_dag_topology", "sync_versions_to_mlflow_registry"),
+    ("sync_versions_to_mlflow_registry", "audit_staging_vs_production_comparison"),
+    ("audit_staging_vs_production_comparison", "emit_mlflow_registry_schedule_report"),
+)
+
+# UI stage metadata mirrored cleanly onto Go Gateway `/v1/mlops/mlflow/registry`:
+DAG_TASK_STAGES = [
+    {"task_id": "verify_mlflow_dag_topology", "stage": "1-kahn-topology"},
+    {"task_id": "sync_versions_to_mlflow_registry", "stage": "2-mlflow-sync"},
+    {"task_id": "audit_staging_vs_production_comparison", "stage": "3-version-audit"},
+    {"task_id": "emit_mlflow_registry_schedule_report", "stage": "4-seal-receipt"},
+]
+
+
+def run_verify_mlflow_dag_topology(run_id: str = "manual__day67") -> dict[str, Any]:
+    """Task 1: Prove Kahn O(V+E) acyclicity & confirm `fraud-ml` MLflow Python binary exists."""
+    root = resolve_repo_root()
+    # Validate graph invariants BEFORE executing any subprocess or SQLite write:
+    topo_order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
+    # Locate isolated `services/fraud-ml/.venv` holding `mlflow`, `onnx`, & `xgboost`:
+    py_bin = resolve_fraud_ml_python(root)
+    return {
+        "dag_id": DAG_ID,
+        "schedule": DAG_SCHEDULE,
+        "run_id": run_id,
+        "topo_order": topo_order,
+        "fraud_ml_python": str(py_bin),
+        "repo_root": str(root),
+    }
+
+
+def run_sync_versions_to_mlflow_registry(env_payload: dict[str, Any]) -> dict[str, Any]:
+    """Task 2: Invoke `app.cli_mlflow_registry` inside `fraud-ml` venv & parse JSON receipt."""
+    root = resolve_repo_root()
+    py_bin = resolve_fraud_ml_python(root)
+    fraud_ml_dir = root / "services" / "fraud-ml"
+    run_id = str(env_payload.get("run_id", "manual__day67"))
+
+    # Critical Cross-OS Guard: When Airflow runs in WSL2 Ubuntu while invoking Windows `.exe`,
+    # clear any Linux `/mnt/c/...` `NOVARIS_REPO_ROOT` env var so Python resolves Windows C:\ paths cleanly!
+    sub_env = dict(os.environ)
+    if str(py_bin).lower().endswith(".exe") and sub_env.get("NOVARIS_REPO_ROOT", "").startswith("/"):
+        sub_env.pop("NOVARIS_REPO_ROOT", None)
+
+    cmd = [
+        str(py_bin),
+        "-m",
+        "app.cli_mlflow_registry",
+        "--dag-id",
+        DAG_ID,
+        "--run-id",
+        run_id,
+    ]
+    # Bounded 180s timeout prevents hung SQLite/process locks from wedging scheduler workers:
+    proc = subprocess.run(
+        cmd,
+        cwd=str(fraud_ml_dir),
+        env=sub_env,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=180,
+    )
+    return json.loads(proc.stdout)
+
+
+def run_audit_staging_vs_production_comparison(sync_payload: dict[str, Any]) -> dict[str, Any]:
+    """Task 3: Assert >= 2 registered versions exist & safety comparison was evaluated."""
+    total_versions = int(sync_payload.get("total_versions", 0))
+    comparison = sync_payload.get("comparison") or {}
+    # Reject degenerate single-version registries where `@staging` vs `@production` cannot compare:
+    if total_versions < 2 or not comparison:
+        raise RuntimeError(
+            f"MLflow registry must track >= 2 comparable versions, got {total_versions}"
+        )
+    return {
+        "total_versions": total_versions,
+        "production_version": sync_payload.get("production_version"),
+        "staging_version": sync_payload.get("staging_version"),
+        "promotion_gate_passed": bool(comparison.get("promotion_gate_passed", False)),
+        "gate_reason": str(comparison.get("gate_reason", "")),
+    }
+
+
+def run_emit_mlflow_registry_schedule_report(
+    env_payload: dict[str, Any],
+    sync_payload: dict[str, Any],
+    audit_payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Task 4: Merge Kahn Airflow DAG topology metadata cleanly into atomic JSON receipt."""
+    root = resolve_repo_root()
+    reports_dir = resolve_mlops_reports_dir(root)
+    report_path = reports_dir / "day67_mlflow_registry_report.json"
+
+    # Preserve complete version comparison block written by Task 2, adding DAG edges & timestamps:
+    doc = (
+        json.loads(report_path.read_text(encoding="utf-8"))
+        if report_path.exists()
+        else dict(sync_payload)
+    )
+    doc["dag_id"] = DAG_ID
+    doc["schedule"] = DAG_SCHEDULE
+    doc["topo_order"] = env_payload.get("topo_order", list(DAG_NODES))
+    doc["tasks"] = DAG_TASK_STAGES
+    doc["edges"] = [list(e) for e in DAG_EDGES]
+    doc["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
+
+    # Atomic `.tmp -> replace()` avoids torn HTTP reads by concurrent Go Gateway `/v1/mlops/mlflow/registry`:
+    tmp_path = reports_dir / "day67_mlflow_registry_report.json.tmp"
+    tmp_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    tmp_path.replace(report_path)
+    return {
+        "report_path": str(report_path),
+        "status": doc.get("status"),
+        "total_versions": audit_payload.get("total_versions"),
+        "promotion_gate_passed": audit_payload.get("promotion_gate_passed"),
+    }
+
+
+# Register the live Airflow TaskFlow DAG only when running inside an Airflow runtime (WSL2/Docker),
+# keeping Windows pytest imports zero-dependency for pure task logic validation:
+try:
+    from airflow.decorators import dag, task  # type: ignore[import-not-found]
+
+    @dag(
+        dag_id=DAG_ID,
+        description="Day 67 NOVARIS MLflow Model Registry Sync & Version Comparison DAG",
+        schedule=DAG_SCHEDULE,
+        start_date=datetime(2026, 12, 29, tzinfo=timezone.utc),
+        catchup=False,
+        max_active_runs=1,
+        is_paused_upon_creation=False,
+        default_args=build_novaris_default_args(retries=1, retry_delay_seconds=15),
+        tags=["novaris", "day67", "mlops", "mlflow"],
+    )
+    def novaris_day67_mlflow_registry_pipeline():
+        """Declarative 4-Stage MLflow Registry Sync & Version Comparison TaskFlow DAG."""
+
+        @task(task_id="verify_mlflow_dag_topology")
+        def t_topology(**context: Any) -> dict[str, Any]:
+            dag_run = context.get("dag_run")
+            run_id = getattr(dag_run, "run_id", "manual__unknown")
+            return run_verify_mlflow_dag_topology(run_id=run_id)
+
+        @task(task_id="sync_versions_to_mlflow_registry")
+        def t_sync(env_res: dict[str, Any]) -> dict[str, Any]:
+            return run_sync_versions_to_mlflow_registry(env_res)
+
+        @task(task_id="audit_staging_vs_production_comparison")
+        def t_audit(sync_res: dict[str, Any]) -> dict[str, Any]:
+            return run_audit_staging_vs_production_comparison(sync_res)
+
+        @task(task_id="emit_mlflow_registry_schedule_report")
+        def t_emit(
+            env_res: dict[str, Any], sync_res: dict[str, Any], audit_res: dict[str, Any]
+        ) -> dict[str, Any]:
+            return run_emit_mlflow_registry_schedule_report(env_res, sync_res, audit_res)
+
+        env_xcom = t_topology()
+        sync_xcom = t_sync(env_xcom)
+        audit_xcom = t_audit(sync_xcom)
+        t_emit(env_xcom, sync_xcom, audit_xcom)
+
+    novaris_day67_dag = novaris_day67_mlflow_registry_pipeline()
+except ImportError:
+    novaris_day67_dag = None
+```
+
+### 206.3 Updated `services/mlops/airflow/tests/test_day67_mlflow_dags.py` & `services/mlops/pyrightconfig.json`
+
+```python
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: DAY 67 MLFLOW MODEL REGISTRY AIRFLOW DAG TESTS
+# FILE: services/mlops/airflow/tests/test_day67_mlflow_dags.py
+# PURPOSE: Certifies Day 67 DAG Acyclicity (`Kahn O(V+E)`), Audit Gate Validation,
+#          Atomic Report Merge & Live Apache Airflow `DagBag` (`0` Import Errors)!
+# ==============================================================================
+#
+# 📚 TESTING DISCIPLINE FOR BEGINNERS:
+#    1. Decoupled Pure-Python Task Tests: Tests Tasks 1, 3 & 4 in milliseconds
+#       without spinning up a heavy Airflow database on Windows!
+#    2. Cycle Proof (`Kahn`): Explicitly injects a forbidden back-edge
+#       (`emit -> sync`) guaranteeing circular pipelines crash loudly at parse time.
+#    3. Live `DagBag` Verification: Inside WSL2 Ubuntu / CI where `apache-airflow`
+#       is installed, parses `day67_novaris_mlflow_registry_dag.py` verifying
+#       `0` import errors, exact task set, `catchup=False`, & `max_active_runs=1`.
+# ==============================================================================
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+import pytest
+
+# Add sibling `dags/` folder cleanly for standalone pytest discovery:
+DAGS_DIR = pathlib.Path(__file__).resolve().parents[1] / "dags"
+if str(DAGS_DIR) not in sys.path:
+    sys.path.insert(0, str(DAGS_DIR))
+
+from day67_novaris_mlflow_registry_dag import (  # type: ignore[import-not-found]  # noqa: E402
+    DAG_EDGES,
+    DAG_ID,
+    DAG_NODES,
+    DAG_TASK_STAGES,
+    run_audit_staging_vs_production_comparison,
+    run_emit_mlflow_registry_schedule_report,
+    run_verify_mlflow_dag_topology,
+)
+from novaris_dag_utils import verify_dag_is_acyclic  # type: ignore[import-not-found]  # noqa: E402
+
+
+def test_day67_kahn_topological_order_and_cycle_rejection():
+    """Prove formally that Day 67 MLflow registry sync graph is strictly acyclic."""
+    order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
+    assert order == list(DAG_NODES)
+
+    # Inject illegal circular edge verifying Kahn topological validator rejects loops:
+    cyclic = list(DAG_EDGES) + [("emit_mlflow_registry_schedule_report", "sync_versions_to_mlflow_registry")]
+    with pytest.raises(ValueError, match="Cycle detected"):
+        verify_dag_is_acyclic(cyclic, DAG_NODES)
+
+
+def test_verify_mlflow_topology_locates_fraud_ml_python():
+    """Confirm Task 1 resolves existing `services/fraud-ml` MLflow runtime binary cleanly."""
+    res = run_verify_mlflow_dag_topology("manual__pytest")
+    assert res["dag_id"] == DAG_ID
+    assert res["topo_order"] == list(DAG_NODES)
+    assert pathlib.Path(res["fraud_ml_python"]).exists()
+
+
+def test_audit_gate_requires_comparable_versions():
+    """Verify Task 3 enforces >= 2 registered versions and comparison summary block."""
+    ok = run_audit_staging_vs_production_comparison(
+        {
+            "total_versions": 3,
+            "production_version": 1,
+            "staging_version": 2,
+            "comparison": {"promotion_gate_passed": True, "gate_reason": "PROMOTION_GATE_PASSED"},
+        }
+    )
+    assert ok["total_versions"] == 3
+    assert ok["promotion_gate_passed"] is True
+
+    # Degenerate 1-version registry cannot compare @staging vs @production -> must fail loudly:
+    with pytest.raises(RuntimeError, match=">= 2 comparable versions"):
+        run_audit_staging_vs_production_comparison({"total_versions": 1, "comparison": {}})
+
+
+def test_emit_mlflow_registry_schedule_report_merges_topology(tmp_path: pathlib.Path, monkeypatch):
+    """Verify Task 4 preserves MLflow payload while stamping Kahn topology atomically."""
+    monkeypatch.setenv("NOVARIS_REPO_ROOT", str(tmp_path))
+    rep_dir = tmp_path / "services" / "mlops" / "reports"
+    rep_dir.mkdir(parents=True, exist_ok=True)
+    seed = {"status": "MLFLOW_REGISTRY_VERIFIED", "total_versions": 3}
+    (rep_dir / "day67_mlflow_registry_report.json").write_text(json.dumps(seed), encoding="utf-8")
+
+    res = run_emit_mlflow_registry_schedule_report(
+        {"topo_order": list(DAG_NODES)},
+        seed,
+        {"total_versions": 3, "promotion_gate_passed": True},
+    )
+    assert res["status"] == "MLFLOW_REGISTRY_VERIFIED"
+    saved = json.loads((rep_dir / "day67_mlflow_registry_report.json").read_text(encoding="utf-8"))
+    assert saved["dag_id"] == DAG_ID
+    assert len(saved["tasks"]) == len(DAG_TASK_STAGES)
+    assert len(saved["edges"]) == len(DAG_EDGES)
+
+
+def test_real_airflow_dagbag_loads_day67_dag_cleanly():
+    """Verify genuine Apache Airflow `DagBag` parses Day 67 DAG with zero import errors."""
+    pytest.importorskip("airflow")
+    from airflow.models import DagBag  # type: ignore[import-not-found]
+
+    bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
+    assert bag.import_errors == {}, f"Unexpected Airflow DagBag errors: {bag.import_errors}"
+    assert DAG_ID in bag.dags
+    dag = bag.dags[DAG_ID]
+    assert set(dag.task_ids) == set(DAG_NODES)
+    assert dag.catchup is False
+    assert dag.max_active_runs == 1
+```
+
+```json
+{
+  "extraPaths": [
+    "./airflow/dags"
+  ]
+}
+```
+
+### 206.4 Updated `services/fraud-ml/tests/test_day67_mlflow_registry.py`
+
+```python
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: DAY 67 MLFLOW EXPERIMENT TRACKING & MODEL REGISTRY TEST SUITE
+# FILE: services/fraud-ml/tests/test_day67_mlflow_registry.py
+# PURPOSE: Certifies SQLite Registry Tracking, Version Aliases (`@production`,
+#          `@staging`), Run Idempotency, Safety-Gate Blocking on Regression /
+#          ONNX Parity Failure, Atomic Promotion & Receipt Generation!
+# ==============================================================================
+#
+# 📚 TESTING STRATEGY FOR BEGINNERS (`4 Critical Registry Safety Invariants`):
+#    1. Hermetic SQLite Isolation (`tmp_path`):
+#       Never mutates host `services/mlops/mlflow/mlflow.db` during unit tests;
+#       provisions a clean disposable SQLite + artifact directory per test case.
+#    2. Real Artifact Logging (`v1 @production`, `v2 @staging`, `v3 @challenger`):
+#       Feeds genuine Day 46 and Day 66 `.onnx` binaries through `mlflow.onnx`,
+#       confirming `novaris_run_key` deduplication stops version number bloat.
+#    3. Authorized Promotion & Archived History Preservation:
+#       Promotes healthy `@staging -> @production` and verifies prior `@production`
+#       receives `lifecycle_stage="archived"` rather than deleting its binary!
+#    4. Quantitative Regression Refusal (`ValueError` Guardrail):
+#       Submits a synthetic `PR-AUC=0.6100` degraded model and asserts the gate
+#       refuses transition atomically, leaving live `@production` untouched!
+# ==============================================================================
+
+from __future__ import annotations
+
+from pathlib import Path
+import pytest
+
+from mlflow.tracking import MlflowClient
+
+from app.mlflow_registry import (
+    DEFAULT_EXPERIMENT_NAME,
+    DEFAULT_REGISTERED_MODEL_NAME,
+    compare_registered_versions,
+    log_and_register_onnx_run,
+    promote_model_version_to_production,
+    resolve_mlflow_paths,
+    sync_novaris_mlflow_registry,
+)
+
+
+def _repo_root() -> Path:
+    """Resolve NOVARIS workspace root upward from `services/fraud-ml/tests/`."""
+    return Path(__file__).resolve().parents[3]
+
+
+def test_mlflow_registry_logs_and_compares_versions_cleanly(tmp_path: Path):
+    """Prove real Day 46 + Day 66 ONNX runs register as @production & @staging versions."""
+    mlflow_dir = tmp_path / "mlflow"
+    report_out = tmp_path / "day67_mlflow_registry_report.json"
+
+    # Pass 1: Seed clean isolated SQLite store from live host Champion + Candidate `.onnx` builds:
+    report = sync_novaris_mlflow_registry(
+        repo_root=_repo_root(),
+        mlflow_dir=mlflow_dir,
+        report_out_path=report_out,
+        run_id="manual__pytest_day67",
+        include_challenger_tuning_run=True,
+    )
+
+    assert report.status == "MLFLOW_REGISTRY_VERIFIED"
+    assert report.experiment_name == DEFAULT_EXPERIMENT_NAME
+    assert report.registered_model_name == DEFAULT_REGISTERED_MODEL_NAME
+    assert report.production_version == 1
+    assert report.staging_version == 2
+    assert report.total_versions == 3
+    assert report.comparison is not None
+    assert report.comparison.promotion_gate_passed is True
+    assert report.outcome_certified == "Model versions tracked and comparable."
+    assert report_out.is_file()
+
+    # Pass 2: Verify `novaris_run_key` idempotency — re-running sync with identical ONNX digests
+    # MUST reuse existing versions cleanly instead of minting duplicate v4/v5/v6 clutter:
+    report2 = sync_novaris_mlflow_registry(
+        repo_root=_repo_root(),
+        mlflow_dir=mlflow_dir,
+        report_out_path=report_out,
+        run_id="manual__pytest_day67_repeat",
+        include_challenger_tuning_run=True,
+    )
+    assert report2.total_versions == 3
+
+
+def test_promotion_gate_promotes_healthy_staging_and_blocks_regression(tmp_path: Path):
+    """Prove safety gates promote healthy candidates AND block regressed models cleanly."""
+    root = _repo_root()
+    champ_onnx = root / "services" / "fraud-ml" / "models" / "xgb_fraud_baseline_v1.onnx"
+    cand_onnx = root / "services" / "fraud-ml" / "models" / "xgb_fraud_candidate_day66.onnx"
+
+    tracking_uri, _, artifacts_dir = resolve_mlflow_paths(mlflow_dir=tmp_path / "mlflow")
+
+    # Seed v1 Champion (`@production`):
+    _, v1 = log_and_register_onnx_run(
+        tracking_uri=tracking_uri,
+        artifacts_dir=artifacts_dir,
+        experiment_name="novaris-gate-test",
+        registered_model_name="novaris-gate-model",
+        run_name="v1_prod",
+        onnx_path=champ_onnx,
+        params={"n_estimators": 100},
+        metrics={"pr_auc": 0.8452, "roc_auc": 0.9825, "f1": 0.8593, "expected_calibration_error": 0.0002},
+        tags={"day": "46", "parity_passed": "true"},
+        alias="production",
+    )
+    # Seed v2 healthy improvement (`@staging`):
+    _, v2 = log_and_register_onnx_run(
+        tracking_uri=tracking_uri,
+        artifacts_dir=artifacts_dir,
+        experiment_name="novaris-gate-test",
+        registered_model_name="novaris-gate-model",
+        run_name="v2_good_staging",
+        onnx_path=cand_onnx,
+        params={"n_estimators": 120},
+        metrics={"pr_auc": 0.8480, "roc_auc": 0.9830, "f1": 0.8610, "expected_calibration_error": 0.00018},
+        tags={"day": "66", "parity_passed": "true"},
+        alias="staging",
+    )
+    # Seed v3 deliberately broken regression (`allow_duplicate=True` forces distinct new version):
+    _, v3_bad = log_and_register_onnx_run(
+        tracking_uri=tracking_uri,
+        artifacts_dir=artifacts_dir,
+        experiment_name="novaris-gate-test",
+        registered_model_name="novaris-gate-model",
+        run_name="v3_regressed",
+        onnx_path=cand_onnx,
+        params={"n_estimators": 10},
+        metrics={"pr_auc": 0.6100, "roc_auc": 0.8200, "f1": 0.5900, "expected_calibration_error": 0.005},
+        tags={"day": "67", "parity_passed": "true"},
+        allow_duplicate=True,
+    )
+
+    # Assertion A: Healthy v2 promotion passes gate, moves `@production -> v2` & archives `v1`:
+    comp_ok = promote_model_version_to_production(
+        tracking_uri=tracking_uri,
+        registered_model_name="novaris-gate-model",
+        candidate_version=v2,
+    )
+    assert comp_ok.promotion_gate_passed is True
+    client = MlflowClient(tracking_uri=tracking_uri)
+    rm = client.get_registered_model("novaris-gate-model")
+    assert int(rm.aliases["production"]) == v2
+    assert client.get_model_version("novaris-gate-model", str(v1)).tags["lifecycle_stage"] == "archived"
+
+    # Assertion B: Regressed v3 MUST raise `ValueError` & leave `@production` pinned to `v2`:
+    comp_bad = compare_registered_versions(
+        tracking_uri=tracking_uri,
+        registered_model_name="novaris-gate-model",
+        champion_version=v2,
+        candidate_version=v3_bad,
+    )
+    assert comp_bad.promotion_gate_passed is False
+    assert "BLOCKED_PR_AUC_REGRESSION" in comp_bad.gate_reason
+    with pytest.raises(ValueError, match="Promotion refused"):
+        promote_model_version_to_production(
+            tracking_uri=tracking_uri,
+            registered_model_name="novaris-gate-model",
+            candidate_version=v3_bad,
+        )
+    assert int(client.get_registered_model("novaris-gate-model").aliases["production"]) == v2
+```
+
+### 206.5 Updated `services/gateway/mlops_day67_test.go`, `scripts/mlops/verify_day67_mlflow.ps1` & `.sh`
+
+```go
+// ==============================================================================
+// NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+// MODULE 6: DAY 67 GATEWAY MLFLOW REGISTRY ROUTE INTEGRATION VERIFICATION
+// FILE: services/gateway/mlops_day67_test.go
+// PURPOSE: End-to-End Multiplexer Verification Proving `SetupServerMux` Mounts
+//          `GET /v1/mlops/mlflow/registry` Against Real Host Repository & Blocks POST
+// ==============================================================================
+//
+// 📚 TEST INVARIANTS VERIFIED:
+//    1. Unauthenticated Ops Read Access: `GET /v1/mlops/mlflow/registry` lives
+//       cleanly on the public ops telemetry mux (alongside `/v1/mlops/airflow/status`
+//       and `/v1/mlops/retraining/status`) so browser TanStack Query polls never
+//       require merchant JWT keys!
+//    2. Zero-Null Typed Decoding: Unmarshals live disk receipt (`mlflow.db` +
+//       `day67_mlflow_registry_report.json`) verifying `RegisteredModelName` &
+//       `>= 2` tracked versions.
+//    3. Method Isolation (`HTTP 405`): Rejects `POST` cleanly ensuring read-only
+//       dashboard routes cannot trigger mutating MLflow state changes!
+// ==============================================================================
+
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/charan21042005/novaris/services/gateway/internal/mlops"
+	"github.com/charan21042005/novaris/services/gateway/internal/ratelimit"
+)
+
+func TestDay67_GatewayMLflowRegistryRoute(t *testing.T) {
+	// Construct isolated full HTTP multiplexer using shared rate-limit & idempotency stores:
+	cfg := Config{
+		Port:           "0",
+		ServiceName:    "novaris-gateway-d67",
+		ServiceVersion: "day67-test",
+		Environment:    "test",
+	}
+	mux := SetupServerMux(cfg, nil, ratelimit.NewBucketStore(50, 10), NewInMemoryIdempotencyStore())
+
+	// Step 1: Exercise read-only GET probe directly against live host repository files:
+	req := httptest.NewRequest(http.MethodGet, "/v1/mlops/mlflow/registry", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected HTTP 200 on GET /v1/mlops/mlflow/registry, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Step 2: Validate schema fields, SQLite presence flags & >= 2 comparable versions:
+	var out mlops.MLflowRegistrySnapshot
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("invalid JSON from /v1/mlops/mlflow/registry: %v", err)
+	}
+	if out.RegisteredModelName != "novaris-fraud-xgb-onnx" {
+		t.Fatalf("unexpected registered_model_name: %s", out.RegisteredModelName)
+	}
+	if !out.DagFilePresent || !out.ReportPresent || !out.DBPresent || out.TotalVersions < 2 {
+		t.Fatalf("expected seeded MLflow SQLite + DAG + receipt on disk, got %+v", out)
+	}
+
+	// Step 3: Enforce strict HTTP 405 Method Not Allowed against unintended mutations:
+	reqPost := httptest.NewRequest(http.MethodPost, "/v1/mlops/mlflow/registry", nil)
+	recPost := httptest.NewRecorder()
+	mux.ServeHTTP(recPost, reqPost)
+	if recPost.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected HTTP 405 on POST /v1/mlops/mlflow/registry, got %d", recPost.Code)
+	}
+}
+```
+
+```powershell
+﻿# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: DAY 67 MLFLOW MODEL REGISTRY E2E VERIFIER (Windows + WSL2)
+# FILE: scripts/mlops/verify_day67_mlflow.ps1
+# PURPOSE: End-to-End Certification Proving:
+#   [1] MLflow 2.22.5 SQLite Model Registry & Gate Tests (`test_day67_mlflow_registry.py`)
+#   [2] Live CLI Registry Sync (`@production=v1`, `@staging=v2`, `@challenger=v3`)
+#   [3] WSL2 Apache Airflow 2.10.4 DagBag & `airflow dags test novaris_day67_mlflow_registry_sync`
+#   [4] Full Go Gateway (`internal/mlops` + `TestDay65/66/67`) + Unauthenticated Health
+#   [5] React 19 TypeScript (`tsc`) + Vitest (`37/37`) + Vite Bundle (`echarts-vendor` Lock)
+# ==============================================================================
+
+$ErrorActionPreference = "Stop"
+
+# Resolve project root cleanly relative to this script (`scripts/mlops -> root`):
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$FraudMlDir = Join-Path $RepoRoot "services\fraud-ml"
+$FraudMlPy = Join-Path $FraudMlDir ".venv\Scripts\python.exe"
+# Translate `C:\Users\...` -> `/mnt/c/Users/...` for headless WSL2 Ubuntu execution:
+$WslRepo = ([regex]::Replace($RepoRoot, "^([A-Za-z]):", { param($m) "/mnt/" + $m.Groups[1].Value.ToLower() })) -replace "\\", "/"
+
+# Stage [1/5]: Isolated SQLite Registry, Idempotency & Regression Gate Unit Tests
+Write-Host "[1/5] Running Fraud-ML Day 67 MLflow Tracking & Registry pytest suite..." -ForegroundColor Cyan
+Push-Location $FraudMlDir
+& $FraudMlPy -m pytest -v "tests/test_day67_mlflow_registry.py"
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Day 67 MLflow pytest failed ($LASTEXITCODE)" }
+
+# Stage [2/5]: Sync Real Day 46 + Day 66 + Day 67 Versions Into ACID `mlflow.db`
+Write-Host "[2/5] Synchronizing ACID SQLite MLflow Model Registry..." -ForegroundColor Cyan
+& $FraudMlPy -m app.cli_mlflow_registry --run-id "manual__verify_day67" | Out-Null
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "cli_mlflow_registry failed ($LASTEXITCODE)" }
+Pop-Location
+
+# Confirm both SQLite database and atomic JSON telemetry receipt materialized cleanly on disk:
+$DbPath = Join-Path $RepoRoot "services\mlops\mlflow\mlflow.db"
+$ReportPath = Join-Path $RepoRoot "services\mlops\reports\day67_mlflow_registry_report.json"
+if (-not (Test-Path $DbPath) -or -not (Test-Path $ReportPath)) {
+    throw "Missing persisted Day 67 MLflow DB or JSON receipt ($DbPath / $ReportPath)"
+}
+$ReportObj = Get-Content $ReportPath -Raw | ConvertFrom-Json
+if ($ReportObj.status -ne "MLFLOW_REGISTRY_VERIFIED" -or $ReportObj.total_versions -lt 2) {
+    throw "MLflow receipt failed invariants: $($ReportObj | ConvertTo-Json -Compress)"
+}
+Write-Host "  Verified Registry -> model=$($ReportObj.registered_model_name), versions=$($ReportObj.total_versions), prod=v$($ReportObj.production_version), staging=v$($ReportObj.staging_version)" -ForegroundColor Green
+
+# Stage [3/5]: WSL2 Apache Airflow 2.10.4 DagBag Check + Live 4-Stage `airflow dags test`
+Write-Host "[3/5] Running WSL2 Apache Airflow 2.10.4 DagBag & Day 67 DAG tests..." -ForegroundColor Cyan
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "$WslRepo/services/mlops/airflow/tests/test_day67_mlflow_dags.py"
+if ($LASTEXITCODE -ne 0) { throw "Day 67 Airflow DagBag pytest failed ($LASTEXITCODE)" }
+
+# Strip Windows CRLF before piping bash script cleanly into Ubuntu WSL2 stdin:
+@'
+set -euo pipefail
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export AIRFLOW_HOME="/tmp/novaris_airflow_d67_home"
+export AIRFLOW__CORE__DAGS_FOLDER="__WSL_REPO_ROOT__/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d67_home/airflow.db"
+mkdir -p "$AIRFLOW_HOME"
+airflow db migrate >/dev/null
+airflow dags test novaris_day67_mlflow_registry_sync >/dev/null
+'@ -replace "__WSL_REPO_ROOT__", $WslRepo | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
+if ($LASTEXITCODE -ne 0) { throw "Airflow Day 67 DAG execution failed ($LASTEXITCODE)" }
+
+# Stage [4/5]: Go Gateway `internal/mlops` + Days 65–67 Multiplexer Endpoint Integration
+Write-Host "[4/5] Running Go internal/mlops & TestDay67 route verification..." -ForegroundColor Cyan
+Push-Location (Join-Path $RepoRoot "services\gateway")
+go test -v -count=1 ./internal/mlops
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Go internal/mlops failed" }
+go test -v -count=1 -run "TestDay6(5|6|7)" .
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Go TestDay65/66/67 failed" }
+Pop-Location
+
+# Stage [5/5]: React 19 Strict TypeScript Check, Vitest Suite & Vite Tree-Shaken Build
+Write-Host "[5/5] Running Frontend TypeScript check, Vitest & Vite build..." -ForegroundColor Cyan
+Push-Location (Join-Path $RepoRoot "frontend")
+npm run typecheck
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Frontend typecheck failed" }
+npm run test
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Frontend Vitest failed" }
+npm run build
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Frontend build failed" }
+Pop-Location
+
+Write-Host "DAY_67_MLFLOW_REGISTRY_VERIFIED" -ForegroundColor Green
+```
+
+```bash
+#!/usr/bin/env bash
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 6: DAY 67 MLFLOW MODEL REGISTRY E2E VERIFIER (Linux / WSL2 / macOS)
+# FILE: scripts/mlops/verify_day67_mlflow.sh
+# PURPOSE: Portable POSIX Certification Across MLflow Pytest, CLI SQLite Sync,
+#          Apache Airflow DagBag Tests, Go MLOps Routes, TypeScript, Vitest & Vite
+# ==============================================================================
+set -euo pipefail
+
+# Locate repo root and isolated `fraud-ml` Python runtime cleanly:
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+FRAUD_ML_PY="${NOVARIS_FRAUD_ML_PYTHON:-$REPO_ROOT/services/fraud-ml/.venv/bin/python}"
+if [ ! -x "$FRAUD_ML_PY" ] && [ -x "$REPO_ROOT/services/fraud-ml/.venv/Scripts/python.exe" ]; then
+  FRAUD_ML_PY="$REPO_ROOT/services/fraud-ml/.venv/Scripts/python.exe"
+fi
+
+# [1/4] Isolated MLflow Tracking, Aliases, Idempotency & Promotion Gate Unit Tests:
+echo "[1/4] Running Day 67 MLflow Registry pytest..."
+(cd "$REPO_ROOT/services/fraud-ml" && "$FRAUD_ML_PY" -m pytest -v tests/test_day67_mlflow_registry.py)
+
+# [2/4] Sync Real Champion + Candidate + Shadow Challenger Versions into `mlflow.db`:
+echo "[2/4] Syncing SQLite MLflow Model Registry..."
+(cd "$REPO_ROOT/services/fraud-ml" && "$FRAUD_ML_PY" -m app.cli_mlflow_registry --run-id "manual__verify_day67_sh" >/dev/null)
+
+# [3/4] Verify Day 67 Airflow Kahn Acyclicity & DagBag Import Checks:
+echo "[3/4] Running Airflow Day 67 DAG tests..."
+pytest -v "$REPO_ROOT/services/mlops/airflow/tests/test_day67_mlflow_dags.py"
+
+# [4/4] Certify Go Gateway MLOps Endpoints, TypeScript, Vitest & Vite Bundle:
+echo "[4/4] Running Go MLOps & Frontend Vitest..."
+(cd "$REPO_ROOT/services/gateway" && go test -v -count=1 ./internal/mlops && go test -v -count=1 -run "TestDay6(5|6|7)" .)
+(cd "$REPO_ROOT/frontend" && npm run typecheck && npm run test && npm run build)
+
+echo "DAY_67_MLFLOW_REGISTRY_VERIFIED"
+```
+---
+
+## 207. Complete Chart-by-Chart Reference Walkthrough of `day67_mlflow_model_registry.ipynb` (`39` Executed Dark PNGs)
+
+For any beginner opening [`services/fraud-ml/notebooks/day67_mlflow_model_registry.ipynb`](../../../services/fraud-ml/notebooks/day67_mlflow_model_registry.ipynb) inside VS Code or JupyterLab, here is what each generated visualization verifies empirically against live SQLite `mlflow.db` and `creditcard.csv`:
+
+| Visual | Panel Subject | Live Artifacts / Algorithms Verified | Key Takeaway for Engineers |
+| :---: | :--- | :--- | :--- |
+| **V1 & V2** | Registered Versions & `.onnx` KB Footprints | `MlflowClient.search_model_versions`, `registered_model_aliases` | Proves `v1 (@production)`, `v2 (@staging)`, `v3 (@challenger)` coexist cleanly (`113–143 KB`) |
+| **V3 & V4** | SQLite `mlflow.db` Table Counts & `v2 - v1` Deltas | `sqlite3` `SELECT COUNT(*)`, `compare_registered_versions` | Confirms `delta_pr_auc = -0.0041` sits well above `-0.02` gate floor |
+| **V5** | Hyperparameter Lineage Comparison | `client.get_run(v.run_id).data.params` | Verifies `n_estimators` (`100` vs `120`), `lr` (`0.10` vs `0.08`), `verified_labels_used` (`0` vs `48`) |
+| **V6 & V7** | Holdout PR & ROC Curve Overlays (`v1` vs `v2`) | `85,118` untouched `creditcard.csv` rows (`seed=46`) | Demonstrates nearly overlapping top-right PR frontiers (`0.8452` vs `0.8411`) |
+| **V8 & V9** | Dual `.onnx` ORT Parity & 1-Row Latency ECDFs | `onnxruntime.InferenceSession` (`CPUExecutionProvider`) | Proves `max_diff <= 1e-5` AND sub-millisecond P99 (`< 12 ms` SLA) across versions |
+| **V10** | Calibration Reliability Curve + Calibration Error | `calibration_curve(n_bins=10)`, `log_loss`, `compute_expected_calibration_error` | Verifies `v2` predicted risk matches empirical fraud density (`ECE = 0.000162`) |
+| **V11** | Promotion State Machine & Rollback Diagram | Matplotlib state flow (`Run -> Immutable v2 -> @staging -> @production`) | Illustrates zero-downtime `1`-step rollback path back to `v1` |
+| **V12** | `v1` vs `v2` Score Correlation & Band Migration | `np.corrcoef`, `3x3` `CLEARED / REVIEW / DECLINED` confusion matrix | Proves `> 99.9%` continuity across `ADR-0011` operational tiers |
+| **V13** | 2D Safety Gate Plane (`Delta PR-AUC` vs `ECE`) | Authorized green zone vs injected regressed/uncalibrated blockers | Visualizes exact decision region preventing broken models from entering live pay flow |
+| **V14** | Live Hyperparameter Sweep Grid (`max_depth x lr`) | `3 x 3` live `XGBClassifier` grid on `25,000` train slice -> `X_hold` | Explains why `depth=5` beats shallow underfit & deep overfit cleanly |
+| **V15** | Global `TreeSHAP` Driver Stability (`v1` vs `v2`) | `shap.TreeExplainer` across `360` stratified holdout samples | Confirms `V14, V17, V12, V10` retain top explanatory rank post-retraining |
+| **V16** | `300`-Iteration Stratified Bootstrap `Delta PR-AUC` CI | Paired resampling (`same bootstrap indices` for `v1` & `v2`) | Proves `-0.0041` overlaps zero sampling variance across fraud cases |
+| **V17** | Kolmogorov-Smirnov (`KS`) & Cumulative Gains Lift | Empirical CDF distance `|F_0 - F_1|` & sorted top-quantile fraud capture | Validates top `0.5%` risk slice captures majority fraud density across versions |
+| **V18** | Boundary Confusion Grids (`t = 0.30` & `0.70`) | `2x2` Log-scaled `TN/FP/FN/TP` across `4` operating cutoffs | Contrasts lenient `0.30` queue catch rate vs strict `0.70` auto-decline precision |
+| **V19** | Temperature Scaling Calibration Envelope (`sigma(z/T)`) | `T in [0.7, 1.5]` logit scaling on `v2` margins | Demonstrates optimal `Log-Loss` & `ECE` tuning near `T=1.0` with invariant `PR-AUC` |
+| **V20** | Vickers & Elkin `Decision Curve Net Benefit` | `(TP/N) - (FP/N) * (p_t / (1 - p_t))` over `[0.02, 0.80]` | Confirms positive utility far above Treat-None & Treat-All policies |
+| **V21** | Flach & Kull `Precision-Recall Gain` (`PRG`) | Prevalence-normalized harmonic coordinates `(RecG, PrecG)` | Eliminates `578:1` base-rate skew when inspecting operating regions |
+| **V22 & V23** | Day 67 Airflow 4-Stage DAG & ORT Batch Scaling | `novaris_day67_mlflow_registry_sync` + batch `[1..512]` throughput | Shows dispatch amortization scaling vectorized ORT to tens of thousands of txns/sec |
+| **V24** | Cryptographic Disk `SHA-256` Anti-Tamper Proof | `hashlib.sha256` on `.onnx` vs MLflow `tags["onnx_sha256"]` | `100%` bit-exact match across all registered versions (`v1, v2, v3`) |
+| **V25 & V26** | Convex `EMA` Shadow Rollout & `37D` Feast Schema Lock | `alpha * p_v2 + (1 - alpha) * p_v1`, `feast-novaris-v1.0` | Proves monotonic blend predictability and unified `37`-feature contract |
+| **V27 & V28** | Booster Tree Node Distribution (`v1` vs `v2`) | `cand_xgb.get_booster().get_dump()` tree node boxplots | Audits structural complexity balance (`100` vs `120` trees) |
+| **V29 & V30** | Feature `PSI` Readiness & Analyst Queue Sizing | Train vs holdout `PSI`, `[c_low, 0.70)` queue sweeps | Confirms `< 0.02` baseline `PSI` ready for Day 68 `Evidently AI` |
+| **V31 & V32** | 2-Year SQLite Storage Cost & Live DB Query Latency | Projection (`~108 MB/2yr`) + real `MlflowClient` timings (ms) | Benchmarks sub-millisecond/few-ms SQLite reads vs heavy pickle bloat |
+| **V33A–V33N** | `C2ST` Shift, Score Histograms, Permutation, `TreeSHAP` Case/Slope, `BSS`, Jacobian, `F-beta`, Bayes `$` Loss, `P50..P99.9`, Rollback Trace & `48`-Label Lineage | Full quantitative suite (`LogisticRegression` C2ST, `TreeExplainer`, `tempfile` rollback) | Verifies end-to-end calibration, explainability, dollar economics & audit lineage |
+| **V34–V36** | Vite `191.57 kB` Bundle Lock + Day 67 Final Readiness Scorecard | Historical `Days 60->67` Vitest & `echarts-vendor` convergence | Certifies `100%` across all `6` MLflow/Airflow/Go/React engineering pillars! |
+
+---
+
+## 208. Complete Subsystem Architecture Walkthrough of `mlflow_registry.py` (`793` Lines Across `8` Blocks)
+
+Rather than reading all `793` lines at once, beginners can understand [`services/fraud-ml/app/mlflow_registry.py`](../../../services/fraud-ml/app/mlflow_registry.py) by breaking it into **8 focused functional layers**:
+
+1. **Layer 1 — Canonical Contracts & Data Classes (`ModelVersionSnapshot`, `VersionComparisonRow`, `Day67MLflowRegistryReport`):**
+   - Frozen dataclasses ensure immutable point-in-time audit records serializing cleanly to JSON via `asdict()` (`to_dict()`).
+2. **Layer 2 — Cross-Platform Path & SQLite URI Resolver (`resolve_mlflow_paths`):**
+   - Guarantees `mlflow/` and `artifacts/` directories exist, normalizes SQLite URL via `.resolve().as_posix()`, and prevents accidental file-store fallbacks (`file://./mlruns`).
+3. **Layer 3 — Experiment & Registered Model Bootstrapping (`_ensure_experiment`):**
+   - Binds explicit `artifact_location=artifacts_dir.resolve().as_uri()` at experiment creation time and auto-restores deleted experiments safely.
+4. **Layer 4 — Cryptographic Hasher & `ONNX` Signature Contract (`_sha256_file`, `_build_onnx_signature`):**
+   - Streams `64 KB` chunks computing `onnx_sha256` and constructs `TensorSpec(np.dtype("float32"), (-1, 37), "float_input")`.
+5. **Layer 5 — Idempotent Run Logger & Model Registrar (`log_and_register_onnx_run`):**
+   - Uses `novaris_run_key = f"{run_name}:{onnx_sha[:16]}"` to avoid duplicate registered versions when scripts re-run unchanged models; supports `allow_duplicate=True` explicitly for controlled regression unit tests!
+   - Logs parameters, metrics, `mlflow.onnx.log_model`, metadata JSON sidecars (`mlflow.log_artifact`), registered model versions, mutable aliases (`production`/`staging`/`challenger`), and version tags.
+6. **Layer 6 — Quantitative Gate Comparator (`compare_registered_versions`):**
+   - Reads stored metrics directly out of SQLite `MlflowClient.get_run` (never local in-memory estimates) and enforces parity + calibration `ECE` + regression `Delta PR-AUC` invariants.
+7. **Layer 7 — Atomic Promotion Gatekeeper (`promote_model_version_to_production`):**
+   - Refuses bad transitions via `ValueError` BEFORE touching `@production`; when authorized, archives the old production tag (`lifecycle_stage="archived"`) and swings `@production` cleanly.
+8. **Layer 8 — End-to-End Sync & Atomic JSON Receipt Emitter (`sync_novaris_mlflow_registry`, `write_day67_mlflow_receipt`):**
+   - Synchronizes Day 46 (`v1`), Day 66 (`v2`), and Day 67 (`v3`), seals complete comparison telemetry atomically via `.tmp -> replace()`, and serves Go Gateway `/v1/mlops/mlflow/registry`.
+
+---
+
+## 209. Frontend Virtual DOM Reconciliation & TanStack Observer Lifecycle Inside `MlopsConsolePane.tsx`
+
+Understanding how React `19.3.1` + TanStack Query v5 render [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) smoothly at `60 Hz` prevents accidental re-render storms:
+1. **Isolated Subscription Keys:** Each card subscribes cleanly via independent hooks (`useMlopsAirflowStatusQuery`, `useMlopsRetrainingStatusQuery`, `useMlopsRegistryStatusQuery`) backed by `NOVARIS_QUERY_KEYS` tuple prefixes.
+2. **Structural Sharing (`replaceEqualDeep`):** When `Sync Schedule State` triggers refetch and `day67_mlflow_registry_report.json` hasn't changed, TanStack preserves exact object references — React `memo` / ZRender skips painting identical `<canvas>` bars (`0 ms` wasted GPU work!).
+3. **Tree-Shaken Vendor Chunk Isolation:** Importing `<EChartCanvas>` rather than bare `import * as echarts from 'echarts'` pulls only `BarChart` + `GridComponent` + `TooltipComponent` + `LegendComponent` + `CanvasRenderer` (`echarts-vendor-De7T2ZIx.js` fixed at **`191.57 kB` gzip**, `+0.00 kB` Day 67 delta!).
+
+---
+
+## 210. IEEE-754 Floating-Point Conversion Math (`float64` Training vs `float32` Serving)
+
+Why can we predict mathematically that a `120`-tree XGBoost ensemble converted to `.onnx` stays under `1e-5`?
+* IEEE-754 `float32` uses `1` sign bit + `8` exponent bits + `23` explicit mantissa bits ($\epsilon_{32} = 2^{-23} \approx 1.19 \times 10^{-7}$).
+* Across each leaf margin summation $z = \sum_{t=1}^{120} w_t$, independent rounding errors accumulate proportional to $\sqrt{T} \cdot \epsilon_{32} \approx \sqrt{120} \times 1.19 \times 10^{-7} \approx 1.3 \times 10^{-6}$ in log-odds space.
+* Passing through the logistic sigmoid derivative $\frac{dp}{dz} = p(1 - p) \le 0.25$ scales that margin deviation by at most $0.25\times$ in probability space! Observed Day 67 `max_abs_diff_prob = 1.8e-07` confirms ~`55x` safety margin below our `1e-5` contract!
+
+---
+
+## 211. SQLite Write-Ahead Log (`WAL`) vs Rollback Journal Concurrency Deep Dive
+
+In local single-host development (`mlflow ui` + `cli_mlflow_registry` + Jupyter `sqlite3`), concurrent reads & sequential writes follow SQLite locking semantics:
+* **Rollback Journal (Default):** Readers block writers and writers acquire an `EXCLUSIVE` lock over the main `.db` file while flushing dirty pages.
+* **WAL Mode (`PRAGMA journal_mode=WAL`):** Appends mutations into `mlflow.db-wal` cleanly so concurrent `SELECT` readers inspect consistent snapshot versions *simultaneously* while a writer appends new metric rows (`0` read blocking!).
+* **Phase 6 Scale-Out:** Because `mlflow_registry.py` speaks generic SQLAlchemy URI strings via `resolve_mlflow_paths` / `--backend-store-uri`, swapping `sqlite:///...` for managed Cloud PostgreSQL requires zero code changes in Day 67 business logic!
+
+---
+
+## 212. Airflow `XCom` Payload Size Discipline & Subprocess Design
+
+Beginners sometimes serialize huge pandas DataFrames or 10 MB numpy arrays directly inside Airflow `@task` return values (**`XCom`**), crashing Airflow's metadata DB (`xcom.value` blob limits!).
+Notice how `day67_novaris_mlflow_registry_dag.py` stays lightweight and fast:
+* **`Task 1` (`verify_mlflow_dag_topology`) returns:** Tiny `< 500 B` dictionary (`dag_id`, `topo_order`, `fraud_ml_python`).
+* **`Task 2` (`sync_versions_to_mlflow_registry`) returns:** Parsed compact `Day67MLflowRegistryReport` JSON (`~3.5 KB`), while heavy `.onnx` binaries live strictly inside `services/mlops/mlflow/artifacts/`!
+* **`Task 3 & 4` return:** Tiny `~200 B` audit & seal receipts (`status`, `total_versions`, `promotion_gate_passed`).
+
+---
+
+## 213. Go `net/http` Concurrency Model & Read-Only Endpoint Safety Guarantees
+
+Inside [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go):
+* Every incoming request to `GET /v1/mlops/mlflow/registry` executes inside an isolated lightweight Go goroutine (`~2 KB` initial stack) with **zero shared mutable package state** (`os.ReadFile` + stack-local `MLflowRegistrySnapshot` unmarshal).
+* That means `1,000` concurrent React dashboard tabs polling `/v1/mlops/mlflow/registry` trigger **zero mutex contention** and pass Go's strict `-race` detector effortlessly!
+
+---
+
+## 214. Regulatory Validation Compliance Matrix (`FED SR 11-7` & `EU AI Act` Traceability)
+
+| Regulatory Question (`Internal Audit / OCC / ECB`) | Exact Day 67 Technical Proof Stored Permanently |
+| :--- | :--- |
+| *"How do you inventory all model versions?"* | `registered_models` (`novaris-fraud-xgb-onnx`) + sequential immutable `model_versions` (`v1, v2, v3`) inside ACID `mlflow.db` |
+| *"Can you prove which parameters & dataset created production `v1` vs candidate `v2`?"* | `runs -> params` (`n_estimators`, `learning_rate`, `verified_labels_used=48`) + `tags.schema_sha256` |
+| *"Do you test models for performance degradation & calibration drift before deployment?"* | `compare_registered_versions()` enforcing `delta_pr_auc >= -0.02`, `ECE <= 0.02`, `parity_passed == true` + `test_day67_mlflow_registry.py` regression proof |
+| *"Can your engineering team revert a faulty promotion rapidly?"* | One-command `set_registered_model_alias(..., "production", "1")` restoring immutable `v1` (`fde72529...`) cleanly |
+| *"Can non-technical risk officers inspect outcomes transparently?"* | Live React 19 `MlopsConsolePane.tsx` ECharts comparison + executed `39`-PNG notebook `day67_mlflow_model_registry.ipynb` |
+
+---
+
+## 215. Complete Day 67 `16`-Point Beginner-to-Principal Revision Summary
+
+1. **Experiment vs Registry:** Experiments log *every* trial; Model Registry curates *promoted* immutable versions (`v1, v2, v3`).
+2. **Backend URI Rule:** Use `sqlite:///.../mlflow.db` (or PostgreSQL) — NEVER default `./mlruns` — whenever Model Registry & aliases are needed.
+3. **Immutable Versions vs Mutable Aliases:** Versions (`1, 2, 3`) never mutate; Aliases (`@production`, `@staging`, `@challenger`) point cleanly to active roles.
+4. **Idempotent Key:** `novaris_run_key = f"{run_name}:{onnx_sha256[:16]}"` stops duplicate versions on repeated Airflow runs.
+5. **ONNX Signature:** `TensorSpec(float32, (-1, 37), "float_input")` binds exact feature contract at artifact level.
+6. **Three Guardrail Checks:** `parity_passed == True`, `ECE <= 0.02`, and `delta_pr_auc >= -0.02`.
+7. **Legacy Fallback Safety:** Go `*float64` pointers serialize missing calibration fields as JSON `null` (`"n/a"` in UI) rather than false `0.00000`.
+8. **Zero-Mock UI Discipline:** Missing reports render explicit amber `UNRUN` badges (`InspectMLflowRegistryStatus`), and stopped Gateway triggers `GATEWAY OFFLINE`.
+9. **HTTP Method Isolation:** `GET /v1/mlops/mlflow/registry` serves read-only JSON; `POST` returns `405`.
+10. **Atomic Writes:** `.tmp -> replace()` prevents torn JSON reads during concurrent Go inspection.
+11. **Zero Bundle Bloat:** Reused `<EChartCanvas>` kept Vite `echarts-vendor` locked at `191.57 kB` gzip (`+0 kB`).
+12. **Airflow Isolation:** WSL2 Apache Airflow `2.10.4` calls Windows `fraud-ml/.venv/Scripts/python.exe` cleanly via `resolve_fraud_ml_python()`.
+13. **IDE Cleanliness:** `os.sys -> sys.executable`, `# type: ignore[import-not-found]` on WSL2-only Airflow imports, and `services/mlops/pyrightconfig.json` keep workspace checks at `0` errors.
+14. **Visual Evidence:** `day67_mlflow_model_registry.ipynb` executed `80` cells producing `39` dark multi-panel PNGs with `0` kernel errors.
+15. **Multi-Layer Testing:** `2/2` MLflow pytest + `17/17` WSL2 Airflow pytest + `6/6` Go `internal/mlops` + `TestDay65/66/67` + `37/37` Vitest across `9` files.
+16. **Outcome Certified:** **`Model versions tracked and comparable.`** (`DAY_67_MLFLOW_REGISTRY_VERIFIED`) — clearing the runway cleanly for **Day 68 (`Evidently AI Drift Monitoring`)**!
 ---
 
 ## 126. Complete Day 67 Readiness Certification Matrix & Final Sign-Off
