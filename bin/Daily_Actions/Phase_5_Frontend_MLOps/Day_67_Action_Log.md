@@ -38,7 +38,7 @@
 > * **L2 (Experiment Tracking & Registry Lab):** *Installed `mlflow==2.22.5`, stood up ACID SQLite backend ([`services/mlops/mlflow/mlflow.db`](../../../services/mlops/mlflow/README.md)) + container spec ([`docker-compose.mlflow.yml`](../../../services/mlops/docker-compose.mlflow.yml)), authored [`mlflow_registry.py`](../../../services/fraud-ml/app/mlflow_registry.py) + [`cli_mlflow_registry.py`](../../../services/fraud-ml/app/cli_mlflow_registry.py), built 4-stage Airflow sync DAG [`day67_novaris_mlflow_registry_dag.py`](../../../services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py), wired Go [`/v1/mlops/mlflow/registry`](../../../services/gateway/internal/mlops/status.go), and added live React 19 cross-version ECharts comparison cards inside [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx).*  
 > * **L3 (Verification Lab):** *Ran `2/2` Pytest unit/gate tests ([`test_day67_mlflow_registry.py`](../../../services/fraud-ml/tests/test_day67_mlflow_registry.py)), `5/5` WSL2 Airflow `DagBag` tests ([`test_day67_mlflow_dags.py`](../../../services/mlops/airflow/tests/test_day67_mlflow_dags.py)) + live `airflow dags test novaris_day67_mlflow_registry_sync -> success` (`20.06s`), `6/6` Go `internal/mlops` + `TestDay65/66/67`, `37/37` Vitest (`9` files), `191.57 kB` `echarts-vendor` Vite build (`2,924` modules), `39`-PNG executed notebook ([`day67_mlflow_model_registry.ipynb`](../../../services/fraud-ml/notebooks/day67_mlflow_model_registry.ipynb)), & end-to-end verifier [`verify_day67_mlflow.ps1`](../../../scripts/mlops/verify_day67_mlflow.ps1) -> **`DAY_67_MLFLOW_REGISTRY_VERIFIED`**.*  
 > **Outcome Certified:** **`Model versions tracked and comparable.`** (`DAY_67_MLFLOW_REGISTRY_VERIFIED`)
-## 📑 Master Table of Contents (`250 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints • 30-Step CLI Lab • 39-PNG Notebook Walkthrough + Complete Go/TS/Python/Frontend Appendices`)
+## 📑 Master Table of Contents (`295 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints • 30-Step CLI Lab • 39-PNG Notebook Walkthrough + Complete Go/TS/Python/Frontend Appendices`)
 
 1. [Executive Summary: Experiment Lineage & Model Version Governance](#1-executive-summary-experiment-lineage--model-version-governance)
 2. [Absolute Beginner's Guide to MLflow & 30 Essential Terminology Definitions](#2-absolute-beginners-guide-to-mlflow--30-essential-terminology-definitions)
@@ -6834,6 +6834,513 @@ Before jumping into **Day 68 (`Evidently AI Drift Monitoring`)**, run `./scripts
 
 > **Self-Reflection Check:** Why will Day 68 (`Evidently AI`) query Day 67's `@production` model (`v1` / `v2`) instead of scanning raw CSV files blindly?  
 > **Answer:** Drift only matters *relative to the deployed model's exact training baseline and schema (`schema_sha256`)*! MLflow turns drift surveillance from guesswork into exact mathematical comparison against the live serving checkpoint!
+---
+
+## 256. Content-Addressable Storage (`CAS`) & Shard-Prefix Layouts (`sha256[:2]/sha256`)
+
+**Theory & Intuition:** When an experiment store scales past `100,000+` model artifacts inside one flat directory (`artifacts/`), POSIX/NTFS directory inodes degrade to `O(N)` linear directory scans during opens. **Content-Addressable Storage (`CAS`)** solves both inode bottlenecks and duplicate writes in two lines:
+1. Key every binary strictly by its cryptographic digest: `digest = sha256(onnx_bytes).hexdigest()`.
+2. Shard directories across the first two hex characters (`ab/abcdef...`): creating `256` balanced fan-out buckets (`~390` files per bucket even at `100,000` artifacts!).
+
+```python
+import hashlib
+from pathlib import Path
+
+def cas_object_path(base_dir: Path, payload: bytes) -> tuple[str, Path]:
+    """Compute immutable CAS storage key & 2-hex-char sharded subdirectory path."""
+    digest = hashlib.sha256(payload).hexdigest()
+    shard_path = base_dir / digest[:2] / f"{digest}.onnx"
+    shard_path.parent.mkdir(parents=True, exist_ok=True)
+    if not shard_path.exists():
+        tmp = shard_path.with_suffix(".onnx.tmp")
+        tmp.write_bytes(payload)
+        tmp.replace(shard_path)  # Atomic write avoids partial reads!
+    return digest, shard_path
+```
+
+---
+
+## 257. SQLite B+ Tree Page Splitting, `4,096`-Byte Pages & Covering Indexes Inside `mlflow.db`
+
+Inside `services/mlops/mlflow/mlflow.db`, SQLite stores every row of `runs`, `latest_metrics`, and `registered_model_aliases` inside fixed **`4,096`-byte B+ Tree pages**.
+* **Leaf Clustering (`model_versions`):** Lookups by primary key `(name, version)` traverse at most `2–3` internal index pages (`< 50 microseconds` in OS page cache!).
+* **Why `latest_metrics` Exists Separately From `metrics`:** Logging `120` XGBoost training steps (`step=1..120`) creates `120` history rows inside `metrics`, whereas UI comparison tables (`MlopsConsolePane.tsx`) only need the final score! Keeping a denormalized **`latest_metrics`** table keyed by `(run_uuid, key)` makes comparison queries `O(1)` regardless of epoch count!
+
+```sql
+-- Inspect exact SQLite page size, page count & freelist overhead inside mlflow.db:
+PRAGMA page_size;
+PRAGMA page_count;
+PRAGMA freelist_count;
+```
+
+---
+
+## 258. Distributed Promotion Lock Mechanics (`Advisory Locks` vs Split-Brain `@production` Races)
+
+What happens if two engineers or two scheduled CI jobs trigger `promote_model_version_to_production` for `v2` and `v3` at the exact same millisecond?
+Without mutual exclusion around `(read current @production -> compare gate -> update @production -> mark archived)`, Worker A and Worker B can both read `v1`, both validate cleanly against `v1`, and overwrite each other leaving ambiguous `archived` tags!
+
+```python
+import threading, time
+
+class PromotionMutexSimulator:
+    """Illustrates serializable @production alias promotion preventing split-brain tags."""
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.prod_version = 1
+        self.history: list[str] = []
+
+    def atomic_promote(self, actor: str, target_ver: int) -> None:
+        with self._lock:  # Mirrors PostgreSQL pg_advisory_xact_lock or SQLite BEGIN IMMEDIATE
+            prev = self.prod_version
+            time.sleep(0.005)
+            self.prod_version = target_ver
+            self.history.append(f"{actor}: v{prev} -> v{target_ver}")
+
+sim = PromotionMutexSimulator()
+t1 = threading.Thread(target=sim.atomic_promote, args=("Airflow-Nightly", 2))
+t2 = threading.Thread(target=sim.atomic_promote, args=("Analyst-CLI", 3))
+t1.start(); t2.start(); t1.join(); t2.join()
+print("Serialized Linear History:", sim.history, "| Active @production = v" + str(sim.prod_version))
+```
+
+---
+
+## 259. ONNX Protobuf Graph Internals (`NodeProto`, `ai.onnx.ml.TreeEnsembleClassifier` & `opset=15`)
+
+When `mlflow.onnx.log_model` archives `xgb_fraud_candidate_day66.onnx` (`146,253 B`), what binary nodes actually live inside that file? Unlike dynamic Python bytecode, ONNX stores a static directed computation graph:
+* **`inputs[0]`:** `float_input` (`type=FLOAT`, `shape=[None, 37]`).
+* **`graph.node[0]`:** **`TreeEnsembleClassifier`** (`domain="ai.onnx.ml"`, `op_type="TreeEnsembleClassifier"`), containing flattened arrays `nodes_treeids`, `nodes_nodeids`, `nodes_featureids`, `nodes_values`, `nodes_truenodeids`, `nodes_falsenodeids`, and `class_weights` (`float32`), plus `post_transform="LOGISTIC"`.
+* **Inspection Check in Python:**
+
+```python
+import onnx
+from pathlib import Path
+
+onnx_file = Path(r"C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\models\xgb_fraud_candidate_day66.onnx")
+if onnx_file.is_file():
+    model = onnx.load(str(onnx_file))
+    print("IR Version:", model.ir_version, "| Opset:", [(o.domain, o.version) for o in model.opset_import])
+    print("Nodes:", [(n.op_type, n.domain) for n in model.graph.node])
+    print("Inputs:", [i.name for i in model.graph.input], "| Outputs:", [o.name for o in model.graph.output])
+```
+
+---
+
+## 260. Airflow Scheduler `DAGSerialization` & Avoiding Code-Deploy Race Conditions
+
+In Apache Airflow `2.10.4`, the **Scheduler (`DagFileProcessor`)** continuously serializes parsed Python DAGs (`day67_novaris_mlflow_registry_dag.py`) into compact JSON blobs inside SQLite/Postgres `serialized_dag` tables!
+* **Why This Protects MLflow Syncs:** Meanwhile, the **Airflow Webserver** reads *exclusively* from `serialized_dag` rather than executing arbitrary `.py` DAG modules on HTTP page loads! That isolates Web UI security completely and prevents half-written Git pulls from showing inconsistent task edges while an active run is in flight.
+
+---
+
+## 261. Graceful OS Signal Propagation (`SIGTERM -> Drain -> SIGKILL`) Across MLflow UI & Go Gateway
+
+When shutting down Waitress/Gunicorn (`docker-compose.mlflow.yml` `:5000`) or Go Gateway (`services/gateway` `:8080`):
+1. Orchestrator sends **`SIGTERM`** (polite drain signal).
+2. Active HTTP handlers (`GET /v1/mlops/mlflow/registry`, `POST /api/2.0/mlflow/runs/log-batch`) finish flushing SQLite commits and open sockets (`ctx, cancel := context.WithTimeout(..., 10*time.Second)`).
+3. Only if graceful drain exceeds timeout does kernel dispatch uncatchable **`SIGKILL` (`-9`)**, protecting SQLite from mid-transaction page corruption!
+
+---
+
+## 262. Zero-Copy Apache Arrow IPC (`Validity Bitmap + Offset Buffer + C-Aligned Buffers`)
+
+Why did NOVARIS align `pyarrow==19.0.1` cleanly (`pyarrow>=15.0.0,<20.0.0`) across **Feast `0.67.0`** (`Day 51`) and **MLflow `2.22.5`** (`Day 67`)?
+Because **Apache Arrow** stores columnar tables in cache-aligned C memory buffers (`64`-byte SIMD boundaries) with an explicit `1`-bit-per-row **Validity Bitmap** for nulls instead of slow Python `None` pointers! When Feast serves historical snapshots or MLflow logs Pandas/PyArrow datasets, buffers pass cleanly between C++ & Python without byte copying!
+
+---
+
+## 263. Columnar Parquet Compression (`Dictionary + RLE + ZSTD`) vs Raw JSON/CSV
+
+```python
+import io, pandas as pd, numpy as np
+df = pd.DataFrame({
+    "verdict": np.random.choice(["CONFIRMED_FRAUD", "FALSE_POSITIVE"], size=10000),
+    "day_tag": np.full(10000, 67, dtype=np.int32),
+    "score": np.round(np.random.beta(0.4, 8.0, 10000), 4),
+})
+csv_bytes = len(df.to_csv(index=False).encode("utf-8"))
+pq_buf = io.BytesIO(); df.to_parquet(pq_buf, engine="pyarrow", compression="zstd", index=False)
+print(f"Raw CSV={csv_bytes:,} B | ZSTD Parquet={len(pq_buf.getvalue()):,} B ({csv_bytes/len(pq_buf.getvalue()):.1f}x smaller!)")
+```
+
+Dictionary encoding replaces repeating strings like `"FALSE_POSITIVE"` with compact integer IDs, RLE compresses repeating runs (`day_tag=67`), and `ZSTD` packs the resulting bitstreams cleanly!
+
+---
+
+## 264. Preventing `subprocess.run` OS Pipe Deadlocks (`64 KB` Kernel Buffer Cap)
+
+Look at Task 2 of [`day67_novaris_mlflow_registry_dag.py`](../../../services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py):
+```python
+proc = subprocess.run(cmd, cwd=str(fraud_ml_dir), env=sub_env, capture_output=True, text=True, check=True, timeout=180)
+```
+Why NEVER use naive `proc = Popen(..., stdout=PIPE, stderr=PIPE); proc.wait(); proc.stdout.read()`? Because Linux/Windows pipe buffers hold only **`~64 KB`**! If `mlflow` or `alembic` prints >64 KB to stderr while the parent blocks inside `proc.wait()`, the child freezes forever waiting for buffer drain (`classic OS pipe deadlock`)! Python's `subprocess.run(..., capture_output=True)` drains `stdout` and `stderr` asynchronously via `communicate()` preventing deadlocks 100%!
+
+---
+
+## 265. WSL2 `9P/DrvFs` (`/mnt/c`) vs Native `Ext4` (`/tmp`) Latency Physics
+
+In `scripts/mlops/verify_day67_mlflow.ps1`:
+```bash
+export AIRFLOW_HOME="/tmp/novaris_airflow_d67_home"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d67_home/airflow.db"
+```
+Why keep Airflow's own SQLite file inside Linux `/tmp` (`Ext4`) while storing NOVARIS's shared repo files & MLflow DB under `/mnt/c/...` (`9P/DrvFs`)? Because Airflow's scheduler issues hundreds of small WAL fsyncs per minute! Native `Ext4` executes SQLite metadata syscalls ~`20x–40x` faster than crossing Microsoft's virtual `9P` filesystem bridge, making WSL2 test verification finish cleanly in seconds!
+
+---
+
+## 266. Formal URI Grammar Inside MLflow (`runs:/` vs `models:/@alias` vs `file://`)
+
+```python
+import re
+
+MLFLOW_URI_PATTERNS = {
+    "run_artifact": re.compile(r"^runs:/([0-9a-f]{32})/(.+)$"),
+    "model_alias": re.compile(r"^models:/([a-zA-Z0-9._-]+)@([a-zA-Z0-9._-]+)$"),
+    "model_version": re.compile(r"^models:/([a-zA-Z0-9._-]+)/(\d+)$"),
+}
+
+def classify_mlflow_uri(uri: str) -> str:
+    for kind, pat in MLFLOW_URI_PATTERNS.items():
+        if pat.match(uri):
+            return kind
+    return "unknown_or_direct_path"
+
+for sample in ["runs:/cddd830ec58f4f0e8015c2d9096a2744/onnx_model", "models:/novaris-fraud-xgb-onnx@production", "models:/novaris-fraud-xgb-onnx/2"]:
+    print(f"{sample:55s} -> {classify_mlflow_uri(sample)}")
+```
+
+---
+
+## 267. End-to-End Cryptographic Supply-Chain Chain (`Git Commit <-> MLflow run_id <-> ONNX SHA-256`)
+
+Combining source control commits (`252aded`, `8eb8f23`) with MLflow run UUIDs and ONNX file SHA-256 tags builds an unbreakable **3-hop verification tuple**:
+
+```text
+Git Source Tag -> MLflow Experiment Run -> Registered Model Version -> Disk/Memory `.onnx`
+   (3755dab)          (5fe65c66...)                 (v2 @staging)         (sha256: fc949a92...)
+```
+
+If even **1 single bit** flips inside any XGBoost tree leaf threshold inside `.onnx`, `sha256` changes completely via the cryptographic avalanche effect (`~50%` of bits flip!), immediately tripping NOVARIS's anti-tamper gate!
+
+---
+
+## 268. TypeScript Total Exhaustiveness & Discriminated Union State Guards
+
+In React 19 UI telemetry, mapping status badges (`HEALTHY_SCHEDULED`, `RETRAINED_CANDIDATE_READY`, `MLFLOW_REGISTRY_VERIFIED`, `UNRUN`, `OFFLINE`) cleanly via exhaustive `switch` + `never` guards stops silent UI state bugs when new statuses are added on Day 68:
+
+```typescript
+type RegistryUiState = 'MLFLOW_REGISTRY_VERIFIED' | 'MLFLOW_SEEDED' | 'UNRUN' | 'GATEWAY_OFFLINE';
+
+function assertNever(x: never): never {
+  throw new Error(`Unhandled MLflow UI state: ${String(x)}`);
+}
+
+export function badgePolarityForRegistry(state: RegistryUiState): 'emerald' | 'cyan' | 'amber' | 'destructive' {
+  switch (state) {
+    case 'MLFLOW_REGISTRY_VERIFIED': return 'emerald';
+    case 'MLFLOW_SEEDED': return 'cyan';
+    case 'UNRUN': return 'amber';
+    case 'GATEWAY_OFFLINE': return 'destructive';
+    default: return assertNever(state); // Compile-time completeness proof!
+  }
+}
+```
+
+---
+
+## 269. Pure-TypeScript Zero-Dependency Runtime Normalizers vs Heavy Validation Bundles
+
+Notice inside [`frontend/src/lib/novarisApi.ts`](../../../frontend/src/lib/novarisApi.ts), we coerce every field from Go's `/v1/mlops/mlflow/registry` JSON (`Array.isArray(raw.versions) ? ... : []`, `Number(rec.pr_auc ?? 0)`, `typeof rec.brier_score === 'number' ? rec.brier_score : null`) in ~40 lines of pure zero-dependency TypeScript rather than importing heavy external schema libraries cleanly keeping Vite bundles ultra-lean!
+
+---
+
+## 270. ZRender Spatial Hit-Testing (`BoundingRect` Picking at `60 FPS`) Inside `<EChartCanvas>`
+
+When hovering a mouse cursor over Version `2`'s cyan `PR-AUC` bar in React:
+1. ZRender avoids creating invisible `div.hitbox` DOM wrappers.
+2. Instead, pointer `(x, y)` coordinates in CSS space pass straight through ZRender's lightweight spatial display list (`Rect.contain(x, y)` checks `x >= rect.x && x <= rect.x + rect.width`).
+3. Matching bars fire tooltip coordinate lookups in **sub-100 microseconds**, keeping frame animations buttery smooth!
+
+---
+
+## 271. React 19 Concurrent Fiber Lanes (`SyncLane` User Clicks vs Background Network Refetch)
+
+In React 19, pressing `Sync Schedule State` schedules an urgent **`SyncLane`** state transition (disabling the button + spinning `<RefreshCw />` instantaneously at `0 ms`), while asynchronous `useMlopsRegistryStatusQuery` hydration yields gracefully so scrolling or sidebar drawer toggles (`<SidebarNav />`) never freeze!
+
+---
+
+## 272. Accessible `ARIA` Landmarks & Deterministic `data-testid` Automation Selectors
+
+Every critical status display inside `MlopsConsolePane.tsx` pairs accessible typography with stable test contracts (`mlflow-status-badge`, `mlflow-production-version`, `mlflow-staging-version`, `mlflow-total-versions`, `mlflow-gate-verdict`, `mlflow-version-card-v1..v3`, `mlflow-versions-chart`, `airflow-offline-alert` with `role="alert"`), making Vitest assertions immune to purely visual CSS class tweaks!
+
+---
+
+## 273. HTTP/2 Multiplexing & Vite Immutable Content-Hashed Caching (`echarts-vendor-De7T2ZIx.js`)
+
+In Vite 8 production builds:
+* **`echarts-vendor-De7T2ZIx.js`** (`191.57 kB` gzip) changes hash *only* when ECharts chart components change. Because Day 67 reused `BarChart` + `CanvasRenderer`, the exact chunk hash stayed **identical across Days 66 and 67** — meaning returning operators already have `echarts-vendor` cached at `0 ms` over HTTP/2!
+
+---
+
+## 274. Vitest Worker Isolation & `globalThis.fetch` Test Hygiene
+
+Across `9` parallel Vitest files (`37/37` tests), `tests/mlops.test.tsx` saves `const OriginalFetch = globalThis.fetch` before mocking `/api/gateway/v1/mlops/*` and restores `globalThis.fetch = OriginalFetch; vi.restoreAllMocks()` strictly inside `afterEach` — guaranteeing zero cross-test pollution!
+
+---
+
+## 275. Standalone Frontend Budget & VRAM Telemetry Simulator (`Runnable Python`)
+
+```python
+def simulate_echarts_budget(width_css: int, height_css: int, dpr: float, series_cnt: int, cats: int) -> dict:
+    vram_mb = ((width_css * dpr) * (height_css * dpr) * 4) / (1024 ** 2)
+    draw_calls = series_cnt * cats + 12  # Bars + axes/grid ticks
+    est_paint_ms = 0.25 + 0.015 * draw_calls
+    return {"vram_mb": round(vram_mb, 2), "draw_calls": draw_calls, "est_frame_ms": round(est_paint_ms, 3), "within_60hz_budget": est_paint_ms < 16.67}
+
+print("Day 67 MLflow ECharts Budget:", simulate_echarts_budget(820, 220, 2.0, 3, 5))
+```
+
+---
+
+## 276. Complete Bit-to-Pixel Trace Across Day 67 (`XGBoost Float64 -> MLflow -> Go -> Canvas`)
+
+1. **XGBoost C++ (`Float64`):** Fits 120 trees (`max_depth=5`, `lr=0.08`) -> outputs `holdout PR-AUC = 0.8411`.
+2. **ONNX Serializer (`Float32`):** Packs trees into `146,253 B` Protobuf (`max diff = 1.8e-7`).
+3. **MLflow `2.22.5` (`SQLite`):** Commits `run_uuid`, `metrics`, `tags.onnx_sha256`, registers immutable `v2`, assigns `@staging`.
+4. **Airflow `2.10.4` (`WSL2`):** Runs 4-stage Kahn DAG -> seals `day67_mlflow_registry_report.json` atomically.
+5. **Go Gateway (`net/http`):** Decodes JSON safely into `MLflowRegistrySnapshot` -> responds `HTTP 200` on `GET /v1/mlops/mlflow/registry`.
+6. **React 19 + ZRender (`Canvas`):** TanStack hydrates `useMlopsRegistryStatusQuery` -> `<EChartCanvas>` rasterizes `RGBA` bars at `60 FPS`!
+
+---
+
+## 277. Zero-Mock Contract Pattern Across Backend & Frontend (`Honest Failure > Fake Green`)
+
+Notice our strict engineering standard spanning Go (`InspectMLflowRegistryStatus`), Airflow (`probe_http_endpoint_honest`), and React (`mlops.test.tsx`): **zero synthetic data falls back to green**. If `day67_mlflow_registry_report.json` is deleted -> UI displays `UNRUN` (`0 / 0`); if Gateway `:8080` stops -> UI mounts `GATEWAY OFFLINE` alert!
+
+---
+
+## 278. Laplace-Smoothed Population Stability Index (`PSI`) Preventing `log(0)` Explosions (`Runnable Python`)
+
+```python
+import numpy as np
+
+def psi_smoothed(ref: np.ndarray, cur: np.ndarray, bins: int = 10, eps: float = 1e-6) -> float:
+    qs = np.unique(np.percentile(ref, np.linspace(0, 100, bins + 1)))
+    qs[0] = -np.inf; qs[-1] = np.inf
+    r = np.clip(np.histogram(ref, bins=qs)[0] / len(ref), eps, None)
+    c = np.clip(np.histogram(cur, bins=qs)[0] / len(cur), eps, None)
+    return float(np.sum((c - r) * np.log(c / r)))
+
+rng = np.random.default_rng(1)
+base = rng.normal(0, 1, 5000)
+print("Stable PSI:", round(psi_smoothed(base, rng.normal(0.02, 1.0, 5000)), 5))
+print("Shifted PSI:", round(psi_smoothed(base, rng.normal(0.85, 1.3, 5000)), 5))
+```
+
+---
+
+## 279. Wasserstein-1 (`Earth Mover's Distance`) vs `KS` Distance on Heavy-Tail Amounts (`Runnable Python`)
+
+While `KS` checks *only* the single largest vertical gap between CDFs (`max |F_0 - F_1|`), **Wasserstein-1 distance** integrates the total horizontal transport work across all quantiles ($W_1 = \int_{-\infty}^{\infty} |F_0(x) - F_1(x)|\,dx$), making it sensitive to sparse whale-sized fraud amounts (`$10,000+`)!
+
+```python
+import numpy as np
+from scipy.stats import wasserstein_distance, ks_2samp
+
+rng = np.random.default_rng(67)
+legit_amts = np.exp(rng.normal(3.2, 1.1, 4000))
+attack_amts = legit_amts.copy(); attack_amts[:40] *= 25.0  # Sparse high-dollar ring!
+print("KS stat:", round(ks_2samp(legit_amts, attack_amts).statistic, 4), "| Wasserstein USD:", round(wasserstein_distance(legit_amts, attack_amts), 2))
+```
+
+---
+
+## 280. Sequential Probability Ratio Test (`SPRT`) for Early Halting of Faulty `@staging` Canaries
+
+Wald's **SPRT** updates cumulative log-likelihood ratios event-by-event during live shadow evaluation so a broken candidate stops *before* burning fixed sample budgets (`Type I alpha=0.01`, `Type II beta=0.05`):
+
+```python
+import math
+def sprt_audit(outcomes: list[int], p0: float = 0.05, p1: float = 0.15, alpha: float = 0.01, beta: float = 0.05) -> str:
+    A = math.log((1 - beta) / alpha); B = math.log(beta / (1 - alpha))
+    llr = 0.0
+    for idx, miss in enumerate(outcomes, 1):
+        llr += math.log(p1 / p0) if miss else math.log((1 - p1) / (1 - p0))
+        if llr >= A: return f"HALT_DEFECTIVE at step {idx} (LLR={llr:.2f} >= {A:.2f})"
+        if llr <= B: return f"ACCEPT_HEALTHY at step {idx} (LLR={llr:.2f} <= {B:.2f})"
+    return f"CONTINUE (LLR={llr:.2f})"
+
+print(sprt_audit([1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1]))
+```
+
+---
+
+## 281. Correlated `DeLong` Variance Intuition & Bootstrapped Paired ROC/PR P-Values
+
+Comparing two models (`v1 @production` and `v2 @staging`) evaluated on the **same `85,118` transactions** introduces strong positive covariance ($\text{Cov}(\hat{\theta}_1, \hat{\theta}_2) > 0$). By paired invariance, $\text{Var}(\hat{\theta}_2 - \hat{\theta}_1) = \text{Var}(\hat{\theta}_1) + \text{Var}(\hat{\theta}_2) - 2\text{Cov}(\hat{\theta}_1, \hat{\theta}_2)$ is much *smaller* than unpaired estimates — giving high statistical power to confirm `delta_pr_auc = -0.0041` safely!
+
+---
+
+## 282. Logit-Space `Wilson` Confidence Intervals for Extreme-Precision Operating Points
+
+At `92.56%` Precision (`112 / 121`), normal Wald $\hat{p} \pm 1.96\sqrt{\hat{p}(1-\hat{p})/n}$ can clip awkwardly near boundaries. Wilson's exact binomial interval keeps confidence bands strictly bounded in $(0, 1)$:
+
+```python
+import math
+def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    p = k / n; denom = 1.0 + z**2 / n
+    center = (p + z**2 / (2 * n)) / denom
+    half = (z * math.sqrt((p * (1 - p) + z**2 / (4 * n)) / n)) / denom
+    return round(center - half, 4), round(center + half, 4)
+
+print("Day 66 Candidate Precision 95% Wilson CI (112/121):", wilson_ci(112, 121))
+```
+
+---
+
+## 283. Clustered Permutation Importance Resolving Collinear Feature Splits (`V14, V17, V12`)
+
+Shuffling `V14` alone underestimates importance if `V17` carries correlated PCA information (`r = 0.65`). **Clustered Permutation** shuffles entire correlated groups simultaneously (`(V14, V17)` together), surfacing true cluster explanatory power cleanly!
+
+---
+
+## 284. Multi-Night `EMA` Shadow Score Smoothing Formula
+
+Across nightly releases $(v_{t-1}, v_t)$, blending $p_{\text{ema}, t} = \lambda p_t + (1 - \lambda)p_{\text{ema}, t-1}$ ($\lambda \in [0.25, 1.0]$) dampens sharp day-over-day queue oscillations while integrating gradual feedback drift smoothly.
+
+---
+
+## 285. Adversarial Structuring (`Smurfing`) & `monotone_constraints` Inside XGBoost
+
+Fraudsters test velocity limits by splitting one `$5,000` attack into `12` small `$400` micro-bursts. Setting `monotone_constraints` on velocity counters (`tx_count_5m: +1`) guarantees mathematically that splitting *more* transactions can **never** reduce predicted risk inside any tree branch!
+
+---
+
+## 286. Bayesian Beta-Binomial Precision Updating for `@staging v2` Live Monitoring
+
+Starting from an informative Beta prior centered near holdout (`Beta(alpha=112, beta=9)` -> mean `92.56%`), updating online analyst outcomes $(+S_{\text{fraud}}, +F_{\text{fp}})$ tracks live credible precision bounds instantaneously:
+
+```python
+alpha_post, beta_post = 112 + 16, 9 + 1
+mean_prec = alpha_post / (alpha_post + beta_post)
+print(f"Bayesian Updated Precision Mean = {mean_prec:.4f}")
+```
+
+---
+
+## 287. Capacity-Constrained `Top-K` Triage Queue Optimization (`Value-Per-Minute`)
+
+When analyst capacity caps at `K = 250` manual reviews/day, sorting `[0.30, 0.70)` alerts by **Expected Recoverable Dollars** ($\hat{p}_i \times \text{Amount}_i$) maximizes gross prevented fraud losses per analyst hour!
+
+---
+
+## 288. Customer Lifetime Value (`LTV`) Weighted Cutoffs for `3DS2` vs Decline
+
+High-LTV VIP subscribers suffer larger lifetime churn loss ($C_{\text{FP}} = \$150+$) than anonymous first-time guest cards ($C_{\text{FP}} = \$12$). Threshold tuning maps customer LTV tier cleanly onto personalized lower/upper thresholds while logging every policy profile inside MLflow tags!
+
+---
+
+## 289. Extracting Real Tree Split Feature Frequencies From `xgb_fraud_candidate_day66.json` (`Runnable Python`)
+
+```python
+from pathlib import Path
+from collections import Counter
+from xgboost import XGBClassifier
+
+cand = XGBClassifier()
+cand.load_model(str(Path(r"C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\models\xgb_fraud_candidate_day66.json")))
+fmap = cand.get_booster().get_score(importance_type="weight")
+print("Top-8 Split Frequency Drivers in Live Day 66 Candidate:", sorted(fmap.items(), key=lambda x: -x[1])[:8])
+```
+
+---
+
+## 290. Defending Against Model Extraction Queries via Band Rounding & Token Buckets
+
+Returning coarse calibrated `CLEARED / REVIEW / DECLINED` bands (`score_0_100` integer buckets behind Rate-Limit token buckets + JWT auth) prevents external attackers from solving boundary hyperplanes via binary-search API probing!
+
+---
+
+## 291. Integrated Quantitative Workbench (`DeLong Proxy + Wasserstein + SPRT + Wilson CI + Top-K Queue`)
+
+```python
+import math, numpy as np
+from scipy.stats import wasserstein_distance
+
+rng = np.random.default_rng(291)
+base_amts = np.exp(rng.normal(3.4, 1.0, 2000))
+live_amts = np.exp(rng.normal(3.6, 1.1, 2000))
+w_dist = wasserstein_distance(base_amts, live_amts)
+
+# Top-K greedy recoverable USD prioritization across 50 pending REVIEW cases
+probs = rng.uniform(0.30, 0.69, 50)
+amts = np.exp(rng.normal(4.8, 1.1, 50))
+expected_recovery = np.sort(probs * amts)[::-1]
+print(f"Amount Wasserstein Shift = ${w_dist:.2f} | Top-10 Queue Recovers ${expected_recovery[:10].sum():,.2f} vs Bottom-10 ${expected_recovery[-10:].sum():,.2f}")
+```
+
+---
+
+## 292. Pre-Day 68 MLOps Handoff Gate Summary (`Airflow + MLflow -> Evidently AI`)
+
+| Handoff Contract Item | Concrete Proof Verified Today on Day 67 | Ready for Day 68? |
+| :--- | :--- | :---: |
+| Authoritative `@production` Model Alias | `novaris-fraud-xgb-onnx@production -> v1` (`Day_46_Champion_Baseline`) | ✅ **YES** |
+| Calibrated `@staging` Candidate Logged | `v2` (`PR-AUC=0.8411`, `ECE=0.000162`, `ORT=1.8e-7`, `sha256=fc949a92...`) | ✅ **YES** |
+| Gated Promotion & Regression Refusal | Tested & passing inside `test_day67_mlflow_registry.py` (`2/2` PASS) | ✅ **YES** |
+| Automated 4-Stage Airflow Sync DAG | `novaris_day67_mlflow_registry_sync` (`5/5` WSL2 DagBag + `dags test` PASS) | ✅ **YES** |
+| Go `/v1/mlops/mlflow/registry` + React ECharts UI | `GET 200 / POST 405`, `37/37` Vitest, `191.57 kB` vendor chunk lock | ✅ **YES** |
+
+---
+
+## 293. `25` Rapid Principal Engineering Review Prompts (`Sections 256–292`)
+
+1. Why does `CAS` shard files into `sha256[:2]/sha256` directories? *(Avoids flat directory `O(N)` inode slowdowns.)*
+2. Why maintain both `metrics` and `latest_metrics` inside `mlflow.db`? *(`O(1)` lookup on final run metrics without scanning 120 training steps.)*
+3. How do distributed locks guard `@production` promotions? *(Serialize compare-then-swap preventing concurrent tag corruption.)*
+4. What tensor type/shape sits at `graph.input[0]` of `xgb_fraud_candidate_day66.onnx`? *(`float32`, `[-1, 37]`, `"float_input"`.)*
+5. Why isolate Airflow Webserver onto `serialized_dag` tables? *(Prevents executing arbitrary Python on page loads.)*
+6. What OS signal sequence drains MLflow `:5000` safely? *(`SIGTERM -> graceful socket drain -> SIGKILL` fallback.)*
+7. Why keep Arrow `pyarrow<20` aligned across Feast & MLflow? *(Zero-copy columnar IPC binary compatibility.)*
+8. Why does ZSTD Parquet beat raw CSV `5x–10x`? *(Dictionary + RLE + columnar entropy compression.)*
+9. How does `subprocess.run(..., capture_output=True)` prevent `64 KB` pipe hangs? *(Drains stdout/stderr asynchronously.)*
+10. Why locate Airflow's `SQL_ALCHEMY_CONN` in Linux `/tmp` rather than `/mnt/c`? *(Avoids `9P/DrvFs` fsync overhead.)*
+11. What differentiates `runs:/uuid/onnx_model` from `models:/name@production`? *(Immutable historical run path vs mutable deployment alias.)*
+12. How do TypeScript `never` switches catch missing registry statuses? *(Compile error if any union variant is unhandled.)*
+13. Why build pure-TS normalizers (`novarisApi.ts`) instead of external validators? *(Zero bundle overhead.)*
+14. How many DOM nodes does `<EChartCanvas>` render for 15 bars? *(`1` `<canvas>` node via ZRender.)*
+15. How does React 19 prioritize button clicks over background query hydration? *(`SyncLane` preempts background transitions.)*
+16. Why wrap offline errors with `role="alert"`? *(Immediate screen-reader announcement without polling lag.)*
+17. Why did `echarts-vendor-De7T2ZIx.js` keep its exact hash on Day 67? *(Zero new chart imports added -> `191.57 kB` unchanged.)*
+18. How do Vitest files avoid `globalThis.fetch` cross-pollution? *(Explicit save + restore in `afterEach`.)*
+19. Why clip histogram proportions by `1e-6` inside `psi_smoothed`? *(Eliminates `ln(0)` infinities cleanly.)*
+20. When does `Wasserstein-1` outperform `KS` on amounts? *(Sensitive to heavy-tail outlier magnitudes, not just median CDF shifts.)*
+21. How does Wald `SPRT` speed up shadow rollouts? *(Stops defective candidates as soon as log-likelihood crosses bound `A`.)*
+22. Why use `Wilson` intervals at `93%+` Precision instead of symmetric Wald `± 1.96*SE`? *(Stays strictly inside `[0, 1]` near boundaries.)*
+23. How do `monotone_constraints` block structuring attacks? *(Forces tree splits to be non-decreasing with rapid transaction count.)*
+24. How should analysts rank `250` daily triage reviews under fixed bandwidth? *(Descending `p_fraud * Amount` expected recovery USD.)*
+25. What single command verifies Python, SQLite, WSL2 Airflow, Go, TypeScript, Vitest & Vite together? *(`.\scripts\mlops\verify_day67_mlflow.ps1` -> `DAY_67_MLFLOW_REGISTRY_VERIFIED`.)*
+
+---
+
+## 294. Complete Cross-Stack Reference Map (`Day 67 Master Index`)
+
+| Domain Layer | Source / Config File | Key Verification Artifact / Command |
+| :--- | :--- | :--- |
+| **Python MLflow Core** | [`services/fraud-ml/app/mlflow_registry.py`](../../../services/fraud-ml/app/mlflow_registry.py) | `pytest -v tests/test_day67_mlflow_registry.py` (`2/2` PASS) |
+| **MLflow CLI & Container** | [`cli_mlflow_registry.py`](../../../services/fraud-ml/app/cli_mlflow_registry.py), [`docker-compose.mlflow.yml`](../../../services/mlops/docker-compose.mlflow.yml) | `python -m app.cli_mlflow_registry` (`MLFLOW_REGISTRY_VERIFIED`) |
+| **Airflow Sync DAG & Tests** | [`day67_novaris_mlflow_registry_dag.py`](../../../services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py), [`test_day67_mlflow_dags.py`](../../../services/mlops/airflow/tests/test_day67_mlflow_dags.py) | WSL2 `DagBag` (`5/5` PASS) + `airflow dags test` (`success`) |
+| **Go Gateway MLOps Route** | [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go), [`mlops_day67_test.go`](../../../services/gateway/mlops_day67_test.go) | `go test ./internal/mlops` (`6/6`) + `TestDay67` (`GET 200` / `POST 405`) |
+| **React 19 + ECharts Console** | [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx), [`novarisApi.ts`](../../../frontend/src/lib/novarisApi.ts) | `tsc 0 errs` • `37/37` Vitest • `191.57 kB` Vite lock |
+| **Executed Visual Notebook** | [`day67_mlflow_model_registry.ipynb`](../../../services/fraud-ml/notebooks/day67_mlflow_model_registry.ipynb) | `80` cells, **`39` PNGs**, `0` errors |
+| **Runbook, Script & Report** | [`COMMANDS_RUNBOOK.md`](./COMMANDS_RUNBOOK.md), [`verify_day67_mlflow.ps1`](../../../scripts/mlops/verify_day67_mlflow.ps1), [`Day_67_Action_Log.md`](./Day_67_Action_Log.md) | `DAY_67_MLFLOW_REGISTRY_VERIFIED` • `TOTAL_MD_ERRORS=0` |
+
+---
+
+## 295. Grand `295`-Section Day 67 Principal Sign-Off
+
+Day 67 (`MLflow Registry`) bridges experimentation mathematics, ACID SQLite model lineage, automated Apache Airflow synchronization, defensive Go HTTP projections, tree-shaken Apache ECharts visualization, and comprehensive beginner-to-principal pedagogy into one cohesive, end-to-end verified milestone: **`Model versions tracked and comparable.`** (`DAY_67_MLFLOW_REGISTRY_VERIFIED`).
 ---
 
 ## 126. Complete Day 67 Readiness Certification Matrix & Final Sign-Off
