@@ -1665,47 +1665,93 @@ git log -n 16 --oneline
 
 ---
 
-## 11. Day 67 — MLflow Model Registry & Run Comparison
+## 11. Day 67 — MLflow Model Registry & Run Comparison `[VERIFIED]`
 
-### 11.1 One-Command End-to-End Day 67 Certification (Windows PowerShell + WSL2)
+### 11.1 One-Command End-to-End Day 67 Certification (`Windows PowerShell + WSL2 + Linux`)
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 .\scripts\mlops\verify_day67_mlflow.ps1
-# Expected final signature: DAY_67_MLFLOW_REGISTRY_VERIFIED
+# Expected final signature: `DAY_67_MLFLOW_REGISTRY_VERIFIED`
 ```
 
-### 11.2 Standalone MLflow Tracking Sync, CLI Promotion & Live UI Server (`:5000`)
+```bash
+# Linux / macOS / WSL2 Ubuntu equivalent:
+bash ./scripts/mlops/verify_day67_mlflow.sh
+```
+
+---
+
+### 11.2 MLflow `2.22.5` SQLite Registry Unit Tests & Standalone CLI Synchronization
 
 ```powershell
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 
-# 1. Run Day 67 MLflow Tracking, Version Comparison & Gate Block Pytest Suite
-.\.venv\Scripts\pytest.exe -v tests/test_day67_mlflow_registry.py
+# 1. Run Day 67 isolated SQLite Model Registry, novaris_run_key idempotency, promote & regression block tests:
+.\.venv\Scripts\python.exe -m pytest -v tests/test_day67_mlflow_registry.py
 
-# 2. Seed / Sync ACID SQLite Model Registry (v1 @production, v2 @staging, v3 @challenger)
-.\.venv\Scripts\python.exe -m app.cli_mlflow_registry --run-id "manual__cli_day67"
+# 2. Seed / Sync Day 46 (@production v1), Day 66 (@staging v2) & Day 67 (@challenger v3) into mlflow.db:
+.\.venv\Scripts\python.exe -m app.cli_mlflow_registry --run-id "manual__runbook_d67"
 
-# 3. Optional: Launch Live MLflow Tracking & Registry UI on http://127.0.0.1:5000
+# 3. Optional dry-run promotion test inside isolated Python command (no host mutation):
+.\.venv\Scripts\python.exe -c "from app.mlflow_registry import resolve_mlflow_paths, compare_registered_versions; uri, _, _ = resolve_mlflow_paths(); print(compare_registered_versions(tracking_uri=uri, registered_model_name='novaris-fraud-xgb-onnx', champion_version=1, candidate_version=2))"
+```
+
+---
+
+### 11.3 Launch Live MLflow Tracking & Model Registry Web UI (`:5000`) + Container Stack
+
+```powershell
+# Option A: Native local MLflow Tracking UI bound directly to services/mlops/mlflow/mlflow.db:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\mlflow.exe ui `
   --backend-store-uri "sqlite:///C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/mlflow.db" `
   --default-artifact-root "file:///C:/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/mlflow/artifacts" `
   --port 5000
+
+# Option B: Reproducible Standalone Containerized MLflow Server on http://127.0.0.1:5000:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops"
+docker compose -f docker-compose.mlflow.yml up -d
 ```
 
-### 11.3 Query SQLite Model Registry & Compare Versions Programmatically
+---
+
+### 11.4 Direct SQLite ACID Schema Inspection (`mlflow.db` Foreign Keys & Aliases)
 
 ```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-.\.venv\Scripts\python.exe -c "from mlflow.tracking import MlflowClient; from app.mlflow_registry import resolve_mlflow_paths, compare_registered_versions; uri, _, _ = resolve_mlflow_paths(); c = MlflowClient(uri); print('Registered:', c.get_registered_model('novaris-fraud-xgb-onnx').aliases); print(compare_registered_versions(tracking_uri=uri, registered_model_name='novaris-fraud-xgb-onnx', champion_version=1, candidate_version=2))"
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# 1. Inspect Registered Model Aliases (@production, @staging, @challenger) & Latest Metrics in SQLite:
+& ".\services\fraud-ml\.venv\Scripts\python.exe" -c "import sqlite3; c=sqlite3.connect(r'services\mlops\mlflow\mlflow.db'); print('Aliases:', c.execute('SELECT name, alias, version FROM registered_model_aliases ORDER BY version').fetchall()); print('Versions:', c.execute('SELECT version, current_stage, run_id FROM model_versions ORDER BY version').fetchall()); print('PR-AUC:', c.execute(\"SELECT run_uuid, value FROM latest_metrics WHERE key='pr_auc'\").fetchall())"
+
+# 2. Pretty-print persisted Day 67 Go/React JSON receipt (Zero-Mock API source):
+& ".\services\fraud-ml\.venv\Scripts\python.exe" -c "import json, pathlib; d=json.loads(pathlib.Path(r'services\mlops\reports\day67_mlflow_registry_report.json').read_text()); print('Status:', d['status'], '| Prod: v' + str(d['production_version']), '| Staging: v' + str(d['staging_version']), '| Gate:', d['comparison']['gate_reason'], '| Outcome:', d['outcome_certified'])"
 ```
 
-### 11.4 WSL2 Apache Airflow `2.10.4` MLflow Sync DAG (`DagBag` + `airflow dags test`)
+---
+
+### 11.5 Cryptographic `SHA-256` Disk-to-Registry Anti-Tamper Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+
+# Compare compiled ONNX bytes on disk against immutable `onnx_sha256` stored inside MLflow SQLite tags:
+$h1 = (Get-FileHash .\services\fraud-ml\models\xgb_fraud_baseline_v1.onnx -Algorithm SHA256).Hash.ToLower()
+$h2 = (Get-FileHash .\services\fraud-ml\models\xgb_fraud_candidate_day66.onnx -Algorithm SHA256).Hash.ToLower()
+& ".\services\fraud-ml\.venv\Scripts\python.exe" -c "from mlflow.tracking import MlflowClient; from app.mlflow_registry import resolve_mlflow_paths; uri, _, _ = resolve_mlflow_paths(); c = MlflowClient(uri); v1 = c.get_model_version_by_alias('novaris-fraud-xgb-onnx', 'production'); v2 = c.get_model_version_by_alias('novaris-fraud-xgb-onnx', 'staging'); print('v1 MATCH:', v1.tags['onnx_sha256'] == '$h1'); print('v2 MATCH:', v2.tags['onnx_sha256'] == '$h2')"
+```
+
+---
+
+### 11.6 WSL2 Apache Airflow `2.10.4` `novaris_day67_mlflow_registry_sync` (`DagBag` + `dags test`)
 
 ```powershell
 $RepoWsl = "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris"
-wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "$RepoWsl/services/mlops/airflow/tests/test_day67_mlflow_dags.py"
 
+# 1. Run 5/5 Kahn acyclicity & DagBag import suite + full 17/17 Airflow MLOps test regression:
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "$RepoWsl/services/mlops/airflow/tests"
+
+# 2. Execute live 4-stage Day 67 Airflow DAG end-to-end inside WSL2 Ubuntu:
 @'
 set -euo pipefail
 export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
@@ -1719,24 +1765,73 @@ airflow dags test novaris_day67_mlflow_registry_sync
 '@ | wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
 ```
 
-### 11.5 Go Gateway `/v1/mlops/mlflow/registry` & React 19 UI + Vite Bundle Verification
+---
+
+### 11.7 Execute Day 67 Visualization Notebook (`80` Cells, `39` Dark Multi-Panel PNGs, `0` Errors)
 
 ```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json; nb=json.load(open('notebooks/day67_mlflow_model_registry.ipynb', encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); errs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'); print(f'D67_CELLS={len(nb[\"cells\"])} D67_PNGS={pngs} D67_ERRS={errs}')"
+```
+
+---
+
+### 11.8 Go Gateway `/v1/mlops/mlflow/registry`, Mypy Type Check & React 19 UI + ECharts Lock
+
+```powershell
+# 1. Zero mypy / Pylance errors across all 7 Airflow MLOps Python files:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\services\fraud-ml\.venv\Scripts\mypy.exe services\mlops\airflow
+
+# 2. Go Gateway MLOps package (`6/6`) + full Days 65-67 route integration + go vet:
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go vet ./...
 go test -v -count=1 ./internal/mlops
 go test -v -count=1 -run "TestDay6(5|6|7)" .
 
+# 3. React 19 strict TS check, Vitest (`37/37` across 9 files) & Vite bundle lock (`191.57 kB`):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
 npm run typecheck; npm run test; npm run build
-# Expected: 9 test files, 37 passed (37), echarts-vendor LOCKED at 191.57 kB gzip (+0 kB)!
+Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
 ```
 
-### 11.6 Containerized MLflow Server via Docker Compose
+---
+
+### 11.9 Live HTTP Endpoint Smoke Probe (When Go Gateway `:8080` Is Running)
 
 ```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops"
-docker compose -f docker-compose.mlflow.yml up -d
-# MLflow UI live on http://127.0.0.1:5000
+# Verify GET returns live MLflow Registry JSON & POST strictly returns HTTP 405 Method Not Allowed:
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/mlflow/registry" -Method Get | ConvertTo-Json -Depth 4
+try { Invoke-WebRequest -Uri "http://127.0.0.1:8080/v1/mlops/mlflow/registry" -Method Post } catch { Write-Host "POST Guard Status:" $_.Exception.Response.StatusCode.Value__ }
+```
+
+---
+
+### 11.10 Day 67 Code Comment Density & Git Activity Audit
+
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+$d67Files = @(
+  'services/fraud-ml/app/mlflow_registry.py',
+  'services/fraud-ml/app/cli_mlflow_registry.py',
+  'services/fraud-ml/tests/test_day67_mlflow_registry.py',
+  'services/mlops/airflow/dags/novaris_dag_utils.py',
+  'services/mlops/airflow/dags/day67_novaris_mlflow_registry_dag.py',
+  'services/mlops/airflow/tests/test_day67_mlflow_dags.py',
+  'services/gateway/internal/mlops/status.go',
+  'services/gateway/internal/mlops/status_test.go',
+  'services/gateway/mlops_day67_test.go',
+  'frontend/src/components/MlopsConsolePane.tsx',
+  'frontend/tests/mlops.test.tsx',
+  'scripts/mlops/verify_day67_mlflow.ps1',
+  'scripts/mlops/verify_day67_mlflow.sh'
+)
+foreach ($f in $d67Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*|""")' }).Count
+  "{0,-60} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+git log -n 12 --oneline
 ```
 
 ---

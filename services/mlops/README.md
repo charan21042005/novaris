@@ -43,6 +43,7 @@ flowchart LR
 | **`requirements.txt`** | Pinned Airflow `2.10.4`, `httpx`, & `pytest` versions + official constraints install guide | Constraint-pinned Python deps | [`requirements.txt`](./requirements.txt) |
 | **`docker-compose.airflow.yml`** | Containerized Airflow `standalone` service bound cleanly on `:8088` | Shared volumes -> DAGs, `reports/`, `fraud-ml/` | [`docker-compose.airflow.yml`](./docker-compose.airflow.yml) |
 | **`docker-compose.mlflow.yml`** | Containerized MLflow `2.22.5` Tracking & Registry UI bound cleanly on `:5000` | SQLite `mlflow.db` + artifact root | [`docker-compose.mlflow.yml`](./docker-compose.mlflow.yml) |
+| **`pyrightconfig.json`** | Workspace Pylance/Pyright resolver mapping sibling `airflow/dags/` imports cleanly in IDE | `extraPaths: ["./airflow/dags"]` | [`pyrightconfig.json`](./pyrightconfig.json) |
 
 ---
 
