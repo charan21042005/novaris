@@ -44,10 +44,11 @@ import {
 } from '@/components/ui/card';
 import {
   useMlopsAirflowStatusQuery,
+  useMlopsDriftStatusQuery,
   useMlopsRegistryStatusQuery,
   useMlopsRetrainingStatusQuery,
 } from '@/hooks/useNovarisQueries';
-import type { MlflowVersionEntry } from '@/lib/novarisApi';
+import type { DriftFeatureMetric, MlflowVersionEntry } from '@/lib/novarisApi';
 import { cn } from '@/lib/utils';
 import type { ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
 
@@ -148,19 +149,65 @@ function buildMlflowVersionComparisonOption(
   };
 }
 
+// buildDriftPsiComparisonOption charts Population Stability Index (PSI) across
+// baseline holdout vs shifted attack canary using existing BarChart (+0 kB bloat!).
+function buildDriftPsiComparisonOption(
+  baselineFeatures: ReadonlyArray<DriftFeatureMetric>,
+  shiftedFeatures: ReadonlyArray<DriftFeatureMetric>,
+): NovarisChartOption {
+  const baseMap = new Map(baselineFeatures.map((f) => [f.featureName, f.psi]));
+  const topShifted = [...shiftedFeatures].slice(0, 8);
+  const labels = topShifted.map((f) => f.featureName);
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: {
+      top: 4,
+      textStyle: { color: '#94A3B8', fontSize: 11 },
+    },
+    grid: { left: 16, right: 20, top: 38, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      axisLabel: { color: '#CBD5E1', fontSize: 10 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#94A3B8', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.14)' } },
+    },
+    series: [
+      {
+        name: 'Baseline Holdout PSI',
+        type: 'bar',
+        itemStyle: { color: '#10B981', borderRadius: [4, 4, 0, 0] },
+        data: labels.map((lb) => Number((baseMap.get(lb) ?? 0).toFixed(4))),
+      },
+      {
+        name: 'Shifted Attack Canary PSI',
+        type: 'bar',
+        itemStyle: { color: '#E43961', borderRadius: [4, 4, 0, 0] },
+        data: topShifted.map((f) => Number(f.psi.toFixed(4))),
+      },
+    ],
+  };
+}
+
 /**
- * Days 65–66 Apache Airflow Orchestration & Closed-Loop Nightly Retraining Console.
+ * Days 65–68 Apache Airflow, Nightly Retraining, MLflow Registry & Evidently AI Drift Console.
  */
 export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
-  // Execute both MLOps telemetry probes concurrently via isolated TanStack Query cache keys
+  // Execute all 4 MLOps telemetry probes concurrently via isolated TanStack Query cache keys
   // (`retry: 0` guarantees offline Gateway banners render instantaneously without stalling):
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const retrainQuery = useMlopsRetrainingStatusQuery(env);
   const mlflowQuery = useMlopsRegistryStatusQuery(env);
+  const driftQuery = useMlopsDriftStatusQuery(env);
 
   const data = airflowQuery.data;
   const rData = retrainQuery.data;
   const mData = mlflowQuery.data;
+  const dData = driftQuery.data;
 
   // Compute accessible Day 65 Airflow status polarity:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
@@ -186,12 +233,25 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
-  // Unified manual sync button revalidates Day 65 Airflow, Day 66 Retraining & Day 67 MLflow:
-  const isSyncing = airflowQuery.isFetching || retrainQuery.isFetching || mlflowQuery.isFetching;
+  // Compute accessible Day 68 Evidently AI Drift Surveillance status polarity:
+  const isDriftReady = dData?.status === 'DRIFT_MONITOR_VERIFIED';
+  const driftVariant = driftQuery.isError
+    ? 'destructive'
+    : isDriftReady
+      ? 'emerald'
+      : 'amber';
+
+  // Unified manual sync button revalidates Day 65 Airflow, Day 66 Retraining, Day 67 MLflow & Day 68 Drift:
+  const isSyncing =
+    airflowQuery.isFetching ||
+    retrainQuery.isFetching ||
+    mlflowQuery.isFetching ||
+    driftQuery.isFetching;
   const handleSyncAll = () => {
     void airflowQuery.refetch();
     void retrainQuery.refetch();
     void mlflowQuery.refetch();
+    void driftQuery.refetch();
   };
 
   const candPrAuc = rData?.candidateMetrics?.pr_auc;
@@ -282,7 +342,10 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
         </CardContent>
       </Card>
 
-      {(airflowQuery.isError || retrainQuery.isError) && (
+      {(airflowQuery.isError ||
+        retrainQuery.isError ||
+        mlflowQuery.isError ||
+        driftQuery.isError) && (
         <div
           role="alert"
           data-testid="airflow-offline-alert"
@@ -573,6 +636,124 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
           ) : (
             <p className="font-mono text-xs text-muted-foreground" data-testid="mlflow-empty-state">
               No MLflow Model Registry receipt synced yet (`services/mlops/reports/day67_mlflow_registry_report.json`). Run `verify_day67_mlflow.ps1`.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Day 68 Evidently AI Data & Model Drift Surveillance Panel */}
+      <Card className="border-rose-500/25 shadow-md" data-testid="evidently-drift-card">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="violet">Day 68 • Evidently AI Drift Monitor</Badge>
+              <Badge variant={driftVariant} data-testid="drift-status-badge">
+                {driftQuery.isLoading
+                  ? 'CHECKING DRIFT...'
+                  : driftQuery.isError
+                    ? 'GATEWAY OFFLINE'
+                    : (dData?.status ?? 'UNRUN')}
+              </Badge>
+              {dData?.htmlReportExists && (
+                <Badge variant="emerald">HTML Dashboard Persisted</Badge>
+              )}
+              {dData?.retrainingRecommended && (
+                <Badge variant="amber" data-testid="drift-retrain-badge">
+                  Canary Shift Caught -&gt; Retrain Armed
+                </Badge>
+              )}
+            </div>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {dData?.evidentlyVersion ? `Evidently v${dData.evidentlyVersion} • ${dData.schedule}` : 'Zero Mock Data'}
+            </span>
+          </div>
+          <CardTitle className="mt-1 flex items-center gap-2 text-lg">
+            <Workflow className="h-4 w-4 text-rose-400" />
+            Automated Data, Prediction &amp; Concept Drift Surveillance (`{dData?.dagId ?? 'novaris_day68_evidently_drift_monitor'}`)
+          </CardTitle>
+          <CardDescription>
+            Runs `Evidently DataDriftPreset + ClassificationPreset` across untouched holdout baselines vs live attack-shifted windows (`PSI`, `Wasserstein-1`, `K-S`), protecting `@production` models before silent decay.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Monitored Columns / Canary Drifted
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-foreground"
+                data-testid="drift-monitored-cols"
+              >
+                {dData?.monitoredFeaturesCount ?? 0} / {dData?.shiftedSummary?.driftedColumnsCount ?? 0}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Baseline Holdout Drift Share
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-emerald-400"
+                data-testid="drift-baseline-share"
+              >
+                {dData ? `${(dData.baselineDriftShare * 100).toFixed(1)}%` : '—'}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                pred PSI: {dData ? dData.baselinePredictionPsi.toFixed(4) : 'n/a'}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Shifted Canary Pred PSI
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-rose-400"
+                data-testid="drift-shifted-psi"
+              >
+                {dData ? dData.shiftedPredictionPsi.toFixed(4) : '—'}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                drift share: {dData ? `${(dData.shiftedDriftShare * 100).toFixed(1)}%` : 'n/a'}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-3.5">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Verified Labels Audited
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-primary"
+                data-testid="drift-verified-labels"
+              >
+                {dData?.verifiedLabelsTotal ?? 0}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {dData?.confirmedFraudCount ?? 0} fraud • {dData?.falsePositiveCount ?? 0} false pos
+              </span>
+            </div>
+          </div>
+
+          {dData?.baselineSummary && dData?.shiftedSummary && dData.shiftedSummary.features.length > 0 ? (
+            <div className="rounded-xl border border-border bg-background/60 p-3">
+              <span className="mb-1 block font-mono text-[11px] font-semibold uppercase text-muted-foreground">
+                Evidently Feature Population Stability Index (`Baseline Holdout vs Shifted Attack Canary`)
+              </span>
+              <EChartCanvas
+                option={buildDriftPsiComparisonOption(
+                  dData.baselineSummary.features,
+                  dData.shiftedSummary.features,
+                )}
+                heightPx={220}
+                testId="drift-psi-chart"
+                ariaLabel="Evidently AI Baseline vs Shifted Canary PSI Drift Chart"
+              />
+            </div>
+          ) : (
+            <p className="font-mono text-xs text-muted-foreground" data-testid="drift-empty-state">
+              No Day 68 Evidently AI drift report generated yet (`services/mlops/reports/day68_evidently_drift_report.json`). Run `verify_day68_drift.ps1`.
             </p>
           )}
         </CardContent>

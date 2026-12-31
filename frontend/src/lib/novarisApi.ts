@@ -249,6 +249,71 @@ export interface MlflowRegistrySnapshot {
   readonly outcomeCertified: string;
 }
 
+/** Per-feature statistical distribution test row surfaced by Day 68 Evidently AI surveillance. */
+export interface DriftFeatureMetric {
+  readonly featureName: string;
+  readonly evidentlyMethod: string;
+  readonly evidentlyScore: number;
+  readonly evidentlyThreshold: number;
+  readonly driftDetected: boolean;
+  readonly psi: number;
+  readonly ksStatistic: number;
+  readonly ksPvalue: number;
+  readonly wassersteinDist: number;
+  readonly refMean: number;
+  readonly curMean: number;
+  readonly deltaMean: number;
+}
+
+export interface DriftScenarioSummary {
+  readonly scenarioName: string;
+  readonly referenceRows: number;
+  readonly currentRows: number;
+  readonly monitoredColumns: number;
+  readonly driftedColumnsCount: number;
+  readonly driftShare: number;
+  readonly datasetDriftDetected: boolean;
+  readonly predictionPsi: number;
+  readonly predictionKsStat: number;
+  readonly predictionWasserstein: number;
+  readonly prAucRef: number;
+  readonly prAucCur: number;
+  readonly f1Ref: number;
+  readonly f1Cur: number;
+  readonly deltaPrAuc: number;
+  readonly features: ReadonlyArray<DriftFeatureMetric>;
+}
+
+export interface DriftMonitorSnapshot {
+  readonly day: number;
+  readonly dagId: string;
+  readonly runId: string;
+  readonly schedule: string;
+  readonly status: string;
+  readonly generatedAtUtc: string;
+  readonly updatedAtUtc: string;
+  readonly evidentlyVersion: string;
+  readonly htmlReportExists: boolean;
+  readonly reportPresent: boolean;
+  readonly dagFilePresent: boolean;
+  readonly monitoredFeaturesCount: number;
+  readonly verifiedLabelsTotal: number;
+  readonly confirmedFraudCount: number;
+  readonly falsePositiveCount: number;
+  readonly baselineDriftDetected: boolean;
+  readonly baselineDriftShare: number;
+  readonly baselinePredictionPsi: number;
+  readonly shiftedDriftDetected: boolean;
+  readonly shiftedDriftShare: number;
+  readonly shiftedPredictionPsi: number;
+  readonly retrainingRecommended: boolean;
+  readonly retrainingTriggerReason: string;
+  readonly baselineSummary: DriftScenarioSummary | null;
+  readonly shiftedSummary: DriftScenarioSummary | null;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly outcomeCertified: string;
+}
+
 function cleanBase(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -603,6 +668,91 @@ export async function fetchMlflowRegistryStatus(
         artifactUri: String(rec.artifact_uri ?? ''),
       };
     }),
+  };
+}
+
+function normalizeDriftScenario(raw: unknown): DriftScenarioSummary | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const s = raw as Record<string, unknown>;
+  const rawFeatures = Array.isArray(s.features) ? s.features : [];
+  return {
+    scenarioName: String(s.scenario_name ?? ''),
+    referenceRows: Number(s.reference_rows ?? 0),
+    currentRows: Number(s.current_rows ?? 0),
+    monitoredColumns: Number(s.monitored_columns ?? 0),
+    driftedColumnsCount: Number(s.drifted_columns_count ?? 0),
+    driftShare: Number(s.drift_share ?? 0),
+    datasetDriftDetected: Boolean(s.dataset_drift_detected),
+    predictionPsi: Number(s.prediction_psi ?? 0),
+    predictionKsStat: Number(s.prediction_ks_stat ?? 0),
+    predictionWasserstein: Number(s.prediction_wasserstein ?? 0),
+    prAucRef: Number(s.pr_auc_ref ?? 0),
+    prAucCur: Number(s.pr_auc_cur ?? 0),
+    f1Ref: Number(s.f1_ref ?? 0),
+    f1Cur: Number(s.f1_cur ?? 0),
+    deltaPrAuc: Number(s.delta_pr_auc ?? 0),
+    features: rawFeatures.map((f) => {
+      const rec = (typeof f === 'object' && f !== null ? f : {}) as Record<string, unknown>;
+      return {
+        featureName: String(rec.feature_name ?? ''),
+        evidentlyMethod: String(rec.evidently_method ?? ''),
+        evidentlyScore: Number(rec.evidently_score ?? 0),
+        evidentlyThreshold: Number(rec.evidently_threshold ?? 0.05),
+        driftDetected: Boolean(rec.drift_detected),
+        psi: Number(rec.psi ?? 0),
+        ksStatistic: Number(rec.ks_statistic ?? 0),
+        ksPvalue: Number(rec.ks_pvalue ?? 1),
+        wassersteinDist: Number(rec.wasserstein_dist ?? 0),
+        refMean: Number(rec.ref_mean ?? 0),
+        curMean: Number(rec.cur_mean ?? 0),
+        deltaMean: Number(rec.delta_mean ?? 0),
+      };
+    }),
+  };
+}
+
+/** Fetches live Day 68 Evidently AI Data & Model Drift Surveillance telemetry (`Zero Mock Data`). */
+export async function fetchDriftMonitorStatus(
+  env: ShellEnvironmentConfig,
+): Promise<DriftMonitorSnapshot> {
+  const raw = await fetchJsonStrict<Record<string, unknown>>(
+    `${cleanBase(env.gatewayBaseUrl)}/v1/mlops/drift/status`,
+  );
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+
+  return {
+    day: Number(raw.day ?? 68),
+    dagId: String(raw.dag_id ?? 'novaris_day68_evidently_drift_monitor'),
+    runId: String(raw.run_id ?? ''),
+    schedule: String(raw.schedule ?? '30 */6 * * *'),
+    status: String(raw.status ?? 'UNRUN'),
+    generatedAtUtc: String(raw.generated_at_utc ?? ''),
+    updatedAtUtc: String(raw.updated_at_utc ?? ''),
+    evidentlyVersion: String(raw.evidently_version ?? ''),
+    htmlReportExists: Boolean(raw.html_report_exists),
+    reportPresent: Boolean(raw.report_present),
+    dagFilePresent: Boolean(raw.dag_file_present),
+    monitoredFeaturesCount: Number(raw.monitored_features_count ?? 0),
+    verifiedLabelsTotal: Number(raw.verified_labels_total ?? 0),
+    confirmedFraudCount: Number(raw.confirmed_fraud_count ?? 0),
+    falsePositiveCount: Number(raw.false_positive_count ?? 0),
+    baselineDriftDetected: Boolean(raw.baseline_drift_detected),
+    baselineDriftShare: Number(raw.baseline_drift_share ?? 0),
+    baselinePredictionPsi: Number(raw.baseline_prediction_psi ?? 0),
+    shiftedDriftDetected: Boolean(raw.shifted_drift_detected),
+    shiftedDriftShare: Number(raw.shifted_drift_share ?? 0),
+    shiftedPredictionPsi: Number(raw.shifted_prediction_psi ?? 0),
+    retrainingRecommended: Boolean(raw.retraining_recommended),
+    retrainingTriggerReason: String(raw.retraining_trigger_reason ?? ''),
+    baselineSummary: normalizeDriftScenario(raw.baseline_summary),
+    shiftedSummary: normalizeDriftScenario(raw.shifted_summary),
+    tasks: rawTasks.map((t) => {
+      const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
+      return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };
+    }),
+    outcomeCertified: String(raw.outcome_certified ?? ''),
   };
 }
 

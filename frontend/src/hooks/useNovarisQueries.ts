@@ -23,6 +23,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAirflowStatus,
   fetchCheckoutPresets,
+  fetchDriftMonitorStatus,
   fetchFullBackendStatus,
   fetchMlflowRegistryStatus,
   fetchRetrainingStatus,
@@ -181,6 +182,16 @@ export function useMlopsRegistryStatusQuery(env: ShellEnvironmentConfig) {
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.mlopsMlflowRegistry,
     queryFn: () => fetchMlflowRegistryStatus(env),
+    staleTime: 10_000,
+    retry: 0,
+  });
+}
+
+/** Queries live Day 68 Evidently AI Data & Model Drift Surveillance telemetry (`GET /v1/mlops/drift/status`). */
+export function useMlopsDriftStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsDriftStatus,
+    queryFn: () => fetchDriftMonitorStatus(env),
     staleTime: 10_000,
     retry: 0,
   });

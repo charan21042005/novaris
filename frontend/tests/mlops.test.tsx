@@ -211,6 +211,66 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
         );
       }
 
+      if (url.endsWith('/api/gateway/v1/mlops/drift/status')) {
+        return new Response(
+          JSON.stringify({
+            day: 68,
+            dag_id: 'novaris_day68_evidently_drift_monitor',
+            schedule: '30 */6 * * *',
+            status: 'DRIFT_MONITOR_VERIFIED',
+            evidently_version: '0.7.23',
+            html_report_exists: true,
+            report_present: true,
+            dag_file_present: true,
+            monitored_features_count: 13,
+            verified_labels_total: 48,
+            confirmed_fraud_count: 16,
+            false_positive_count: 32,
+            baseline_drift_detected: false,
+            baseline_drift_share: 0.0,
+            baseline_prediction_psi: 0.0082,
+            shifted_drift_detected: true,
+            shifted_drift_share: 0.6923,
+            shifted_prediction_psi: 2.841,
+            retraining_recommended: true,
+            outcome_certified: 'Drift reports generated automatically.',
+            baseline_summary: {
+              scenario_name: 'baseline_holdout',
+              monitored_columns: 13,
+              drifted_columns_count: 0,
+              drift_share: 0.0,
+              dataset_drift_detected: false,
+              prediction_psi: 0.0082,
+              features: [
+                { feature_name: 'V14', psi: 0.0051, drift_detected: false },
+                { feature_name: 'V17', psi: 0.0094, drift_detected: false },
+                { feature_name: 'prediction', psi: 0.0082, drift_detected: false },
+              ],
+            },
+            shifted_summary: {
+              scenario_name: 'shifted_canary',
+              monitored_columns: 13,
+              drifted_columns_count: 9,
+              drift_share: 0.6923,
+              dataset_drift_detected: true,
+              prediction_psi: 2.841,
+              features: [
+                { feature_name: 'V14', psi: 3.405, drift_detected: true },
+                { feature_name: 'V17', psi: 2.839, drift_detected: true },
+                { feature_name: 'prediction', psi: 2.841, drift_detected: true },
+              ],
+            },
+            tasks: [
+              { task_id: 'verify_drift_dag_topology', stage: '1-kahn-topology' },
+              { task_id: 'run_evidently_drift_evaluation', stage: '2-evidently-eval' },
+              { task_id: 'evaluate_drift_alert_policy', stage: '3-drift-gate' },
+              { task_id: 'emit_drift_schedule_report', stage: '4-seal-receipt' },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
 
@@ -221,6 +281,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
       expect(screen.getByTestId('airflow-status-badge')).toHaveTextContent('HEALTHY_SCHEDULED');
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('RETRAINED_CANDIDATE_READY');
       expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('MLFLOW_REGISTRY_VERIFIED');
+      expect(screen.getByTestId('drift-status-badge')).toHaveTextContent('DRIFT_MONITOR_VERIFIED');
     });
 
     expect(screen.getByTestId('airflow-scheduled-count')).toHaveTextContent('1');
@@ -239,6 +300,13 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
     expect(screen.getByTestId('mlflow-version-card-v1')).toBeInTheDocument();
     expect(screen.getByTestId('mlflow-version-card-v2')).toBeInTheDocument();
     expect(screen.getByTestId('mlflow-version-card-v3')).toBeInTheDocument();
+
+    expect(screen.getByTestId('drift-monitored-cols')).toHaveTextContent('13 / 9');
+    expect(screen.getByTestId('drift-baseline-share')).toHaveTextContent('0.0%');
+    expect(screen.getByTestId('drift-shifted-psi')).toHaveTextContent('2.8410');
+    expect(screen.getByTestId('drift-verified-labels')).toHaveTextContent('48');
+    expect(screen.getByTestId('drift-retrain-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('drift-psi-chart')).toBeInTheDocument();
   });
 
   it('surfaces honest GATEWAY OFFLINE alert cleanly when Gateway is stopped (Zero Mock Data)', async () => {
@@ -253,6 +321,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
       expect(screen.getByTestId('airflow-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
       expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
+      expect(screen.getByTestId('drift-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
     });
     expect(screen.getByTestId('airflow-offline-alert')).toHaveTextContent(/Zero Mock Data/i);
   });
