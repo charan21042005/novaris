@@ -24,6 +24,7 @@
 | **`day65_airflow_schedule_report.json`** | `novaris_day65_pipeline_heartbeat` (`* * * * *`) | `GET /v1/mlops/airflow/status` (`InspectAirflowStatus`) | [`day65_airflow_schedule_report.json`](./day65_airflow_schedule_report.json) |
 | **`day66_retraining_report.json`** | `novaris_day66_nightly_retraining` (`0 2 * * *`) | `GET /v1/mlops/retraining/status` (`InspectRetrainingStatus`) | [`day66_retraining_report.json`](./day66_retraining_report.json) |
 | **`day67_mlflow_registry_report.json`** | `novaris_day67_mlflow_registry_sync` (`15 2 * * *`) | `GET /v1/mlops/mlflow/registry` (`InspectMLflowRegistryStatus`) | [`day67_mlflow_registry_report.json`](./day67_mlflow_registry_report.json) |
+| **`day68_evidently_drift_report.json`** | `novaris_day68_evidently_drift_monitor` (`30 */6 * * *`) | `GET /v1/mlops/drift/status` (`InspectDriftMonitorStatus`) | [`day68_evidently_drift_report.json`](./day68_evidently_drift_report.json) |
 
 ---
 

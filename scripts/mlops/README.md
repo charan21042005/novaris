@@ -9,7 +9,7 @@
 ### Automated Cross-Platform Certification Runners (`Day 65+`)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Phase_5-Day_67_VERIFIED_(MLflow_Registry)-00E676?style=flat-square&logo=mlflow&logoColor=white" alt="Day 67 Verified" />
+  <img src="https://img.shields.io/badge/Phase_5-Day_68_VERIFIED_(Evidently_Drift)-00E676?style=flat-square&logo=evidently&logoColor=white" alt="Day 68 Verified" />
   <img src="https://img.shields.io/badge/Targets-Windows_WSL2_%7C_Linux_%7C_macOS-00E5FF?style=flat-square&logo=windowsterminal&logoColor=white" alt="Cross-Platform" />
 </p>
 
@@ -27,6 +27,8 @@
 | **`verify_day66_retraining.sh`** | Linux / macOS / WSL2 Bash | Cross-platform Day 66 Retraining DAG end-to-end scheduler + Go + React verifier | [`verify_day66_retraining.sh`](./verify_day66_retraining.sh) |
 | **`verify_day67_mlflow.ps1`** | Windows PowerShell + WSL2 Ubuntu | Day 67 MLflow Registry pytest (`2/2`), CLI `mlflow.db` sync (`v1 @production`, `v2 @staging`, `v3`), WSL2 `DagBag` (`5/5`) + `airflow dags test`, Go `TestDay65/66/67`, TS, Vitest & Vite (`DAY_67_MLFLOW_REGISTRY_VERIFIED`) | [`verify_day67_mlflow.ps1`](./verify_day67_mlflow.ps1) |
 | **`verify_day67_mlflow.sh`** | Linux / macOS / WSL2 Bash | Cross-platform Day 67 MLflow Registry + Airflow + Go + React verifier | [`verify_day67_mlflow.sh`](./verify_day67_mlflow.sh) |
+| **`verify_day68_drift.ps1`** | Windows PowerShell + WSL2 Ubuntu | Day 68 Evidently AI pytest (`3/3`), live HTML+JSON CLI, WSL2 `DagBag` (`5/5`) + `airflow dags test`, Go `TestDay65..68`, TS, `37/37` Vitest & Vite (`DAY_68_EVIDENTLY_DRIFT_VERIFIED`) | [`verify_day68_drift.ps1`](./verify_day68_drift.ps1) |
+| **`verify_day68_drift.sh`** | Linux / macOS / WSL2 Bash | Cross-platform Day 68 Evidently AI Drift Surveillance E2E verifier | [`verify_day68_drift.sh`](./verify_day68_drift.sh) |
 
 ---
 

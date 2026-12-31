@@ -1836,9 +1836,60 @@ git log -n 12 --oneline
 
 ---
 
-## 12. Day 68 — Evidently AI Drift Monitoring (`Data + Model Drift`) `[Pending]`
+## 12. Day 68 — Evidently AI Drift Monitoring (`Data + Model Drift`)
 
-*Evidently AI covariate/model drift test suite execution and HTML/JSON report export commands will be added here on Day 68.*
+```powershell
+# 12.1 Install & verify Evidently AI 0.7.23 inside fraud-ml virtual environment:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\pip.exe install "evidently>=0.7.0,<1.0.0"
+.\.venv\Scripts\python.exe -c "import evidently; print(evidently.__version__)"
+
+# 12.2 Run Day 68 Evidently AI pytest suite (PSI + Synthetic Dual Window + Kaggle ONNX E2E):
+.\.venv\Scripts\python.exe -m pytest -v tests/test_day68_drift_monitor.py
+
+# 12.3 Generate interactive HTML dashboards + atomic JSON telemetry receipt via CLI:
+.\.venv\Scripts\python.exe -m app.cli_drift_monitor --run-id "manual__day68_runbook" --sample-size 8000
+Get-Item "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops\reports\day68_*" | Select-Object Name, Length
+
+# 12.4 Open generated Evidently AI interactive Plotly HTML dashboards in Chrome/Edge:
+Start-Process "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops\reports\day68_evidently_drift_report.html"
+
+# 12.5 Run WSL2 Apache Airflow 2.10.4 DagBag & full 4-stage DAG test for novaris_day68_evidently_drift_monitor:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/test_day68_drift_dags.py"
+
+# 12.6 Trigger single-pass Airflow DAG execution cleanly via temporary Ext4 /tmp SQLite DB:
+@'
+set -euo pipefail
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export AIRFLOW_HOME="/tmp/novaris_airflow_d68_home"
+export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d68_home/airflow.db"
+mkdir -p "$AIRFLOW_HOME"
+airflow db migrate >/dev/null
+airflow dags test novaris_day68_evidently_drift_monitor
+'@ | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
+
+# 12.7 Execute Go Gateway internal/mlops (8/8) + TestDay65..68 + go vet:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go vet ./...
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay6(5|6|7|8)" .
+
+# 12.8 Run React 19 strict TS check, Vitest (37/37), & Vite zero-bloat bundle check (191.57 kB):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck; npm run test; npm run build
+Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+
+# 12.9 Probe live Go Gateway Day 68 read-only endpoint + POST 405 enforcement:
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/drift/status" -Method Get | ConvertTo-Json -Depth 4
+try { Invoke-WebRequest -Uri "http://127.0.0.1:8080/v1/mlops/drift/status" -Method Post } catch { Write-Host "POST Guard:" $_.Exception.Response.StatusCode.Value__ }
+
+# 12.10 Run Complete 5-Stage Cross-Stack Day 68 Certification Pipeline:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+.\scripts\mlops\verify_day68_drift.ps1
+```
 
 ---
 
