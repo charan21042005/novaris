@@ -1,9 +1,9 @@
 {
   "day": 68,
   "dag_id": "novaris_day68_evidently_drift_monitor",
-  "run_id": "manual__2026-12-31T04:09:47.549376+00:00",
+  "run_id": "manual__2026-12-31T04:29:51.394889+00:00",
   "status": "DRIFT_MONITOR_VERIFIED",
-  "generated_at_utc": "2026-12-31T04:10:25Z",
+  "generated_at_utc": "2026-12-31T04:30:26Z",
   "evidently_version": "0.7.23",
   "reference_source": "kaggle_creditcard_deduplicated_split_r46",
   "model_artifact_path": "C:\\Users\\Tokachichu SriCharan\\OneDrive\\Documents\\GitHub\\novaris\\services\\fraud-ml\\models\\xgb_fraud_baseline_v1.onnx",
@@ -482,5 +482,5 @@
       "emit_drift_schedule_report"
     ]
   ],
-  "updated_at_utc": "2026-12-31T04:10:26.791174+00:00"
+  "updated_at_utc": "2026-12-31T04:30:28.315113+00:00"
 }

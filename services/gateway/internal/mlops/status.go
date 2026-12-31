@@ -515,7 +515,10 @@ type DriftMonitorSnapshot struct {
 }
 
 // InspectDriftMonitorStatus reads authentic Day 68 Evidently JSON + HTML artifacts cleanly.
+// Zero-Mock Design Rule: returns honest `UNRUN` baseline with initialized `[]` slices
+// whenever no drift evaluation receipt exists yet, preventing synthetic green cards!
 func InspectDriftMonitorStatus(repoRoot string) DriftMonitorSnapshot {
+	// Resolve exact expected host paths relative to workspace root:
 	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day68_novaris_evidently_drift_dag.py")
 	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day68_evidently_drift_report.json")
 	htmlPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day68_evidently_drift_report.html")
@@ -523,6 +526,7 @@ func InspectDriftMonitorStatus(repoRoot string) DriftMonitorSnapshot {
 	_, dagErr := os.Stat(dagPath)
 	_, htmlErr := os.Stat(htmlPath)
 
+	// Pre-initialize slices so `encoding/json` serializes empty `[]` rather than `null`:
 	snap := DriftMonitorSnapshot{
 		Day:              68,
 		DagID:            "novaris_day68_evidently_drift_monitor",
@@ -544,14 +548,17 @@ func InspectDriftMonitorStatus(repoRoot string) DriftMonitorSnapshot {
 
 	var parsed DriftMonitorSnapshot
 	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		// Corrupted/partial reads degrade transparently to `UNRUN` instead of throwing HTTP 500:
 		return snap
 	}
+	// Always recompute live disk file presence flags rather than trusting cached report JSON:
 	parsed.DagFilePresent = dagErr == nil
 	parsed.ReportPresent = true
 	parsed.HTMLReportExists = htmlErr == nil
 	if parsed.Schedule == "" {
 		parsed.Schedule = "30 */6 * * *"
 	}
+	// Guard nested slice fields so React `.map()` calls never encounter `undefined`/`null`:
 	if parsed.BaselineSummary != nil && parsed.BaselineSummary.Features == nil {
 		parsed.BaselineSummary.Features = []DriftFeatureEntry{}
 	}

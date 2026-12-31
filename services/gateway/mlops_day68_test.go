@@ -5,6 +5,17 @@
 // PURPOSE: End-to-End Multiplexer Verification Proving `SetupServerMux` Mounts
 //          `GET /v1/mlops/drift/status` Against Real Host Receipts & Blocks POST
 // ==============================================================================
+//
+// 📚 TEST INVARIANTS VERIFIED:
+//    1. Unauthenticated Telemetry Read Access: `GET /v1/mlops/drift/status`
+//       sits cleanly on Go's public ops telemetry multiplexer alongside Days 65–67
+//       routes so React TanStack Query polls never leak merchant HMAC/JWT keys!
+//    2. Zero-Null & Disk Receipt Contract: Unmarshals real on-disk Evidently
+//       manifest (`day68_evidently_drift_report.json` + `.html`), verifying
+//       `DRIFT_MONITOR_VERIFIED`, HTML existence & >= 10 monitored columns.
+//    3. Method Isolation (`HTTP 405`): Rejects mutating `POST` probes cleanly so
+//       browser UI polls remain strictly side-effect-free.
+// ==============================================================================
 
 package main
 
@@ -19,6 +30,7 @@ import (
 )
 
 func TestDay68_GatewayDriftMonitorRoute(t *testing.T) {
+	// Spin up full production-equivalent Go Gateway multiplexer in-memory (`Port: "0"`):
 	cfg := Config{
 		Port:           "0",
 		ServiceName:    "novaris-gateway-d68",
@@ -27,6 +39,7 @@ func TestDay68_GatewayDriftMonitorRoute(t *testing.T) {
 	}
 	mux := SetupServerMux(cfg, nil, ratelimit.NewBucketStore(50, 10), NewInMemoryIdempotencyStore())
 
+	// Step 1: Dispatch GET /v1/mlops/drift/status against real repository report artifacts:
 	req := httptest.NewRequest(http.MethodGet, "/v1/mlops/drift/status", nil)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
@@ -35,6 +48,7 @@ func TestDay68_GatewayDriftMonitorRoute(t *testing.T) {
 		t.Fatalf("expected HTTP 200 on GET /v1/mlops/drift/status, got %d (%s)", rec.Code, rec.Body.String())
 	}
 
+	// Step 2: Confirm strong Go struct decoding, DAG presence, HTML presence & column depth:
 	var out mlops.DriftMonitorSnapshot
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("invalid JSON from /v1/mlops/drift/status: %v", err)
@@ -43,6 +57,7 @@ func TestDay68_GatewayDriftMonitorRoute(t *testing.T) {
 		t.Fatalf("expected populated Day 68 Evidently drift receipt on disk, got %+v", out)
 	}
 
+	// Step 3: Enforce strict HTTP 405 Method Not Allowed on write methods:
 	reqPost := httptest.NewRequest(http.MethodPost, "/v1/mlops/drift/status", nil)
 	recPost := httptest.NewRecorder()
 	mux.ServeHTTP(recPost, reqPost)

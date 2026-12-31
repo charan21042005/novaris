@@ -5,6 +5,21 @@
 # PURPOSE: Certifies Day 68 DAG Acyclicity (`Kahn O(V+E)`), Policy Validation,
 #          Atomic Report Merge & Live Apache Airflow `DagBag` (`0` Import Errors)!
 # ==============================================================================
+#
+# 📚 TESTING STRATEGY FOR BEGINNERS (`4 Pipeline Reliability Invariants`):
+#    1. Graph Acyclicity Proof (`Kahn O(V+E)`):
+#       Explicitly injects an illegal circular edge (`emit -> run_evidently`) to
+#       verify self-deadlocking cron loops fail loudly before scheduling!
+#    2. Isolated Runtime Discovery (`fraud-ml/.venv`):
+#       Verifies Task 1 resolves the dedicated ML interpreter holding `evidently`
+#       and `onnxruntime` without bloating Airflow's slim orchestration container.
+#    3. Incomplete-Artifact Gatekeeper (`Task 3`):
+#       Ensures missing HTML diagnostics or <5 monitored columns trigger a crisp
+#       `RuntimeError` rather than promoting empty green badges to Go Gateway!
+#    4. Live Apache Airflow `DagBag` Parse (WSL2 / Linux CI):
+#       Imports `day68_novaris_evidently_drift_dag.py` through Airflow's real parser
+#       proving `0` syntax/import errors, `catchup=False` & `max_active_runs=1`.
+# ==============================================================================
 
 from __future__ import annotations
 
@@ -14,6 +29,7 @@ import sys
 
 import pytest
 
+# Resolve sibling `dags/` directory cleanly so pytest discovers modules outside Airflow home:
 DAGS_DIR = pathlib.Path(__file__).resolve().parents[1] / "dags"
 if str(DAGS_DIR) not in sys.path:
     sys.path.insert(0, str(DAGS_DIR))
@@ -35,6 +51,7 @@ def test_day68_kahn_topological_order_and_cycle_rejection():
     order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
     assert order == list(DAG_NODES)
 
+    # Inject illegal back-edge verifying Kahn's algorithm halts cyclic dependencies:
     cyclic = list(DAG_EDGES) + [("emit_drift_schedule_report", "run_evidently_drift_evaluation")]
     with pytest.raises(ValueError, match="Cycle detected"):
         verify_dag_is_acyclic(cyclic, DAG_NODES)
@@ -64,6 +81,7 @@ def test_evaluate_drift_alert_policy_blocks_missing_html():
     assert ok["retraining_recommended"] is True
     assert ok["monitored_features_count"] == 13
 
+    # Corrupt/incomplete run missing HTML dashboard must abort before stamping receipt:
     with pytest.raises(RuntimeError, match="incomplete"):
         run_evaluate_drift_alert_policy({"html_report_exists": False, "monitored_features_count": 2})
 
@@ -76,6 +94,7 @@ def test_emit_drift_schedule_report_merges_topology(tmp_path: pathlib.Path, monk
     seed = {"status": "DRIFT_MONITOR_VERIFIED", "monitored_features_count": 13}
     (rep_dir / "day68_evidently_drift_report.json").write_text(json.dumps(seed), encoding="utf-8")
 
+    # Stamp topology stages & edges atomically without losing seeded metric blocks:
     res = run_emit_drift_schedule_report(
         {"topo_order": list(DAG_NODES)},
         seed,
@@ -98,5 +117,6 @@ def test_real_airflow_dagbag_loads_day68_dag_cleanly():
     assert DAG_ID in bag.dags
     dag = bag.dags[DAG_ID]
     assert set(dag.task_ids) == set(DAG_NODES)
+    # Catchup=False prevents storm of historical backfills; max_active_runs=1 serializes runs:
     assert dag.catchup is False
     assert dag.max_active_runs == 1

@@ -1,19 +1,21 @@
 // ==============================================================================
 // NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
-// MODULE 6: CLOSED-LOOP MLOPS & APACHE AIRFLOW CONSOLE (Phase 5, Days 65–66)
+// MODULE 6: CLOSED-LOOP MLOPS, AIRFLOW, MLFLOW & EVIDENTLY CONSOLE (Days 65–68)
 // FILE: frontend/src/components/MlopsConsolePane.tsx
 // PURPOSE: Interactive Live Apache Airflow DAG Inspector, Day 66 Nightly Fraud
-//          Retraining Pipeline Monitor & Champion-vs-Candidate ECharts Canvas
-//          Powered by TanStack Query v5 (`Zero Mock Data`)
+//          Retraining Monitor, Day 67 MLflow Version Comparison & Day 68 Evidently
+//          AI Covariate/Prediction PSI Drift Surveillance (`Zero Mock Data`)
 // ==============================================================================
 //
-// 📚 DAYS 65–66 FRONTEND-TO-AIRFLOW INTEGRATION DISCIPLINE:
-//    1. Real Filesystem/Scheduler State:
+// 📚 DAYS 65–68 FRONTEND-TO-MLOPS INTEGRATION DISCIPLINE:
+//    1. Real Filesystem/Scheduler State (`Zero Mock Fallbacks`):
 //       - `GET /api/gateway/v1/mlops/airflow/status`     (Day 65 Heartbeat DAG)
 //       - `GET /api/gateway/v1/mlops/retraining/status`  (Day 66 Retraining DAG)
+//       - `GET /api/gateway/v1/mlops/mlflow/registry`    (Day 67 MLflow Registry)
+//       - `GET /api/gateway/v1/mlops/drift/status`       (Day 68 Evidently Drift)
 //    2. Honest Status Badges:
-//       - `HEALTHY_SCHEDULED` / `RETRAINED_CANDIDATE_READY`: emerald live badges
-//       - `UNRUN` / `SKIPPED_INSUFFICIENT_LABELS`: amber honest wait/skip state
+//       - `HEALTHY_SCHEDULED` / `MLFLOW_REGISTRY_VERIFIED` / `DRIFT_MONITOR_VERIFIED`: emerald badges
+//       - `UNRUN` / `Canary Shift Caught -> Retrain Armed`: explicit amber warnings
 //       - `GATEWAY OFFLINE`: transparent destructive alert, ZERO placeholder fakes!
 //    3. Tree-Shaken ECharts Bundle Budget:
 //       Uses existing `<EChartCanvas>` (`BarChart` + `CanvasRenderer` compiled on
@@ -151,11 +153,13 @@ function buildMlflowVersionComparisonOption(
 
 // buildDriftPsiComparisonOption charts Population Stability Index (PSI) across
 // baseline holdout vs shifted attack canary using existing BarChart (+0 kB bloat!).
+// Map feature names safely in O(N) so baseline & shifted series stay column-aligned.
 function buildDriftPsiComparisonOption(
   baselineFeatures: ReadonlyArray<DriftFeatureMetric>,
   shiftedFeatures: ReadonlyArray<DriftFeatureMetric>,
 ): NovarisChartOption {
   const baseMap = new Map(baselineFeatures.map((f) => [f.featureName, f.psi]));
+  // Cap at Top-8 features so x-axis tick labels remain legible across desktop & mobile cards:
   const topShifted = [...shiftedFeatures].slice(0, 8);
   const labels = topShifted.map((f) => f.featureName);
   return {
