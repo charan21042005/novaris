@@ -42,7 +42,7 @@
 > **SPACED RECALL — after Day 68 (`Days 57–59`):** *Explain the difference between polling and a WebSocket connection, and why the dashboard needs the latter. Describe what re-renders when React state changes.*  
 > **Outcome Certified:** **`Drift reports generated automatically.`** (`DAY_68_EVIDENTLY_DRIFT_VERIFIED`)
 
-## 📑 Master Table of Contents (`250 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints • 30-Step CLI Lab • 33-PNG Notebook Walkthrough + Complete Synchronized Python/Airflow/Go/React Appendices`)
+## 📑 Master Table of Contents (`295 Sections • 225 Drills • 225 Flashcards • 30 Workbook Problems • 50 Checkpoints • 30-Step CLI Lab • 33-PNG Notebook Walkthrough + Complete Synchronized Python/Airflow/Go/React Appendices`)
 
 1. [Executive Summary: Why Fraud Models Rot Silently Without Single Code Changes](#1-executive-summary-why-fraud-models-rot-silently-without-single-code-changes)
 2. [Absolute Beginner's Guide & 35 Essential Drift & Observability Definitions](#2-absolute-beginners-guide--35-essential-drift--observability-definitions)
@@ -7293,6 +7293,478 @@ Clipping `quantiles[0] = -inf` and `quantiles[-1] = +inf` ensures extreme out-of
 ## 250. Grand `250`-Section Day 68 Drift Surveillance Principal Sign-Off
 
 Day 68 (`Evidently AI Drift Monitoring`) completes the observability safety net of NOVARIS across **data covariates (`P(X)`), prediction probability distributions (`P(ŷ)`), and real-world concept boundaries (`P(Y|X)`)**, backed cleanly by `evidently 0.7.23`, Apache Airflow scheduling, Go zero-mock HTTP telemetry, React 19 + tree-shaken ECharts visualization, `33` executed Jupyter visuals, & `250` sections of end-to-end engineering documentation: **`Drift reports generated automatically.`** (`DAY_68_EVIDENTLY_DRIFT_VERIFIED`).
+---
+
+## 251. Complete Phase 5 Cross-Day Evolution (`Day 57 -> Day 68` Architectural Progression Ledger)
+
+Look at how every single engineering day across Phase 5 stacks cleanly upon earlier foundations without throwing anything away:
+
+| Curriculum Day | Architectural Capability Built | Verified Key Contract / Artifact |
+| :--- | :--- | :--- |
+| **Days 57–58** | React 19 + TypeScript 7 + Vite 8 + TailwindCSS v4 + Shadcn UI shell | `5/5` + `5/5` Vitest, collapsible desktop + mobile drawer, zero-mock shell |
+| **Day 59** | Pure-Go RFC 6455 WebSocket Hub (`/ws`) + `useNovarisWebSocket` | `101 Switching Protocols` full-duplex push with zero HTTP polling |
+| **Day 60** | Tree-shaken `echarts/core` 4-panel Live Ops Deck (`/v1/ops/metrics`) | `echarts-vendor` compressed at **`191.57 kB` gzip (`-49%`)** |
+| **Day 61** | Explainable `TreeSHAP` Analyst Triage Queue (`/v1/triage/*` + PostgreSQL) | Persists human-in-the-loop `CONFIRMED_FRAUD` & `FALSE_POSITIVE` labels |
+| **Day 62** | Week 9 Review & Stability Audit ([`ADR-0019`](../../../docs/adr/0019-week9-frontend-core-architecture-and-review-signoff.md)) | `WEEK_9_FRONTEND_CORE_FUNCTIONAL`, Fiber DOM identity preservation |
+| **Day 63** | End-to-End Merchant Checkout Simulator (`/v1/checkout/simulate`) | 5-layer defense receipt + instant WS telemetry flow (`30/30` Vitest) |
+| **Day 64** | `@tanstack/react-query` v5 Full Live Wiring (`Zero Mock Data`) | `7`-route backend probes + WS `lastSequence` cache invalidation |
+| **Day 65** | Apache Airflow `2.10.4` Setup & Cron Heartbeat DAG (`* * * * *`) | Kahn $O(V+E)$ topology verification + live `scheduled__` cron tick |
+| **Day 66** | Closed-Loop Nightly Retraining DAG (`0 2 * * *`, `48` verified labels) | Trained Day 66 Candidate XGBoost `.onnx` (`PR-AUC=0.8411`, `ECE=0.000162`) |
+| **Day 67** | MLflow `2.22.5` ACID SQLite Model Registry (`@production/@staging/@challenger`) | Immutable model lineage, `SHA-256` verification, safety promotion gates |
+| **Day 68** | **Evidently AI `0.7.23` Data/Prediction/Concept Drift Surveillance** | **Baseline `0.0%` vs Canary `84.62%`, HTML (`4.77 MB`) + JSON (`15 KB`), UI PSI ECharts** |
+
+---
+
+## 252. Every Technology Stack Component Explained From Scratch (`Basic -> Production`)
+
+If you are brand new to modern ML Ops + Full-Stack Engineering, here is **what every single tool in Day 68 does and why it exists**:
+
+1. **Evidently AI (`evidently 0.7.23`):** Python statistical drift engine taking two Pandas/Parquet snapshots (`Reference` baseline vs `Current` live window) and running distribution tests (`Wasserstein-1`, `K-S`, `PSI`, classification confusion decay) to output machine-readable JSON plus interactive Plotly HTML dashboards.
+2. **SciPy (`scipy 1.15.3`):** Numerical science toolkit powering exact `ks_2samp`, `wasserstein_distance`, `jensenshannon`, and `beta` distributions underneath NOVARIS's verification math.
+3. **ONNX Runtime (`onnxruntime`):** Ultra-fast C++ inference runtime scoring `8,000` holdout rows + `8,000` attack canary rows cleanly in milliseconds *without* importing heavy training frameworks in serving paths.
+4. **Apache Airflow (`2.10.4`):** Python workflow scheduler running NOVARIS's 4-stage `novaris_day68_evidently_drift_monitor` DAG automatically on cron (`30 */6 * * *`) with retries, Kahn cycle verification, and atomic JSON sealing.
+5. **Go `net/http` Gateway (`services/gateway/internal/mlops`):** Memory-safe systems gateway projecting host drift telemetry onto `GET /v1/mlops/drift/status` with `Zero Mock Fallbacks` (`UNRUN` if files don't exist, `405` on `POST`).
+6. **TanStack Query v5 (`@tanstack/react-query`):** Asynchronous React state manager caching `/v1/mlops/drift/status` cleanly (`retry: 0` for instant offline visibility, unified manual `refetch()`, structural sharing).
+7. **Apache ECharts `6.1` (`BarChart` + `CanvasRenderer`):** High-FPS HTML5 `<canvas>` charting library drawing Baseline vs Attack Canary feature PSI bars cleanly at **`+0.00 kB`** bundle bloat.
+8. **Vitest `5.1.2` + Testing Library:** Fast DOM test runner asserting live status badges, ECharts mount containers, metric values (`13 / 9`, `2.8410`), and honest `GATEWAY OFFLINE` fallback banners!
+
+---
+
+## 253. Beginner's Step-by-Step Walkthrough of Kolmogorov-Smirnov (`KS`) Supremum & Critical Bound $D_\alpha$
+
+How does two-sample **Kolmogorov-Smirnov (`KS`)** decide mathematically whether `8,000` live transactions match `8,000` training transactions?
+1. Sort Reference values ascending and trace step curve $F_{\text{ref}}(x) = \frac{1}{n}\sum_{i=1}^n \mathbf{1}_{X_i \le x}$ rising cleanly from `0.0` to `1.0`.
+2. Overlay Current step curve $F_{\text{cur}}(x)$ on the same $x$-axis.
+3. Measure the **single biggest vertical gap** anywhere across $-\infty < x < \infty$:
+   $$D_{n, m} = \sup_{x \in \mathbb{R}} \left| F_{\text{ref}}(x) - F_{\text{cur}}(x) \right|$$
+4. Under the null hypothesis (identical distributions), asymptotic distribution limit declares statistical rejection at $\alpha = 0.05$ when:
+   $$D_{n, m} > 1.358 \sqrt{\frac{n + m}{n \cdot m}} \qquad \Big(\text{For } n=m=8000:\; D_{\text{crit}} = 1.358\sqrt{\frac{16000}{64000000}} \approx \mathbf{0.02147}\Big)$$
+Check `day68_evidently_drift_report.json`! On clean `baseline_holdout`, `V14 KS = 0.02075 < 0.02147` (`p = 0.064`) -> **PASS**; on `shifted_canary`, `V14 KS = 0.778` (`p = 0.0`) -> **ALARM**!
+
+---
+
+## 254. Exact 1D `Wasserstein-1` (`Earth Mover's Distance`) Integral & Discrete Quantile Proof (`Runnable Python`)
+
+For sorted equal-size arrays $u_{(1)} \le \dots \le u_{(n)}$ and $v_{(1)} \le \dots \le v_{(n)}$, 1D Earth Mover's distance simplifies to the **mean absolute L1 distance across paired order statistics**:
+
+$$W_1(P, Q) = \int_{-\infty}^{\infty} |F_P(x) - F_Q(x)|\,dx = \frac{1}{n}\sum_{i=1}^{n} \left|u_{(i)} - v_{(i)}\right|$$
+
+```python
+import numpy as np
+from scipy.stats import wasserstein_distance
+
+rng = np.random.default_rng(254)
+a = np.sort(rng.exponential(25.0, 2000))
+b = np.sort(rng.exponential(25.0, 2000)); b[-20:] *= 15.0  # Sparse heavy-tail burst!
+w1_exact = float(np.mean(np.abs(a - b)))
+w1_scipy = float(wasserstein_distance(a, b))
+print(f"Manual Order-Statistic W1 = ${w1_exact:.4f} | SciPy W1 = ${w1_scipy:.4f} | Diff = {abs(w1_exact - w1_scipy):.2e}")
+```
+
+---
+
+## 255. Why `Wasserstein distance (normed) = W1 / sigma_ref` Normalizes Cross-Unit Thresholds Inside Evidently
+
+Transaction `Amount` spans `$0 .. $25,691` ($\sigma_{\text{ref}} \approx 250$), whereas `hour_cos` spans `[-1, +1]` ($\sigma_{\text{ref}} \approx 0.71$)! Comparing raw `$W_1$` against a single threshold (`0.10`) would break either on dollars (`10 cents`!) or PCA units (`0.10`!). Evidently `0.7.23` computes:
+
+$$W_{\text{normed}} = \frac{W_1(P_{\text{ref}}, Q_{\text{cur}})}{\sigma_{\text{ref}}}$$
+
+putting *every numeric column* cleanly on unitless standard-deviation scale with uniform default threshold **`0.10`**!
+
+---
+
+## 256. Complete `PSI` Computation Dissection & Regulatory Quarterly Decile Audits
+
+```python
+import numpy as np
+
+ref = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dtype=float)
+# Bin 10 jumps from 10% -> 40%, forcing remaining bins to drop cleanly:
+p = np.full(10, 0.10)
+q = np.array([0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.08, 0.08, 0.08, 0.40])
+contribs = (q - p) * np.log(q / p)
+print("Per-decile PSI contributions:", np.round(contribs, 4), "| Sum PSI =", round(contribs.sum(), 4))
+```
+
+Notice why **only decile #10 (`0.40` vs `0.10`) adds `+0.4159`**: both consumers `(q - p)` and `ln(q/p)` agree strictly in sign across every bin!
+
+---
+
+## 257. Comparing Four Distribution Divergences Side-by-Side (`PSI`, `JSD`, `Hellinger`, `Total Variation`)
+
+| Metric | Mathematical Definition | Symmetry | Finite Bounds? | Triangle Inequality? |
+| :--- | :--- | :---: | :---: | :---: |
+| **`PSI` (Jeffreys)** | $\sum (q_i - p_i)\ln(q_i / p_i)$ | ✅ Yes | ❌ Unbounded $[0, \infty)$ | ❌ No |
+| **`Jensen-Shannon` (`JSD`)** | $\frac{1}{2}D_{KL}(P\|M) + \frac{1}{2}D_{KL}(Q\|M)$ | ✅ Yes | ✅ $[0, \ln 2]$ (`0.693`) | Square root $\sqrt{\text{JSD}}$ is! |
+| **`Hellinger` ($H$)** | $\frac{1}{\sqrt{2}}\|\sqrt{P} - \sqrt{Q}\|_2$ | ✅ Yes | ✅ Strictly $[0, 1]$ | ✅ Yes (`True Metric`) |
+| **`Total Variation` ($\delta$)** | $\frac{1}{2}\sum |p_i - q_i|$ | ✅ Yes | ✅ Strictly $[0, 1]$ | ✅ Yes (`True Metric`) |
+
+---
+
+## 258. Inside `Evidently 0.7.23`: `Dataset.from_pandas` -> `DataDefinition` -> `Report.run` -> `Snapshot` Pipeline
+
+```mermaid
+flowchart LR
+    DF["Pandas DataFrames\n(ref_view, cur_view)"] --> Def["DataDefinition\n(numerical_columns + BinaryClassification)"]
+    Def --> DS["evidently.Dataset.from_pandas()"]
+    DS --> Rep["Report([DataDriftPreset(), ClassificationPreset()])"]
+    Rep --> Eval["snapshot = report.run(ds_cur, ds_ref)"]
+    Eval --> HTML["snapshot.save_html('day68_evidently_drift_report.html')"]
+    Eval --> Dict["snapshot.dict() -> Go/React Atomic JSON"]
+```
+
+---
+
+## 259. Inside Evidently's `ClassificationPreset()`: Tracking Accuracy Decay Alongside Covariate Drift
+
+When ground truth `Class` arrives cleanly (from untouched Holdout OR Day 61 human-verified `fraud_reviews`), pairing `ClassificationPreset()` right alongside `DataDriftPreset()` quantifies *real business impact*: confirming whether a feature shift (`V14 - 1.75`) merely changed volume (`cov shift, AUC fine`) OR actively destroyed model boundaries (`concept drift: PR-AUC 0.9886 -> 0.1359`)!
+
+---
+
+## 260. Anatomy of Generated `day68_evidently_drift_report.html` (`4.77 MB` Self-Contained Plotly UI)
+
+Why is [`day68_evidently_drift_report.html`](../../../services/mlops/reports/day68_evidently_drift_report.json) ~`4.77 MB` while its telemetry sibling JSON is only `15 KB`?
+Because `save_html()` embeds minified `Plotly.js` + styled React widget templates + base64 distribution traces cleanly inside a single offline HTML file — requiring **zero external CDNs, zero Node servers, and zero Python processes** when compliance auditors double-click it offline!
+
+---
+
+## 261. Frontend Charting Deep Dive: How `buildDriftPsiComparisonOption` Maps `Map<string, number>` Data into ZRender Bars
+
+Look at [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx):
+1. Builds `const baseMap = new Map(baselineFeatures.map((f) => [f.featureName, f.psi]))` (`O(M)` hash lookup guaranteeing exact `V14 -> V14` alignment even if JSON array orders vary!).
+2. Slices `.slice(0, 8)` cleanly so x-axis tick labels never collide on narrow laptop panels.
+3. Configures dual grouped bars (`#10B981` emerald baseline vs `#E43961` crimson attack canary) sharing unified `tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } }` inside ECharts!
+
+---
+
+## 262. Vite 8 + Rolldown Tree-Shaking (`echarts/core` vs Full `echarts`: Maintaining `191.57 kB` Gzip)
+
+Importing top-level `import * as echarts from 'echarts'` bundles Maps, Sankey, 3D WebGL, Gauge, Funnel, and Candlestick (`~400+ kB` gzip!). By strictly importing from `echarts/core` with only `[BarChart, LineChart, PieChart]` and `[GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]` inside [`EChartCanvas.tsx`](../../../frontend/src/components/charts/EChartCanvas.tsx), adding BOTH Day 67 MLflow comparison AND Day 68 Evidently PSI charts kept `echarts-vendor-De7T2ZIx.js` locked at **exact byte parity `566.79 kB` (`191.57 kB` gzip)**!
+
+---
+
+## 263. ZRender `<canvas>` vs Heavy `SVG` DOM Rendering Under High-Frequency Ops Telemetry
+
+An `SVG` bar chart creates dozens of persistent `<rect>`, `<text>`, `<line>`, and `<g>` DOM nodes inside Chrome's layout engine, paying expensive Style Recalc costs on every telemetry update. ECharts' **ZRender `<canvas>`** maintains **one single `<canvas>` DOM element** and rasterizes bars straight onto GPU/CPU pixels in **`< 1 ms`** cleanly!
+
+---
+
+## 264. TanStack Query v5 Architecture Inside `MlopsConsolePane.tsx`: Structural Sharing & Parallel Fan-Out
+
+Mounted cleanly on the MLOps route, `MlopsConsolePane` launches 4 independent TanStack queries in parallel:
+* `useMlopsAirflowStatusQuery` (`['novaris', 'mlops', 'airflow-status']`)
+* `useMlopsRetrainingStatusQuery` (`['novaris', 'mlops', 'retraining-status']`)
+* `useMlopsRegistryStatusQuery` (`['novaris', 'mlops', 'mlflow-registry']`)
+* `useMlopsDriftStatusQuery` (`['novaris', 'mlops', 'drift-status']`)
+Because each sets `staleTime: 10_000` and `retry: 0`, tab navigation uses cached memory cleanly while downed Go Gateways show `GATEWAY OFFLINE` in **`0 ms`** instead of freezing behind silent backoff retries!
+
+---
+
+## 265. TypeScript Exhaustive State Unions & `assertNever` Compile-Time Badge Proof
+
+```typescript
+type DriftUiStatus = 'DRIFT_MONITOR_VERIFIED' | 'UNRUN' | 'GATEWAY_OFFLINE';
+
+function assertNever(val: never): never {
+  throw new Error(`Unhandled Drift status variant: ${String(val)}`);
+}
+
+export function badgeColorForDrift(s: DriftUiStatus): 'emerald' | 'amber' | 'destructive' {
+  switch (s) {
+    case 'DRIFT_MONITOR_VERIFIED': return 'emerald';
+    case 'UNRUN': return 'amber';
+    case 'GATEWAY_OFFLINE': return 'destructive';
+    default: return assertNever(s);
+  }
+}
+```
+
+---
+
+## 266. Deep Spaced Recall (`Days 57–59`) — Wire Protocol Physics: `HTTP 101` vs Polling Loops
+
+Why did we answer Spaced Recall right after Day 68? Because **Live Ops Telemetry (`Day 59`) + Drift Alerts (`Day 68`)** share real-time transport:
+1. **HTTP Polling:** Browser repeatedly constructs TCP/HTTP headers (`Host`, `User-Agent`, `Accept`, `Origin`, `\r\n\r\n` ~`450 B+`) every `200 ms`. On `95%` idle windows, Go wastes CPU allocating request contexts purely to return empty `[]` payloads!
+2. **RFC 6455 WebSocket:** Browser issues ONE `GET /ws` with `Upgrade: websocket` + `Sec-WebSocket-Key`. Go validates the key (`SHA-1 + GUID Base64`) and answers `HTTP 101 Switching Protocols`. From that microsecond on, **either side** pushes events inside compact binary-framed messages (`2–6 byte` header) at **zero idle traffic**!
+
+---
+
+## 267. Deep Spaced Recall (`Days 57–59`) — React 19 Fiber Tree Reconciliation Upon State Change
+
+When operator clicks `Sync Schedule State` or a new drift/fraud state lands:
+1. React flags the owning Fiber node (`workInProgress`) inside its current Render Lane (`SyncLane` for clicks, `DefaultLane` for async query resolution).
+2. During the **Render Phase**, React re-runs ONLY `MlopsConsolePane` (`UI = f(state)`), comparing returned React elements (`type` & `key`) against the committed `alternate` Fiber.
+3. During the **Commit Phase**, React patches ONLY changed text spans (`2.8410`, `DRIFT_MONITOR_VERIFIED`) and pushes updated option objects cleanly to `chart.setOption(...)` while `<ShellHeader />`, `<SidebarNav />`, and surrounding card chrome retain identical physical DOM node references!
+
+---
+
+## 268. Go Gateway `InspectDriftMonitorStatus`: Memory Layout, `os.Stat` & Zero-Null Slices
+
+Inside Go's `encoding/json`, marshaling a `nil` slice (`var s []DriftFeatureEntry`) emits literal JSON `null`, whereas an initialized zero-length slice (`[]DriftFeatureEntry{}`) emits safe JSON `[]`! Pre-initializing `TopoOrder`, `Tasks`, `Edges`, and checking `parsed.BaselineSummary.Features == nil` guarantees React `.map()` / `.length` **never throws TypeError even on sparse fixtures**!
+
+---
+
+## 269. Crash-Safe Atomic Disk Persistence (`write .tmp -> replace()`) Across NTFS & Ext4
+
+Why write `day68_evidently_drift_report.json.tmp` and call `.replace(json_out)` rather than opening `day68_evidently_drift_report.json` with `"w"`?
+Opening an existing file with `"w"` **truncates it to 0 bytes first!** If Go Gateway reads during the 2 milliseconds while Python writes `15 KB`, Go sees EOF / partial brace -> JSON decode error! Atomic `MoveFileExW` / `rename(2)` switches the directory pointer in one kernel operation!
+
+---
+
+## 270. Airflow `2.10.4` `DagBag` Parse Hygiene (`Lazy ML Imports Inside Task Runtime`)
+
+Look at [`day68_novaris_evidently_drift_dag.py`](../../../services/mlops/airflow/dags/day68_novaris_evidently_drift_dag.py): notice `evidently`, `xgboost`, `onnxruntime`, and `shap` are **NOT** imported at the top of the DAG module! Why? Because Airflow Scheduler parses every file in `dags/` every `30` seconds! Subprocessing cleanly into `app.cli_drift_monitor` keeps Airflow's scheduler memory tiny (`< 150 MB`) and prevents dependency clashes between Airflow (`Flask/SQLAlchemy`) and ML libs!
+
+---
+
+## 271. Cross-OS WSL2 Path Resolution (`C:\...` Windows `.venv` Inside Ubuntu Airflow)
+
+In Task 2 of `day68_novaris_evidently_drift_dag.py`:
+```python
+if str(py_bin).lower().endswith(".exe") and sub_env.get("NOVARIS_REPO_ROOT", "").startswith("/"):
+    sub_env.pop("NOVARIS_REPO_ROOT", None)
+```
+When WSL2 runs `airflow dags test` with `NOVARIS_REPO_ROOT=/mnt/c/...`, calling `fraud-ml/.venv/Scripts/python.exe` (a Windows binary!) with a Linux `/mnt/c/...` env var would make Windows `Path("/mnt/c/...")` fail! Popping that variable lets `drift_monitor.py` auto-resolve `C:\...` natively!
+
+---
+
+## 272. `Page-Hinkley` vs `CUSUM` Sequential Detectors & `ARL_0` Tuning
+
+In online monitoring, **`ARL_0`** (*Average Run Length under Zero Drift*) measures expected events before a random false alarm, while **`ARL_1`** measures events required to catch a real attack. Raising threshold $\lambda$ increases `ARL_0` exponentially (fewer false pages!) at only linear growth in `ARL_1`!
+
+---
+
+## 273. Exact Steady-State Variance Proof of Exponentially Weighted Moving Average (`EWMA`)
+
+Given i.i.d. observations $X_t \sim (\mu, \sigma^2)$ smoothed via $Z_t = \alpha X_t + (1-\alpha)Z_{t-1}$:
+
+$$\text{Var}(Z_t) = \sum_{k=0}^{t-1}\alpha^2(1-\alpha)^{2k}\sigma^2 = \sigma^2\left(\frac{\alpha}{2 - \alpha}\right)\left[1 - (1-\alpha)^{2t}\right] \xrightarrow{t\to\infty} \sigma^2\frac{\alpha}{2 - \alpha}$$
+
+That exact closed-form shrinking factor (`alpha = 0.08 -> factor = 0.0417`) explains why `EWMA` bands in `Visual 14` remain super smooth and quiet during calm periods while cutting through slow inflation!
+
+---
+
+## 274. `ADWIN` Adaptive Sliding Window & Hoeffding Cut Bound Mechanics
+
+Instead of committing statically to a 24h or 7d rolling average, **`ADWIN`** evaluates binary split points across its sliding buffer $W = W_0 \cdot W_1$. Whenever $|\hat{\mu}_{W_0} - \hat{\mu}_{W_1}| > \sqrt{\frac{1}{2m}\ln\frac{4|W|}{\delta}}$ (where harmonic mean $m = (|W_0|^{-1} + |W_1|^{-1})^{-1}$), `ADWIN` drops stale $W_0$ cleanly — making post-shift estimates adapt instantaneously (`Visual 15`)!
+
+---
+
+## 275. `DDM` vs `EDDM` Concept Drift Detection on Imbalanced Payment Verdicts
+
+Notice a subtle distinction in FinTech:
+* **`DDM`** watches absolute error probability $p_t$ (`TP/FP/FN` total errors) — sensitive to **abrupt** flash concept jumps (`Visual 16`).
+* **`EDDM` (Early DDM)** measures the *mean distance between consecutive errors* — far more sensitive to **slow gradual drift** on highly imbalanced (`0.17%`) card streams!
+
+---
+
+## 276. Multivariate `C2ST` & Permutation Empirical Significance (`p < 0.002`)
+
+Why verify `C2ST ROC-AUC` against random permutation baselines? On tiny `n = 100` merchant segments, overfitting a deep random forest can output spurious `ROC-AUC = 0.62` even on identical splits! Always evaluate regularized `LogisticRegression` (`C=1.0`, out-of-sample split) + shuffle null baseline (`AUC ~ 0.50`)!
+
+---
+
+## 277. Maximum Mean Discrepancy (`MMD^2`) RBF Kernel Similarity Intuition
+
+```python
+import numpy as np
+
+def mmd2_rbf(X: np.ndarray, Y: np.ndarray, gamma: float = 0.15) -> float:
+    def _k(A: np.ndarray, B: np.ndarray) -> np.ndarray:
+        sq = np.sum(A**2, axis=1)[:, None] + np.sum(B**2, axis=1)[None, :] - 2.0 * (A @ B.T)
+        return np.exp(-gamma * np.maximum(sq, 0.0))
+    return float(_k(X, X).mean() + _k(Y, Y).mean() - 2.0 * _k(X, Y).mean())
+
+rng = np.random.default_rng(277)
+A = rng.normal(0, 1, (300, 4))
+print("Identical MMD^2 :", round(max(0.0, mmd2_rbf(A, rng.normal(0, 1, (300, 4)))), 5))
+print("Shifted MMD^2   :", round(mmd2_rbf(A, rng.normal(-1.2, 1, (300, 4))), 5))
+```
+
+---
+
+## 278. Why `Benjamini-Hochberg` FDR Outperforms Naive `Bonferroni` Across `37` Columns
+
+Dividing $\alpha = 0.05 / 37 = \mathbf{0.00135}$ (**Bonferroni**) demands overwhelming shifts before any single column fires, causing high **Type II (missed drift) errors**! **Benjamini-Hochberg** scales thresholds dynamically by rank $(k/M)q$, controlling false alarm proportion cleanly while preserving strong true-shift recall across 37D vectors!
+
+---
+
+## 279. Streaming Sketches in Go Gateway (`KLL` & `T-Digest` Bounded-RAM Quantiles)
+
+To export real-time PSI boundaries directly from Go Settlement workers (`services/gateway` / `services/settlement`) without keeping `1,000,000` float64 amounts (`8 MB/pod -> OOM`), **`KLL Sketches`** use exponentially shrinking compaction buffers guaranteeing $\epsilon = 0.005$ quantile accuracy in under **`~12 KB`** constant RAM per worker!
+
+---
+
+## 280. `Count-Min Sketch` for High-Cardinality Merchant & BIN Categorical Drift
+
+Hashing arbitrary categorical keys `(merchant_id, card_bin)` across $d = 5$ independent pairwise-hash rows of width $w = 2048$ computes point frequency counts in $O(1)$ per payment and `40 KB` total RAM, immediately detecting sudden frequency surges on compromised merchant terminals!
+
+---
+
+## 281. Quantifying Label-Delay Savings (`45-Day Chargebacks` vs `Hour-6 Evidently Cron`)
+
+Assume `$2.4M/day` payment volume and an adversarial ring exploiting `0.15%` additional fraud bypass (`$3,600/day` silent leak):
+* **Reactive Bank Chargeback Only (`45` days blind):** **`$162,000`** direct fraud loss before retraining even begins!
+* **Day 68 Evidently + Day 61 Analyst Triage (`0.25–1.0` day detect):** **`$900 – $3,600`** bounded exposure -> **`97.8%` loss prevented**!
+
+---
+
+## 282. Taxonomy of Concept Drift Patterns Across Production Payments
+
+1. **Sudden / Abrupt Drift:** New stolen BIN dump hits API overnight (`Page-Hinkley` + `DDM` catch immediately).
+2. **Gradual Drift:** Checkout mix shifts steadily from desktop browsers toward mobile wallets over `4` weeks (`EWMA` + `Wasserstein` catch smoothly).
+3. **Incremental Drift:** Fraudsters slowly lower velocity bursts from `10/min` -> `7/min` -> `4/min` staying under static rules (`ADWIN` catches cleanly).
+4. **Recurring / Seasonal Drift:** Black Friday / December holiday volume surges cleanly (`cyclical + matched holiday references prevent false retraining!`).
+
+---
+
+## 283. Attribution Drift (`TreeSHAP Δ Mean |φ|`) Beyond Scalar Probabilities
+
+Suppose a model switches from relying on `V14` (`65%` importance) to relying on `amount_log1p` (`65%` importance) after an adversary spoofed historical merchant fields. Average fraud score stayed `0.002`, yet explanation drift alerts Risk Officers instantaneously (`Visual 30`)!
+
+---
+
+## 284. Probability Calibration Degradation Under Extrapolation (`ECE` Surge)
+
+In GBDTs (XGBoost), leaves hold constant scalar log-odds scores outside training support boundaries (`clipping`). When live features walk past outer splits, tree outputs stop extrapolating smoothly — pushing **Expected Calibration Error (`ECE`)** upward cleanly (`Visual 27`) even before ROC ordering flips!
+
+---
+
+## 285. Operational Queue Capacity Protection (`REVIEW [30, 70)` Surge Alerting)
+
+Notice how `DriftScenarioSummary` exposes BOTH **`review_rate_ref`** and **`review_rate_cur`**: if shift drives `REVIEW` volume past manual team SLA capacity (`K = 250 cases/shift`), Ops can pre-scale analyst shifts *before* checkouts stall!
+
+---
+
+## 286. Anchoring Reference Snapshots to Active `@production` Champion Releases (`No Moving-Target Drift`)
+
+Never compare `Week N` blindly against `Week N-1` as your sole check! Shifting `1%` per week compounds into catastrophic `40%` cumulative collapse over a year while weekly deltas look tiny (`0.01`)! Anchoring Reference firmly to the **`@production` training dataset** exposes true cumulative drift unambiguously!
+
+---
+
+## 287. Regulatory Model Risk Compliance (`Fed SR 11-7` Ongoing Monitoring Evidence)
+
+Federal Reserve **SR 11-7** mandates independent validation, clear escalation bounds, & auditable performance logs for credit/fraud models. Storing immutable daily JSON receipts + versioned Evidently HTML reports alongside MLflow run hashes gives auditors instant full-lineage traceability!
+
+---
+
+## 288. Tiered Alerting Escalation Funnel (`L1 Telemetry -> L2 Slack -> L3 Closed-Loop Trigger`)
+
+```text
+Level 1 (PSI 0.05..0.10): Structured Info Log + Grafana metric increment (0 pages!)
+Level 2 (PSI 0.10..0.25 or 2 cols drifted): Slack #novaris-fraud-ops Digest Warning
+Level 3 (dataset_drift >= 50% OR pred_psi >= 0.25): Pager + `retraining_recommended = true` -> Day 69 Auto-Retrain!
+```
+
+---
+
+## 289. Frontend ZRender `60 Hz` VRAM & Draw-Call Budget Verification (`Runnable Python`)
+
+```python
+def echarts_drift_budget(css_w: int = 820, css_h: int = 220, dpr: float = 2.0, feats: int = 8) -> dict:
+    vram_mb = (css_w * dpr * css_h * dpr * 4) / (1024 ** 2)
+    draw_calls = feats * 2 + 10
+    paint_ms = 0.28 + 0.015 * draw_calls
+    return {"vram_mb": round(vram_mb, 2), "draw_calls": draw_calls, "est_ms": round(paint_ms, 3), "ok_60fps": paint_ms < 16.67}
+
+print("Day 68 PSI Chart Frame Budget:", echarts_drift_budget())
+```
+
+---
+
+## 290. Vitest `globalThis.fetch` Hygiene & React Query Cache Isolation Across Parallel Workers
+
+Every test inside [`frontend/tests/mlops.test.tsx`](../../../frontend/tests/mlops.test.tsx) saves `OriginalFetch`, renders an isolated `<App />` spawning a dedicated `createNovarisQueryClient()` cache instance, tests BOTH green live hydration and crisp crimson `GATEWAY OFFLINE` errors, and restores `globalThis.fetch` inside `afterEach`!
+
+---
+
+## 291. Integrated 7-Metric Drift Diagnostics Script (`Runnable Python`)
+
+```python
+import math, numpy as np
+from scipy.stats import ks_2samp, wasserstein_distance
+from scipy.spatial.distance import jensenshannon
+
+rng = np.random.default_rng(291)
+ref = rng.normal(0.0, 1.0, 3000)
+cur = rng.normal(-1.4, 1.15, 3000)
+
+qs = np.unique(np.percentile(ref, np.linspace(0, 100, 11)))
+qs[0] = -np.inf; qs[-1] = np.inf
+p = np.clip(np.histogram(ref, bins=qs)[0] / len(ref), 1e-6, None); p /= p.sum()
+q = np.clip(np.histogram(cur, bins=qs)[0] / len(cur), 1e-6, None); q /= q.sum()
+
+psi = float(np.sum((q - p) * np.log(q / p)))
+jsd = float(jensenshannon(p, q) ** 2)
+hellinger = float(np.linalg.norm(np.sqrt(p) - np.sqrt(q)) / math.sqrt(2.0))
+tvd = float(0.5 * np.sum(np.abs(p - q)))
+ks = ks_2samp(ref, cur)
+w1 = float(wasserstein_distance(ref, cur))
+w1_norm = w1 / float(np.std(ref))
+print(f"PSI={psi:.4f} | JSD={jsd:.4f} | Hellinger={hellinger:.4f} | TVD={tvd:.4f} | KS={ks.statistic:.4f} (p={ks.pvalue:.2e}) | W1_norm={w1_norm:.4f}")
+```
+
+---
+
+## 292. Pre-Day 69 Autonomous Closed-Loop Handoff Matrix (`Drift -> Retrain -> Promote -> Deploy`)
+
+| Day 68 Output Signal | Exact Producer File | Day 69 Closed-Loop Consumer | Status |
+| :--- | :--- | :--- | :---: |
+| **`retraining_recommended = true`** | [`day68_evidently_drift_report.json`](../../../services/mlops/reports/day68_evidently_drift_report.json) | Day 69 Unified Airflow Retrain Trigger | ✅ **READY** |
+| **`verified_fraud_reviews.jsonl` (`48`)** | Day 61 Triage UI Feedback Store | Day 66 Nightly Candidate XGBoost Retrain | ✅ **READY** |
+| **`novaris-fraud-xgb-onnx` (`v1..v3`)** | Day 67 ACID SQLite `mlflow.db` | Day 69 Automated `@staging -> @production` Gate | ✅ **READY** |
+| **`GET /v1/mlops/drift/status`** | [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go) | React 19 Live MLOps + Ops Telemetry Console | ✅ **READY** |
+
+---
+
+## 293. `25` Rapid Principal Engineering Review Prompts (`Sections 251–292`)
+
+1. What is the single core intuition behind Day 68 Drift Monitoring? *("Same model, changing world -> declining accuracy. Monitor the data, not just the code.")*
+2. Why pin `evidently==0.7.23` cleanly alongside `pydantic 2.14.4`? *(Zero FastAPI/MLflow version breaks; typed `DataDefinition` schemas.)*
+3. Why compute both `baseline_holdout` AND `shifted_canary` on every check? *(Proves `0%` false alarms on healthy holdout AND live alarm trigger on attack shifts.)*
+4. What does `PSI = sum((q - p) * ln(q / p))` equal if `P == Q`? *(`0.0`, always non-negative by Gibbs' inequality.)*
+5. Why apply Laplace `eps = 1e-6` before `np.log(q / p)`? *(Eliminates `ln(0) = -inf` runtime panics cleanly.)*
+6. When does `Wasserstein-1` outperform `KS` on heavy-tail payments? *(Rare large dollar outliers shift USD area strongly even if vertical CDF gap barely budges.)*
+7. Why does Evidently use normed Wasserstein (`threshold=0.10`) above `N = 1,000`? *(Prevents `p < 1e-12` significance over-triggering on tiny practical shifts.)*
+8. Why separate `day68_evidently_drift_report.html` (`4.77 MB`) from `.json` (`15 KB`)? *(HTML empowers deep offline diagnostics; compact JSON powers sub-3ms Go Gateway + React UI.)*
+9. Why gitignore `services/mlops/reports/*.html` in `.gitignore`? *(Avoids pushing ~10 MB Plotly JS blobs while keeping regenerable HTML cleanly on disk.)*
+10. What cron expression schedules Day 68's Airflow DAG automatically? *(`30 */6 * * *` -> every 6 hours.)*
+11. Why strip `/mnt/...` `NOVARIS_REPO_ROOT` before invoking `.exe` inside WSL2 Airflow? *(Prevents Linux mount prefixes breaking native Windows `Path` resolution.)*
+12. What HTTP status does `POST /v1/mlops/drift/status` return? *(`405 Method Not Allowed`, enforcing strict read-only observability.)*
+13. Why preserve zero-length slices `[]DriftFeatureEntry{}` in Go `status.go`? *(Stops Go `nil` encoding as `null`, guarding TypeScript `.map()` cleanly.)*
+14. How did `MlopsConsolePane.tsx` add Day 68 ECharts PSI bars with `+0.00 kB` vendor bloat? *(Reused pre-tree-shaken `BarChart` + `CanvasRenderer` inside `<EChartCanvas />`.)*
+15. What happens in React UI when Go Gateway `:8080` stops? *(`retry: 0` immediately surfaces crimson `GATEWAY OFFLINE` alert with zero fake mocks.)*
+16. *(Spaced Recall)* How do RFC 6455 WebSockets differ from HTTP polling? *(Single `HTTP 101` upgrade -> full-duplex `2-6 B` push frames without repetitive empty HTTP headers.)*
+17. *(Spaced Recall)* What physically re-renders when React 19 state updates? *(Only dirty Fiber subtrees re-evaluate `UI=f(state)` and commit changed leaf DOM/Canvas while headers keep identity.)*
+18. Which sequential change-point algorithm needs only `O(1)` memory per transaction? *(Page-Hinkley cumulative deviation test.)*
+19. Which sliding detector uses Hoeffding bounds to shrink old data dynamically? *(`ADWIN` Adaptive Windowing.)*
+20. Which concept-drift monitor tracks running error bounds $p_t + s_t$ over verified labels? *(Gama `DDM`.)*
+21. Why run `Benjamini-Hochberg` FDR across `37` columns instead of naive `p < 0.05`? *(Reduces `85%` expected multi-test false alarms cleanly.)*
+22. What reveals broken multivariate correlations (`V14 x V17`) even when 1D histograms stay flat? *(Adversarial `C2ST` discriminator ROC-AUC & RBF Kernel `MMD^2`.)*
+23. How many days of attack exposure does Hour-6 surveillance save vs `45`-day chargebacks? *(Up to `97.8%` reduction in blind un-mitigated leakage!)*
+24. Why keep Reference fixed to active `@production` training cohort rather than yesterday's window? *(Stops invisible cumulative baseline creep over months.)*
+25. Which single command certifies all 5 Day 68 stacks cleanly? *(`.\scripts\mlops\verify_day68_drift.ps1` -> `DAY_68_EVIDENTLY_DRIFT_VERIFIED`.)*
+
+---
+
+## 294. Complete Cross-Stack Reference Map (`Day 68 Master Index`)
+
+| Domain Layer | File Path | Verification Command & Result |
+| :--- | :--- | :--- |
+| **Python Drift Engine** | [`services/fraud-ml/app/drift_monitor.py`](../../../services/fraud-ml/app/drift_monitor.py) | `pytest -v tests/test_day68_drift_monitor.py` (`3/3` PASS) |
+| **CLI & Deps** | [`cli_drift_monitor.py`](../../../services/fraud-ml/app/cli_drift_monitor.py), [`requirements.txt`](../../../services/fraud-ml/requirements.txt) | `python -m app.cli_drift_monitor` (`evidently 0.7.23`) |
+| **Airflow 4-Stage DAG** | [`day68_novaris_evidently_drift_dag.py`](../../../services/mlops/airflow/dags/day68_novaris_evidently_drift_dag.py), [`test_day68_drift_dags.py`](../../../services/mlops/airflow/tests/test_day68_drift_dags.py) | WSL2 `DagBag` (`5/5` PASS) + `airflow dags test` (`success`) |
+| **Atomic JSON Receipt** | [`day68_evidently_drift_report.json`](../../../services/mlops/reports/day68_evidently_drift_report.json) | Baseline `0.0%` vs Canary `84.62%`, `pred_psi=5.61927` |
+| **Go Gateway Route** | [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go), [`mlops_day68_test.go`](../../../services/gateway/mlops_day68_test.go) | `go test ./internal/mlops` (`8/8`) + `TestDay68` (`200/405`) |
+| **React 19 + ECharts UI** | [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx), [`novarisApi.ts`](../../../frontend/src/lib/novarisApi.ts) | `tsc 0 errs` • `37/37` Vitest • `191.57 kB` Vite lock |
+| **Executed Notebook** | [`day68_evidently_drift_monitoring.ipynb`](../../../services/fraud-ml/notebooks/day68_evidently_drift_monitoring.ipynb) | `68` cells, **`33` PNGs**, `0` kernel errors |
+| **Runbook, Script & Action Log** | [`COMMANDS_RUNBOOK.md`](./COMMANDS_RUNBOOK.md), [`verify_day68_drift.ps1`](../../../scripts/mlops/verify_day68_drift.ps1), [`Day_68_Action_Log.md`](./Day_68_Action_Log.md) | `DAY_68_EVIDENTLY_DRIFT_VERIFIED` • `TOTAL_MD_ERRORS=0` |
+
+---
+
+## 295. Grand `295`-Section Day 68 Principal Sign-Off
+
+Day 68 (`Drift Monitoring`) closes the surveillance gap across NOVARIS's adaptive fraud intelligence engine — combining statistical mathematics (`PSI`, `Wasserstein-1`, `K-S`, `JSD`, `Hellinger`, `Page-Hinkley`, `EWMA`, `ADWIN`, `DDM`, `BH-FDR`, `C2ST`, `MMD^2`), authentic **Evidently AI `0.7.23`** reporting, scheduled **Apache Airflow `2.10.4`** orchestration, zero-mock **Go Gateway** telemetry, **React 19 + ECharts** visual charts, and **Days 57–59 Spaced Recall** mastery into one unified, end-to-end verified delivery: **`Drift reports generated automatically.`** (`DAY_68_EVIDENTLY_DRIFT_VERIFIED`).
 ---
 
 ## 159. Complete Day 68 Cross-Stack Readiness Certification Matrix (`Pre-Day 69 Sign-Off`)
