@@ -63,6 +63,9 @@ services/fraud-ml/feature_repo/.feastignore
 services/mlops/mlflow/mlflow.db*
 services/mlops/mlflow/artifacts/
 
+# Evidently AI Interactive HTML Drift Dashboards (large self-contained Plotly bundles rebuilt by cli_drift_monitor)
+services/mlops/reports/*.html
+
 # Node & Frontend
 node_modules/
 npm-debug.log*
