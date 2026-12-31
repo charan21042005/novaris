@@ -1889,6 +1889,38 @@ try { Invoke-WebRequest -Uri "http://127.0.0.1:8080/v1/mlops/drift/status" -Meth
 # 12.10 Run Complete 5-Stage Cross-Stack Day 68 Certification Pipeline:
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 .\scripts\mlops\verify_day68_drift.ps1
+# Expected signature: `DAY_68_EVIDENTLY_DRIFT_VERIFIED`
+
+# 12.11 Verify Day 68 Executed Visualization Notebook (`68` Cells, `33` Multi-Panel PNGs, `0` Errors):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -c "import json; nb=json.load(open('notebooks/day68_evidently_drift_monitoring.ipynb', encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); errs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'); print(f'D68_CELLS={len(nb[\"cells\"])} D68_PNGS={pngs} D68_ERRS={errs}')"
+
+# 12.12 Inspect Persisted Day 68 Atomic Telemetry JSON Fields & Per-Feature Drift Shares Directly:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+& ".\services\fraud-ml\.venv\Scripts\python.exe" -c "import json, pathlib; d=json.loads(pathlib.Path(r'services\mlops\reports\day68_evidently_drift_report.json').read_text()); print('Status:', d['status'], '| Baseline:', d['baseline_drift_share'], '| Canary:', d['shifted_drift_share'], '| Pred PSI:', d['shifted_prediction_psi'], '| Retrain:', d['retraining_recommended']); [print(f['feature_name'], 'PSI=', f['psi'], 'W1=', f['wasserstein_dist']) for f in d['shifted_summary']['features']]"
+
+# 12.13 Verify Full Cross-Repo Day 68 Comment-Density Audit & Progressive Commit History:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+$d68Files = @(
+  'services/fraud-ml/app/drift_monitor.py',
+  'services/fraud-ml/app/cli_drift_monitor.py',
+  'services/fraud-ml/tests/test_day68_drift_monitor.py',
+  'services/mlops/airflow/dags/day68_novaris_evidently_drift_dag.py',
+  'services/mlops/airflow/tests/test_day68_drift_dags.py',
+  'services/gateway/internal/mlops/status.go',
+  'services/gateway/internal/mlops/status_test.go',
+  'services/gateway/mlops_day68_test.go',
+  'frontend/src/components/MlopsConsolePane.tsx',
+  'frontend/tests/mlops.test.tsx',
+  'scripts/mlops/verify_day68_drift.ps1',
+  'scripts/mlops/verify_day68_drift.sh'
+)
+foreach ($f in $d68Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*|""")' }).Count
+  "{0,-60} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+git log -n 10 --oneline
 ```
 
 ---
