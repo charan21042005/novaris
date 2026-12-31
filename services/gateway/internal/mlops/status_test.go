@@ -194,3 +194,61 @@ func TestInspectMLflowRegistryStatus_ReadsRealRegistryReceipt(t *testing.T) {
 		t.Fatalf("unexpected decoded mlflow registry status: %+v", out)
 	}
 }
+
+func TestInspectDriftMonitorStatus_HonestUnrunWhenEmpty(t *testing.T) {
+	tmp := t.TempDir()
+	snap := InspectDriftMonitorStatus(tmp)
+	if snap.ReportPresent || snap.HTMLReportExists || snap.DagFilePresent {
+		t.Fatalf("expected zero disk presence flags in empty tempdir, got %+v", snap)
+	}
+	if snap.Status != "UNRUN" {
+		t.Fatalf("expected Status=UNRUN, got %s", snap.Status)
+	}
+	if len(snap.Tasks) != 0 || len(snap.TopoOrder) != 0 {
+		t.Fatalf("expected preinitialized empty slices, got %+v", snap)
+	}
+}
+
+func TestInspectDriftMonitorStatus_ReadsRealEvidentlyReceipt(t *testing.T) {
+	tmp := t.TempDir()
+	dagDir := filepath.Join(tmp, "services", "mlops", "airflow", "dags")
+	repDir := filepath.Join(tmp, "services", "mlops", "reports")
+	for _, d := range []string{dagDir, repDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dagDir, "day68_novaris_evidently_drift_dag.py"), []byte("# dag"), 0o644)
+	_ = os.WriteFile(filepath.Join(repDir, "day68_evidently_drift_report.html"), []byte("<html>ok</html>"), 0o644)
+
+	sample := map[string]interface{}{
+		"day":                      68,
+		"dag_id":                   "novaris_day68_evidently_drift_monitor",
+		"status":                   "DRIFT_MONITOR_VERIFIED",
+		"evidently_version":        "0.7.23",
+		"monitored_features_count": 13,
+		"baseline_drift_detected":  false,
+		"shifted_drift_detected":   true,
+		"shifted_prediction_psi":   0.42,
+		"retraining_recommended":   true,
+		"outcome_certified":        "Drift reports generated automatically.",
+	}
+	raw, _ := json.Marshal(sample)
+	if err := os.WriteFile(filepath.Join(repDir, "day68_evidently_drift_report.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h := NewDriftMonitorHandler(tmp)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/mlops/drift/status", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	var out DriftMonitorSnapshot
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.ReportPresent || !out.HTMLReportExists || !out.DagFilePresent || out.Status != "DRIFT_MONITOR_VERIFIED" || !out.RetrainingRecommended {
+		t.Fatalf("unexpected decoded drift monitor status: %+v", out)
+	}
+}

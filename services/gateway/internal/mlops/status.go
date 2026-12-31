@@ -427,3 +427,159 @@ func NewMLflowRegistryHandler(repoRoot string) http.HandlerFunc {
 		_ = json.NewEncoder(w).Encode(snap)
 	}
 }
+
+// ==============================================================================
+// DAY 68: EVIDENTLY AI DATA & MODEL DRIFT SURVEILLANCE (`Zero Mock Data`)
+// ==============================================================================
+
+// DriftFeatureEntry summarizes statistical distribution tests per feature/score column.
+type DriftFeatureEntry struct {
+	FeatureName        string  `json:"feature_name"`
+	EvidentlyMethod    string  `json:"evidently_method"`
+	EvidentlyScore     float64 `json:"evidently_score"`
+	EvidentlyThreshold float64 `json:"evidently_threshold"`
+	DriftDetected      bool    `json:"drift_detected"`
+	PSI                float64 `json:"psi"`
+	KSStatistic        float64 `json:"ks_statistic"`
+	KSPValue           float64 `json:"ks_pvalue"`
+	WassersteinDist    float64 `json:"wasserstein_dist"`
+	RefMean            float64 `json:"ref_mean"`
+	CurMean            float64 `json:"cur_mean"`
+	DeltaMean          float64 `json:"delta_mean"`
+}
+
+// DriftScenarioSummary summarizes one Evidently Report audit (`baseline_holdout` vs `shifted_canary`).
+type DriftScenarioSummary struct {
+	ScenarioName          string              `json:"scenario_name"`
+	ReferenceRows         int                 `json:"reference_rows"`
+	CurrentRows           int                 `json:"current_rows"`
+	MonitoredColumns      int                 `json:"monitored_columns"`
+	DriftedColumnsCount   int                 `json:"drifted_columns_count"`
+	DriftShare            float64             `json:"drift_share"`
+	DatasetDriftDetected  bool                `json:"dataset_drift_detected"`
+	PredictionPSI         float64             `json:"prediction_psi"`
+	PredictionKSStat      float64             `json:"prediction_ks_stat"`
+	PredictionWasserstein float64             `json:"prediction_wasserstein"`
+	MeanProbRef           float64             `json:"mean_prob_ref"`
+	MeanProbCur           float64             `json:"mean_prob_cur"`
+	ReviewRateRef         float64             `json:"review_rate_ref"`
+	ReviewRateCur         float64             `json:"review_rate_cur"`
+	DeclineRateRef        float64             `json:"decline_rate_ref"`
+	DeclineRateCur        float64             `json:"decline_rate_cur"`
+	PRAUCRef              float64             `json:"pr_auc_ref"`
+	PRAUCCur              float64             `json:"pr_auc_cur"`
+	ROCAUCRef             float64             `json:"roc_auc_ref"`
+	ROCAUCCur             float64             `json:"roc_auc_cur"`
+	F1Ref                 float64             `json:"f1_ref"`
+	F1Cur                 float64             `json:"f1_cur"`
+	DeltaPRAUC            float64             `json:"delta_pr_auc"`
+	HTMLReportPath        string              `json:"html_report_path"`
+	Features              []DriftFeatureEntry `json:"features"`
+}
+
+// DriftMonitorSnapshot mirrors honest on-disk Day 68 Evidently AI surveillance reports.
+type DriftMonitorSnapshot struct {
+	Day                     int                   `json:"day"`
+	DagID                   string                `json:"dag_id"`
+	RunID                   string                `json:"run_id,omitempty"`
+	Schedule                string                `json:"schedule,omitempty"`
+	Status                  string                `json:"status"`
+	GeneratedAtUTC          string                `json:"generated_at_utc,omitempty"`
+	UpdatedAtUTC            string                `json:"updated_at_utc"`
+	EvidentlyVersion        string                `json:"evidently_version,omitempty"`
+	ReferenceSource         string                `json:"reference_source,omitempty"`
+	ModelArtifactPath       string                `json:"model_artifact_path,omitempty"`
+	HTMLReportPath          string                `json:"html_report_path,omitempty"`
+	BaselineHTMLReportPath  string                `json:"baseline_html_report_path,omitempty"`
+	HTMLReportExists        bool                  `json:"html_report_exists"`
+	ReportPresent           bool                  `json:"report_present"`
+	DagFilePresent          bool                  `json:"dag_file_present"`
+	MonitoredFeaturesCount  int                   `json:"monitored_features_count"`
+	VerifiedLabelsTotal     int                   `json:"verified_labels_total"`
+	ConfirmedFraudCount     int                   `json:"confirmed_fraud_count"`
+	FalsePositiveCount      int                   `json:"false_positive_count"`
+	BaselineDriftDetected   bool                  `json:"baseline_drift_detected"`
+	BaselineDriftShare      float64               `json:"baseline_drift_share"`
+	BaselinePredictionPSI   float64               `json:"baseline_prediction_psi"`
+	ShiftedDriftDetected    bool                  `json:"shifted_drift_detected"`
+	ShiftedDriftShare       float64               `json:"shifted_drift_share"`
+	ShiftedPredictionPSI    float64               `json:"shifted_prediction_psi"`
+	RetrainingRecommended   bool                  `json:"retraining_recommended"`
+	RetrainingTriggerReason string                `json:"retraining_trigger_reason,omitempty"`
+	BaselineSummary         *DriftScenarioSummary `json:"baseline_summary,omitempty"`
+	ShiftedSummary          *DriftScenarioSummary `json:"shifted_summary,omitempty"`
+	TopoOrder               []string              `json:"topo_order"`
+	Tasks                   []TaskNode            `json:"tasks"`
+	Edges                   [][]string            `json:"edges"`
+	OutcomeCertified        string                `json:"outcome_certified,omitempty"`
+}
+
+// InspectDriftMonitorStatus reads authentic Day 68 Evidently JSON + HTML artifacts cleanly.
+func InspectDriftMonitorStatus(repoRoot string) DriftMonitorSnapshot {
+	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day68_novaris_evidently_drift_dag.py")
+	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day68_evidently_drift_report.json")
+	htmlPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day68_evidently_drift_report.html")
+
+	_, dagErr := os.Stat(dagPath)
+	_, htmlErr := os.Stat(htmlPath)
+
+	snap := DriftMonitorSnapshot{
+		Day:              68,
+		DagID:            "novaris_day68_evidently_drift_monitor",
+		Schedule:         "30 */6 * * *",
+		Status:           "UNRUN",
+		UpdatedAtUTC:     time.Now().UTC().Format(time.RFC3339),
+		HTMLReportExists: htmlErr == nil,
+		ReportPresent:    false,
+		DagFilePresent:   dagErr == nil,
+		TopoOrder:        []string{},
+		Tasks:            []TaskNode{},
+		Edges:            [][]string{},
+	}
+
+	raw, err := os.ReadFile(reportPath)
+	if err != nil {
+		return snap
+	}
+
+	var parsed DriftMonitorSnapshot
+	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		return snap
+	}
+	parsed.DagFilePresent = dagErr == nil
+	parsed.ReportPresent = true
+	parsed.HTMLReportExists = htmlErr == nil
+	if parsed.Schedule == "" {
+		parsed.Schedule = "30 */6 * * *"
+	}
+	if parsed.BaselineSummary != nil && parsed.BaselineSummary.Features == nil {
+		parsed.BaselineSummary.Features = []DriftFeatureEntry{}
+	}
+	if parsed.ShiftedSummary != nil && parsed.ShiftedSummary.Features == nil {
+		parsed.ShiftedSummary.Features = []DriftFeatureEntry{}
+	}
+	if parsed.TopoOrder == nil {
+		parsed.TopoOrder = []string{}
+	}
+	if parsed.Tasks == nil {
+		parsed.Tasks = []TaskNode{}
+	}
+	if parsed.Edges == nil {
+		parsed.Edges = [][]string{}
+	}
+	return parsed
+}
+
+// NewDriftMonitorHandler exposes read-only Day 68 Evidently AI drift telemetry over HTTP GET.
+func NewDriftMonitorHandler(repoRoot string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
+			return
+		}
+		snap := InspectDriftMonitorStatus(repoRoot)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(snap)
+	}
+}
