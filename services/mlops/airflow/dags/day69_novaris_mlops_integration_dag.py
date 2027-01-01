@@ -23,6 +23,12 @@
 #                 ▼
 #   emit_integration_loop_receipt   (Stage 5: Atomic .tmp -> JSON topology seal)
 #
+# 💡 ARCHITECTURE LESSON FOR BEGINNERS (`WHY TASK SEPARATION MATTERS`):
+#    Airflow runs inside a lightweight Linux orchestration container/WSL2 venv,
+#    while XGBoost, ONNX Runtime, MLflow, and Evidently live in `services/fraud-ml/.venv`.
+#    By invoking `cli_mlops_loop` cleanly via `subprocess.run(...)` with XCom-tracked
+#    validation gates downstream (Tasks 3–5), Airflow stays slim, restarts are crisp,
+#    and partial failures halt before promoting broken badges to Go Gateway!
 # ==============================================================================
 
 from __future__ import annotations
@@ -79,7 +85,9 @@ DAG_TASK_STAGES = [
 
 def run_verify_integration_dag_topology(run_id: str = "manual__day69") -> dict[str, Any]:
     """Task 1: Prove Kahn O(V+E) acyclicity & locate isolated `fraud-ml` Python binary."""
+    # Resolve monorepo root cleanly across both Linux WSL2 `/mnt/...` and Windows `C:\...`:
     root = resolve_repo_root()
+    # Formally certify zero cycles before spawning expensive XGBoost/Evidently compute:
     topo_order = verify_dag_is_acyclic(DAG_EDGES, DAG_NODES)
     py_bin = resolve_fraud_ml_python(root)
     return {
@@ -125,6 +133,7 @@ def run_closed_loop_integration(
         "--n-estimators",
         str(n_estimators),
     ]
+    # Execute full 5-stage Python E2E harness cleanly; `check=True` aborts DAG on non-zero exit:
     subprocess.run(
         cmd,
         cwd=str(fraud_ml_dir),
@@ -136,6 +145,7 @@ def run_closed_loop_integration(
     )
     if not report_path.is_file():
         raise FileNotFoundError(f"Expected Day 69 receipt missing after CLI run: {report_path}")
+    # Return decoded dictionary over Airflow XCom so Tasks 3–4 audit quantitative metrics directly:
     return json.loads(report_path.read_text(encoding="utf-8"))
 
 
@@ -147,11 +157,13 @@ def run_verify_live_scoring_transition(loop_payload: dict[str, Any]) -> dict[str
     prom_sha = str(loop_payload.get("promoted_onnx_sha256", ""))
     probes = loop_payload.get("scoring_probes") or []
 
+    # Guard against stale reloads: candidate SHA-256 MUST differ cryptographically from baseline!
     if not reached or not zero_down or not base_sha or not prom_sha or base_sha == prom_sha:
         raise RuntimeError(
             f"Live scoring transition check failed (reached={reached}, "
             f"zero_downtime={zero_down}, sha_changed={base_sha != prom_sha})"
         )
+    # Require EVERY live probe to prove switched HTTP headers AND sub-12ms ORT latency:
     if not probes or not all(
         bool(p.get("sha256_switched")) and bool(p.get("within_sla_12ms")) for p in probes
     ):
@@ -168,6 +180,7 @@ def run_verify_live_scoring_transition(loop_payload: dict[str, Any]) -> dict[str
 
 def run_verify_rollback_safety_guard(loop_payload: dict[str, Any]) -> dict[str, Any]:
     """Task 4: Certify instant rollback to v1 & atomic restoration to promoted v2 succeeded."""
+    # Never declare integration complete unless emergency fallback revert `v2 -> v1` works!
     rb_ok = bool(loop_payload.get("rollback_restore_verified", False))
     if not rb_ok:
         raise RuntimeError("Day 69 emergency rollback & restore safety invariant failed!")
@@ -189,6 +202,7 @@ def run_emit_integration_loop_receipt(
     reports_dir = resolve_mlops_reports_dir(root)
     report_path = reports_dir / "day69_mlops_integration_report.json"
 
+    # Merge Airflow DAG vertices/edges into persisted receipt so React renders live DAG metadata:
     doc = (
         json.loads(report_path.read_text(encoding="utf-8"))
         if report_path.exists()
@@ -201,6 +215,7 @@ def run_emit_integration_loop_receipt(
     doc["edges"] = [list(e) for e in DAG_EDGES]
     doc["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
 
+    # POSIX atomic write-temp-and-replace prevents Go Gateway from reading half-written JSON:
     tmp_path = reports_dir / "day69_mlops_integration_report.json.tmp"
     tmp_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     tmp_path.replace(report_path)
@@ -261,6 +276,7 @@ try:
                 env_res, loop_res, score_gate, rollback_gate
             )
 
+        # Explicitly wire acyclic dependency graph cleanly via TaskFlow XCom futures:
         env_xcom = t_topology()
         loop_xcom = t_loop(env_xcom)
         score_xcom = t_score_gate(loop_xcom)
@@ -269,4 +285,5 @@ try:
 
     novaris_day69_dag = novaris_day69_e2e_mlops_integration_pipeline()
 except ImportError:
+    # Allow pure-Python Windows unit environments without Apache Airflow installed to import `run_*`:
     novaris_day69_dag = None

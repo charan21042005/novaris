@@ -284,10 +284,13 @@ def run_day69_full_mlops_loop(
     demo artifacts never suffer test-run mutations, and certify that the newly trained
     model version actually serves live HTTP `/v1/score` requests cleanly!
     """
+    # Wall-clock nanosecond timer captures full E2E turnaround (Stage 1 -> Stage 5):
     loop_start_ns = time.perf_counter_ns()
     root = repo_root or default_repo_root()
     stage_timings: List[LoopStageTiming] = []
 
+    # Provision ephemeral sandbox on host OS unless caller passed explicit `work_dir`.
+    # `ignore_cleanup_errors=True` prevents Windows SQLite pool locks from failing teardown:
     cleanup_tmp: Optional[tempfile.TemporaryDirectory[str]] = None
     if work_dir is None:
         cleanup_tmp = tempfile.TemporaryDirectory(
@@ -300,6 +303,7 @@ def run_day69_full_mlops_loop(
         sandbox_root.mkdir(parents=True, exist_ok=True)
 
     try:
+        # Segregate drift HTMLs, trained `.onnx` binaries & SQLite MLflow registry cleanly:
         drift_dir = sandbox_root / "drift"
         models_dir = sandbox_root / "models"
         mlflow_dir = sandbox_root / "mlflow"
@@ -307,12 +311,13 @@ def run_day69_full_mlops_loop(
         models_dir.mkdir(parents=True, exist_ok=True)
         mlflow_dir.mkdir(parents=True, exist_ok=True)
 
+        # Require certified Day 46 baseline Champion binary BEFORE bootstrapping the FastAPI app:
         baseline_onnx = root / "services" / "fraud-ml" / "models" / "xgb_fraud_baseline_v1.onnx"
         baseline_meta = root / "services" / "fraud-ml" / "models" / "xgb_fraud_baseline_v1.meta.json"
         if not baseline_onnx.is_file():
             raise FileNotFoundError(f"Baseline Day 46 ONNX binary missing: {baseline_onnx}")
 
-        # Seed isolated sandbox copy of baseline `.onnx` & metadata for non-destructive reload test:
+        # Copy `.onnx` + `.onnx.meta.json` sidecar into sandbox so SHA-256 preflight checks run hermetically:
         sandbox_baseline_onnx = models_dir / "xgb_fraud_baseline_v1.onnx"
         shutil.copy2(baseline_onnx, sandbox_baseline_onnx)
         if baseline_meta.is_file():
@@ -325,6 +330,7 @@ def run_day69_full_mlops_loop(
         # ------------------------------------------------------------------
         # STAGE 1: Drift Surveillance Trigger (Day 68 Evidently AI)
         # ------------------------------------------------------------------
+        # Simulate/audit live holdout vs shifted attack canary proving Stage 1 alarms cleanly:
         t1 = time.perf_counter_ns()
         drift_rep = run_day68_drift_monitoring(
             repo_root=root,
@@ -338,6 +344,7 @@ def run_day69_full_mlops_loop(
         t1_ms = round((time.perf_counter_ns() - t1) / 1_000_000.0, 2)
         if not drift_rep.retraining_recommended:
             raise RuntimeError("Stage 1 Drift Surveillance failed to flag shifted canary!")
+        # Extract worst feature Population Stability Index (`PSI`) across monitored covariates:
         max_feature_psi = max(
             (f.psi for f in drift_rep.shifted_summary.features),
             default=drift_rep.shifted_prediction_psi,
@@ -455,12 +462,14 @@ def run_day69_full_mlops_loop(
             version_description="Day 69 Drift-Triggered Retrained Candidate ready for gate.",
         )
 
+        # Compare @staging v2 quantitatively against @production v1 (`PR-AUC`, `ECE`, parity):
         comp = compare_registered_versions(
             tracking_uri=tracking_uri,
             registered_model_name=reg_name,
             champion_version=v1_num,
             candidate_version=v2_num,
         )
+        # Atomically reassign `@production -> v2` once all numerical guardrails pass cleanly:
         promoted_comp = promote_model_version_to_production(
             tracking_uri=tracking_uri,
             registered_model_name=reg_name,
@@ -497,7 +506,7 @@ def run_day69_full_mlops_loop(
             bool,
             bool,
         ]:
-            # 4a. Inspect BEFORE provenance (`/ready` & `/v1/models/active`)
+            # 4a. Inspect BEFORE provenance (`/ready` & `/v1/models/active`) establishing `v1` baseline:
             r_status, r_json, _ = http_client.request_json("GET", "/ready")
             if r_status != 200 or not r_json.get("ready"):
                 raise RuntimeError(f"Service not ready pre-reload: {r_status} {r_json}")
@@ -508,7 +517,7 @@ def run_day69_full_mlops_loop(
             before_ver = str(a1_json["active_model_version"])
             before_sha_prefix = str(a1_json["onnx_sha256_prefix"])
 
-            # 4b. Score canonical probes against v1 (BEFORE)
+            # 4b. Score 3 canonical FinTech probe transactions against v1 (`CLEARED`, `REVIEW`, `DECLINED`):
             probes = _build_canonical_scoring_probes()
             before_scores: Dict[str, Dict[str, Any]] = {}
             for item in probes:
@@ -524,6 +533,7 @@ def run_day69_full_mlops_loop(
                 }
 
             # 4c. HOT-RELOAD MLflow `@production` (`v2`) onto LIVE scoring service!
+            # FastAPI downloads artifacts, checks SHA-256 + schema hash, runs 24 warmups, & swaps:
             rel_code, rel_json, _ = http_client.request_json(
                 "POST",
                 "/v1/models/reload",
@@ -541,7 +551,7 @@ def run_day69_full_mlops_loop(
             after_ver = str(rel_json["active_model_version"])
             after_sha_prefix = str(rel_json["active_onnx_sha256_prefix"])
 
-            # Verify zero downtime (`ready` stays 200 OK!) & provenance matches `v2` candidate
+            # Verify zero downtime (`ready` stayed HTTP 200!) & `/v1/models/active` points to `v2` candidate:
             r2_status, r2_json, _ = http_client.request_json("GET", "/ready")
             if r2_status != 200 or not r2_json.get("ready"):
                 raise RuntimeError("Service dropped readiness after hot-reload!")

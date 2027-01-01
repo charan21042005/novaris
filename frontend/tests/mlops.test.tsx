@@ -271,6 +271,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
         );
       }
 
+      // Stub Day 69 E2E Closed-Loop Integration endpoint cleanly mirroring atomic JSON schema:
       if (url.endsWith('/api/gateway/v1/mlops/integration/status')) {
         return new Response(
           JSON.stringify({

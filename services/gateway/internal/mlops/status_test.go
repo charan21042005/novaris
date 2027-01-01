@@ -254,20 +254,24 @@ func TestInspectDriftMonitorStatus_ReadsRealEvidentlyReceipt(t *testing.T) {
 }
 
 func TestInspectIntegrationStatus_HonestUnrunWhenEmpty(t *testing.T) {
+	// Empty temp workspace simulates an unexecuted environment with zero JSON receipts:
 	tmp := t.TempDir()
 	snap := InspectIntegrationStatus(tmp)
+	// Enforce strict Zero Mock Data contract: missing disk artifacts MUST report false flags!
 	if snap.ReportPresent || snap.DagFilePresent {
 		t.Fatalf("expected false presence flags in empty tempdir, got %+v", snap)
 	}
 	if snap.Status != "UNRUN" {
 		t.Fatalf("expected Status=UNRUN, got %s", snap.Status)
 	}
+	// Verify empty arrays stay pre-allocated so JSON serialization never emits `null`:
 	if len(snap.ScoringProbes) != 0 || len(snap.StageTimings) != 0 || len(snap.Tasks) != 0 {
 		t.Fatalf("expected preinitialized non-nil empty slices, got %+v", snap)
 	}
 }
 
 func TestInspectIntegrationStatus_ReadsRealClosedLoopReceipt(t *testing.T) {
+	// Provision realistic Airflow DAG + atomic JSON report tree inside ephemeral tempdir:
 	tmp := t.TempDir()
 	dagDir := filepath.Join(tmp, "services", "mlops", "airflow", "dags")
 	repDir := filepath.Join(tmp, "services", "mlops", "reports")
@@ -278,6 +282,7 @@ func TestInspectIntegrationStatus_ReadsRealClosedLoopReceipt(t *testing.T) {
 	}
 	_ = os.WriteFile(filepath.Join(dagDir, "day69_novaris_mlops_integration_dag.py"), []byte("# dag"), 0o644)
 
+	// Construct genuine Day 69 receipt schema asserting live version switch + rollback pass:
 	sample := map[string]interface{}{
 		"day":                                69,
 		"dag_id":                             "novaris_day69_e2e_mlops_loop",
@@ -296,6 +301,7 @@ func TestInspectIntegrationStatus_ReadsRealClosedLoopReceipt(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Execute HTTP GET handler and assert decoded Go struct integrity:
 	h := NewIntegrationHandler(tmp)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/mlops/integration/status", nil))

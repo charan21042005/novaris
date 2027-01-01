@@ -662,10 +662,13 @@ type IntegrationLoopSnapshot struct {
 
 // InspectIntegrationStatus reads the genuine Day 69 E2E integration receipt cleanly (`Zero Mock Data`).
 func InspectIntegrationStatus(repoRoot string) IntegrationLoopSnapshot {
+	// Resolve exact expected host paths relative to repository root cleanly:
 	dagPath := filepath.Join(repoRoot, "services", "mlops", "airflow", "dags", "day69_novaris_mlops_integration_dag.py")
 	reportPath := filepath.Join(repoRoot, "services", "mlops", "reports", "day69_mlops_integration_report.json")
 
+	// Probe whether Day 69 Airflow integration DAG exists on disk before loading receipt JSON:
 	_, dagErr := os.Stat(dagPath)
+	// Pre-initialize slices so `encoding/json` serializes `[]` instead of `null` cleanly:
 	snap := IntegrationLoopSnapshot{
 		Day:            69,
 		DagID:          "novaris_day69_e2e_mlops_loop",
@@ -683,18 +686,22 @@ func InspectIntegrationStatus(repoRoot string) IntegrationLoopSnapshot {
 
 	raw, err := os.ReadFile(reportPath)
 	if err != nil {
+		// Fail honestly with `UNRUN` when integration loop has never run on this machine:
 		return snap
 	}
 
 	var parsed IntegrationLoopSnapshot
 	if uErr := json.Unmarshal(raw, &parsed); uErr != nil {
+		// Degrade safely on partial/corrupted JSON rather than throwing HTTP 500 to UI clients:
 		return snap
 	}
+	// Always recompute disk presence flags live instead of blindly trusting cached JSON:
 	parsed.DagFilePresent = dagErr == nil
 	parsed.ReportPresent = true
 	if parsed.Schedule == "" {
 		parsed.Schedule = "30 3 * * *"
 	}
+	// Guard every nested array so frontend `.map()` & `.filter()` never hit null pointer errors:
 	if parsed.ScoringProbes == nil {
 		parsed.ScoringProbes = []IntegrationScoreProbe{}
 	}
@@ -716,6 +723,7 @@ func InspectIntegrationStatus(repoRoot string) IntegrationLoopSnapshot {
 // NewIntegrationHandler exposes read-only Day 69 E2E closed-loop integration telemetry over HTTP GET.
 func NewIntegrationHandler(repoRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Reject mutating writes cleanly so public browser polling routes remain strictly read-only:
 		if r.Method != http.MethodGet {
 			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
 			return
