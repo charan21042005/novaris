@@ -90,8 +90,8 @@ This document is the **living central command cheat sheet** for **Phase 5: Front
 9. [Day 65 — Airflow Setup & Initial Scheduled DAG `[Pending]`](#9-day-65--airflow-setup--initial-scheduled-dag-pending)
 10. [Day 66 — Nightly Retraining DAG (`Verified Labels -> Candidate Model`) `[Pending]`](#10-day-66--nightly-retraining-dag-verified-labels---candidate-model-pending)
 11. [Day 67 — MLflow Model Registry & Run Comparison `[Pending]`](#11-day-67--mlflow-model-registry--run-comparison-pending)
-12. [Day 68 — Evidently AI Drift Monitoring (`Data + Model Drift`) `[Pending]`](#12-day-68--evidently-ai-drift-monitoring-data--model-drift-pending)
-13. [Day 69 — Full MLOps Integration (`Retrain -> Register -> Deploy Loop`) `[Pending]`](#13-day-69--full-mlops-integration-retrain---register---deploy-loop-pending)
+12. [Day 68 — Evidently AI Drift Monitoring (`Data + Model Drift`) `[VERIFIED]`](#12-day-68--evidently-ai-drift-monitoring-data--model-drift)
+13. [Day 69 — Full MLOps Integration (`Retrain -> Register -> Deploy Loop`) `[VERIFIED]`](#13-day-69--full-mlops-integration-retrain---register---deploy-loop-verified)
 14. [Day 70 — Phase 5 Capstone Sign-Off (`Real-time bi-directional push verified E2E`) `[Pending]`](#14-day-70--phase-5-capstone-sign-off-real-time-bi-directional-push-verified-e2e-pending)
 
 ---
@@ -1925,9 +1925,75 @@ git log -n 10 --oneline
 
 ---
 
-## 13. Day 69 — Full MLOps Integration (`Retrain -> Register -> Deploy Loop`) `[Pending]`
+## 13. Day 69 — Full MLOps Integration (`Retrain -> Register -> Deploy Loop`) `[VERIFIED]`
 
-*Automated closed-loop `Retrain -> Register -> Hot-Reload Score Service` integration verification commands will be added here on Day 69.*
+### 13.1 Fraud-ML Hot-Reload & End-to-End Integration Pytest Suite
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m pytest -v `
+  tests/test_day48_serving.py `
+  tests/test_day66_retrain_pipeline.py `
+  tests/test_day67_mlflow_registry.py `
+  tests/test_day68_drift_monitor.py `
+  tests/test_day69_mlops_integration.py
+```
+
+### 13.2 Execute Full 5-Stage Closed-Loop Integration CLI (`Drift -> Retrain -> MLflow -> Live Reload -> Rollback`)
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m app.cli_mlops_loop --run-id "manual__day69_cli" --sample-size 4000 --n-estimators 120
+Get-Content ..\mlops\reports\day69_mlops_integration_report.json | ConvertFrom-Json | Select-Object status, new_model_reached_scoring_service, zero_downtime_verified, rollback_restore_verified, live_before_version, live_after_version, live_after_sha256_prefix, live_swap_ms
+```
+
+### 13.3 Live FastAPI Zero-Downtime Hot-Reload HTTP Endpoints (`:8090`)
+```powershell
+# Inspect current deployed ONNX binary & SHA-256 prefix
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/active" -Method Get
+
+# Atomically reload promoted candidate ONNX binary off-event-loop without restarting uvicorn
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/reload" -Method Post -ContentType "application/json" -Body (@{
+  onnx_path = "models/xgb_fraud_candidate_day66.onnx"
+  model_version_label = "v2"
+  alias = "production"
+  verify_sha256 = $true
+} | ConvertTo-Json)
+```
+
+### 13.4 WSL2 Apache Airflow `2.10.4` DagBag & 5-Stage `dags test` (`novaris_day69_e2e_mlops_loop`)
+```bash
+export AIRFLOW_HOME="/tmp/novaris_airflow_d69_home"
+export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d69_home/airflow.db"
+mkdir -p "$AIRFLOW_HOME"
+~/.venvs/novaris-airflow/bin/pytest -v \
+  "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/test_day69_integration_dags.py"
+~/.venvs/novaris-airflow/bin/airflow db migrate
+~/.venvs/novaris-airflow/bin/airflow dags test novaris_day69_e2e_mlops_loop 2027-01-01
+```
+
+### 13.5 Go Gateway (`GET /v1/mlops/integration/status`) & Frontend Verification (`191.57 kB` Lock)
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go test -v -count=1 ./internal/mlops
+go test -v -count=1 -run "TestDay6(5|6|7|8|9)" .
+
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck; npm run test; npm run build
+```
+
+### 13.6 One-Command 5-Stage Cross-Platform Certification Harness (`verify_day69_mlops_loop`)
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day69_mlops_loop.ps1
+# Expected final line: DAY_69_MLOPS_INTEGRATION_VERIFIED
+```
+
+### 13.7 Executed Jupyter Notebook Regeneration (`24` Cells / `18` Multi-Panel PNGs / `54` Visuals)
+```powershell
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=300 .\notebooks\day69_mlops_integration_e2e.ipynb
+```
 
 ---
 
