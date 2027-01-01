@@ -96,10 +96,13 @@ from app.schemas import (
     FraudDecision,
     FraudScoreRequest,
     FraudScoreResponse,
+    ActiveModelStatusResponse,
     HealthResponse,
     KafkaEnrichedTransactionEvent,
     KafkaScoredEventResponse,
     LatencyTelemetryResponse,
+    ModelReloadRequest,
+    ModelReloadResponse,
     OnlineFeatureVectorResponse,
     ReadyResponse,
     RootServiceInfoResponse,
@@ -279,6 +282,9 @@ def create_app(
     )
     application.state.started_at = time.monotonic()
     application.state.ready = False
+    application.state.reload_count = 0
+    application.state.last_reloaded_at_utc = None
+    application.state.registered_model_name = "novaris-fraud-xgb-onnx"
 
     # --------------------------------------------------------------------------
     # Cross-Cutting Pure ASGI Telemetry Middleware (Day 55 Zero-Allocation Upgrade)
@@ -396,6 +402,10 @@ def create_app(
             schema_sha256_prefix=engine.schema_sha256[:16] if engine is not None else None,
             shap_loaded=getattr(request.app.state, "shap_engine", None) is not None,
             feast_loaded=getattr(request.app.state, "feast_runtime", None) is not None,
+            active_model_version=(
+                (engine.model_version or cfg.service_version) if engine is not None else None
+            ),
+            reload_count=int(getattr(request.app.state, "reload_count", 0)),
         )
 
     async def _execute_score_request(
@@ -476,6 +486,8 @@ def create_app(
         response.headers["X-Inference-Time-Ms"] = f"{ort_ms:.4f}"
         response.headers["X-Explain-Time-Ms"] = f"{scored.explanation_ms:.4f}"
         response.headers["X-Model-Mode"] = cfg.model_mode
+        response.headers["X-Model-Version"] = scored.model_version
+        response.headers["X-Model-SHA256"] = engine.onnx_sha256[:16]
         response.headers["X-Score-Bands"] = (
             f"0-{int(cfg.approve_upper_threshold)}/"
             f"{int(cfg.approve_upper_threshold)}-{int(cfg.decline_lower_threshold)}/"
@@ -985,6 +997,143 @@ def create_app(
             matches_blueprint_spec=res.matches_blueprint_spec,
         )
         return Response(content=out.model_dump_json(), media_type="application/json")
+
+    # --------------------------------------------------------------------------
+    # Route 10: Day 69 Zero-Downtime Live Model Provenance & Atomic Hot-Reload
+    # --------------------------------------------------------------------------
+    @application.get(
+        "/v1/models/active",
+        response_model=ActiveModelStatusResponse,
+        tags=["Closed-Loop MLOps Hot-Reload (Day 69)"],
+        summary="Inspect active deployed ONNX SHA-256, MLflow version & hot-reload telemetry",
+    )
+    async def get_active_model_status(request: Request) -> ActiveModelStatusResponse:
+        """Expose live scoring model provenance cleanly without inspecting container disk."""
+        cfg: Settings = request.app.state.settings
+        engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        if engine is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No ONNX InferenceSession currently active.",
+            )
+        return ActiveModelStatusResponse(
+            service=cfg.service_name,
+            model_mode=cfg.model_mode,
+            active_model_version=engine.model_version or cfg.service_version,
+            active_alias=engine.alias,
+            registered_model_name=str(
+                getattr(request.app.state, "registered_model_name", "novaris-fraud-xgb-onnx")
+            ),
+            onnx_model_path=str(engine.model_path),
+            onnx_sha256=engine.onnx_sha256,
+            onnx_sha256_prefix=engine.onnx_sha256[:16],
+            schema_sha256_prefix=engine.schema_sha256[:16],
+            mlflow_run_id=engine.mlflow_run_id,
+            reload_count=int(getattr(request.app.state, "reload_count", 0)),
+            last_reloaded_at_utc=getattr(request.app.state, "last_reloaded_at_utc", None),
+            ready=bool(getattr(request.app.state, "ready", False)),
+        )
+
+    @application.post(
+        "/v1/models/reload",
+        response_model=ModelReloadResponse,
+        tags=["Closed-Loop MLOps Hot-Reload (Day 69)"],
+        summary="Atomically hot-reload & CPU-warm a newly promoted ONNX model with zero downtime",
+    )
+    async def reload_active_model(
+        req_body: ModelReloadRequest,
+        request: Request,
+    ) -> ModelReloadResponse:
+        """Resolve MLflow `@alias` (or local `.onnx`), pre-warm ORT off-loop, and swap atomically."""
+        from datetime import datetime, timezone
+        from pathlib import Path
+        from .onnx_serving import (
+            load_verified_onnx_engine_from_path,
+            resolve_mlflow_onnx_model_path,
+            resolve_onnx_model_path,
+        )
+
+        cfg: Settings = request.app.state.settings
+        current_engine: Optional[LoadedOnnxEngine] = getattr(request.app.state, "onnx_engine", None)
+        prev_ver = (
+            (current_engine.model_version or cfg.service_version)
+            if current_engine is not None
+            else "none"
+        )
+        prev_sha = current_engine.onnx_sha256 if current_engine is not None else ""
+
+        if not req_body.onnx_path and not req_body.mlflow_tracking_uri:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Provide either `onnx_path` or `mlflow_tracking_uri` to hot-reload.",
+            )
+
+        t_swap_ns = time.perf_counter_ns()
+
+        def _prepare_candidate_engine() -> LoadedOnnxEngine:
+            resolved_path: Path
+            ver_label = req_body.model_version_label
+            run_id = req_body.run_id
+            expected_sha = req_body.expected_sha256
+
+            if req_body.mlflow_tracking_uri:
+                mlf_path, mlf_ver, mlf_run, mlf_sha = resolve_mlflow_onnx_model_path(
+                    tracking_uri=req_body.mlflow_tracking_uri,
+                    registered_model_name=req_body.registered_model_name,
+                    alias=req_body.alias,
+                )
+                resolved_path = mlf_path
+                ver_label = ver_label or mlf_ver
+                run_id = run_id or mlf_run
+                expected_sha = expected_sha or mlf_sha
+            else:
+                resolved_path = resolve_onnx_model_path(str(req_body.onnx_path))
+
+            return load_verified_onnx_engine_from_path(
+                resolved_path,
+                intra_op_threads=cfg.onnx_intra_op_threads,
+                input_tensor_name=cfg.onnx_input_tensor_name,
+                warmup_iterations=cfg.onnx_warmup_iterations,
+                verify_sha256=req_body.verify_sha256,
+                expected_sha256=expected_sha,
+                model_version=ver_label or f"reloaded-{int(getattr(request.app.state, 'reload_count', 0)) + 1}",
+                alias=req_body.alias,
+                mlflow_run_id=run_id,
+            )
+
+        try:
+            new_engine = await asyncio.to_thread(_prepare_candidate_engine)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+        # Atomic reference replacement: requests in-flight keep previous immutable LoadedOnnxEngine,
+        # while every subsequent request sees the warmed new engine immediately with 0ms gap!
+        now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        request.app.state.onnx_engine = new_engine
+        request.app.state.registered_model_name = req_body.registered_model_name
+        request.app.state.reload_count = int(getattr(request.app.state, "reload_count", 0)) + 1
+        request.app.state.last_reloaded_at_utc = now_utc
+
+        swap_total_ms = round((time.perf_counter_ns() - t_swap_ns) / 1_000_000.0, 3)
+        return ModelReloadResponse(
+            status="RELOADED",
+            previous_model_version=prev_ver,
+            previous_onnx_sha256=prev_sha,
+            active_model_version=new_engine.model_version or cfg.service_version,
+            active_alias=new_engine.alias,
+            active_onnx_path=str(new_engine.model_path),
+            active_onnx_sha256=new_engine.onnx_sha256,
+            active_onnx_sha256_prefix=new_engine.onnx_sha256[:16],
+            schema_sha256_prefix=new_engine.schema_sha256[:16],
+            mlflow_run_id=new_engine.mlflow_run_id,
+            cold_load_ms=new_engine.cold_load_ms,
+            warmup_total_ms=new_engine.warmup_total_ms,
+            swap_total_ms=swap_total_ms,
+            reload_count=request.app.state.reload_count,
+            reloaded_at_utc=now_utc,
+        )
 
     return application
 

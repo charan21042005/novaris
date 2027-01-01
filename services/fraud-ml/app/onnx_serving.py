@@ -221,6 +221,10 @@ class LoadedOnnxEngine:
     warmup_iterations: int
     warmup_total_ms: float
     providers: Tuple[str, ...]
+    # Day 69 hot-reload provenance tags (None at baseline boot falls back to Settings.service_version)
+    model_version: Optional[str] = None
+    alias: Optional[str] = "production"
+    mlflow_run_id: Optional[str] = None
 
 
 def resolve_onnx_model_path(raw_path: str) -> Path:
@@ -230,6 +234,132 @@ def resolve_onnx_model_path(raw_path: str) -> Path:
         return candidate
     service_root = Path(__file__).resolve().parent.parent
     return service_root / candidate
+
+
+def load_verified_onnx_engine_from_path(
+    model_path: Path,
+    *,
+    intra_op_threads: int = 1,
+    input_tensor_name: str = "float_input",
+    warmup_iterations: int = 24,
+    verify_sha256: bool = True,
+    expected_sha256: Optional[str] = None,
+    model_version: Optional[str] = None,
+    alias: Optional[str] = "production",
+    mlflow_run_id: Optional[str] = None,
+) -> LoadedOnnxEngine:
+    """Load, cryptographically validate, and CPU-warm ANY verified `.onnx` binary.
+
+    Shared by BOTH initial container startup (`load_verified_onnx_engine`) AND Day 69
+    zero-downtime hot-reload (`POST /v1/models/reload`) so the promoted model passes the
+    exact same SHA-256 integrity, schema fingerprint, and warmup guardrails BEFORE atomic
+    pointer swap!
+    """
+    resolved_path = Path(model_path).resolve()
+    if not resolved_path.exists():
+        raise FileNotFoundError(f"ONNX model artifact missing: {resolved_path}")
+
+    live_sha256 = hashlib.sha256(resolved_path.read_bytes()).hexdigest()
+    expected_schema = schema_fingerprint()
+
+    if verify_sha256 and expected_sha256:
+        if live_sha256.lower() != expected_sha256.strip().lower():
+            raise RuntimeError(
+                f"Caller SHA-256 preflight mismatch for {resolved_path.name}: "
+                f"expected={expected_sha256[:16]}..., actual={live_sha256[:16]}..."
+            )
+
+    meta_path = Path(f"{resolved_path}.meta.json")
+    if verify_sha256 and meta_path.exists():
+        sidecar = json.loads(meta_path.read_text(encoding="utf-8"))
+        sealed_sha = str(sidecar.get("onnx_model_sha256", ""))
+        if sealed_sha and sealed_sha != live_sha256:
+            raise RuntimeError(
+                f"ONNX binary SHA-256 mismatch for {resolved_path.name}: "
+                f"expected={sealed_sha[:16]}..., actual={live_sha256[:16]}..."
+            )
+        sealed_schema = str(sidecar.get("schema_sha256", ""))
+        if sealed_schema and sealed_schema != expected_schema:
+            raise RuntimeError(
+                f"ONNX feature schema drift detected ({FEATURE_STORE_VERSION}): "
+                f"expected={expected_schema[:16]}..., actual={sealed_schema[:16]}..."
+            )
+
+    load_start_ns = time.perf_counter_ns()
+    session = _create_pure_ort_session(resolved_path, intra_op_threads=intra_op_threads)
+    cold_load_ms = (time.perf_counter_ns() - load_start_ns) / 1_000_000.0
+
+    # Resolve input binding name cleanly and verify expected 37-column dimensionality
+    session_input_name = input_tensor_name or session.get_inputs()[0].name
+    feature_dim = len(KAGGLE_MODEL_FEATURE_ORDER)
+    dummy_legit = np.zeros((1, feature_dim), dtype=np.float32)
+    dummy_fraud = np.zeros((1, feature_dim), dtype=np.float32)
+    for col_name, fraud_direction in _GATEWAY_PCA_RISK_DIRECTIONS:
+        dummy_fraud[0, _FEATURE_INDEX[col_name]] = float(fraud_direction)
+
+    # Warm BOTH normal and fraud branch paths through all trees before routing traffic
+    warmup_start_ns = time.perf_counter_ns()
+    for step_idx in range(int(warmup_iterations)):
+        probe = dummy_legit if step_idx % 2 == 0 else dummy_fraud
+        _ = session.run(None, {session_input_name: probe})
+    warmup_total_ms = (time.perf_counter_ns() - warmup_start_ns) / 1_000_000.0
+
+    return LoadedOnnxEngine(
+        session=session,
+        model_path=resolved_path,
+        input_name=session_input_name,
+        onnx_sha256=live_sha256,
+        schema_sha256=expected_schema,
+        cold_load_ms=round(cold_load_ms, 3),
+        warmup_iterations=int(warmup_iterations),
+        warmup_total_ms=round(warmup_total_ms, 3),
+        providers=tuple(session.get_providers()),
+        model_version=model_version,
+        alias=alias,
+        mlflow_run_id=mlflow_run_id,
+    )
+
+
+def resolve_mlflow_onnx_model_path(
+    *,
+    tracking_uri: str,
+    registered_model_name: str = "novaris-fraud-xgb-onnx",
+    alias: str = "production",
+) -> Tuple[Path, str, Optional[str], Optional[str]]:
+    """Resolve `models:/<name>@<alias>` inside MLflow Registry down to local `.onnx` file.
+
+    Returns `(local_onnx_path, version_label, run_id, sealed_sha256)`.
+    Reads version tags directly via `MlflowClient` and materializes the `onnx_model`
+    artifact directory via `mlflow.artifacts.download_artifacts(...)`, handling BOTH
+    local `file:///` stores and remote MLflow Tracking artifact servers cleanly.
+    """
+    import mlflow
+    from mlflow.tracking import MlflowClient
+
+    client = MlflowClient(tracking_uri=tracking_uri)
+    mv = client.get_model_version_by_alias(registered_model_name, alias)
+    version_label = f"v{mv.version}"
+    run_id = str(mv.run_id) if mv.run_id else None
+    sealed_sha = (mv.tags or {}).get("onnx_sha256")
+
+    mlflow.set_tracking_uri(tracking_uri)
+    artifact_dir = Path(
+        mlflow.artifacts.download_artifacts(
+            artifact_uri=f"models:/{registered_model_name}@{alias}",
+            tracking_uri=tracking_uri,
+        )
+    )
+    direct_candidate = artifact_dir / "model.onnx"
+    if direct_candidate.is_file():
+        return direct_candidate, version_label, run_id, sealed_sha
+
+    onnx_files = sorted(artifact_dir.rglob("*.onnx"))
+    if not onnx_files:
+        raise FileNotFoundError(
+            f"No .onnx file materialized inside MLflow artifact URI "
+            f"models:/{registered_model_name}@{alias} (looked under {artifact_dir})"
+        )
+    return onnx_files[0], version_label, run_id, sealed_sha
 
 
 def load_verified_onnx_engine(settings: Settings) -> LoadedOnnxEngine:
@@ -243,57 +373,15 @@ def load_verified_onnx_engine(settings: Settings) -> LoadedOnnxEngine:
          initial client requests never incur cold-cache ORT execution spikes!
     """
     model_path = resolve_onnx_model_path(settings.onnx_model_path)
-    if not model_path.exists():
-        raise FileNotFoundError(f"ONNX model artifact missing at boot: {model_path}")
-
-    live_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
-    expected_schema = schema_fingerprint()
-
-    meta_path = Path(f"{model_path}.meta.json")
-    if settings.onnx_verify_sha256 and meta_path.exists():
-        sidecar = json.loads(meta_path.read_text(encoding="utf-8"))
-        sealed_sha = str(sidecar.get("onnx_model_sha256", ""))
-        if sealed_sha and sealed_sha != live_sha256:
-            raise RuntimeError(
-                f"ONNX binary SHA-256 mismatch for {model_path.name}: "
-                f"expected={sealed_sha[:16]}..., actual={live_sha256[:16]}..."
-            )
-        sealed_schema = str(sidecar.get("schema_sha256", ""))
-        if sealed_schema and sealed_schema != expected_schema:
-            raise RuntimeError(
-                f"ONNX feature schema drift detected ({FEATURE_STORE_VERSION}): "
-                f"expected={expected_schema[:16]}..., actual={sealed_schema[:16]}..."
-            )
-
-    load_start_ns = time.perf_counter_ns()
-    session = _create_pure_ort_session(model_path, intra_op_threads=settings.onnx_intra_op_threads)
-    cold_load_ms = (time.perf_counter_ns() - load_start_ns) / 1_000_000.0
-
-    # Resolve input binding name cleanly and verify expected 37-column dimensionality
-    session_input_name = settings.onnx_input_tensor_name or session.get_inputs()[0].name
-    feature_dim = len(KAGGLE_MODEL_FEATURE_ORDER)
-    dummy_legit = np.zeros((1, feature_dim), dtype=np.float32)
-    dummy_fraud = np.zeros((1, feature_dim), dtype=np.float32)
-    for col_name, fraud_direction in _GATEWAY_PCA_RISK_DIRECTIONS:
-        dummy_fraud[0, _FEATURE_INDEX[col_name]] = float(fraud_direction)
-
-    # Warm BOTH normal and fraud branch paths through all 100 trees before `/ready` returns 200 OK
-    warmup_start_ns = time.perf_counter_ns()
-    for step_idx in range(int(settings.onnx_warmup_iterations)):
-        probe = dummy_legit if step_idx % 2 == 0 else dummy_fraud
-        _ = session.run(None, {session_input_name: probe})
-    warmup_total_ms = (time.perf_counter_ns() - warmup_start_ns) / 1_000_000.0
-
-    return LoadedOnnxEngine(
-        session=session,
-        model_path=model_path,
-        input_name=session_input_name,
-        onnx_sha256=live_sha256,
-        schema_sha256=expected_schema,
-        cold_load_ms=round(cold_load_ms, 3),
-        warmup_iterations=int(settings.onnx_warmup_iterations),
-        warmup_total_ms=round(warmup_total_ms, 3),
-        providers=tuple(session.get_providers()),
+    return load_verified_onnx_engine_from_path(
+        model_path,
+        intra_op_threads=settings.onnx_intra_op_threads,
+        input_tensor_name=settings.onnx_input_tensor_name,
+        warmup_iterations=settings.onnx_warmup_iterations,
+        verify_sha256=settings.onnx_verify_sha256,
+        model_version=None,
+        alias="production",
+        mlflow_run_id=None,
     )
 
 
@@ -489,7 +577,7 @@ def score_request_via_onnx(
         decision=decision,
         fallback_used=False,
         source="ml-onnx-model",
-        model_version=settings.service_version,
+        model_version=engine.model_version or settings.service_version,
         inference_ms=round(ort_ms, 4),
         **shap_kwargs,
     )

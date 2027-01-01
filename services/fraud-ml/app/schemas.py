@@ -73,6 +73,8 @@ class RootServiceInfoResponse(BaseModel):
             "/v1/features/{account_id}",
             "/v1/feast/status",
             "/v1/feast/online-features",
+            "/v1/models/active",
+            "/v1/models/reload",
             "/docs",
         ]
     )
@@ -112,6 +114,9 @@ class ReadyResponse(BaseModel):
     shap_loaded: bool = Field(default=False, examples=[True])
     # Day 51 readiness flag confirming Feast Registry & Online Store are wired cleanly
     feast_loaded: bool = Field(default=False, examples=[True])
+    # Day 69 hot-reload provenance confirming active version + zero-downtime swap counter
+    active_model_version: Optional[str] = Field(default=None, examples=["0.2.2-day50"])
+    reload_count: int = Field(default=0, examples=[0])
 
 
 class FraudScoreRequest(BaseModel):
@@ -704,3 +709,101 @@ class ThresholdEvaluateResponse(BaseModel):
     approve_upper_threshold: float
     decline_lower_threshold: float
     matches_blueprint_spec: bool
+
+
+# ==============================================================================
+# DAY 69 — ZERO-DOWNTIME LIVE MODEL HOT-RELOAD & PROVENANCE CONTRACTS
+# ==============================================================================
+
+
+class ActiveModelStatusResponse(BaseModel):
+    """Live deployed ONNX model provenance exposed by `GET /v1/models/active`.
+
+    Allows Airflow integration DAGs, the Go Gateway, and CI smoke tests to
+    prove mathematically (via SHA-256 + MLflow version/run_id) which model binary
+    is currently serving `/v1/score` without restarting the container!
+    """
+
+    service: str
+    model_mode: str
+    active_model_version: str
+    active_alias: Optional[str] = None
+    registered_model_name: str
+    onnx_model_path: str
+    onnx_sha256: str
+    onnx_sha256_prefix: str
+    schema_sha256_prefix: str
+    mlflow_run_id: Optional[str] = None
+    reload_count: int = 0
+    last_reloaded_at_utc: Optional[str] = None
+    ready: bool = True
+
+
+class ModelReloadRequest(BaseModel):
+    """Request payload accepted by `POST /v1/models/reload` (`Day 69`).
+
+    Supports two clean resolution modes:
+      1. **Direct Artifact Mode (`onnx_path`):** Load and pre-warm a certified local
+         `.onnx` artifact path directly.
+      2. **MLflow Model Registry Mode (`mlflow_tracking_uri` + `alias`):** Query
+         `models:/<registered_model_name>@<alias>` (default `@production`), verify
+         the sealed `onnx_sha256` tag, download/locate the `.onnx` artifact, pre-warm
+         both normal/fraud decision branches in C++ ORT, and atomically swap.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    onnx_path: Optional[str] = Field(
+        default=None,
+        description="Explicit path to a verified .onnx binary on disk.",
+    )
+    mlflow_tracking_uri: Optional[str] = Field(
+        default=None,
+        description="MLflow Tracking URI used to resolve models:/<name>@<alias>.",
+    )
+    registered_model_name: str = Field(
+        default="novaris-fraud-xgb-onnx",
+        min_length=1,
+        description="MLflow RegisteredModel container name.",
+    )
+    alias: str = Field(
+        default="production",
+        min_length=1,
+        description="Target MLflow Model Registry alias to deploy (e.g. `production`).",
+    )
+    model_version_label: Optional[str] = Field(
+        default=None,
+        description="Optional explicit version string recorded on `/v1/score` responses.",
+    )
+    run_id: Optional[str] = Field(
+        default=None,
+        description="Optional MLflow Run ID recorded cleanly on active provenance.",
+    )
+    verify_sha256: bool = Field(
+        default=True,
+        description="Fail closed if sidecar `.onnx.meta.json` or MLflow `onnx_sha256` drifts.",
+    )
+    expected_sha256: Optional[str] = Field(
+        default=None,
+        description="Optional caller-supplied SHA-256 hex digest required before swap.",
+    )
+
+
+class ModelReloadResponse(BaseModel):
+    """Atomic deployment receipt emitted by `POST /v1/models/reload` (`Day 69`)."""
+
+    status: str = Field(..., examples=["RELOADED"])
+    previous_model_version: str
+    previous_onnx_sha256: str
+    active_model_version: str
+    active_alias: Optional[str] = None
+    active_onnx_path: str
+    active_onnx_sha256: str
+    active_onnx_sha256_prefix: str
+    schema_sha256_prefix: str
+    mlflow_run_id: Optional[str] = None
+    cold_load_ms: float
+    warmup_total_ms: float
+    swap_total_ms: float
+    reload_count: int
+    reloaded_at_utc: str

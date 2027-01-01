@@ -1,0 +1,179 @@
+# ==============================================================================
+# NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
+# MODULE 5: MLOPS & FRONTEND CONSOLE (Phase 5, Day 69: MLOps Integration)
+# FILE: services/fraud-ml/tests/test_day69_mlops_integration.py
+# PURPOSE: Zero-Downtime Hot-Reload, Fail-Closed SHA-256 Guardrails & Full E2E
+#          Drift -> Retrain -> MLflow Promote -> Live Score Integration Suite
+# ==============================================================================
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+from fastapi.testclient import TestClient
+import pytest
+
+from app.config import Settings
+from app.main import create_app
+from app.mlflow_registry import log_and_register_onnx_run
+from app.mlops_loop import run_day69_full_mlops_loop
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+BASELINE_ONNX = REPO_ROOT / "services" / "fraud-ml" / "models" / "xgb_fraud_baseline_v1.onnx"
+
+
+def _sample_score_payload(tx_id: str = "tx-d69-test-01") -> dict:
+    """Build deterministic Day 69 test payload cleanly without network dependencies."""
+    vec = [0.0] * 37
+    vec[4] = 4.100098
+    vec[10] = -4.466284
+    vec[12] = -5.437354
+    vec[14] = -6.590550
+    vec[17] = -5.157596
+    vec[29] = 499.0
+    return {
+        "transaction_id": tx_id,
+        "account_id": "acc-d69-test-01",
+        "amount_cents": 49900,
+        "currency": "USD",
+        "velocity_5m": 4,
+        "velocity_1h": 9,
+        "device_trust": "unknown",
+        "features": vec,
+    }
+
+
+def test_day69_active_model_status_and_score_headers() -> None:
+    """Verify baseline boot exposes `/v1/models/active` and SHA-256 headers on `/v1/score`."""
+    app = create_app(custom_settings=Settings(shap_enabled=False, feast_enabled=False))
+    with TestClient(app) as client:
+        r_ready = client.get("/ready")
+        assert r_ready.status_code == 200
+        assert r_ready.json()["reload_count"] == 0
+
+        r_active = client.get("/v1/models/active")
+        assert r_active.status_code == 200
+        active = r_active.json()
+        assert active["ready"] is True
+        assert active["reload_count"] == 0
+        assert len(active["onnx_sha256"]) == 64
+
+        r_score = client.post("/v1/score", json=_sample_score_payload())
+        assert r_score.status_code == 200
+        assert r_score.headers["x-model-sha256"] == active["onnx_sha256_prefix"]
+        assert r_score.headers["x-model-version"] == r_score.json()["model_version"]
+
+
+def test_day69_reload_fails_closed_preserving_active_session(tmp_path: Path) -> None:
+    """Corrupt SHA-256 or missing path must abort cleanly with 404/409 without downtime."""
+    app = create_app(custom_settings=Settings(shap_enabled=False, feast_enabled=False))
+    with TestClient(app) as client:
+        baseline_sha = client.get("/v1/models/active").json()["onnx_sha256"]
+
+        # 1. Missing both `onnx_path` and `mlflow_tracking_uri` -> 422
+        r_empty = client.post("/v1/models/reload", json={})
+        assert r_empty.status_code == 422
+
+        # 2. Non-existent ONNX path -> 404
+        r_missing = client.post(
+            "/v1/models/reload",
+            json={"onnx_path": str(tmp_path / "does_not_exist.onnx")},
+        )
+        assert r_missing.status_code == 404
+
+        # 3. Mismatched `expected_sha256` -> 409 Conflict, active session intact!
+        r_bad_sha = client.post(
+            "/v1/models/reload",
+            json={
+                "onnx_path": str(BASELINE_ONNX),
+                "expected_sha256": "0" * 64,
+                "verify_sha256": True,
+            },
+        )
+        assert r_bad_sha.status_code == 409
+
+        assert client.get("/ready").status_code == 200
+        assert client.get("/v1/models/active").json()["onnx_sha256"] == baseline_sha
+        assert client.get("/v1/models/active").json()["reload_count"] == 0
+
+
+def test_day69_mlflow_alias_hot_reload_updates_live_service(tmp_path: Path) -> None:
+    """Hot-reload directly from isolated MLflow `@production` alias into live FastAPI app."""
+    mlflow_db = tmp_path / "mlflow.db"
+    tracking_uri = f"sqlite:///{mlflow_db.resolve().as_posix()}"
+    artifacts_dir = tmp_path / "artifacts"
+
+    staged_onnx = tmp_path / "candidate_v2.onnx"
+    shutil.copy2(BASELINE_ONNX, staged_onnx)
+    baseline_sha = hashlib.sha256(staged_onnx.read_bytes()).hexdigest()
+
+    _, ver = log_and_register_onnx_run(
+        tracking_uri=tracking_uri,
+        artifacts_dir=artifacts_dir,
+        experiment_name="novaris-day69-unit",
+        registered_model_name="novaris-unit-model",
+        run_name="unit_candidate",
+        onnx_path=staged_onnx,
+        params={"test": "1"},
+        metrics={"pr_auc": 0.85, "expected_calibration_error": 0.0002},
+        tags={"day": "69", "parity_passed": "true"},
+        extra_artifact_paths=[],
+        alias="production",
+        version_description="Day 69 unit hot-reload check",
+    )
+
+    app = create_app(custom_settings=Settings(shap_enabled=False, feast_enabled=False))
+    with TestClient(app) as client:
+        r_rel = client.post(
+            "/v1/models/reload",
+            json={
+                "mlflow_tracking_uri": tracking_uri,
+                "registered_model_name": "novaris-unit-model",
+                "alias": "production",
+                "verify_sha256": True,
+            },
+        )
+        assert r_rel.status_code == 200
+        body = r_rel.json()
+        assert body["status"] == "RELOADED"
+        assert body["active_model_version"] == f"v{ver}"
+        assert body["active_onnx_sha256"] == baseline_sha
+        assert body["reload_count"] == 1
+
+        r_score = client.post("/v1/score", json=_sample_score_payload("tx-d69-unit-reloaded"))
+        assert r_score.status_code == 200
+        assert r_score.json()["model_version"] == f"v{ver}"
+        assert r_score.headers["x-model-version"] == f"v{ver}"
+
+
+def test_day69_end_to_end_closed_loop_reaches_live_scoring(tmp_path: Path) -> None:
+    """Prove Drift -> Retrain -> MLflow Promote -> Hot-Reload -> Score -> Rollback E2E."""
+    receipt_path = tmp_path / "day69_mlops_integration_report.json"
+    rep = run_day69_full_mlops_loop(
+        repo_root=REPO_ROOT,
+        dag_id="novaris_day69_pytest_e2e",
+        run_id="manual__pytest_day69",
+        sample_size=2500,
+        n_estimators=60,
+        work_dir=tmp_path / "sandbox",
+        report_out_path=receipt_path,
+    )
+
+    assert rep.status == "MLOPS_INTEGRATION_VERIFIED"
+    assert rep.new_model_reached_scoring_service is True
+    assert rep.zero_downtime_verified is True
+    assert rep.rollback_restore_verified is True
+    assert rep.drift_retraining_recommended is True
+    assert rep.mlflow_promoted_version > rep.mlflow_champion_version
+    assert rep.baseline_onnx_sha256 != rep.promoted_onnx_sha256
+    assert rep.live_after_version == f"v{rep.mlflow_promoted_version}"
+    assert rep.live_after_sha256_prefix == rep.promoted_onnx_sha256[:16]
+    assert len(rep.scoring_probes) == 3
+    assert all(p.sha256_switched and p.within_sla_12ms for p in rep.scoring_probes)
+    assert receipt_path.is_file()
+    persisted = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert persisted["outcome_certified"] == "New model version reaches scoring service."
