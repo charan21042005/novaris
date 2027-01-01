@@ -252,3 +252,61 @@ func TestInspectDriftMonitorStatus_ReadsRealEvidentlyReceipt(t *testing.T) {
 		t.Fatalf("unexpected decoded drift monitor status: %+v", out)
 	}
 }
+
+func TestInspectIntegrationStatus_HonestUnrunWhenEmpty(t *testing.T) {
+	tmp := t.TempDir()
+	snap := InspectIntegrationStatus(tmp)
+	if snap.ReportPresent || snap.DagFilePresent {
+		t.Fatalf("expected false presence flags in empty tempdir, got %+v", snap)
+	}
+	if snap.Status != "UNRUN" {
+		t.Fatalf("expected Status=UNRUN, got %s", snap.Status)
+	}
+	if len(snap.ScoringProbes) != 0 || len(snap.StageTimings) != 0 || len(snap.Tasks) != 0 {
+		t.Fatalf("expected preinitialized non-nil empty slices, got %+v", snap)
+	}
+}
+
+func TestInspectIntegrationStatus_ReadsRealClosedLoopReceipt(t *testing.T) {
+	tmp := t.TempDir()
+	dagDir := filepath.Join(tmp, "services", "mlops", "airflow", "dags")
+	repDir := filepath.Join(tmp, "services", "mlops", "reports")
+	for _, d := range []string{dagDir, repDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dagDir, "day69_novaris_mlops_integration_dag.py"), []byte("# dag"), 0o644)
+
+	sample := map[string]interface{}{
+		"day":                                69,
+		"dag_id":                             "novaris_day69_e2e_mlops_loop",
+		"status":                             "MLOPS_INTEGRATION_VERIFIED",
+		"new_model_reached_scoring_service":  true,
+		"zero_downtime_verified":             true,
+		"rollback_restore_verified":          true,
+		"mlflow_promoted_version":            2,
+		"live_after_version":                 "v2",
+		"live_after_sha256_prefix":           "742e5ac2b6a27f74",
+		"live_reload_count":                  3,
+		"outcome_certified":                  "New model version reaches scoring service.",
+	}
+	raw, _ := json.Marshal(sample)
+	if err := os.WriteFile(filepath.Join(repDir, "day69_mlops_integration_report.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h := NewIntegrationHandler(tmp)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/mlops/integration/status", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	var out IntegrationLoopSnapshot
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.ReportPresent || !out.DagFilePresent || !out.NewModelReachedScoringService || out.LiveAfterVersion != "v2" {
+		t.Fatalf("unexpected decoded integration status: %+v", out)
+	}
+}

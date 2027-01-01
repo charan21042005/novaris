@@ -1153,12 +1153,13 @@ func SetupServerMux(cfg Config, dbConn *sql.DB, bucketStore *ratelimit.BucketSto
 	mux.HandleFunc("/v1/checkout/presets", checkoutPresetsHandler())
 	mux.HandleFunc("/v1/checkout/simulate", checkoutSimulateHandler(fullPipeline))
 
-	// 2f. Day 65-68 Closed-Loop MLOps, Airflow Schedule, MLflow Registry & Evidently Drift Routes:
+	// 2f. Day 65-69 Closed-Loop MLOps, Airflow Schedule, MLflow Registry, Drift & E2E Integration Routes:
 	repoRoot := mlops.ResolveRepoRootFromWD()
 	mux.HandleFunc("/v1/mlops/airflow/status", mlops.NewAirflowStatusHandler(repoRoot))
 	mux.HandleFunc("/v1/mlops/retraining/status", mlops.NewRetrainingStatusHandler(repoRoot))
 	mux.HandleFunc("/v1/mlops/mlflow/registry", mlops.NewMLflowRegistryHandler(repoRoot))
 	mux.HandleFunc("/v1/mlops/drift/status", mlops.NewDriftMonitorHandler(repoRoot))
+	mux.HandleFunc("/v1/mlops/integration/status", mlops.NewIntegrationHandler(repoRoot))
 
 	return loggingMiddleware(mux)
 }
