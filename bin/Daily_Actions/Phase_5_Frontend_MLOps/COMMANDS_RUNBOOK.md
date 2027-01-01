@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Runbook-Phase_5_Frontend_%2B_MLOps-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Runbook" />
   <img src="https://img.shields.io/badge/Days-57_to_70_(Progressive_Living_Doc)-7C4DFF?style=flat-square&logo=target&logoColor=white" alt="Days" />
   <img src="https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_WS_%7C_ECharts_%7C_Airflow_%7C_MLflow_%7C_Evidently-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Stack" />
-  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_62_Week_9_Verified_%7C_Day_63_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
+  <img src="https://img.shields.io/badge/Status-ACTIVE_(Day_69_E2E_MLOps_Verified_%7C_Day_70_Next)-00E676?style=flat-square&logo=apacheecharts&logoColor=white" alt="Active" />
   <img src="https://img.shields.io/badge/Shell-PowerShell_%26_Bash-7C4DFF?style=flat-square&logo=powershell&logoColor=white" alt="Shell" />
 </p>
 
@@ -1927,8 +1927,8 @@ git log -n 10 --oneline
 
 ## 13. Day 69 — Full MLOps Integration (`Retrain -> Register -> Deploy Loop`) `[VERIFIED]`
 
-### 13.1 Fraud-ML Hot-Reload & End-to-End Integration Pytest Suite
 ```powershell
+# 13.1 Verify full Day 48, 66, 67, 68, & 69 Fraud-ML regression + hot-reload guardrails (18/18 PASS):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 .\.venv\Scripts\python.exe -m pytest -v `
   tests/test_day48_serving.py `
@@ -1936,63 +1936,98 @@ Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\se
   tests/test_day67_mlflow_registry.py `
   tests/test_day68_drift_monitor.py `
   tests/test_day69_mlops_integration.py
-```
 
-### 13.2 Execute Full 5-Stage Closed-Loop Integration CLI (`Drift -> Retrain -> MLflow -> Live Reload -> Rollback`)
-```powershell
-Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-.\.venv\Scripts\python.exe -m app.cli_mlops_loop --run-id "manual__day69_cli" --sample-size 4000 --n-estimators 120
-Get-Content ..\mlops\reports\day69_mlops_integration_report.json | ConvertFrom-Json | Select-Object status, new_model_reached_scoring_service, zero_downtime_verified, rollback_restore_verified, live_before_version, live_after_version, live_after_sha256_prefix, live_swap_ms
-```
+# 13.2 Execute full 5-stage E2E integration CLI (Drift -> Retrain -> MLflow -> Live Hot-Reload -> Rollback):
+.\.venv\Scripts\python.exe -m app.cli_mlops_loop --dag-id "novaris_day69_e2e_mlops_loop" --run-id "manual__day69_runbook" --sample-size 4000 --n-estimators 120
 
-### 13.3 Live FastAPI Zero-Downtime Hot-Reload HTTP Endpoints (`:8090`)
-```powershell
-# Inspect current deployed ONNX binary & SHA-256 prefix
-Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/active" -Method Get
+# 13.3 Inspect atomic Day 69 JSON receipt verifying live version transition, swap ms & SHA-256 switch:
+Get-Content "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops\reports\day69_mlops_integration_report.json" | ConvertFrom-Json | Select-Object status, new_model_reached_scoring_service, zero_downtime_verified, rollback_restore_verified, live_before_version, live_after_version, live_after_sha256_prefix, live_swap_ms
 
-# Atomically reload promoted candidate ONNX binary off-event-loop without restarting uvicorn
+# 13.4 Live FastAPI Zero-Downtime Hot-Reload HTTP probes (`:8090` active ONNX model):
+Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/active" -Method Get | ConvertTo-Json -Depth 3
 Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/reload" -Method Post -ContentType "application/json" -Body (@{
-  onnx_path = "models/xgb_fraud_candidate_day66.onnx"
+  onnx_path           = "models/xgb_fraud_candidate_day66.onnx"
   model_version_label = "v2"
-  alias = "production"
-  verify_sha256 = $true
+  alias               = "production"
+  verify_sha256       = $true
 } | ConvertTo-Json)
-```
 
-### 13.4 WSL2 Apache Airflow `2.10.4` DagBag & 5-Stage `dags test` (`novaris_day69_e2e_mlops_loop`)
-```bash
+# 13.5 Verify fail-closed HTTP 409 SHA-256 preflight rejection preserves healthy active engine:
+try {
+  Invoke-RestMethod -Uri "http://127.0.0.1:8090/v1/models/reload" -Method Post -ContentType "application/json" -Body (@{
+    onnx_path       = "models/xgb_fraud_baseline_v1.onnx"
+    expected_sha256 = ("0" * 64)
+    verify_sha256   = $true
+  } | ConvertTo-Json)
+} catch { Write-Host "Fail-Closed Guard Status:" $_.Exception.Response.StatusCode.Value__ }
+
+# 13.6 Run WSL2 Apache Airflow 2.10.4 DagBag & Day 65–69 full pytest suite (27/27 PASS):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v `
+  "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/test_day69_integration_dags.py"
+
+# 13.7 Execute genuine 5-stage Apache Airflow `dags test` via isolated Ext4 /tmp SQLite DB:
+@'
+set -euo pipefail
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
 export AIRFLOW_HOME="/tmp/novaris_airflow_d69_home"
 export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
 export AIRFLOW__CORE__LOAD_EXAMPLES="False"
 export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d69_home/airflow.db"
 mkdir -p "$AIRFLOW_HOME"
-~/.venvs/novaris-airflow/bin/pytest -v \
-  "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/test_day69_integration_dags.py"
-~/.venvs/novaris-airflow/bin/airflow db migrate
-~/.venvs/novaris-airflow/bin/airflow dags test novaris_day69_e2e_mlops_loop 2027-01-01
-```
+airflow db migrate >/dev/null
+airflow dags test novaris_day69_e2e_mlops_loop 2027-01-01
+'@ | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
 
-### 13.5 Go Gateway (`GET /v1/mlops/integration/status`) & Frontend Verification (`191.57 kB` Lock)
-```powershell
+# 13.8 Execute Go Gateway go vet, internal/mlops (10/10), & TestDay65..69 route checks (5/5):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go vet ./...
 go test -v -count=1 ./internal/mlops
 go test -v -count=1 -run "TestDay6(5|6|7|8|9)" .
 
+# 13.9 Run React 19 strict TS check, Vitest (37/37), & Vite zero-bloat bundle check (191.57 kB gzip):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
 npm run typecheck; npm run test; npm run build
-```
+Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
 
-### 13.6 One-Command 5-Stage Cross-Platform Certification Harness (`verify_day69_mlops_loop`)
-```powershell
+# 13.10 Probe live Go Gateway Day 69 read-only integration route + POST 405 guard:
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/integration/status" -Method Get | ConvertTo-Json -Depth 4
+try { Invoke-WebRequest -Uri "http://127.0.0.1:8080/v1/mlops/integration/status" -Method Post } catch { Write-Host "POST Guard:" $_.Exception.Response.StatusCode.Value__ }
+
+# 13.11 Execute full 5-stage cross-OS certification verifier (`DAY_69_MLOPS_INTEGRATION_VERIFIED`):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day69_mlops_loop.ps1
-# Expected final line: DAY_69_MLOPS_INTEGRATION_VERIFIED
-```
 
-### 13.7 Executed Jupyter Notebook Regeneration (`24` Cells / `18` Multi-Panel PNGs / `54` Visuals)
-```powershell
+# 13.12 Execute & inspect Day 69 Jupyter Visualization Notebook (24 cells, 18 multi-panel PNGs / 54 charts, 0 errors):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
-jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=300 .\notebooks\day69_mlops_integration_e2e.ipynb
+& "C:\Users\Tokachichu SriCharan\AppData\Local\Programs\Python\Python310\Scripts\jupyter.exe" nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=300 .\notebooks\day69_mlops_integration_e2e.ipynb
+.\.venv\Scripts\python.exe -c "import json; nb=json.load(open('notebooks/day69_mlops_integration_e2e.ipynb', encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); errs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'); print(f'D69_CELLS={len(nb[\"cells\"])} D69_PNGS={pngs} D69_ERRS={errs}')"
+
+# 13.13 Run full Day 69 comment-density audit & view clean progressive commit history:
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+$d69Files = @(
+  'services/fraud-ml/app/mlops_loop.py',
+  'services/fraud-ml/app/cli_mlops_loop.py',
+  'services/fraud-ml/app/onnx_serving.py',
+  'services/fraud-ml/app/main.py',
+  'services/fraud-ml/app/schemas.py',
+  'services/fraud-ml/tests/test_day69_mlops_integration.py',
+  'services/mlops/airflow/dags/day69_novaris_mlops_integration_dag.py',
+  'services/mlops/airflow/tests/test_day69_integration_dags.py',
+  'services/gateway/internal/mlops/status.go',
+  'services/gateway/internal/mlops/status_test.go',
+  'services/gateway/mlops_day69_test.go',
+  'frontend/src/components/MlopsConsolePane.tsx',
+  'frontend/tests/mlops.test.tsx',
+  'scripts/mlops/verify_day69_mlops_loop.ps1',
+  'scripts/mlops/verify_day69_mlops_loop.sh'
+)
+foreach ($f in $d69Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*|""")' }).Count
+  "{0,-68} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+git log -n 10 --oneline
 ```
 
 ---
