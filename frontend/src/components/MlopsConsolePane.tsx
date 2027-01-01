@@ -47,10 +47,15 @@ import {
 import {
   useMlopsAirflowStatusQuery,
   useMlopsDriftStatusQuery,
+  useMlopsIntegrationStatusQuery,
   useMlopsRegistryStatusQuery,
   useMlopsRetrainingStatusQuery,
 } from '@/hooks/useNovarisQueries';
-import type { DriftFeatureMetric, MlflowVersionEntry } from '@/lib/novarisApi';
+import type {
+  DriftFeatureMetric,
+  IntegrationStageTiming,
+  MlflowVersionEntry,
+} from '@/lib/novarisApi';
 import { cn } from '@/lib/utils';
 import type { ShellEnvironmentConfig, ShellViewMode } from '@/types/shell';
 
@@ -197,21 +202,63 @@ function buildDriftPsiComparisonOption(
   };
 }
 
+// buildIntegrationStageChartOption charts stage-by-stage latency across Day 69's
+// 5 closed-loop phases (Drift -> Retrain -> MLflow -> Live Hot-Reload -> Rollback)
+// reusing pre-registered `BarChart` (`+0 kB` vendor bundle bloat!).
+function buildIntegrationStageChartOption(
+  stages: ReadonlyArray<IntegrationStageTiming>,
+): NovarisChartOption {
+  const shortLabels = stages.map((s, i) => `S${i + 1}: ${s.stageId.replace(/^stage_\d+_/, '')}`);
+  const palette = ['#A855F7', '#00E5FF', '#3B82F6', '#10B981', '#F59E0B'];
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 16, right: 20, top: 24, bottom: 24, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: shortLabels,
+      axisLabel: { color: '#CBD5E1', fontSize: 10 },
+    },
+    yAxis: {
+      type: 'value',
+      name: 'ms',
+      nameTextStyle: { color: '#94A3B8', fontSize: 10 },
+      axisLabel: { color: '#94A3B8', fontSize: 10 },
+      splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.14)' } },
+    },
+    series: [
+      {
+        name: 'Stage Duration (ms)',
+        type: 'bar',
+        data: stages.map((s, idx) => ({
+          value: Number(s.durationMs.toFixed(2)),
+          itemStyle: {
+            color: palette[idx % palette.length],
+            borderRadius: [4, 4, 0, 0],
+          },
+        })),
+      },
+    ],
+  };
+}
+
 /**
- * Days 65–68 Apache Airflow, Nightly Retraining, MLflow Registry & Evidently AI Drift Console.
+ * Days 65–69 Apache Airflow, Nightly Retraining, MLflow Registry, Evidently AI Drift & E2E Loop Console.
  */
 export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
-  // Execute all 4 MLOps telemetry probes concurrently via isolated TanStack Query cache keys
+  // Execute all 5 MLOps telemetry probes concurrently via isolated TanStack Query cache keys
   // (`retry: 0` guarantees offline Gateway banners render instantaneously without stalling):
   const airflowQuery = useMlopsAirflowStatusQuery(env);
   const retrainQuery = useMlopsRetrainingStatusQuery(env);
   const mlflowQuery = useMlopsRegistryStatusQuery(env);
   const driftQuery = useMlopsDriftStatusQuery(env);
+  const integrationQuery = useMlopsIntegrationStatusQuery(env);
 
   const data = airflowQuery.data;
   const rData = retrainQuery.data;
   const mData = mlflowQuery.data;
   const dData = driftQuery.data;
+  const iData = integrationQuery.data;
 
   // Compute accessible Day 65 Airflow status polarity:
   const isScheduled = data?.status === 'HEALTHY_SCHEDULED';
@@ -245,17 +292,27 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       ? 'emerald'
       : 'amber';
 
-  // Unified manual sync button revalidates Day 65 Airflow, Day 66 Retraining, Day 67 MLflow & Day 68 Drift:
+  // Compute accessible Day 69 End-to-End Integration Loop status polarity:
+  const isIntegrationReady = iData?.status === 'MLOPS_INTEGRATION_VERIFIED';
+  const integrationVariant = integrationQuery.isError
+    ? 'destructive'
+    : isIntegrationReady
+      ? 'emerald'
+      : 'amber';
+
+  // Unified manual sync button revalidates Day 65 Airflow, Day 66 Retraining, Day 67 MLflow, Day 68 Drift & Day 69 Loop:
   const isSyncing =
     airflowQuery.isFetching ||
     retrainQuery.isFetching ||
     mlflowQuery.isFetching ||
-    driftQuery.isFetching;
+    driftQuery.isFetching ||
+    integrationQuery.isFetching;
   const handleSyncAll = () => {
     void airflowQuery.refetch();
     void retrainQuery.refetch();
     void mlflowQuery.refetch();
     void driftQuery.refetch();
+    void integrationQuery.refetch();
   };
 
   const candPrAuc = rData?.candidateMetrics?.pr_auc;
@@ -349,7 +406,8 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
       {(airflowQuery.isError ||
         retrainQuery.isError ||
         mlflowQuery.isError ||
-        driftQuery.isError) && (
+        driftQuery.isError ||
+        integrationQuery.isError) && (
         <div
           role="alert"
           data-testid="airflow-offline-alert"
@@ -358,6 +416,148 @@ export function MlopsConsolePane({ env, onNavigate }: MlopsConsolePaneProps) {
           Unable to read live Airflow receipts (`{airflowQuery.error instanceof Error ? airflowQuery.error.message : 'unreachable'}`). Start Go Gateway `:8080` + run Airflow scheduler cleanly (Zero Mock Data).
         </div>
       )}
+
+      {/* Day 69 End-to-End Closed-Loop MLOps Integration Verification Panel */}
+      <Card className="border-cyan-500/30 shadow-md" data-testid="integration-loop-card">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="cyan">Day 69 • E2E Closed-Loop Integration</Badge>
+              <Badge variant={integrationVariant} data-testid="integration-status-badge">
+                <ShieldCheck className="h-3 w-3" />
+                {integrationQuery.isLoading
+                  ? 'VERIFYING FULL LOOP...'
+                  : integrationQuery.isError
+                    ? 'GATEWAY OFFLINE'
+                    : (iData?.status ?? 'UNRUN')}
+              </Badge>
+              {iData?.newModelReachedScoringService && (
+                <Badge variant="emerald" data-testid="integration-reached-badge">
+                  New Model Reached Live Scoring
+                </Badge>
+              )}
+              {iData?.zeroDowntimeVerified && (
+                <Badge variant="emerald">Zero Downtime Swap</Badge>
+              )}
+            </div>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {iData?.schedule ? `cron ${iData.schedule} • ${iData.mlflowRegisteredModel}` : 'Zero Mock Data'}
+            </span>
+          </div>
+          <CardTitle className="mt-1 flex items-center gap-2 text-lg">
+            <GitBranch className="h-4 w-4 text-cyan-400" />
+            Retrain -&gt; MLflow Promote -&gt; Live ONNX Hot-Reload Verification (`{iData?.dagId ?? 'novaris_day69_e2e_mlops_loop'}`)
+          </CardTitle>
+          <CardDescription>
+            Proves Drift Trigger -&gt; Nightly XGBoost Retrain -&gt; MLflow @production Promotion -&gt; Live `/v1/models/reload` -&gt; Sub-12ms `/v1/score` SHA-256 Switch -&gt; Rollback Safety End-to-End.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-muted/30 p-3">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Live Scoring Transition
+              </span>
+              <span
+                className="mt-1 block truncate font-mono text-sm font-bold text-emerald-400"
+                data-testid="integration-live-transition"
+              >
+                {iData?.liveBeforeVersion || 'UNRUN'} -&gt; {iData?.liveAfterVersion || 'n/a'}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                sha: {iData?.liveAfterSha256Prefix || 'n/a'}
+              </span>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/30 p-3">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Atomic Hot-Reload Latency
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-cyan-400"
+                data-testid="integration-swap-ms"
+              >
+                {iData ? `${iData.liveSwapMs.toFixed(2)} ms` : '0.00 ms'}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                reloads executed: {iData?.liveReloadCount ?? 0}
+              </span>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/30 p-3">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Live Probes Switched (&lt;12ms)
+              </span>
+              <span
+                className="mt-1 block font-mono text-lg font-bold tabular-nums text-foreground"
+                data-testid="integration-probes-switched"
+              >
+                {iData
+                  ? `${iData.scoringProbes.filter((p) => p.sha256Switched).length} / ${iData.scoringProbes.length}`
+                  : '0 / 0'}
+              </span>
+            </div>
+            <div className="rounded-xl border border-border bg-muted/30 p-3">
+              <span className="block font-mono text-[10px] uppercase text-muted-foreground">
+                Rollback / Restore Guard
+              </span>
+              <span
+                className="mt-1 block font-mono text-sm font-bold text-primary"
+                data-testid="integration-rollback-proof"
+              >
+                {iData?.rollbackVerifiedVersion || 'n/a'} -&gt; {iData?.restoredFinalVersion || 'n/a'}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {iData?.rollbackRestoreVerified ? 'BI-DIRECTIONAL PASS' : 'PENDING'}
+              </span>
+            </div>
+          </div>
+
+          {iData && iData.stageTimings.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              <div className="rounded-xl border border-border bg-background/60 p-3">
+                <span className="mb-1 block font-mono text-[11px] font-semibold uppercase text-muted-foreground">
+                  Stage-by-Stage Closed-Loop Integration Execution Time (`ms`)
+                </span>
+                <EChartCanvas
+                  option={buildIntegrationStageChartOption(iData.stageTimings)}
+                  heightPx={205}
+                  testId="integration-stage-chart"
+                  ariaLabel="Day 69 Closed-Loop Stage Latency Chart"
+                />
+              </div>
+
+              {iData.scoringProbes.length > 0 && (
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                  {iData.scoringProbes.map((probe) => (
+                    <div
+                      key={probe.transactionId}
+                      data-testid={`integration-probe-${probe.probeName}`}
+                      className="rounded-xl border border-border bg-muted/20 p-2.5 font-mono text-[11px]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-foreground">{probe.probeName}</span>
+                        <Badge variant={probe.sha256Switched ? 'emerald' : 'destructive'}>
+                          {probe.sha256Switched ? 'SHA SWITCHED' : 'STALE'}
+                        </Badge>
+                      </div>
+                      <div className="mt-1 text-[10px] text-muted-foreground">
+                        before: {probe.beforeVersion} ({probe.beforeSha256Prefix.slice(0, 8)}…) • {probe.beforeRiskScore.toFixed(2)}%
+                      </div>
+                      <div className="text-[10px] text-emerald-400">
+                        after: {probe.afterVersion} ({probe.afterSha256Prefix.slice(0, 8)}…) • {probe.afterRiskScore.toFixed(2)}% • {probe.afterInferenceMs.toFixed(2)}ms
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="font-mono text-xs text-muted-foreground" data-testid="integration-empty-state">
+              No Day 69 E2E integration receipt recorded yet (`services/mlops/reports/day69_mlops_integration_report.json`). Run `verify_day69_mlops_loop.ps1`.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Day 66 Nightly Closed-Loop Retraining DAG Panel */}
       <Card className="border-emerald-500/25 shadow-md" data-testid="retraining-dag-card">

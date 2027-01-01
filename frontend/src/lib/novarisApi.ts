@@ -249,6 +249,70 @@ export interface MlflowRegistrySnapshot {
   readonly outcomeCertified: string;
 }
 
+export interface IntegrationScoreProbe {
+  readonly probeName: string;
+  readonly transactionId: string;
+  readonly beforeVersion: string;
+  readonly beforeSha256Prefix: string;
+  readonly beforeRiskScore: number;
+  readonly beforeDecision: string;
+  readonly beforeInferenceMs: number;
+  readonly afterVersion: string;
+  readonly afterSha256Prefix: string;
+  readonly afterRiskScore: number;
+  readonly afterDecision: string;
+  readonly afterInferenceMs: number;
+  readonly sha256Switched: boolean;
+  readonly withinSla12ms: boolean;
+}
+
+export interface IntegrationStageTiming {
+  readonly stageId: string;
+  readonly stageName: string;
+  readonly status: string;
+  readonly durationMs: number;
+  readonly summary: string;
+}
+
+export interface IntegrationLoopSnapshot {
+  readonly day: number;
+  readonly dagId: string;
+  readonly schedule: string;
+  readonly runId: string;
+  readonly status: string;
+  readonly generatedAtUtc: string;
+  readonly updatedAtUtc: string;
+  readonly reportPresent: boolean;
+  readonly dagFilePresent: boolean;
+  readonly totalLoopMs: number;
+  readonly newModelReachedScoringService: boolean;
+  readonly zeroDowntimeVerified: boolean;
+  readonly rollbackRestoreVerified: boolean;
+  readonly driftRetrainingRecommended: boolean;
+  readonly driftMaxPsi: number;
+  readonly retrainVerifiedLabelsUsed: number;
+  readonly retrainCandidatePrAuc: number;
+  readonly retrainCandidateEce: number;
+  readonly onnxParityMaxDiff: number;
+  readonly mlflowRegisteredModel: string;
+  readonly mlflowChampionVersion: number;
+  readonly mlflowPromotedVersion: number;
+  readonly mlflowGateReason: string;
+  readonly baselineOnnxSha256: string;
+  readonly promotedOnnxSha256: string;
+  readonly liveBeforeVersion: string;
+  readonly liveAfterVersion: string;
+  readonly liveAfterSha256Prefix: string;
+  readonly liveReloadCount: number;
+  readonly liveSwapMs: number;
+  readonly rollbackVerifiedVersion: string;
+  readonly restoredFinalVersion: string;
+  readonly scoringProbes: ReadonlyArray<IntegrationScoreProbe>;
+  readonly stageTimings: ReadonlyArray<IntegrationStageTiming>;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly outcomeCertified: string;
+}
+
 /** Per-feature statistical distribution test row surfaced by Day 68 Evidently AI surveillance. */
 export interface DriftFeatureMetric {
   readonly featureName: string;
@@ -310,6 +374,70 @@ export interface DriftMonitorSnapshot {
   readonly retrainingTriggerReason: string;
   readonly baselineSummary: DriftScenarioSummary | null;
   readonly shiftedSummary: DriftScenarioSummary | null;
+  readonly tasks: ReadonlyArray<AirflowTaskNode>;
+  readonly outcomeCertified: string;
+}
+
+export interface IntegrationScoreProbe {
+  readonly probeName: string;
+  readonly transactionId: string;
+  readonly beforeVersion: string;
+  readonly beforeSha256Prefix: string;
+  readonly beforeRiskScore: number;
+  readonly beforeDecision: string;
+  readonly beforeInferenceMs: number;
+  readonly afterVersion: string;
+  readonly afterSha256Prefix: string;
+  readonly afterRiskScore: number;
+  readonly afterDecision: string;
+  readonly afterInferenceMs: number;
+  readonly sha256Switched: boolean;
+  readonly withinSla12ms: boolean;
+}
+
+export interface IntegrationStageTiming {
+  readonly stageId: string;
+  readonly stageName: string;
+  readonly status: string;
+  readonly durationMs: number;
+  readonly summary: string;
+}
+
+export interface IntegrationLoopSnapshot {
+  readonly day: number;
+  readonly dagId: string;
+  readonly schedule: string;
+  readonly runId: string;
+  readonly status: string;
+  readonly generatedAtUtc: string;
+  readonly updatedAtUtc: string;
+  readonly reportPresent: boolean;
+  readonly dagFilePresent: boolean;
+  readonly totalLoopMs: number;
+  readonly newModelReachedScoringService: boolean;
+  readonly zeroDowntimeVerified: boolean;
+  readonly rollbackRestoreVerified: boolean;
+  readonly driftRetrainingRecommended: boolean;
+  readonly driftMaxPsi: number;
+  readonly retrainVerifiedLabelsUsed: number;
+  readonly retrainCandidatePrAuc: number;
+  readonly retrainCandidateEce: number;
+  readonly onnxParityMaxDiff: number;
+  readonly mlflowRegisteredModel: string;
+  readonly mlflowChampionVersion: number;
+  readonly mlflowPromotedVersion: number;
+  readonly mlflowGateReason: string;
+  readonly baselineOnnxSha256: string;
+  readonly promotedOnnxSha256: string;
+  readonly liveBeforeVersion: string;
+  readonly liveAfterVersion: string;
+  readonly liveAfterSha256Prefix: string;
+  readonly liveReloadCount: number;
+  readonly liveSwapMs: number;
+  readonly rollbackVerifiedVersion: string;
+  readonly restoredFinalVersion: string;
+  readonly scoringProbes: ReadonlyArray<IntegrationScoreProbe>;
+  readonly stageTimings: ReadonlyArray<IntegrationStageTiming>;
   readonly tasks: ReadonlyArray<AirflowTaskNode>;
   readonly outcomeCertified: string;
 }
@@ -748,6 +876,87 @@ export async function fetchDriftMonitorStatus(
     retrainingTriggerReason: String(raw.retraining_trigger_reason ?? ''),
     baselineSummary: normalizeDriftScenario(raw.baseline_summary),
     shiftedSummary: normalizeDriftScenario(raw.shifted_summary),
+    tasks: rawTasks.map((t) => {
+      const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
+      return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };
+    }),
+    outcomeCertified: String(raw.outcome_certified ?? ''),
+  };
+}
+
+/** Fetches live Day 69 End-to-End Closed-Loop MLOps Integration telemetry (`Zero Mock Data`). */
+export async function fetchIntegrationStatus(
+  env: ShellEnvironmentConfig,
+): Promise<IntegrationLoopSnapshot> {
+  const raw = await fetchJsonStrict<Record<string, unknown>>(
+    `${cleanBase(env.gatewayBaseUrl)}/v1/mlops/integration/status`,
+  );
+  const rawProbes = Array.isArray(raw.scoring_probes) ? raw.scoring_probes : [];
+  const rawStages = Array.isArray(raw.stage_timings) ? raw.stage_timings : [];
+  const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+
+  return {
+    day: Number(raw.day ?? 69),
+    dagId: String(raw.dag_id ?? 'novaris_day69_e2e_mlops_loop'),
+    schedule: String(raw.schedule ?? '30 3 * * *'),
+    runId: String(raw.run_id ?? ''),
+    status: String(raw.status ?? 'UNRUN'),
+    generatedAtUtc: String(raw.generated_at_utc ?? ''),
+    updatedAtUtc: String(raw.updated_at_utc ?? ''),
+    reportPresent: Boolean(raw.report_present),
+    dagFilePresent: Boolean(raw.dag_file_present),
+    totalLoopMs: Number(raw.total_loop_ms ?? 0),
+    newModelReachedScoringService: Boolean(raw.new_model_reached_scoring_service),
+    zeroDowntimeVerified: Boolean(raw.zero_downtime_verified),
+    rollbackRestoreVerified: Boolean(raw.rollback_restore_verified),
+    driftRetrainingRecommended: Boolean(raw.drift_retraining_recommended),
+    driftMaxPsi: Number(raw.drift_max_psi ?? 0),
+    retrainVerifiedLabelsUsed: Number(raw.retrain_verified_labels_used ?? 0),
+    retrainCandidatePrAuc: Number(raw.retrain_candidate_pr_auc ?? 0),
+    retrainCandidateEce: Number(raw.retrain_candidate_ece ?? 0),
+    onnxParityMaxDiff: Number(raw.onnx_parity_max_diff ?? 0),
+    mlflowRegisteredModel: String(raw.mlflow_registered_model ?? 'novaris-fraud-xgb-onnx'),
+    mlflowChampionVersion: Number(raw.mlflow_champion_version ?? 0),
+    mlflowPromotedVersion: Number(raw.mlflow_promoted_version ?? 0),
+    mlflowGateReason: String(raw.mlflow_gate_reason ?? ''),
+    baselineOnnxSha256: String(raw.baseline_onnx_sha256 ?? ''),
+    promotedOnnxSha256: String(raw.promoted_onnx_sha256 ?? ''),
+    liveBeforeVersion: String(raw.live_before_version ?? ''),
+    liveAfterVersion: String(raw.live_after_version ?? ''),
+    liveAfterSha256Prefix: String(raw.live_after_sha256_prefix ?? ''),
+    liveReloadCount: Number(raw.live_reload_count ?? 0),
+    liveSwapMs: Number(raw.live_swap_ms ?? 0),
+    rollbackVerifiedVersion: String(raw.rollback_verified_version ?? ''),
+    restoredFinalVersion: String(raw.restored_final_version ?? ''),
+    scoringProbes: rawProbes.map((p) => {
+      const rec = (typeof p === 'object' && p !== null ? p : {}) as Record<string, unknown>;
+      return {
+        probeName: String(rec.probe_name ?? ''),
+        transactionId: String(rec.transaction_id ?? ''),
+        beforeVersion: String(rec.before_version ?? ''),
+        beforeSha256Prefix: String(rec.before_sha256_prefix ?? ''),
+        beforeRiskScore: Number(rec.before_risk_score ?? 0),
+        beforeDecision: String(rec.before_decision ?? ''),
+        beforeInferenceMs: Number(rec.before_inference_ms ?? 0),
+        afterVersion: String(rec.after_version ?? ''),
+        afterSha256Prefix: String(rec.after_sha256_prefix ?? ''),
+        afterRiskScore: Number(rec.after_risk_score ?? 0),
+        afterDecision: String(rec.after_decision ?? ''),
+        afterInferenceMs: Number(rec.after_inference_ms ?? 0),
+        sha256Switched: Boolean(rec.sha256_switched),
+        withinSla12ms: Boolean(rec.within_sla_12ms),
+      };
+    }),
+    stageTimings: rawStages.map((s) => {
+      const rec = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
+      return {
+        stageId: String(rec.stage_id ?? ''),
+        stageName: String(rec.stage_name ?? ''),
+        status: String(rec.status ?? ''),
+        durationMs: Number(rec.duration_ms ?? 0),
+        summary: String(rec.summary ?? ''),
+      };
+    }),
     tasks: rawTasks.map((t) => {
       const rec = (typeof t === 'object' && t !== null ? t : {}) as Record<string, unknown>;
       return { taskId: String(rec.task_id ?? ''), stage: String(rec.stage ?? '') };

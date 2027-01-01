@@ -271,6 +271,93 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
         );
       }
 
+      if (url.endsWith('/api/gateway/v1/mlops/integration/status')) {
+        return new Response(
+          JSON.stringify({
+            day: 69,
+            dag_id: 'novaris_day69_e2e_mlops_loop',
+            schedule: '30 3 * * *',
+            status: 'MLOPS_INTEGRATION_VERIFIED',
+            report_present: true,
+            dag_file_present: true,
+            total_loop_ms: 55956.45,
+            new_model_reached_scoring_service: true,
+            zero_downtime_verified: true,
+            rollback_restore_verified: true,
+            mlflow_registered_model: 'novaris-fraud-xgb-onnx',
+            mlflow_champion_version: 1,
+            mlflow_promoted_version: 2,
+            live_before_version: '0.3.0-day56',
+            live_after_version: 'v2',
+            live_after_sha256_prefix: '742e5ac2b6a27f74',
+            live_reload_count: 3,
+            live_swap_ms: 76.62,
+            rollback_verified_version: 'v1',
+            restored_final_version: 'v2',
+            scoring_probes: [
+              {
+                probe_name: 'legit_baseline_37d',
+                transaction_id: 'tx-day69-probe-legit-01',
+                before_version: '0.3.0-day56',
+                before_sha256_prefix: 'fde725299700db6f',
+                before_risk_score: 0.0025,
+                before_decision: 'CLEARED',
+                before_inference_ms: 0.34,
+                after_version: 'v2',
+                after_sha256_prefix: '742e5ac2b6a27f74',
+                after_risk_score: 0.0059,
+                after_decision: 'CLEARED',
+                after_inference_ms: 0.16,
+                sha256_switched: true,
+                within_sla_12ms: true,
+              },
+            ],
+            stage_timings: [
+              {
+                stage_id: 'stage_1_drift',
+                stage_name: 'Drift Surveillance',
+                status: 'PASSED',
+                duration_ms: 12107.4,
+                summary: '11/13 drifted',
+              },
+              {
+                stage_id: 'stage_2_retrain',
+                stage_name: 'Retraining',
+                status: 'PASSED',
+                duration_ms: 6127.65,
+                summary: 'pr_auc=0.8411',
+              },
+              {
+                stage_id: 'stage_3_mlflow',
+                stage_name: 'MLflow Gate',
+                status: 'PASSED',
+                duration_ms: 32405.1,
+                summary: 'v1 -> v2 promoted',
+              },
+              {
+                stage_id: 'stage_4_live_deploy',
+                stage_name: 'Live Hot-Reload',
+                status: 'PASSED',
+                duration_ms: 5289.72,
+                summary: 'probes switched',
+              },
+              {
+                stage_id: 'stage_5_rollback',
+                stage_name: 'Rollback Guard',
+                status: 'PASSED',
+                duration_ms: 76.62,
+                summary: 'v1 -> v2 restored',
+              },
+            ],
+            tasks: [
+              { task_id: 'verify_integration_dag_topology', stage: '1-kahn-topology' },
+              { task_id: 'emit_integration_loop_receipt', stage: '5-seal-receipt' },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
 
@@ -282,6 +369,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('RETRAINED_CANDIDATE_READY');
       expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('MLFLOW_REGISTRY_VERIFIED');
       expect(screen.getByTestId('drift-status-badge')).toHaveTextContent('DRIFT_MONITOR_VERIFIED');
+      expect(screen.getByTestId('integration-status-badge')).toHaveTextContent('MLOPS_INTEGRATION_VERIFIED');
     });
 
     expect(screen.getByTestId('airflow-scheduled-count')).toHaveTextContent('1');
@@ -307,6 +395,13 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
     expect(screen.getByTestId('drift-verified-labels')).toHaveTextContent('48');
     expect(screen.getByTestId('drift-retrain-badge')).toBeInTheDocument();
     expect(screen.getByTestId('drift-psi-chart')).toBeInTheDocument();
+
+    expect(screen.getByTestId('integration-live-transition')).toHaveTextContent('0.3.0-day56 -> v2');
+    expect(screen.getByTestId('integration-swap-ms')).toHaveTextContent('76.62 ms');
+    expect(screen.getByTestId('integration-probes-switched')).toHaveTextContent('1 / 1');
+    expect(screen.getByTestId('integration-rollback-proof')).toHaveTextContent('v1 -> v2');
+    expect(screen.getByTestId('integration-stage-chart')).toBeInTheDocument();
+    expect(screen.getByTestId('integration-probe-legit_baseline_37d')).toBeInTheDocument();
   });
 
   it('surfaces honest GATEWAY OFFLINE alert cleanly when Gateway is stopped (Zero Mock Data)', async () => {
@@ -322,6 +417,7 @@ describe('NOVARIS Days 65–66 — Apache Airflow & Closed-Loop Retraining Conso
       expect(screen.getByTestId('retrain-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
       expect(screen.getByTestId('mlflow-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
       expect(screen.getByTestId('drift-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
+      expect(screen.getByTestId('integration-status-badge')).toHaveTextContent('GATEWAY OFFLINE');
     });
     expect(screen.getByTestId('airflow-offline-alert')).toHaveTextContent(/Zero Mock Data/i);
   });

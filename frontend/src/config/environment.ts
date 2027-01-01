@@ -18,7 +18,7 @@ import type {
 export function getShellEnvironmentConfig(): ShellEnvironmentConfig {
   return Object.freeze({
     appName: import.meta.env.VITE_APP_TITLE?.trim() || 'NOVARIS Operations Console',
-    buildPhase: 'Phase 5 • Day 68 Evidently AI Drift Surveillance + MLflow + Airflow',
+    buildPhase: 'Phase 5 • Day 69 End-to-End Closed-Loop MLOps Integration',
     reactVersion: reactRuntimeVersion,
     gatewayBaseUrl: import.meta.env.VITE_GATEWAY_URL?.trim() || '/api/gateway',
     fraudMlBaseUrl: import.meta.env.VITE_FRAUD_ML_URL?.trim() || '/api/fraud',
@@ -65,7 +65,7 @@ export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = Object.freeze([
     label: 'MLOps & Drift Loop',
     shortBadge: 'AIRFLOW',
     section: 'Workspace',
-    description: 'Day 65 Airflow + Day 66 Nightly Retraining + Day 67 MLflow Model Registry & Evidently Drift.',
+    description: 'Day 65–69 End-to-End Closed-Loop MLOps: Drift -> Retrain -> MLflow Promote -> Live ONNX Hot-Reload.',
   },
   {
     id: 'vdom-probe',

@@ -25,6 +25,7 @@ import {
   fetchCheckoutPresets,
   fetchDriftMonitorStatus,
   fetchFullBackendStatus,
+  fetchIntegrationStatus,
   fetchMlflowRegistryStatus,
   fetchRetrainingStatus,
   fetchServerOpsMetrics,
@@ -192,6 +193,16 @@ export function useMlopsDriftStatusQuery(env: ShellEnvironmentConfig) {
   return useQuery({
     queryKey: NOVARIS_QUERY_KEYS.mlopsDriftStatus,
     queryFn: () => fetchDriftMonitorStatus(env),
+    staleTime: 10_000,
+    retry: 0,
+  });
+}
+
+/** Queries live Day 69 End-to-End Closed-Loop MLOps Integration telemetry (`GET /v1/mlops/integration/status`). */
+export function useMlopsIntegrationStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsIntegrationStatus,
+    queryFn: () => fetchIntegrationStatus(env),
     staleTime: 10_000,
     retry: 0,
   });
