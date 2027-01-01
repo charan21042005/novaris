@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # NOVARIS: Distributed Payment Settlement & Adaptive Fraud Intelligence Platform
 # MODULE 6: DAY 69 E2E MLOPS INTEGRATION VERIFIER (Windows PowerShell + WSL2)
 # FILE: scripts/mlops/verify_day69_mlops_loop.ps1
