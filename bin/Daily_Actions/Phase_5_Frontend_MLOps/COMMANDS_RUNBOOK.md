@@ -1998,7 +1998,7 @@ try { Invoke-WebRequest -Uri "http://127.0.0.1:8080/v1/mlops/integration/status"
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day69_mlops_loop.ps1
 
-# 13.12 Execute & inspect Day 69 Jupyter Visualization Notebook (24 cells, 18 multi-panel PNGs / 54 charts, 0 errors):
+# 13.12 Execute & inspect Day 69 Jupyter Visualization Notebook (45 cells, 30 multi-panel PNGs / 90 charts, 0 errors):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
 & "C:\Users\Tokachichu SriCharan\AppData\Local\Programs\Python\Python310\Scripts\jupyter.exe" nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=300 .\notebooks\day69_mlops_integration_e2e.ipynb
 .\.venv\Scripts\python.exe -c "import json; nb=json.load(open('notebooks/day69_mlops_integration_e2e.ipynb', encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); errs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'); print(f'D69_CELLS={len(nb[\"cells\"])} D69_PNGS={pngs} D69_ERRS={errs}')"
