@@ -63,6 +63,7 @@
 19. [Section 77: `225` Interactive Flashcards (`Front / Back` Active Recall)](#77-225-interactive-day-69-flashcards-spaced-repetition-deck)
 20. [Sections 78–110: `30` Quantitative Workbook Problems, `50` Readiness Checkpoints, `30`-Step CLI Lab & Principal Q&A](#78-30-quantitative-workbook-problems-with-exact-solutions)
 21. [Sections 111–340: Complete Verbatim Executed Telemetry Logs, Comment-Density Audit & Synchronized Code Appendices](#111-verbatim-executed-test--verification-logs-day-69)
+22. [Part VIII (`Sections 341–370`): Zero-to-Principal Complete Tech Stack, FinTech Domain, Data Science/ML Math & Frontend ECharts Textbook](#341-every-technology-stack-used-in-day-69--explained-from-absolute-zero)
 
 ---
 
@@ -8789,6 +8790,448 @@ Off-loop model warmup keeps tail inference latency well under the `12.0 ms` paym
 
 Bi-directional `@production` rollback lowers mean incident recovery (`MTTR`) from tens of minutes down to **`76.62 ms`**, verifiable in automated preflight pipelines. Certified on `2027-01-01` across all NOVARIS Phase 1–5 contracts (`outcome_certified: "New model version reaches scoring service."`).
 
+
+---
+
+# 📚 PART VIII — COMPLETE ZERO-TO-PRINCIPAL TEXTBOOK: TECH STACKS, DOMAIN KNOWLEDGE, DATA SCIENCE / ML MATHEMATICS & FRONTEND ECHARTS ARCHITECTURE (`SECTIONS 341–370`)
+
+*(Written from first principles so someone brand new to computer science, distributed systems, fraud analytics, machine learning, or React/ECharts charting can read straight from top to bottom and understand **what every piece does, why it exists, the exact equations behind it, and how Day 69 connects them into a live end-to-end system**.)*
+
+---
+
+## 341. Every Technology Stack Used in Day 69 — Explained From Absolute Zero
+
+Before reading a single line of complex distributed code, imagine walking into a modern digital bank. Every millisecond, shoppers tap **"Pay Now"** in Mumbai, London, or New York. Our platform **NOVARIS** uses **10 specialized open-source technologies**, each chosen for one clear engineering superpower:
+
+| Layer | Exact Tool & Version | What It Does in Plain English | Why Replacing It With "Everything in One Script" Breaks |
+| :--- | :--- | :--- | :--- |
+| **1. HTTP Microservice** | **FastAPI + Uvicorn (ASGI)** | Asynchronous Python web server receiving JSON payment features (`POST /v1/score`) & model swap commands (`POST /v1/models/reload`). | Classic synchronous servers (`Flask` default) freeze every incoming customer payment whenever one slow background task runs. |
+| **2. Wire Validation** | **Pydantic v2 (`pydantic-core` Rust)** | Validates & coerces every JSON field (`amount_cents > 0`, finite `float32` tensors) at the HTTP boundary in microseconds. | Unvalidated Python dicts silently turn `"NaN"` or `-500` into corrupted model inputs with zero error logs. |
+| **3. Ultra-Fast Inference** | **C++ ONNX Runtime (`CPUExecutionProvider`)** | Executes compiled XGBoost decision trees inside native C++ SIMD machine code (`0.12–0.16 ms`) with Python GIL overhead minimized. | Pure Python XGBoost inference + scikit-learn wrappers drag single-row scoring out by $5\times$–$15\times$ and pull 400 MB of training deps into containers. |
+| **4. Tree Boosting** | **XGBoost (`hist`, `aucpr`)** | Trains `120` gradient-boosted trees sequentially so each new tree fixes errors made by earlier trees on tricky fraud rings. | Linear models (`LogisticRegression`) cannot automatically learn multi-way nonlinear thresholds like *"high amount AND untrusted device AND midnight velocity surge"*. |
+| **5. Explainability** | **Exact Lundberg `TreeSHAP`** | Decomposes every numeric risk score (`91.84%`) into exact dollar/feature blame (`V14 +42pp`, `Amount +18pp`) summing to the log-odds margin. | Financial regulators & bank fraud analysts cannot legally block a shopper's card based on an unexplained black-box number. |
+| **6. Drift Monitor** | **Evidently AI `0.7.23`** | Compares yesterday's clean training distribution vs today's live traffic (`PSI`, `KS`, `Wasserstein-1`, `PR-AUC`) and generates HTML/JSON alerts. | Without drift checks, attackers gradually alter behavior (`V14`, `Amount`) until fraud precision collapses while all servers look "green". |
+| **7. Model Registry** | **MLflow `2.22.5` (SQLite + Artifacts)** | Immutable version ledger storing parameters, metrics, cryptographic `SHA-256` tags, ONNX binaries, & mutable aliases (`@production`, `@staging`). | Overwriting `model.onnx` on disk destroys audit history and makes 100 ms emergency rollbacks impossible. |
+| **8. Workflow Engine** | **Apache Airflow `2.10.4` (WSL2 Ext4)** | Schedules multi-step Directed Acyclic Graphs (`day65..day69`) with topological cycle checks, retries, XComs, and run history logs. | Raw `cron` scripts fail silently without dependency ordering, retry jitter, or DAG UI inspection. |
+| **9. API Gateway** | **Go `1.22 net/http` (`services/gateway`)** | High-concurrency gateway handling JWT/HMAC, rate limits, idempotency, WebSocket fan-out, and read-only `/v1/mlops/*` telemetry endpoints. | Exposing ML internal folders directly to browser clients violates least-privilege security & freezes slow consumers. |
+| **10. Operations UI** | **React 19 + TanStack Query + Vite 8 + Apache ECharts 6.1** | Renders sub-second live `<canvas>` charts, zero-mock MLOps integration status, & analyst review queues without page refreshes. | Re-fetching on manual `setInterval` leaks sockets & re-rendering SVG DOM nodes lags browsers at high TPS. |
+
+---
+
+## 342. FinTech Payment & Fraud Domain Knowledge From First Principles
+
+To design MLOps automation well, we must understand **real payment money movement**, not just textbook `X, y` arrays:
+
+1. **Authorization vs Clearing vs Settlement:**
+   - **Authorization (`< 500 ms` SLA):** Happening live when the customer clicks **"Pay Now"**. Fraud AI (`services/fraud-ml`) must score `CLEARED`, `REVIEW`, or `DECLINED` in **under `12 ms`** or the payment network times out!
+   - **Clearing & Settlement (`T+1` to `T+3` Days):** Actual money transfers across double-entry ledgers (`Phase 1` PostgreSQL).
+2. **Chargebacks & The `45`-Day Label Delay Trap:**
+   - When a stolen card goes undetected (`False Negative`), the real cardholder often doesn't notice until reading their monthly bank statement **30 to 90 days later**!
+   - If an MLOps loop waited 60 days for network chargebacks before retraining, fraudsters would drain millions in the interim.
+   - **How NOVARIS solves Label Delay:** Flagged `[30, 70)` (`REVIEW`) transactions enter **`fraud_reviews`** in React's `AnalystTriagePane` (Day 61). Human investigators confirm fraud or legitimate customers (`CONFIRMED_FRAUD` / `FALSE_POSITIVE`) **the same day** -> feeding Day 66/69 retraining immediately with sample weight `2.5x`!
+3. **Why Static Cutoffs Fail (`ADR-0011`: `0-30 / 30-70 / 70-100`):**
+   - **Auto-Approve `[0, 30)`:** Zero friction; routes directly into Kafka `novaris.fraud.cleared`.
+   - **Analyst Triage `[30, 70)`:** Uncertain middle band; pauses settlement briefly cleanly inside `fraud_reviews` for human SHAP inspection.
+   - **Auto-Decline `[70, 100]`:** High-confidence fraud blocked pre-settlement (`novaris.tx.declined`).
+4. **Friendly Fraud vs Organized Velocity Smurfing:**
+   - Attackers probe stolen card credentials via bursts of small `$1–$5` transactions (`velocity_5m >= 4`) across rotating devices (`device_trust = unknown`) before draining large balances (`amount_cents = 185000+`).
+   - Capturing both short-window velocity (`5m` & `1h` Redis ZSETs) and PCA latent embeddings (`V4, V10, V12, V14, V17`) lets XGBoost block both small test probes and large wire spikes!
+
+---
+
+## 343. Beginner Systems Intuition: Why "Pieces Passing Tests" Still Fails Without Day 69 Integration
+
+Think of building an airplane:
+* Team A tests the **Jet Fuel Pump** in a lab (`Day 68 Evidently Drift`).
+* Team B tests the **Engine Pistons** on a stand (`Day 66 Retraining + .onnx`).
+* Team C tests the **Parts Warehouse Ledger** (`Day 67 MLflow Registry`).
+* Team D tests the **Cockpit Display** (`Day 60/64 ECharts + TanStack`).
+
+Can the airplane safely switch fuel mid-flight while passengers are onboard? **You don't know until you connect ALL pipes and execute an end-to-end flight test!** In software systems, bugs hide in the **seams between subsystems**:
+1. **Serialization Seams:** Does Python's `cli_mlops_loop` JSON match Go's `json:"promoted_onnx_sha256"` struct tags character-for-character?
+2. **Lifecycle Seams:** Does FastAPI keep serving `POST /v1/score` (`200 OK`, `< 12 ms`) while `POST /v1/models/reload` loads new weights, or does it freeze/crash?
+3. **OS / Path Seams:** Does Ubuntu WSL2 Airflow correctly launch Windows `services/fraud-ml/.venv/Scripts/python.exe` without leaking `/mnt/c/...` path formats?
+4. **Provenance Seams:** Does `/v1/score` merely change a label or actually compute predictions through the **new C++ `InferenceSession`** (`fde72529 -> 742e5ac2`)?
+
+Day 69 answers **YES with mathematical evidence** on every single seam!
+
+---
+
+## 344. Two-Stage Atomic Hot-Reloading Architecture Inside FastAPI + C++ ORT
+
+Let's trace the exact memory state inside `services/fraud-ml/app/main.py` during `POST /v1/models/reload`:
+
+```
+Time --->  t=0ms                 t=12ms (background thread)       t=76.62ms (nanosecond pointer rebind)
+──────────────────────────────────────────────────────────────────────────────────────────────────────
+Main Async Loop:
+  GET /ready -------------------> 200 OK (v1 ready=true) --------> 200 OK (v2 ready=true)
+  POST /v1/score ---------------> runs v1 session (0.18ms) ------> next call runs v2 session (0.14ms)
+
+Worker Pool Thread (`asyncio.to_thread`):
+  [resolve MLflow @production] -> [SHA-256 + Schema Check] -> [C++ ORT Load] -> [24x Warmup] -> DONE!
+```
+
+### Detailed Code Anatomy (`services/fraud-ml/app/main.py` & `onnx_serving.py`):
+1. **Why `@dataclass(frozen=True)` on `LoadedOnnxEngine`?**
+   ```python
+   @dataclass(frozen=True)
+   class LoadedOnnxEngine:
+       session: ort.InferenceSession
+       model_path: Path
+       input_name: str
+       onnx_sha256: str
+       schema_sha256: str
+       cold_load_ms: float
+       warmup_iterations: int
+       warmup_total_ms: float
+       providers: Tuple[str, ...]
+       model_version: Optional[str] = None
+       alias: Optional[str] = "production"
+       mlflow_run_id: Optional[str] = None
+   ```
+   Because `frozen=True` prohibits attribute mutation after construction, **no coroutine can ever observe `v2`'s `onnx_sha256` paired with `v1`'s `session`**!
+2. **Why `asyncio.to_thread(_prepare_candidate_engine)`?**
+   Reading `~300 KB` from disk, downloading MLflow artifacts, parsing ONNX protobuf trees, allocating C++ ONNX Runtime memory arenas, and running `24` warmup calls takes **`~76.62 ms`** on CPU. Under Python's single-threaded `asyncio` loop, running that synchronously blocks all incoming `/v1/score` calls (`260+` blocked requests at `3,500 TPS`!). Running it in Starlette's worker pool leaves the ASGI event loop completely free!
+3. **Why Reference-Counted Swap Safety?**
+   If Coroutine #41 enters `engine = request.app.state.onnx_engine` at `t = 76.61 ms`, its local variable `engine` holds a strong CPython reference to `v1`. At `t = 76.62 ms`, the reload handler executes:
+   ```python
+   request.app.state.onnx_engine = new_engine  # Single atomic pointer assignment
+   ```
+   Coroutine #41 finishes scoring cleanly on `v1`, its frame exits, `v1`'s reference count drops to `0` (freed cleanly by CPython/garbage collector), and Coroutine #42 gets `v2` cleanly with **zero lock contention on the hot scoring path**!
+
+---
+
+## 345. Cryptographic Integrity: `SHA-256` Digest + Feast `37D` Schema Fingerprinting
+
+Imagine renaming feature column #14 (`V14`) and #17 (`V17`) silently during retraining. Neither ONNX Runtime (`float32[1, 37]`) nor JSON HTTP validation throws an error — both columns are still finite `float32` numbers! Yet fraud detection silently degrades into random noise!
+
+NOVARIS blocks silent matrix corruption via **Dual Cryptographic Binding**:
+1. **Binary Digest Verification:**
+   ```python
+   live_sha256 = hashlib.sha256(resolved_path.read_bytes()).hexdigest()
+   ```
+   - `v1` baseline ONNX digest: `fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a`
+   - `v2` candidate ONNX digest: `742e5ac2b6a27f74f8d2ac801b51c0438951c54f06b8217b9b1dfaf09d7606de`
+   - Changing **1 single bit** anywhere inside a tree threshold or leaf weight changes $\approx 50\%$ of all `256` digest bits (`avalanche property`).
+2. **Schema Fingerprint Verification:**
+   `schema_fingerprint()` hashes the exact ordered tuple `KAGGLE_MODEL_FEATURE_ORDER` (`37` feature names + `FEATURE_STORE_VERSION`). During `load_verified_onnx_engine_from_path(...)`, any mismatch against `.onnx.meta.json`'s `schema_sha256` or caller `expected_sha256` aborts immediately with **`HTTP 409 Conflict`**, keeping the prior healthy session active!
+
+---
+
+## 346. XGBoost Second-Order Gradient Boosting & Weighted Fraud Review Training (`Day 66 -> Day 69`)
+
+When Stage 1 (`Evidently AI Drift`) triggers Stage 2 retraining, **how does XGBoost actually learn from both `283,726` deduplicated historical rows and `48` human-adjudicated `fraud_reviews`?**
+
+1. **Regularized Second-Order Taylor Objective (`Chen & Guestrin, 2016`):**
+   At boosting round $t$, given previous prediction $\hat{y}_i^{(t-1)}$ and tree $f_t(x_i)$, XGBoost minimizes:
+   $$\mathcal{L}^{(t)} = \sum_{i=1}^{N} w_i \left[ l(y_i, \hat{y}_i^{(t-1)}) + g_i f_t(x_i) + \frac{1}{2} h_i f_t(x_i)^2 \right] + \Omega(f_t)$$
+   where for binary log-loss with logistic probability $p_i = \sigma(\hat{y}_i^{(t-1)}) = \frac{1}{1 + e^{-\hat{y}_i^{(t-1)}}}$:
+   - First-order gradient: $g_i = p_i - y_i$
+   - Second-order Hessian (curvature): $h_i = p_i (1 - p_i)$
+   - Analyst feedback weight: $w_i = 2.5$ for rows adjudicated inside `fraud_reviews` (`CONFIRMED_FRAUD` or `FALSE_POSITIVE`), $w_i = 1.0$ for baseline historical rows.
+   - Tree complexity penalty: $\Omega(f) = \gamma T + \frac{1}{2} \lambda \sum_{j=1}^{T} w_{\text{leaf}, j}^2$.
+2. **Closed-Form Optimal Leaf Weight & Split Gain:**
+   Grouping training samples belonging to leaf $j$ as $I_j$:
+   $$w_{\text{leaf}, j}^* = -\frac{\sum_{i \in I_j} w_i g_i}{\sum_{i \in I_j} w_i h_i + \lambda}, \qquad \text{Gain} = \frac{1}{2} \left[ \frac{(\sum_{I_L} w_i g_i)^2}{\sum_{I_L} w_i h_i + \lambda} + \frac{(\sum_{I_R} w_i g_i)^2}{\sum_{I_R} w_i h_i + \lambda} - \frac{(\sum_{I} w_i g_i)^2}{\sum_{I} w_i h_i + \lambda} \right] - \gamma$$
+3. **Histogram Approximation (`tree_method="hist"`):**
+   Instead of scanning $O(N \cdot d)$ raw sorted floats per split, XGBoost buckets continuous features into 256 quantile bins (`hist`), compiling `120` depth-5 trees in **`~1.7 seconds`** on CPU while tracking `eval_metric="aucpr"` tailored for `577.9:1` rare-event imbalance!
+
+---
+
+## 347. Probability Calibration, Proper Scoring Rules (`Brier`, `Log-Loss`, `ECE`) & `PR-AUC` Under Extreme Class Imbalance
+
+A rookie ML mistake is celebrating `99.83%` accuracy on credit card fraud! Because only `0.1727%` of transactions are fraudulent (`492 / 284,807`), a naive constant predictor outputting `0` everywhere achieves `99.827%` accuracy while catching **0% of fraud (`Accuracy Paradox`)**!
+
+Instead, Day 66–69 evaluate **4 strict statistical criteria**:
+1. **Precision-Recall AUC (`PR-AUC`):**
+   $$\text{Precision} = \frac{TP}{TP + FP}, \qquad \text{Recall} = \frac{TP}{TP + FN}, \qquad \text{AP} = \sum_k (R_k - R_{k-1}) P_k$$
+   Whereas `ROC-AUC` uses `FPR = FP / (FP + TN)` — which stays deceptively tiny (`< 0.01`) when $TN \approx 85,000$ even with 500 angry customer false declines — **Precision collapses instantly** if false positives rise! NOVARIS candidate `v2` holds **`PR-AUC = 0.8411`** (`vs 0.8452` champion, well inside `-0.0200` gate).
+2. **Brier Score (`Proper Scoring Rule`, Gneiting & Raftery 2007):**
+   $$\text{BS} = \frac{1}{N} \sum_{i=1}^{N} (p_i - y_i)^2$$
+   Strictly minimized ONLY when $p_i = \Pr(Y=1 \mid x_i)$ equals the true underlying probability! Candidate `v2` achieves **`BS = 0.000384`**, paired with **Log-Loss (`0.002453`)** and **Murphy Brier Skill Score**:
+   $$\text{BSS} = 1 - \frac{\text{BS}_{\text{model}}}{\text{BS}_{\text{climatology}}}, \quad \text{BS}_{\text{clim}} = \bar{y}(1 - \bar{y})$$
+3. **Expected Calibration Error (`ECE`):**
+   Partition `[0, 1]` into $M$ bins ($B_m$):
+   $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|$$
+   Candidate `v2` reaches **`ECE = 0.000162`** (`<< 0.02` promotion ceiling), meaning a predicted score of `65%` inside NOVARIS's `[30, 70)` Review Band genuinely reflects ~`65%` empirical fraud odds!
+
+---
+
+## 348. Drift Mathematics Triggering Stage 1 (`PSI`, `Kolmogorov-Smirnov`, `Wasserstein-1`, `JSD`)
+
+Why did Stage 1 (`run_day68_drift_monitoring`) arm Closed-Loop Day 69 automatically on `shifted_canary` (`retraining_recommended = True`) while staying quiet on `baseline_holdout` (`0.0%` drift)?
+
+1. **Population Stability Index (`PSI`) with Laplace Smoothing ($\epsilon = 10^{-6}$):**
+   Bin empirical values into $K$ baseline deciles ($p_k^{\text{ref}}, p_k^{\text{cur}}$), smoothing $p_k \leftarrow \max(p_k, \epsilon)$ to prevent division-by-zero / $\ln(0)$:
+   $$\text{PSI} = \sum_{k=1}^{K} \left(p_k^{\text{cur}} - p_k^{\text{ref}}\right) \ln\left(\frac{p_k^{\text{cur}}}{p_k^{\text{ref}}}\right)$$
+   - `PSI < 0.10`: Stable distribution (`baseline_holdout pred_psi = 0.0028`).
+   - `0.10 <= PSI < 0.25`: Moderate warning.
+   - `PSI >= 0.25`: Severe shift -> triggers closed-loop retraining! (`Day 69 max_psi = 6.0257`, `11/13` columns drifted!).
+2. **Kolmogorov-Smirnov Two-Sample Statistic (`KS`):**
+   $$D_{n,m} = \sup_{x \in \mathbb{R}} \left| F_n^{\text{ref}}(x) - F_m^{\text{cur}}(x) \right|$$
+   Non-parametric maximum vertical gap between empirical CDFs (`ks_stat = 0.6163` on shifted canary vs `0.0178` healthy).
+3. **Wasserstein-1 (`Earth Mover's Distance`, $W_1$):**
+   $$W_1(P, Q) = \int_{-\infty}^{+\infty} |F_P(x) - F_Q(x)| \, dx$$
+   Measures physical probability "work" needed to transport baseline mass onto the shifted distribution, capturing tail movements in heavy-tailed `$` payment amounts that point supremum tests can miss.
+
+---
+
+## 349. Exact Lundberg `TreeSHAP` Compliance Continuity Across Model Upgrades
+
+Every `POST /v1/score` verdict in NOVARIS can also emit exact Shapley attributions (`POST /v1/explain`). Given feature coalition $S \subseteq F$ (`|F| = 37`), player $j$'s Shapley value is:
+$$\phi_j(f, x) = \sum_{S \subseteq F \setminus \{j\}} \frac{|S|! \, (|F| - |S| - 1)!}{|F|!} \left[ f_x(S \cup \{j\}) - f_x(S) \right]$$
+TreeSHAP computes exact $\phi_j$ in $O(T L D^2)$ polynomial time satisfying **Local Accuracy (Efficiency)**:
+$$\phi_0 + \sum_{j=1}^{37} \phi_j = \text{raw\_log\_odds}(x) = z \implies P(\text{fraud} \mid x) = \sigma(z) = \frac{1}{1 + e^{-z}}$$
+And via the Sigmoid Jacobian $\frac{\partial p}{\partial z} = p(1 - p)$, small log-odds nudges scale smoothly inside `[30, 70)` uncertain transactions (`dp/dz` peaks at `0.25` when $p=0.50$) while saturating near `0` when a transaction is already `99.9%` certain!
+
+---
+
+## 350. Statistical Safety Gates: Non-Inferiority Margin, `DeLong`, `Bootstrap`, `Wilson` & `Wald SPRT`
+
+Deploying an automated ML pipeline safely into production requires **formal statistical guardrails** at BOTH promotion time (before swap) AND runtime (after swap):
+
+1. **Before Swap — Non-Inferiority Gate (`compare_registered_versions`):**
+   We do NOT reject `v2` merely because `0.8411 < 0.8452` (`delta = -0.0041`). Under paired finite holdout resampling ($N=85,118$), predictions $(p_1, p_2)$ exhibit strong positive covariance:
+   $$\text{Var}(\widehat{\text{AUC}}_2 - \widehat{\text{AUC}}_1) = \text{Var}(\widehat{\text{AUC}}_2) + \text{Var}(\widehat{\text{AUC}}_1) - 2\text{Cov}(\widehat{\text{AUC}}_2, \widehat{\text{AUC}}_1)$$
+   Day 69's `150`-iteration stratified Bootstrap in `day69_mlops_integration_e2e.ipynb` confirms the 95% confidence band sits well above the `-0.0200` non-inferiority floor (`max_pr_auc_drop = 0.02`) while `ECE <= 0.02` (`0.000162`).
+2. **During Swap Verification — Wilson Score 95% Confidence Bounds:**
+   When `3/3` or `40/40` post-swap probes pass (`p_hat = 1.0`), naive Gaussian SE $\sqrt{p(1-p)/n} = 0$ fails completely! Wilson's exact asymmetric score interval:
+   $$\frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}$$
+   gives realistic conservative lower bounds (`91.2%` at $N=40$, `99.85%` at $N=2500$).
+3. **Post-Swap Online Guard — Wald Sequential Probability Ratio Test (`SPRT`):**
+   Rather than waiting 24 hours to notice a broken release, each post-deploy transaction increments the sequential log-likelihood ratio against false-alarm error jump $p_0 = 0.002 \to p_1 = 0.025$:
+   $$S_t = \sum_{i=1}^{t} \left[ y_i \ln\frac{p_1}{p_0} + (1 - y_i)\ln\frac{1 - p_1}{1 - p_0} \right]$$
+   Crossing upper bound $B = \ln\frac{1-\beta}{\alpha} \approx 4.55$ triggers automatic instant rollback (`@production -> v1` + `/v1/models/reload` in `76.62 ms`)!
+
+---
+
+## 351. Cost-Sensitive Bayes Decision Theory ($C_{FN} = \$480$, $C_{FP} = \$12$, $C_{\text{Review}} = \$8$)
+
+Every fraud score triggers real monetary consequences:
+* **False Negative ($FN$):** Missing a fraudulent payment costs **$\$480$** average chargeback + network penalty + lost principal.
+* **False Positive ($FP$):** Declining a legitimate shopper costs **$\$12$** lost interchange fee + customer churn risk.
+* **Manual Review ($R$):** Sending a `[30, 70)` borderline case to analyst triage costs **$\$8$** labor cost while cutting chargebacks by recovering true frauds before clearing!
+
+Therefore, Bayes optimal expected loss minimization is:
+$$\min_{\tau_L, \tau_U} \; \mathbb{E}[\text{Loss}] = C_{FN} \cdot FN(\tau_L, \tau_U) + C_{FP} \cdot FP(\tau_L, \tau_U) + C_{R} \cdot \text{Queued}(\tau_L, \tau_U)$$
+Notice why calibration (`ECE = 0.000162`) matters directly here: Bayes' rule proves the optimal indifference cutoff between clearing and declining equals $\tau^* = \frac{C_{FP}}{C_{FP} + C_{FN}} = \frac{12}{492} \approx 0.0244$ on pure binary cutoffs, and `[30, 70)` captures the high-leverage triage band once human capacity constraints (`M/M/c` analyst queue) are applied!
+
+---
+
+## 352. End-to-End Frontend, Real-Time WebSockets, TanStack Query & Apache ECharts Mastery
+
+Now let's examine every frontend computer-science & charting concept uniting **Day 60 (Ops Charts)**, **Day 64 (TanStack Full Wiring)**, and **Day 69 (Live MLOps Integration Console)** from absolute scratch:
+
+### 1. Why React 19 Fiber Reconciliation (`UI = f(state)`) Matters Under Live Telemetry
+When `MlopsConsolePane.tsx` updates Day 69 integration state or `LiveOpsFeedPane` ingests a WebSocket payment frame at 20+ frames/sec:
+* **Traditional DOM mutation (`document.getElementById(...).innerHTML = ...`):** Forces browser Layout + Paint recalculation across whole sections, tearing scroll positions and dropping frames past `16.67 ms` (`60 FPS` VSync budget).
+* **React 19 Fiber Virtual DOM Diffing:** React evaluates lightweight JS object trees cleanly (`O(changes)`), patches ONLY text nodes/attributes that changed (e.g., `integration-live-transition` or `integration-swap-ms`), and leaves sidebar navigation, dark/light shell, and header identity untouched!
+
+### 2. Why TanStack Query (`v5`) Replaces Manual `useEffect(fetch)`
+Compare naive `useEffect`:
+```tsx
+// ANTI-PATTERN: Race condition if user hops tabs rapidly & loses stale cache!
+useEffect(() => { fetch('/api/gateway/v1/mlops/integration/status').then(r => r.json()).then(setState); }, []);
+```
+vs **Day 69's TanStack Hook (`frontend/src/hooks/useNovarisQueries.ts`)**:
+```tsx
+export function useMlopsIntegrationStatusQuery(env: ShellEnvironmentConfig) {
+  return useQuery({
+    queryKey: NOVARIS_QUERY_KEYS.mlopsIntegrationStatus,
+    queryFn: () => fetchIntegrationStatus(env),
+    staleTime: 10_000,
+    retry: 0,
+  });
+}
+```
+Three crucial engineering wins:
+1. **`replaceEqualDeep` Structural Sharing:** If a periodic background refetch returns identical JSON bytes (`status: "MLOPS_INTEGRATION_VERIFIED"`, `liveSwapMs: 76.62`), TanStack preserves exact JS object references in memory — so React & Apache ECharts perform **ZERO redundant `<canvas>` repaints**!
+2. **Instant Failure Surfacing (`retry: 0`):** If Go Gateway `:8080` is offline, `integrationQuery.isError` triggers immediately (`0 ms` delay) rendering an honest `GATEWAY OFFLINE` badge (`Zero Mock Data`) rather than freezing behind blind retry loops.
+3. **Hierarchical Cache Deduplication:** Navigating away to `Checkout Simulator` and returning within `10s` reads straight from warm memory (`gcTime: 5 min`) with `0` redundant HTTP round-trips!
+
+### 3. Apache ECharts `6.1` Architecture (`ZRender` 2D `<canvas>` vs SVG + `191.57 kB` Tree-Shaking)
+Why did NOVARIS standardize both **Day 60 Live Throughput/Latency Charts**, **Day 61 TreeSHAP Bars**, **Day 67 MLflow Cross-Version Bars**, **Day 68 PSI Bars**, and **Day 69 E2E Stage Latency Charts** onto a single wrapper (`<EChartCanvas>`)?
+* **SVG (`10,000+` DOM `<rect>`/`<path>` nodes) vs `<canvas>` (`1` DOM Element via ZRender):** At `60 FPS`, updating thousands of streaming bars in SVG chokes browser layout engines. ECharts renders pixels directly into ONE `<canvas>` bitmap scaled by `window.devicePixelRatio` (`HiDPI`), hitting crisp anti-aliased graphics cleanly inside `< 2 ms` per frame!
+* **Tree-Shaking `echarts/core` (`566.79 kB │ gzip: 191.57 kB` Lock):** Importing the full `echarts` barrel adds `~1.1 MB` minified JS. By registering ONLY `BarChart`, `LineChart`, `PieChart`, `GridComponent`, `TooltipComponent`, `LegendComponent`, `MarkLineComponent`, and `CanvasRenderer`, adding Day 69's 5-stage chart inside `MlopsConsolePane.tsx` consumed **`+0.00 kB`** of extra vendor JS!
+
+### 4. Practical Chart Option Anatomy (`buildIntegrationStageChartOption`)
+Look at how clean & readable [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) builds Day 69's live stage latency chart cleanly:
+```typescript
+function buildIntegrationStageChartOption(
+  stages: ReadonlyArray<IntegrationStageTiming>,
+): NovarisChartOption {
+  const shortLabels = stages.map((s, i) => `S${i + 1}: ${s.stageId.replace(/^stage_\d+_/, '')}`);
+  const palette = ['#A855F7', '#00E5FF', '#3B82F6', '#10B981', '#F59E0B'];
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 16, right: 20, top: 24, bottom: 24, containLabel: true },
+    xAxis: { type: 'category', data: shortLabels, axisLabel: { color: '#CBD5E1', fontSize: 10 } },
+    yAxis: { type: 'value', name: 'ms', nameTextStyle: { color: '#94A3B8', fontSize: 10 } },
+    series: [{
+      name: 'Stage Duration (ms)',
+      type: 'bar',
+      data: stages.map((s, idx) => ({
+        value: Number(s.durationMs.toFixed(2)),
+        itemStyle: { color: palette[idx % palette.length], borderRadius: [4, 4, 0, 0] },
+      })),
+    }],
+  };
+}
+```
+Notice every design choice:
+* **Readable `containLabel: true`:** Auto-pads y-axis ms numbers so long latencies (`32,405.1 ms`) never clip outside mobile viewports.
+* **Color Semantics (WCAG AAA Dark UI):** Violet (`S1 Drift`), Cyan (`S2 Retrain`), Blue (`S3 MLflow`), Emerald (`S4 Live Reload`), Amber (`S5 Rollback Guard`) guide an operator's eyes instantaneously without decorative clutter.
+* **Combined With Day 60 `LiveOpsFeedPane` Quantiles & WebSocket Stream:** While Day 60's real-time `nearest-rank P50/P95/P99` ECharts deck watches live payment latency stability (`< 12 ms` SLA), Day 69 proves visually inside `MlopsConsolePane` that promoting a fresh ONNX model takes `76.62 ms` off-loop with zero SLA spikes!
+
+---
+
+## 353. Go Gateway Read-Only Inspector & Zero-Mock State Machine
+
+Inside [`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go):
+```
+[Request: GET /v1/mlops/integration/status]
+       │
+       ├── HTTP Method != GET ──────────────────────► HTTP 405 Method Not Allowed
+       │
+       ├── os.ReadFile(day69_mlops_integration_report.json) fails
+       │        └──► Return Honest UNRUN JSON (`ReportPresent: false`, `ScoringProbes: []`, `StageTimings: []`)
+       │
+       └── Valid Atomic JSON Decoded
+                └──► Re-check live os.Stat(dagPath) -> Pre-init nil slices -> HTTP 200 OK!
+```
+Zero hardcoded mocks, zero panics on partial writes, and complete parity across `Day 65 -> Day 69` handlers!
+
+---
+
+## 354. Complete End-to-End Trace of Transaction `tx-day69-probe-fraud-03` Across Day 69
+
+Watch **one single high-risk transaction vector** (`V14 = -6.59055`, `V12 = -5.43735`, `V17 = -5.15760`, `Amount = $499.00`) walk end-to-end through Day 69:
+1. **Epoch 1 (`v1 / 0.3.0-day56`, `SHA = fde725299700db6f`):** `POST /v1/score` computes `92.3777%` (`DECLINED`) in `0.1753 ms`, returning headers `X-Model-Version: 0.3.0-day56` & `X-Model-SHA256: fde725299700db6f`.
+2. **Stage 1–3 Fire:** Evidently flags `11/13` shifted columns (`max_psi = 6.0257`) -> Day 66 trains fresh XGBoost on `48` verified `fraud_reviews` (`PR-AUC = 0.8411`, `ECE = 0.000162`, ORT diff `1.8e-7`) -> MLflow registers `v2` and promotes `@production -> v2` (`742e5ac2b6a27f74`).
+3. **Stage 4 Hot-Reload (`POST /v1/models/reload`):** FastAPI resolves `models:/novaris-fraud-xgb-onnx@production`, runs `24` C++ warmups off-loop, and atomically swaps `app.state.onnx_engine` in **`76.619 ms`** while `/ready` remains continuously `200 OK`.
+4. **Epoch 2 (`v2`, `SHA = 742e5ac2b6a27f74`):** Sending the EXACT same `tx-day69-probe-fraud-03` returns **`91.8375%` (`DECLINED`) in `0.1364 ms`** stamped with headers `X-Model-Version: v2` & `X-Model-SHA256: 742e5ac2b6a27f74`!
+5. **Stage 5 Rollback & UI Render:** `@production` cleanly reverts to `v1` (`fde72529...`), restores back to `v2` (`reload_count = 3`), seals atomic `.tmp -> .json`, serves via Go `GET /v1/mlops/integration/status`, and renders inside React 19 + Apache ECharts (`37/37` Vitest PASS, `191.57 kB` bundle unchanged)!
+
+---
+
+## 355–370. Executive Checklist & Cross-Phase Integration Takeaways
+
+* **355 (Reproducibility):** Fixed seeds (`random_state=46/66/68`) + isolated SQLite `mlflow.db` make full loops reproducible across runs.
+* **356 (Zero Downtime):** `asyncio.to_thread` + immutable `@dataclass(frozen=True)` swap guarantees `0` dropped scoring calls.
+* **357 (Cryptographic Auditability):** Every `/v1/score` response carries exact `X-Model-SHA256` & `X-Model-Version` headers.
+* **358 (Bi-Directional Recovery):** Emergency `@production` rollback completes in `76.62 ms` without container restarts.
+* **359 (Cross-OS Reliability):** WSL2 Ubuntu Airflow `2.10.4` orchestrates Windows `.venv` C++ ONNX workflows cleanly.
+* **360 (Go Read-Only Resilience):** `InspectIntegrationStatus` never emits `null` arrays or fake mock metrics.
+* **361 (React 19 Fiber Efficiency):** Selective DOM updates keep UI responsive under continuous WebSocket & TanStack Query refreshes.
+* **362 (ECharts Bundle Discipline):** Tree-shaken `BarChart` reuse locks `echarts-vendor` at **`191.57 kB` gzip (`+0 kB`)**.
+* **363 (Calibrated Triage Economics):** `ECE = 0.000162` preserves Bayes-aligned `[0,30) / [30,70) / [70,100]` bands under `$480` vs `$12` loss ratios.
+* **364 (Same-Day Feedback Velocity):** Human `fraud_reviews` overcome the 45-day chargeback delay inside closed-loop retraining.
+* **365 (Comprehensive Verification):** `18/18` Fraud-ML pytest + `27/27` Airflow pytest + `airflow dags test` + `10/10` Go `internal/mlops` + `5/5` `TestDay65..69` + `37/37` Vitest + `18`-PNG/`54`-chart notebook (`0` errors) + `verify_day69_mlops_loop.ps1` -> **`DAY_69_MLOPS_INTEGRATION_VERIFIED`**!
+* **366–370 (`Phase 5 Capstone Bridge -> Day 70`):** With Day 69 proving **`New model version reaches scoring service`**, Day 70 certifies the complete Phase 5 Capstone (`Frontend + WebSockets + ECharts + SHAP Triage + Checkout + Airflow + MLflow + Evidently + E2E Hot-Reload`) before advancing cleanly into **Phase 6 (`Cloud, Docker, K8s & Chaos SRE`, Days 71–84)**!
+
+---
+
+## 371. Day 60 + Day 69 Frontend Real-Time Telemetry & Apache ECharts Internals (Practical Code & Math)
+
+How do NOVARIS dashboards (`LiveOpsFeedPane` from Day 60 and `MlopsConsolePane` from Days 65–69) turn raw backend streams into lag-free interactive visuals?
+
+### A. Continuous Quantile & EWMA Streaming Math (`computeOpsTelemetryMath`)
+Given a sliding window $W$ of $N$ recent transaction latencies $L = \{l_1, l_2, \dots, l_N\}$ sorted monotonically $l_{(1)} \le l_{(2)} \le \dots \le l_{(N)}$:
+1. **Nearest-Rank Percentile ($p \in \{50, 95, 99\}$):**
+   $$k = \left\lceil \frac{p}{100} \cdot N \right\rceil, \qquad Q_p(L) = l_{(k)}$$
+   Unlike interpolated quantiles, nearest-rank returns an authentic observed millisecond latency (`1.64 ms`, `9.24 ms`) rather than a synthetic average of two points!
+2. **Exponentially Weighted Moving Average (`EWMA`, $\alpha = 0.25$):**
+   $$S_0 = l_1, \qquad S_t = \alpha l_t + (1 - \alpha) S_{t-1}$$
+   A higher $\alpha$ reacts faster to sudden GC pauses (`0.50`), whereas $\alpha = 0.25$ filters 1-request noise while tracking sustained ONNX/Redis slowdowns cleanly.
+
+### B. Tree-Shaken `echarts/core` Setup (`frontend/src/lib/echartsRegistry.ts`)
+```typescript
+import * as echarts from 'echarts/core';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent, MarkLineComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+// Register ONLY used chart primitives -> keeps Vite chunk frozen at 191.57 kB gzip!
+echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
+```
+When Day 69 added the **5-Stage Closed-Loop Integration Latency Chart** (`buildIntegrationStageChartOption`), it reused `BarChart` + `CanvasRenderer` cleanly (`+0.00 kB` vendor growth!).
+
+---
+
+## 372. Line-by-Line Code Walkthrough: `POST /v1/models/reload` (`main.py` & `onnx_serving.py`)
+
+```python
+@application.post("/v1/models/reload", response_model=ModelReloadResponse)
+async def reload_active_model(req_body: ModelReloadRequest, request: Request) -> ModelReloadResponse:
+    # 1. Fail fast BEFORE spawning threads if operator sent neither path nor MLflow URI:
+    if not req_body.onnx_path and not req_body.mlflow_tracking_uri:
+        raise HTTPException(status_code=422, detail="Provide either onnx_path or mlflow_tracking_uri")
+
+    def _prepare_candidate_engine() -> LoadedOnnxEngine:
+        # 2. If MLflow URI provided (`models:/novaris-fraud-xgb-onnx@production`), download artifact:
+        if req_body.mlflow_tracking_uri:
+            mlf_path, mlf_ver, mlf_run, mlf_sha = resolve_mlflow_onnx_model_path(...)
+        # 3. Validate live SHA-256 + Feast schema_sha256 + load ORT + run 24 warmups off-loop:
+        return load_verified_onnx_engine_from_path(resolved_path, expected_sha256=expected_sha, ...)
+
+    # 4. Execute blocking C++ disk/CPU work inside Starlette thread pool (`asyncio.to_thread`):
+    new_engine = await asyncio.to_thread(_prepare_candidate_engine)
+
+    # 5. Atomic nanosecond reference swap: in-flight coroutines continue on old engine cleanly!
+    request.app.state.onnx_engine = new_engine
+    request.app.state.reload_count += 1
+```
+**Why every line exists:**
+* Validation (`422`) stops bad caller inputs before wasting thread pool slots.
+* Integrity checks (`404`/`409`) execute **inside `_prepare_candidate_engine` BEFORE line 5**, guaranteeing corrupted binaries NEVER replace `app.state.onnx_engine`.
+* Returning `ModelReloadResponse` exposes both `previous_onnx_sha256` and `active_onnx_sha256` for machine-verifiable CI audit logs!
+
+---
+
+## 373. Line-by-Line Code Walkthrough: `run_day69_full_mlops_loop` (`mlops_loop.py`)
+
+```python
+# Stage 1 (Day 68 Evidently): Must arm `retraining_recommended=True` on attack-shifted traffic
+drift_rep = run_day68_drift_monitoring(...)
+
+# Stage 2 (Day 66 Retrain): Must train on 48 verified `fraud_reviews` & pass ORT parity <= 1e-5
+retrain_rep = run_closed_loop_retraining(..., models_dir=models_dir, n_estimators=n_estimators)
+
+# Stage 3 (Day 67 MLflow): Log baseline v1 (@production) + candidate v2 (@staging) -> gate -> promote v2
+_, v1_num = log_and_register_onnx_run(..., alias="production")
+_, v2_num = log_and_register_onnx_run(..., alias="staging")
+promoted_comp = promote_model_version_to_production(..., candidate_version=v2_num)
+
+# Stage 4 (Live Hot-Reload): Score 3 probes on v1 -> POST /v1/models/reload -> Score 3 probes on v2
+rel_code, rel_json, _ = http_client.request_json("POST", "/v1/models/reload", {"mlflow_tracking_uri": tracking_uri, "alias": "production"})
+# Verify X-Model-SHA256 switched (`fde72529 -> 742e5ac2`) AND latency <= 12.0 ms on every probe!
+
+# Stage 5 (Rollback Safety Guard): Flip @production -> v1 -> reload -> verify v1 -> restore -> v2
+mlf_client.set_registered_model_alias(reg_name, "production", str(v1_num))
+http_client.request_json("POST", "/v1/models/reload", ...)  # certifies baseline_sha restored!
+```
+
+---
+
+## 374. Line-by-Line Code Walkthrough: WSL2 Cross-OS Airflow Integration DAG (`day69_novaris_mlops_integration_dag.py`)
+
+```python
+# Clear Linux `/mnt/c/...` NOVARIS_REPO_ROOT BEFORE spawning Windows `.exe` from WSL2 Ubuntu!
+sub_env = dict(os.environ)
+if str(py_bin).lower().endswith(".exe") and sub_env.get("NOVARIS_REPO_ROOT", "").startswith("/"):
+    sub_env.pop("NOVARIS_REPO_ROOT", None)
+```
+Without those 3 lines, Python `Path("/mnt/c/...")` fails inside `C:\...\python.exe` because Windows doesn't mount `/mnt/c` directly! Clearing that env var lets `cli_mlops_loop.py` resolve native Windows paths automatically while WSL2 Airflow `2.10.4` orchestrates all 5 DAG tasks (`verify_integration_dag_topology -> run_closed_loop_integration -> verify_live_scoring_transition -> verify_rollback_safety_guard -> emit_integration_loop_receipt`) and reads XComs cleanly!
+
+---
+
+## 375. Line-by-Line Code Walkthrough: Go Gateway & React Integration End-to-End
+
+1. **Go Gateway ([`services/gateway/internal/mlops/status.go`](../../../services/gateway/internal/mlops/status.go)):** `InspectIntegrationStatus(repoRoot)` checks `os.Stat(dagPath)` and `os.ReadFile(reportPath)`, initializes `ScoringProbes: []IntegrationScoreProbe{}` and `StageTimings: []IntegrationStageTiming{}` (`[]` instead of `null`), and returns `UNRUN` cleanly if the loop hasn't run yet. `NewIntegrationHandler` rejects `POST` with `405 Method Not Allowed`.
+2. **React Client ([`frontend/src/lib/novarisApi.ts`](../../../frontend/src/lib/novarisApi.ts)):** `fetchIntegrationStatus(env)` calls `/api/gateway/v1/mlops/integration/status` cleanly via `fetchJsonStrict`, normalizing snake_case Go JSON into camelCase readonly TypeScript interfaces (`IntegrationLoopSnapshot`).
+3. **TanStack & UI ([`frontend/src/components/MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx)):** `useMlopsIntegrationStatusQuery` drives the 4 KPI cards (`0.3.0-day56 -> v2`, `76.62 ms`, `3 / 3 probes`, `v1 -> v2`), the ECharts stage bar chart, and honest `GATEWAY OFFLINE` / `UNRUN` banners!
 ## 340. Grand `340`-Section Day 69 Sign-Off Matrix
 
 | Layer / Contract | Verified Artifact | Empirical Output | Status |
