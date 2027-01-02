@@ -64,6 +64,7 @@
 20. [Sections 78–110: `30` Quantitative Workbook Problems, `50` Readiness Checkpoints, `30`-Step CLI Lab & Principal Q&A](#78-30-quantitative-workbook-problems-with-exact-solutions)
 21. [Sections 111–340: Complete Verbatim Executed Telemetry Logs, Comment-Density Audit & Synchronized Code Appendices](#111-verbatim-executed-test--verification-logs-day-69)
 22. [Part VIII (`Sections 341–370`): Zero-to-Principal Complete Tech Stack, FinTech Domain, Data Science/ML Math & Frontend ECharts Textbook](#341-every-technology-stack-used-in-day-69--explained-from-absolute-zero)
+23. [Part IX (`Sections 376–420`): Advanced Full-Stack Internals, Memory/GIL Physics, Multivariate Drift Math & 10 Practical Recipes](#376-mlflow-2225-sqlite-b-tree-schema--relational-model-lineage)
 
 ---
 
@@ -9244,6 +9245,433 @@ Without those 3 lines, Python `Path("/mnt/c/...")` fails inside `C:\...\python.e
 | **React 19 + ECharts UI** | [`MlopsConsolePane.tsx`](../../../frontend/src/components/MlopsConsolePane.tsx) | `tsc 0 errors`, **`37/37` Vitest PASS**, `echarts-vendor` locked at `191.57 kB` gzip | ✅ **PASS** |
 | **Executed Notebook** | [`day69_mlops_integration_e2e.ipynb`](../../../services/fraud-ml/notebooks/day69_mlops_integration_e2e.ipynb) | `24` cells, **`18` multi-panel PNGs (`54` Charts)**, `0` kernel errors | ✅ **PASS** |
 | **Outcome Certified** | [`verify_day69_mlops_loop.ps1`](../../../scripts/mlops/verify_day69_mlops_loop.ps1) | **`New model version reaches scoring service.`** (`DAY_69_MLOPS_INTEGRATION_VERIFIED`) | ✅ **PASS** |
+---
+
+# 🚀 PART IX (`SECTIONS 376–420`) — ADVANCED FULL-STACK INTERNALS, MEMORY & KERNEL PHYSICS, STATISTICAL DRIFT THEORY & PRACTICAL RECIPES
+
+*(Appended strictly after Section 340 without altering prior verified sections `1–375`. Covers internal storage schemas, C++ FFI cache-line efficiency, ASGI middleware mechanics, WSL2 Ext4/9P I/O, Go runtime escape analysis, Vite bundle budgets, multivariate ML detection theory, and 10 ready-to-run engineering recipes.)*
+
+---
+
+## 376. MLflow `2.22.5` SQLite B+ Tree Schema & Relational Model Lineage
+
+Beginners often assume MLflow writes giant messy text folders. Under the hood, NOVARIS's tracking server runs **ACID relational tables inside SQLite (`mlflow.db`)** managed by **Alembic** migrations:
+
+| SQLite Table | Primary Key | What Day 69 Queries & Writes |
+| :--- | :--- | :--- |
+| **`experiments`** | `experiment_id` | Groups closed-loop trials (`novaris-day69-e2e-integration`) cleanly from baseline benchmarks. |
+| **`runs`** | `run_uuid` (32-hex) | Stores lifecycle status (`FINISHED`), start/end Unix ms, `artifact_uri`, and Git/user source metadata. |
+| **`metrics` / `latest_metrics`** | `(run_uuid, key, step)` | Indexes numeric holdout scores (`pr_auc`, `roc_auc`, `f1`, `expected_calibration_error`) as B+ tree floats. |
+| **`params` & `tags`** | `(run_uuid, key)` | Binds deterministic `novaris_run_key`, `onnx_sha256`, & `feature_store_version` for idempotent lookups. |
+| **`registered_models`** | `name` | Holds logical entity `novaris-fraud-xgb-onnx`. |
+| **`model_versions`** | `(name, version)` | Immutable integer versions (`1, 2`) storing artifact path (`onnx_model`), `run_id`, & description. |
+| **`model_version_aliases`** | `(name, alias)` | Atomic mutable lookup table mapping `production -> 2` and `staging -> 2`. |
+
+```python
+# How resolve_mlflow_onnx_model_path() reads the SQLite alias table in O(log N):
+client = MlflowClient(tracking_uri=tracking_uri)
+mv = client.get_model_version_by_alias("novaris-fraud-xgb-onnx", "production")
+# Internally runs SQL: SELECT version FROM model_version_aliases WHERE name=? AND alias=?
+# Followed by:       SELECT * FROM model_versions WHERE name=? AND version=?
+```
+
+---
+
+## 377. Idempotent Run Deduplication (`novaris_run_key`) — Preventing Registry Bloat
+
+In naive scripts, re-running a CI check 10 times creates `v1..v10` pointing to identical weights! Inside `services/fraud-ml/app/mlflow_registry.py`, NOVARIS computes:
+$$\text{run\_key} = \texttt{f"\{run\_name\}:\{sha256\_hex[:16]\}"}$$
+Before logging a new artifact directory, `_find_existing_run_for_key(...)` queries existing runs tagged cleanly with `novaris_run_key`. If identical weights already exist, Day 69 reuses that exact `run_id` + version number rather than bloating SQLite or disk storage!
+
+---
+
+## 378. Artifact Materialization Across Local & Remote Stores (`models:/name@alias`)
+
+Why never hardcode `file:///.../mlruns/1/.../model.onnx` in deployment scripts?
+1. Local SQLite stores artifacts under `artifacts/<exp>/<run>/artifacts/onnx_model/model.onnx`.
+2. Cloud S3 / GCS / Azure / MLflow Tracking servers store artifacts under `s3://novaris-models/...`.
+3. `mlflow.artifacts.download_artifacts(artifact_uri="models:/novaris-fraud-xgb-onnx@production")` abstracts the storage backend completely! Whether Day 71+ runs on EKS + S3 or Day 69 runs on local Windows SQLite, the FastAPI hot-reload handler uses the **exact same 3 lines of Python** cleanly.
+
+---
+
+## 379. MLflow `ModelSignature` & 37D Tensor Contract Locking
+
+When `log_and_register_onnx_run(...)` executes `mlflow.onnx.log_model(..., signature=signature)`, MLflow embeds a JSON schema contract inside the model's `MLmodel` YAML manifest specifying `ColSpec(type="float", shape=(-1, 37))`. Even if another service consumes `v2` outside NOVARIS, any downstream inference wrapper inspects `signature.inputs` and rejects mismatched column widths at load time.
+
+---
+
+## 380. Atomic Alias Rollback vs Immutable History Preservation
+
+Notice what happened in Day 69 Stage 5:
+1. `v2` is promoted (`production -> v2`).
+2. Stage 5 executes `client.set_registered_model_alias(reg_name, "production", "1")`.
+3. Does MLflow delete `v2`? **NO!** `v2` remains intact in `model_versions` with all metrics, tags, and `day66_retrain.json` metadata so compliance investigators can inspect WHY `v2` was rolled back and even restore `v2` seconds later!
+
+---
+
+## 381. CPython GIL, C++ Extension Releases & ONNX Runtime Threading (`intra_op_num_threads=1`)
+
+A classic multi-worker production catastrophe: running 4 Uvicorn processes (`workers=4`), each loading ONNX Runtime with default `intra_op_num_threads = num_cpu_cores` (`16` threads). Suddenly **$4 \times 16 = 64$ OpenMP CPU threads** fight over 16 physical hardware cores, triggering catastrophic context-switching jitter (`P99 latency spikes 5x–15x`)!
+```python
+opts = ort.SessionOptions()
+opts.intra_op_num_threads = 1  # Explicitly cap ORT worker threads inside process
+opts.inter_op_num_threads = 1
+opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+```
+Furthermore, inside C++ `session.run(...)`, ONNX Runtime calls `Py_BEGIN_ALLOW_THREADS`, releasing CPython's Global Interpreter Lock (GIL) across native execution! Setting `intra_op_num_threads = 1` keeps thread scheduling deterministic, cache-hot, and sub-`0.2 ms` per transaction.
+
+---
+
+## 382. Zero-Copy Contiguous Buffers & CPU L1 Cache-Line Spatial Locality
+
+Look closely at `build_onnx_feature_tensor(...)` inside `services/fraud-ml/app/onnx_serving.py`:
+```python
+vec32 = np.ascontiguousarray(payload.features, dtype=np.float32).reshape(1, 37)
+```
+Why does C-contiguous layout (`C-order`, `float32`) matter?
+* Python `list[float]` stores **37 heap pointers** to separate 24-byte boxed `PyFloatObject` structs scattered across RAM (`37` potential L1/L2 cache misses!).
+* A contiguous `np.float32[1, 37]` NumPy array occupies **$37 \times 4\text{ bytes} = 148\text{ bytes}$** — fitting snugly inside **just three 64-byte CPU cache lines**!
+* Zero extra copy occurs when FastAPI hands that raw memory pointer to C++ ONNX Runtime (`ort.InferenceSession.run`).
+
+---
+
+## 383. Comparing Deployment Topologies: Canary Split vs Shadow Traffic vs Day 69 Blue/Green Pointer Swap
+
+| Strategy | How Traffic Routes | Latency Cost | Instant Rollback | NOVARIS Usage |
+| :--- | :--- | :---: | :---: | :--- |
+| **Shadow Mode (`challenger`)** | Mirrors live requests asynchronously (`v3`) without affecting customer verdicts. | `0 ms` to user | N/A | **Day 67** (`Day_67_Conservative_Threshold_Shadow`) benchmarks precision risk-free. |
+| **Weighted Canary (`5% -> 50%`)** | Routes deterministic hash `% 100 < pct` across pods or engines. | `0 ms` extra | Route `pct = 0` | Ideal for Day 71+ Kubernetes multi-pod gradual rollouts. |
+| **In-Process Pointer Swap (`Day 69`)** | Pre-warms `v2` off-loop and flips `app.state.onnx_engine` atomically. | **`0.0 ms` gap** (`76.62 ms` background prep) | **`~76 ms`** (`@production -> v1`) | Guarantees immediate single-service atomic transition (`0.12–0.16 ms` SLA). |
+
+---
+
+## 384. Pure ASGI Middleware vs Starlette `BaseHTTPMiddleware`
+
+Earlier on Day 55, NOVARIS benchmarked why naive `@app.middleware("http")` (`BaseHTTPMiddleware`) degrades P99 tail latency:
+* `BaseHTTPMiddleware` wraps EVERY HTTP body inside `anyio.create_memory_object_stream` task groups + exception channels per request!
+* Day 69 runs on `_TelemetryHeadersASGIMiddleware`, which directly intercepts raw ASGI `scope`, `receive`, `send` tuples, computing nanosecond timing (`time.perf_counter_ns()`) and appending `(b"x-request-id", ...)` + `(b"x-process-time-ms", ...)` in **pure inline tuples with zero extra async tasks**!
+
+---
+
+## 385. Kubernetes `readinessProbe` (`/ready`) vs `livenessProbe` (`/healthz`) Under Hot-Reloads
+
+Why does Kubernetes separate `/healthz` from `/ready`?
+* **`/healthz` (Liveness):** *"Is Python deadlocked?"* Only restarts pods if the event loop hangs. Remains `200 OK` unconditionally unless the process crashes.
+* **`/ready` (Readiness):** *"Is ONNX compiled, warmed, and safe for real money traffic?"* Fails closed (`503`) before `_lifespan` finishes boot warmup, then stays **`200 OK` continuously throughout `/v1/models/reload`** because the old `v1` engine keeps serving until `v2` completes all 24 warmups cleanly!
+
+---
+
+## 386. Garbage Collection & Arena Lifetime During Consecutive Model Swaps
+
+What happens to C++ RAM if FastAPI reloads `v1 -> v2 -> v1 -> v2` 50 times in a row?
+1. Inside `_lifespan`, Day 48 called `gc.freeze()` after initial startup so tens of thousands of long-lived FastAPI/Pydantic objects are excluded from Python's periodic Gen-2 GC sweeps (`preventing 150ms latency spikes!`).
+2. When `request.app.state.onnx_engine = new_engine` drops the last reference to the prior `LoadedOnnxEngine`, CPython's deterministic **immediate reference counting** (`ob_refcnt == 0`) triggers `__del__` on `ort.InferenceSession` **immediately** when the last in-flight request exits, freeing native C++ ORT arenas deterministically without waiting for a stop-the-world Gen-2 collection!
+
+---
+
+## 387. Nanosecond Monotonic Timing vs Wall-Clock (`time.perf_counter_ns` vs `time.time`)
+
+Notice EVERY timing benchmark inside `mlops_loop.py` and `main.py` uses **`time.perf_counter_ns()`** (or `time.monotonic()`), **never `time.time()`**:
+* Wall-clock `time.time()` jumps backward or forward abruptly whenever **NTP** synchronizes system clocks or Daylight Saving shifts happen — producing impossible negative latencies like `-4.2 ms`!
+* `perf_counter_ns()` uses hardware monotonic CPU cycle counters (`QueryPerformanceCounter` on Windows, `CLOCK_MONOTONIC` on Linux) at **sub-microsecond precision** (`0.1224 ms`, `76.619 ms`).
+
+---
+
+## 388. Apache Airflow `2.10.4` TaskFlow API (`@dag`, `@task`) & `PlainXComArg` Flow
+
+Notice how concise `day69_novaris_mlops_integration_dag.py` looks compared to legacy Airflow 1.x `PythonOperator(provide_context=True, xcom_pull=...)`:
+```python
+env_xcom = t_topology()
+loop_xcom = t_loop(env_xcom)
+score_xcom = t_score_gate(loop_xcom)
+rb_xcom = t_rollback_gate(loop_xcom, score_xcom)
+t_emit(env_xcom, loop_xcom, score_xcom, rb_xcom)
+```
+Under the hood, calling `@task` functions returns lazy **`PlainXComArg`** futures:
+1. Airflow builds both the execution dependency edge (`t_topology >> t_loop`) AND automatic JSON XCom passing in one step.
+2. When `t_loop` fails cleanly (exit code != 0), Airflow marks `t_loop` `FAILED` and halts `t_score_gate`, `t_rollback_gate`, and `t_emit` (`upstream_failed`), ensuring **Go Gateway NEVER sees a false green receipt**!
+
+---
+
+## 389. Why `max_active_runs=1` & `catchup=False` Prevent Split-Brain Promotions
+
+Suppose Day 69 runs at `03:30 UTC`, and the container was turned off for 3 days:
+* With `catchup=True` (Airflow legacy default!), turning Airflow back on launches **3 simultaneous DAG runs** racing to write MLflow `v2, v3`, mutate `@production`, and overwrite `day69_mlops_integration_report.json` concurrently!
+* Setting **`catchup=False`** runs ONLY the latest logical schedule interval, while **`max_active_runs=1`** guarantees mutual exclusion between sequential DAG ticks so `@production` transitions remain strictly linearized (`t_1 < t_2 < t_3`).
+
+---
+
+## 390. WSL2 Virtualization Internals: Why `AIRFLOW_HOME` Lives on Linux `Ext4` Instead of Windows `NTFS`
+
+Inside Windows 11 + WSL2 (`Ubuntu`):
+* `/mnt/c/...` traverses the **`9P` Plan-9 filesystem protocol server** bridging the Linux VM to Windows NTFS. SQLite `fsync()` + `fcntl()` advisory byte-range locking over `9P` is roughly **`10x–20x` slower** and prone to locking errors during Airflow's parallel metadata writes!
+* Storing `AIRFLOW_HOME=/tmp/novaris_airflow_d69_home` keeps Airflow's SQLite metastore on native Linux **`Ext4`** (`microsecond fsync`), while `AIRFLOW__CORE__DAGS_FOLDER` reads DAG files straight from `/mnt/c/...` — achieving both fast SQLite reliability and instant live repo synchronization!
+
+---
+
+## 391. Cross-OS Subprocess Security: Why `subprocess.run([...], shell=False)` Is Mandatory
+
+Inside `day69_novaris_mlops_integration_dag.py`:
+```python
+subprocess.run(cmd, cwd=str(fraud_ml_dir), env=sub_env, capture_output=True, text=True, check=True, timeout=300)
+```
+Using argument lists with implicit `shell=False` completely eliminates shell-injection risk even if `--run-id` contains spaces or characters (`manual__2027-01-01T00:00:00+00:00`), while `timeout=300` prevents zombie ML processes from wedging Airflow worker slots indefinitely!
+
+---
+
+## 392. Kahn's $O(|V| + |E|)$ Topological Sort Algorithm — Step-by-Step Proof
+
+Inside `novaris_dag_utils.py`, every NOVARIS Airflow DAG verifies zero dependency cycles mathematically:
+1. Count incoming edges `in_degree[v]` for every vertex (`verify_integration_dag_topology: 0`, `run_closed_loop_integration: 1`, ...).
+2. Push all 0-in-degree roots onto a FIFO queue `Q`.
+3. Pop vertex `u`, append to `topo_order`, decrement `in_degree[v]` for each outgoing edge `(u, v)`, enqueueing `v` if `in_degree[v] == 0`.
+4. **Cycle Invariant:** A cycle exists **if and only if** `len(topo_order) < |V|` when `Q` empties — verified explicitly by unit test `test_day69_kahn_topological_order_and_cycle_rejection` injecting a circular edge and asserting `ValueError("Cycle detected")`!
+
+---
+
+## 393. Go `net/http` Multiplexer Patterns & Escape Analysis (`services/gateway/internal/mlops`)
+
+Look at `InspectIntegrationStatus(repoRoot string)` inside Go:
+* `IntegrationLoopSnapshot` uses concrete value fields (`int`, `float64`, `bool`, `string`) plus explicit non-nil slices (`make` / `[]T{}`).
+* During HTTP requests, `NewIntegrationHandler(repoRoot)` closes only over immutable `string repoRoot`, spawns zero background goroutines, reads the atomic receipt cleanly via `os.ReadFile`, and streams encoded JSON straight into `http.ResponseWriter` in **`< 1.2 ms`** (`0.594 ms–1.109 ms` observed in `TestDay69_GatewayIntegrationLoopRoute`!).
+
+---
+
+## 394. Why `InspectIntegrationStatus` Recomputes `os.Stat(dagPath)` Live
+
+Suppose someone accidentally deletes `day69_novaris_mlops_integration_dag.py` on disk while `day69_mlops_integration_report.json` still exists from last week:
+```go
+_, dagErr := os.Stat(dagPath)
+// ... after json.Unmarshal(raw, &parsed):
+parsed.DagFilePresent = dagErr == nil
+parsed.ReportPresent = true
+```
+Recomputing `DagFilePresent` live from OS filesystem metadata ensures Go never blindly parrots stale JSON flags if an operator deletes or renames the DAG file!
+
+---
+
+## 395. Defensive Go Test Isolation Using `t.TempDir()` (`go test -count=1`)
+
+Notice both Go test functions in `status_test.go` create ephemeral directories via `t.TempDir()` (which Go automatically deletes post-test) and force `-count=1` inside CI runners so Go's test cache never skips executing real disk I/O checks!
+
+---
+
+## 396. TypeScript Strict Normalization (`fetchIntegrationStatus`)
+
+Inside `frontend/src/lib/novarisApi.ts`, backend fields undergo explicit defensive coercion:
+```typescript
+newModelReachedScoringService: Boolean(raw.new_model_reached_scoring_service),
+liveSwapMs: Number(raw.live_swap_ms ?? 0),
+scoringProbes: rawProbes.map((p) => { ... }),
+```
+Why normalize defensively rather than casting `(await resp.json()) as IntegrationLoopSnapshot` directly?
+Because TypeScript types **erase completely at runtime**! Converting `snake_case` -> `readonly camelCase` with nullish defaults guarantees `liveSwapMs.toFixed(2)` NEVER throws `Cannot read properties of undefined (reading 'toFixed')` even if an old Go binary omits a newly added field!
+
+---
+
+## 397. Vite `8` Content-Hashed Rollup Chunks & HTTP Immutable Caching
+
+Examine `vite build` output from Day 69:
+```text
+dist/assets/ui-vendor-BYyUCmxQ.js        41.22 kB │ gzip:  14.55 kB
+dist/assets/react-vendor-Dr4FihiI.js    217.89 kB │ gzip:  67.93 kB
+dist/assets/index-DSh4Xa0V.js           226.57 kB │ gzip:  59.99 kB
+dist/assets/echarts-vendor-De7T2ZIx.js  566.79 kB │ gzip: 191.57 kB
+```
+Notice how ONLY `index-DSh4Xa0V.js` changes hash when we edit `MlopsConsolePane.tsx`! Browsers/CDNs caching `react-vendor-Dr4FihiI.js` (`67.93 kB`), `ui-vendor-BYyUCmxQ.js` (`14.55 kB`), and `echarts-vendor-De7T2ZIx.js` (`191.57 kB`) (`Cache-Control: max-age=31536000, immutable`) reuse **274 kB** of already-cached JS instantly while fetching only the tiny `~60 kB` gzip app delta!
+
+---
+
+## 398. WebSocket Event Loop Coupling + Exponential Full-Jitter Reconnect (`Days 59 + 64 + 69`)
+
+When Go Gateway restarts during a container deploy:
+* Fixed retry timers (`setInterval(..., 1000)`) cause `1,000` open browser tabs to slam `:8080/ws` at exact synchronized `t = 1.0s, 2.0s` spikes (**Thundering Herd Problem**).
+* NOVARIS applies **Decorrelated / Full Jitter Backoff**:
+  $$\text{sleep}(a) = \text{Uniform}\left(0, \; \min(\text{cap}, \; \text{base} \cdot 2^a)\right)$$
+  spreading reconnection traffic cleanly across time while coupling valid `lastSequence` WebSocket frames to TanStack `invalidateQueries`!
+
+---
+
+## 399. FinTech Table Alignment (`tabular-nums`) & Contrast Polarity Engineering
+
+Notice every numeric latency & SHA-256 readout in `MlopsConsolePane.tsx` sets `font-mono tabular-nums`:
+* Standard proportional digits vary width (`1` is narrow, `8` is wide), causing text lines like `76.62 ms` to jitter horizontally every frame on live updates!
+* OpenType **`tabular-nums`** forces uniform glyph advance width across `0–9`, keeping columns rock-solid while updating live in operator consoles.
+
+---
+
+## 400. Multivariate Mahalanobis Distance $D_M(x)$ vs Marginal Univariate PSI
+
+Univariate `PSI` checks 1 column at a time (`V14` alone, `Amount` alone). Suppose a clever fraud ring uses benign-looking normal amounts (`$120`) AND normal hours (`2 PM`), **but sends `$120` purchases from untrusted devices exclusively at atypical `V12 × V14` combinations** where marginal histograms look normal!
+**Multivariate Mahalanobis Distance** detects correlation-breaking outliers via whitened covariance matrix $\Sigma_{\text{ref}}^{-1}$:
+$$D_M(x) = \sqrt{(x - \mu_{\text{ref}})^\top \Sigma_{\text{ref}}^{-1} (x - \mu_{\text{ref}})}$$
+When dimensionality $d=37$ grows noisy under small sample batches, **Ledoit-Wolf Linear Shrinkage** replaces $\Sigma$ cleanly with $(1-\alpha)\Sigma + \alpha \frac{\text{tr}(\Sigma)}{d} I$ guaranteeing invertibility (`SPD`)!
+
+---
+
+## 401. Calibration Families Compared: Platt Scaling vs Isotonic Regression vs Temperature Scaling
+
+| Method | Parameters | Sample Need | Monotonicity | Ideal FinTech Use Case |
+| :--- | :---: | :---: | :---: | :--- |
+| **Temperature Scaling** ($\sigma(z/T)$) | **1 scalar ($T>0$)** | Low (`~500` rows) | Strictly order-preserving (`ROC-AUC = constant`) | Safest post-hoc calibrator preserving ranking while tuning `ECE`! |
+| **Platt Logistic Regression** ($\sigma(az+b)$) | 2 scalars ($a,b$) | Low (`~500` rows) | Order-preserving ($a>0$) | Handles systematic probability over/under-confidence bias. |
+| **Isotonic Regression (PAVA)** | $O(\sqrt{N})$ step function | High (`5,000+` rows) | Weakly monotonic step bins | Risky on rare `0.17%` fraud tails if validation bins overfit noise! |
+
+---
+
+## 402. Classifier Two-Sample Tests (`C2ST`) — Turning Drift Detection Into Supervised Binary Classification
+
+How can you check **all 37 features AND their nonlinear interactions simultaneously**?
+Label baseline rows `Reference = 0` and today's production rows `Current = 1`, train a shallow 5-fold cross-validated classifier (`LogisticRegression` or depth-3 `XGBoost`), and measure held-out `ROC-AUC`:
+* If $P_{\text{ref}}(X) = P_{\text{cur}}(X)$, **no classifier can beat random guessing (`AUC = 0.50`)**!
+* If `AUC > 0.55` with permutation $p < 0.01$, genuine multivariate shift occurred — AND inspecting feature importances of the C2ST critic tells operators **exactly which feature combinations shifted**!
+
+---
+
+## 403. Vovk Exchangeability Martingales — Anytime-Valid Continuous Peeking
+
+Suppose you test `PSI` every 5 minutes all day (`288` peeks/day) at threshold $\alpha = 0.05$. Standard fixed-horizon hypothesis tests inflate daily false alarms to **$1 - 0.95^{288} \approx 99.99996\%$**!
+**Conformal Exchangeability Martingales (`Vovk, 2003`)** construct running non-negative supermartingales $M_t$ ($\mathbb{E}[M_t] \le 1$ under null i.i.d. exchangeability). By **Ville's Maximal Inequality**:
+$$\Pr\left(\sup_{t \ge 1} M_t \ge \frac{1}{\alpha}\right) \le \alpha$$
+Operators can inspect `M_t` continuously 24/7 **without multiple-testing p-value hacks**!
+
+---
+
+## 404. Permutation Importance vs XGBoost Split Gain vs TreeSHAP Under Collinear PCA Features
+
+Why shouldn't operators rely solely on raw `XGBoost Split Gain`?
+* When two features correlate tightly (e.g., `V16` & `V17`), a greedy tree often splits on whichever feature edges past by `0.0001` gain first, starving its partner of split importance.
+* **Exact TreeSHAP** averages marginal contributions cleanly across **all $2^{|F|}$ feature coalitions**, distributing credit fairly among correlated risk drivers so compliance audit logs stay consistent across retrained versions `v1` and `v2`.
+
+---
+
+## 405–410. Production Security & Supply-Chain Hardening Rules for Closed-Loop MLOps
+
+* **405 (`No Pickle Deserialize`):** XGBoost binaries export strictly to typed `.onnx` Protocol Buffers (`TreeEnsembleClassifier`) + JSON metadata — **zero `pickle.load()` arbitrary code execution (`RCE`) risk** on hot-reload!
+* **406 (`Extra Fields Forbidden`):** `ModelReloadRequest` sets `ConfigDict(extra="forbid")` rejecting unknown/injected JSON keys with `HTTP 422`.
+* **407 (`Zero Secret Browser Exposure`):** React calls read-only Go `/v1/mlops/integration/status` — MLflow tracking URIs, filesystem paths, and SQLite write handles never leave the server tier.
+* **408 (`Bounded Memory Telemetry`):** Go metrics trackers and React WebSocket feeds use circular `O(1)` capped buffers (`100 / 2048`) preventing long-uptime OOM leaks.
+* **409 (`Fail-Closed Reload Semantics`):** `verify_sha256=True` defaults active; corrupt `.onnx` bytes raise `409 Conflict` cleanly without replacing the live production ORT session.
+* **410 (`Dual Cross-OS Parity`):** Verified via BOTH native Windows PowerShell ([`verify_day69_mlops_loop.ps1`](../../../scripts/mlops/verify_day69_mlops_loop.ps1)) AND POSIX Bash ([`verify_day69_mlops_loop.sh`](../../../scripts/mlops/verify_day69_mlops_loop.sh)).
+
+---
+
+## 411–420. `10` Complete Runnable Engineering Recipes (`Day 69 Mastery Kit`)
+
+### 411. Recipe A — Verify `POST /v1/models/reload` Latency & Header Switch Inside `TestClient`
+```python
+from fastapi.testclient import TestClient
+from app.main import create_app
+from app.config import Settings
+
+app = create_app(custom_settings=Settings(shap_enabled=False, feast_enabled=False))
+with TestClient(app) as tc:
+    r1 = tc.get("/v1/models/active").json()
+    rel = tc.post("/v1/models/reload", json={"onnx_path": "models/xgb_fraud_baseline_v1.onnx", "model_version_label": "v-canary"}).json()
+    print("Before:", r1["active_model_version"], "-> After:", rel["active_model_version"], "| Swap:", rel["swap_total_ms"], "ms")
+```
+
+### 412. Recipe B — Inspect Live SQLite MLflow Registered Aliases Cleanly
+```python
+from mlflow.tracking import MlflowClient
+# Point to an isolated sandbox/host sqlite store:
+client = MlflowClient(tracking_uri="sqlite:///services/mlops/mlflow/mlflow.db")
+rm = client.get_registered_model("novaris-fraud-xgb-onnx")
+print("Aliases:", rm.aliases)
+```
+
+### 413. Recipe C — Compute Exact C2ST Classifier Two-Sample Shift AUC (`sklearn`)
+```python
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import cross_val_score
+
+rng = np.random.default_rng(69)
+X_ref = rng.normal(0, 1, size=(1000, 5))
+X_cur = rng.normal(0.35, 1.2, size=(1000, 5))  # Shifted window
+X = np.vstack([X_ref, X_cur])
+y = np.array([0]*1000 + [1]*1000)
+auc = cross_val_score(LogisticRegression(), X, y, cv=5, scoring="roc_auc").mean()
+print(f"C2ST Multivariate Shift AUC = {auc:.4f}")
+```
+
+### 414. Recipe D — Ledoit-Wolf Shrunk Mahalanobis Distance Outlier Scorer
+```python
+import numpy as np
+from sklearn.covariance import LedoitWolf
+
+rng = np.random.default_rng(69)
+ref = rng.normal(0, 1, size=(500, 10))
+lw = LedoitWolf().fit(ref)
+probe = np.ones((1, 10)) * 2.5
+d_m = float(np.sqrt(lw.mahalanobis(probe)[0]))
+print(f"Shrunk Mahalanobis Distance D_M = {d_m:.3f}")
+```
+
+### 415. Recipe E — Exact Temperature Scaling Calibration Sweep
+```python
+import numpy as np
+from scipy.optimize import minimize_scalar
+from sklearn.metrics import log_loss
+
+rng = np.random.default_rng(69)
+logits = rng.normal(-2.0, 2.5, size=2000)
+probs = 1.0 / (1.0 + np.exp(-logits))
+y = (rng.random(2000) < probs).astype(int)
+res = minimize_scalar(lambda T: log_loss(y, 1.0 / (1.0 + np.exp(-(logits * 1.4) / T))), bounds=(0.2, 5.0), method="bounded")
+print(f"Recovered Optimal Temperature T* = {res.x:.4f}")
+```
+
+### 416. Recipe F — Exchangeability Martingale Online Drift Monitor (`Vovk`)
+```python
+import numpy as np
+
+rng = np.random.default_rng(69)
+pvals = np.concatenate([rng.random(80), rng.beta(0.4, 2.0, size=40)])  # Change at t=80!
+M = 1.0
+for t, p in enumerate(pvals, 1):
+    M *= 0.8 * (p ** (0.8 - 1.0))  # Randomized power betting martingale
+    if M >= 20.0:
+        print(f"Anytime-valid Martingale triggered at step {t} (M={M:.2f} >= 20.0, alpha=0.05)")
+        break
+```
+
+### 417. Recipe G — Atomic POSIX File-Replacement Check (`os.replace`)
+```python
+import json, os, pathlib, tempfile
+with tempfile.TemporaryDirectory() as d:
+    target = pathlib.Path(d) / "receipt.json"
+    tmp = target.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"status": "MLOPS_INTEGRATION_VERIFIED"}), encoding="utf-8")
+    os.replace(tmp, target)
+    print("Atomic read:", json.loads(target.read_text(encoding="utf-8")))
+```
+
+### 418. Recipe H — Compute Wilson 95% Confidence Interval on Zero-Failure Probes
+```python
+import math
+def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    p = k / n
+    denom = 1.0 + z*z/n
+    center = (p + z*z/(2*n)) / denom
+    half = (z * math.sqrt((p*(1-p)/n) + (z*z/(4*n*n)))) / denom
+    return round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)
+
+print("3/3 Wilson CI:", wilson_ci(3, 3), "| 40/40 Wilson CI:", wilson_ci(40, 40))
+```
+
+### 419. Recipe I — PowerShell Live Integration Verification Probe (`Invoke-RestMethod`)
+```powershell
+$r = Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/integration/status" -Method Get
+"{0} | {1} -> {2} | swap={3}ms | rollback={4}" -f $r.status, $r.live_before_version, $r.live_after_version, $r.live_swap_ms, $r.rollback_restore_verified
+```
+
+### 420. Recipe J — One-Line Bundle Lock & Notebook Verification Check
+```powershell
+# Confirm Vite ECharts bundle stays locked at 191.57 kB gzip & Day 69 notebook has 0 errors:
+Get-Item "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend\dist\assets\echarts-vendor-*.js" | Select-Object Name, Length
+& "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\.venv\Scripts\python.exe" -c "import json; nb=json.load(open(r'C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\notebooks\day69_mlops_integration_e2e.ipynb', encoding='utf-8')); print('Cells:', len(nb['cells']), 'PNGs:', sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})), 'Errors:', sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'))"
+```
 
 ---
 
