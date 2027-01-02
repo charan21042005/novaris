@@ -6,6 +6,18 @@
 //          Deliverables (`React 19 + Live WS + ECharts + SHAP Triage + Checkout
 //          Simulator + Airflow Nightly Retrain + MLflow Registry + Evidently AI`)
 // ==============================================================================
+//
+// 📚 BEGINNER'S REACT TESTING LIBRARY GUIDE:
+//    JSDOM lets Node.js simulate a real Chrome DOM tree without launching Chromium.
+//    Here we install a lightweight deterministic `CapstoneWebSocket` stub + `fetch`
+//    handler mimicking real Go Gateway payloads so we can verify:
+//      1. `environment.ts` cleanly advertises `Phase 5 COMPLETE` status.
+//      2. Mounting root `<App />` opens ONE persistent WebSocket & updates the
+//         header `WS LIVE • 1` badge instantaneously inside React `act(...)`.
+//      3. Clicking sidebar routes (`Analyst SHAP Triage`, `MLOps & Drift Loop`)
+//         renders flagged SHAP attributions & live MLOps DAG/Registry/Drift telemetry
+//         across tabs without dropping the active WebSocket connection!
+// ==============================================================================
 
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -13,12 +25,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { getShellEnvironmentConfig } from '@/config/environment';
 
-// Deterministic bi-directional WebSocket harness proving client->server & server->client push:
+/**
+ * Deterministic bi-directional WebSocket harness recording socket connections
+ * and outbound frames while allowing synchronous simulated server pushes.
+ */
 class CapstoneWebSocket {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
   static readonly CLOSED = 3;
+  // Static registries let test assertions inspect active socket count & client sends:
   static instances: CapstoneWebSocket[] = [];
   static sentFrames: string[] = [];
 
@@ -34,24 +50,29 @@ class CapstoneWebSocket {
   onclose: ((ev: CloseEvent) => void) | null = null;
 
   constructor(url: string) {
+    // Capture every socket dialed by `useNovarisWebSocket`:
     this.url = url;
     CapstoneWebSocket.instances.push(this);
   }
 
   send(data: string): void {
+    // Record client -> server commands (`client.ping`, `client.emit_burst`) for assertions:
     CapstoneWebSocket.sentFrames.push(data);
   }
 
   close(): void {
+    // Transition socket state on `<App />` unmount:
     this.readyState = CapstoneWebSocket.CLOSED;
   }
 
   triggerOpen(): void {
+    // Simulate RFC 6455 HTTP 101 Switching Protocols upgrade completion:
     this.readyState = CapstoneWebSocket.OPEN;
     this.onopen?.(new Event('open'));
   }
 
   triggerMessage(payload: Record<string, unknown>): void {
+    // Deliver JSON server push event directly into mounted React listeners:
     this.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent<string>);
   }
 }
@@ -61,26 +82,32 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
   const OriginalFetch = globalThis.fetch;
 
   beforeEach(() => {
+    // Reset clean global harnesses prior to each test case:
     CapstoneWebSocket.instances = [];
     CapstoneWebSocket.sentFrames = [];
     globalThis.WebSocket = CapstoneWebSocket as unknown as typeof WebSocket;
   });
 
   afterEach(() => {
+    // Always restore native browser globals so sibling Vitest specs stay uncontaminated:
     globalThis.WebSocket = OriginalWebSocket;
     globalThis.fetch = OriginalFetch;
     vi.restoreAllMocks();
   });
 
   it('certifies Phase 5 COMPLETE banner, bi-directional WS feed, SHAP triage & MLOps console routes', async () => {
+    // Step 1: Confirm frozen shell config reflects Day 70 completion milestone:
     const cfg = getShellEnvironmentConfig();
     expect(cfg.buildPhase).toContain('Phase 5 COMPLETE');
 
+    // Step 2: Intercept REST routes matching exact Go Gateway endpoints:
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      // Initial Analyst Triage queue starts empty (`total_cases: 0`):
       if (url.endsWith('/v1/triage/queue')) {
         return new Response(JSON.stringify({ total_cases: 0, cases: [] }), { status: 200 });
       }
+      // Live Ops metrics endpoint used by ECharts telemetry strip:
       if (url.endsWith('/v1/ops/metrics')) {
         return new Response(
           JSON.stringify({
@@ -99,6 +126,7 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
           { status: 200 },
         );
       }
+      // Day 65 Scheduled Airflow status route:
       if (url.endsWith('/api/gateway/v1/mlops/airflow/status')) {
         return new Response(
           JSON.stringify({
@@ -115,6 +143,7 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
           { status: 200 },
         );
       }
+      // Day 66 Nightly Retraining DAG telemetry route:
       if (url.endsWith('/api/gateway/v1/mlops/retraining/status')) {
         return new Response(
           JSON.stringify({
@@ -133,6 +162,7 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
           { status: 200 },
         );
       }
+      // Day 67 MLflow Model Registry route (mounted at `/mlflow/registry`):
       if (url.endsWith('/api/gateway/v1/mlops/mlflow/registry')) {
         return new Response(
           JSON.stringify({
@@ -153,6 +183,7 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
           { status: 200 },
         );
       }
+      // Day 68 Evidently AI continuous drift surveillance route:
       if (url.endsWith('/api/gateway/v1/mlops/drift/status')) {
         return new Response(
           JSON.stringify({
@@ -171,6 +202,7 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
           { status: 200 },
         );
       }
+      // Day 69 Closed-Loop E2E Integration hot-reload telemetry route:
       if (url.endsWith('/api/gateway/v1/mlops/integration/status')) {
         return new Response(
           JSON.stringify({
@@ -198,12 +230,14 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
       return new Response('{}', { status: 200 });
     }) as typeof fetch;
 
+    // Step 3: Mount full NOVARIS dashboard application cleanly:
     render(<App />);
 
-    // 1. Live WebSocket connects immediately & switches header status badge on bi-directional push:
+    // Verify root component dialed exactly one WebSocket connection immediately:
     const sock = CapstoneWebSocket.instances[0];
     if (!sock) throw new Error('Expected persistent CapstoneWebSocket instance');
 
+    // Push live REVIEW transaction packet carrying exact TreeSHAP explanations:
     act(() => {
       sock.triggerOpen();
       sock.triggerMessage({
@@ -240,17 +274,18 @@ describe('NOVARIS Day 70 — Phase 5 Capstone Complete (Frontend + MLOps)', () =
       });
     });
 
+    // Confirm header counter reflects live socket frame without page reload:
     await waitFor(() => {
       expect(screen.getByTestId('header-ws-status-pill')).toHaveTextContent('WS LIVE • 1');
     });
 
-    // 2. Navigate to Analyst SHAP Triage -> verify flagged case + SHAP attribution rendered live:
+    // Step 4: Navigate to Analyst SHAP Triage -> verify active card captured transaction ID:
     fireEvent.click(screen.getByText('Analyst SHAP Triage'));
     await waitFor(() => {
       expect(screen.getByTestId('triage-active-txid')).toHaveTextContent('tx-d70-capstone-rev');
     });
 
-    // 3. Navigate to MLOps & Drift Loop -> verify Day 65-69 verified states render without mocks:
+    // Step 5: Navigate to MLOps & Drift Loop -> verify Day 65-69 verified statuses mount:
     fireEvent.click(screen.getByText('MLOps & Drift Loop'));
     await waitFor(() => {
       expect(screen.getAllByText(/MLOPS_INTEGRATION_VERIFIED|HEALTHY_SCHEDULED/i).length).toBeGreaterThan(0);

@@ -16,7 +16,7 @@
 //                 Checkout + MLOps console modules present on disk cleanly
 //   • [P5-CAP-02] Milestone Target: Real-Time Bi-Directional WebSocket Push E2E
 //                 (`HTTP 101 -> ws.hello -> client.ping/server.pong ->
-//                  client.emit_probe/tx.event -> 3-tab 90/90 zero-drop fan-out`)
+//                  client.emit_probe/tx.event -> 3-tab 60/60 zero-drop fan-out`)
 //   • [P5-CAP-03] Deliverables 1b & 2: OpsMetricsTracker `P50<=P95<=P99<=12ms`
 //                 + Wait-Free CLEARED Bypass + Ranked `|phi_j|` TreeSHAP Triage
 //                 (`phi_0 + sum(phi_j) == z`) + Sticky `CONFIRMED_FRAUD` Verdict
@@ -54,6 +54,8 @@ import (
 	"github.com/charan21042005/novaris/services/gateway/internal/ws"
 )
 
+// ANSI escape codes make terminal capstone banners readable cleanly for operators
+// while remaining omitted cleanly whenever `-json` CI mode is requested.
 const (
 	ansiReset = "\033[0m"
 	ansiBold  = "\033[1m"
@@ -86,6 +88,7 @@ type Phase5AuditReport struct {
 }
 
 func main() {
+	// Parse CLI flags allowing machine-readable JSON output in CI pipelines:
 	jsonOut := flag.Bool("json", false, "Emit machine-readable JSON Phase 5 capstone output")
 	flag.Parse()
 
@@ -99,13 +102,15 @@ func main() {
 		printTerminalReport(report)
 	}
 
+	// Enforce non-zero POSIX exit status on any failed capstone gate:
 	if report.FailedStages > 0 {
 		os.Exit(1)
 	}
 }
 
-// RunPhase5Audit runs all 6 Phase 5 Capstone checks deterministically cleanly.
+// RunPhase5Audit executes all 6 cross-cutting Phase 5 Capstone checks deterministically.
 func RunPhase5Audit(ctx context.Context) Phase5AuditReport {
+	// Resolve repository root dynamically whether run from `services/gateway` or root:
 	root := mlops.ResolveRepoRootFromWD()
 
 	stages := []CapstoneStage{
@@ -117,6 +122,7 @@ func RunPhase5Audit(ctx context.Context) Phase5AuditReport {
 		runStageADR0020AndPhase6Plan(root),
 	}
 
+	// Tally pass vs failure counts across all 6 stages:
 	passed := 0
 	for _, s := range stages {
 		if s.Passed {
@@ -145,6 +151,8 @@ func RunPhase5Audit(ctx context.Context) Phase5AuditReport {
 	}
 }
 
+// runStageFrontendModules verifies Stage P5-CAP-01: checks all 11 React 19 UI,
+// WebSocket, ECharts canvas, SHAP Triage, Checkout, & MLOps files on disk.
 func runStageFrontendModules(root string) CapstoneStage {
 	t0 := time.Now()
 	required := []string{
@@ -182,6 +190,8 @@ func runStageFrontendModules(root string) CapstoneStage {
 	}
 }
 
+// dialWS establishes a zero-dependency raw TCP RFC 6455 handshake against Hub.
+// Using raw sockets proves HTTP 101 Switching Protocols + SHA-1 accept parity.
 func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 	u, err := url.Parse(serverURL)
 	if err != nil {
@@ -191,10 +201,12 @@ func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	// RFC 6455 §4.1 requires a fresh 16-byte cryptographic nonce base64-encoded per dial:
 	var rawKey [16]byte
 	_, _ = rand.Read(rawKey[:])
 	secKey := base64.StdEncoding.EncodeToString(rawKey[:])
 
+	// Write raw HTTP/1.1 WebSocket upgrade headers directly over TCP:
 	req := "GET /ws HTTP/1.1\r\n" +
 		"Host: " + u.Host + "\r\n" +
 		"Upgrade: websocket\r\n" +
@@ -205,6 +217,7 @@ func dialWS(serverURL string) (net.Conn, *bufio.Reader, error) {
 		_ = conn.Close()
 		return nil, nil, err
 	}
+	// Parse HTTP response line + verify SHA-1 `Sec-WebSocket-Accept` parity:
 	rdr := bufio.NewReader(conn)
 	resp, err := http.ReadResponse(rdr, &http.Request{Method: http.MethodGet})
 	if err != nil {
@@ -227,7 +240,7 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 	srv := httptest.NewServer(hub)
 	defer srv.Close()
 
-	// 1. Connect primary RFC 6455 browser socket and verify unsolicited `ws.hello`:
+	// Step 1: Connect primary RFC 6455 browser socket and verify unsolicited `ws.hello`:
 	conn, rdr, err := dialWS(srv.URL)
 	if err != nil {
 		return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: err.Error()}
@@ -243,7 +256,8 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 		return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: "missing ws.hello greeting"}
 	}
 
-	// 2. Client -> Server `client.ping` => Server -> Client `server.pong`:
+	// Step 2: Client -> Server `client.ping` => Server -> Client `server.pong` RTT echo:
+	// Note: RFC 6455 requires all browser->server text frames to carry a 4-byte XOR mask.
 	sentAt := time.Now().UnixMilli()
 	pingBytes, _ := json.Marshal(ws.ClientCommand{Action: "client.ping", ClientSentAt: sentAt})
 	if _, err := conn.Write(ws.EncodeMaskedClientFrame(ws.OpcodeText, pingBytes, [4]byte{0x11, 0x22, 0x33, 0x44})); err != nil {
@@ -258,7 +272,7 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 		return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: "pong mismatch"}
 	}
 
-	// 3. Client -> Server `client.emit_probe` => Server pushes live `tx.event` back over SAME socket:
+	// Step 3: Client -> Server `client.emit_probe` => Server pushes live `tx.event` back over SAME socket:
 	probeCmd, _ := json.Marshal(ws.ClientCommand{Action: "client.emit_probe", Scenario: "review"})
 	if _, err := conn.Write(ws.EncodeMaskedClientFrame(ws.OpcodeText, probeCmd, [4]byte{0x55, 0x66, 0x77, 0x88})); err != nil {
 		return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: err.Error()}
@@ -272,7 +286,7 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 		return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: fmt.Sprintf("unexpected probe push: %+v", probeEvt)}
 	}
 
-	// 4. Open 2 additional simultaneous tabs and verify 3x20 = 60 zero-drop fan-out push:
+	// Step 4: Open 2 additional simultaneous tabs and verify 3x20 = 60 zero-drop fan-out push:
 	const extraTabs = 2
 	const fanOutCount = 20
 	rxs := make([]*bufio.Reader, 0, extraTabs+1)
@@ -286,7 +300,8 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 			}
 			return CapstoneStage{StageID: "P5-CAP-02", DayRef: "Days 59, 70", Title: "Real-Time Bi-Directional WebSocket Push Verified E2E", Passed: false, Duration: time.Since(t0).String(), Details: err.Error()}
 		}
-		_, _ = ws.ReadFrame(r, false) // Consume ws.hello
+		// Consume initial ws.hello before starting concurrent telemetry reader goroutines:
+		_, _ = ws.ReadFrame(r, false)
 		conns = append(conns, c)
 		rxs = append(rxs, r)
 	}
@@ -296,6 +311,7 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 		}
 	}()
 
+	// Launch one reader goroutine per concurrent dashboard socket collecting 20 pushed frames:
 	var wg sync.WaitGroup
 	errs := make(chan error, len(rxs))
 	for tabIdx, rx := range rxs {
@@ -340,12 +356,15 @@ func runStageBidirectionalWebSocketPush() CapstoneStage {
 	}
 }
 
+// runStageOpsQuantilesAndTriageSHAP verifies Stage P5-CAP-03: validates nearest-rank
+// latency quantiles, wait-free CLEARED triage bypass, SHAP additivity, & sticky verdicts.
 func runStageOpsQuantilesAndTriageSHAP(ctx context.Context) CapstoneStage {
 	t0 := time.Now()
 	hub := ws.NewHub()
 	defer hub.Close()
 	store := triage.NewQueueStore(50, "")
 
+	// Hook Hub onto QueueStore so ONLY REVIEW/DECLINED enter triage memory (`CLEARED` stays zero-lock):
 	hub.SetOnFlaggedEvent(func(evt ws.LiveTelemetryEvent) {
 		var score float64
 		if evt.FraudRiskScore != nil {
@@ -373,20 +392,24 @@ func runStageOpsQuantilesAndTriageSHAP(ctx context.Context) CapstoneStage {
 		})
 	})
 
+	// Stream 16 mixed CLEARED/REVIEW/DECLINED probes through Hub telemetry ring:
 	for _, ev := range ws.BuildProbeBurstEvents(16, "PHASE5_CAPSTONE") {
 		hub.BroadcastEvent(ev)
 	}
 
+	// Verify nearest-rank quantile ordering (`P50 <= P95 <= P99`) & >= 99% <= 12.0 ms SLA:
 	snap := hub.MetricsSnapshot()
 	if snap.TotalEvents != 16 || snap.P50Ms > snap.P95Ms || snap.P95Ms > snap.P99Ms || snap.SLACompliancePct < 99.0 {
 		return CapstoneStage{StageID: "P5-CAP-03", DayRef: "Days 60–61", Title: "Ops Quantiles (P50<=P95<=P99<=12ms) & SHAP Triage Queue", Passed: false, Duration: time.Since(t0).String(), Details: fmt.Sprintf("invalid quantiles: %+v", snap)}
 	}
 
+	// Assert wait-free CLEARED bypass (`TotalCases == ReviewBandCount + DeclinedBandCount`):
 	q := store.List("PENDING", "ALL")
 	if q.TotalCases == 0 || q.TotalCases != q.ReviewBandCount+q.DeclinedBandCount {
 		return CapstoneStage{StageID: "P5-CAP-03", DayRef: "Days 60–61", Title: "Ops Quantiles (P50<=P95<=P99<=12ms) & SHAP Triage Queue", Passed: false, Duration: time.Since(t0).String(), Details: fmt.Sprintf("unexpected queue filtering: %+v", q)}
 	}
 
+	// Fetch top flagged case and assert |phi_j| descending sort + exact Shapley Local Accuracy:
 	c, err := store.Get(ctx, q.Cases[0].TransactionID)
 	if err != nil || len(c.ExplanationFactors) < 4 {
 		return CapstoneStage{StageID: "P5-CAP-03", DayRef: "Days 60–61", Title: "Ops Quantiles (P50<=P95<=P99<=12ms) & SHAP Triage Queue", Passed: false, Duration: time.Since(t0).String(), Details: "missing ranked SHAP factors"}
@@ -402,6 +425,7 @@ func runStageOpsQuantilesAndTriageSHAP(ctx context.Context) CapstoneStage {
 		return CapstoneStage{StageID: "P5-CAP-03", DayRef: "Days 60–61", Title: "Ops Quantiles (P50<=P95<=P99<=12ms) & SHAP Triage Queue", Passed: false, Duration: time.Since(t0).String(), Details: "SHAP Local Accuracy mismatch"}
 	}
 
+	// Save human verdict & verify persisted CONFIRMED_FRAUD status:
 	saved, err := store.SubmitVerdict(ctx, nil, c.TransactionID, triage.VerdictRequest{
 		Verdict:   "CONFIRMED_FRAUD",
 		AnalystID: "phase5audit-verifier",
@@ -421,12 +445,14 @@ func runStageOpsQuantilesAndTriageSHAP(ctx context.Context) CapstoneStage {
 	}
 }
 
+// runStageAirflowRetrainAndMLflow verifies Stage P5-CAP-04 against live Days 65–67 host receipts.
 func runStageAirflowRetrainAndMLflow(root string) CapstoneStage {
 	t0 := time.Now()
 	af := mlops.InspectAirflowStatus(root)
 	ret := mlops.InspectRetrainingStatus(root)
 	mlf := mlops.InspectMLflowRegistryStatus(root)
 
+	// Extract verified candidate metrics cleanly from nested Go map payloads:
 	candPRAUC, _ := ret.CandidateMetrics["pr_auc"].(float64)
 	verifiedLabels := 0
 	if vl, ok := ret.VerifiedLabels["total_verified_rows"].(float64); ok {
@@ -437,6 +463,7 @@ func runStageAirflowRetrainAndMLflow(root string) CapstoneStage {
 		ret.DagFilePresent && ret.ReportPresent && ret.CandidateONNXExists && candPRAUC >= 0.80 &&
 		mlf.DagFilePresent && mlf.ReportPresent && mlf.Status == "MLFLOW_REGISTRY_VERIFIED" && mlf.TotalVersions >= 2
 
+	// Safely dereference nullable `*int` pointer rather than printing raw pointer addresses:
 	prodVer := 0
 	if mlf.ProductionVersion != nil {
 		prodVer = *mlf.ProductionVersion
@@ -452,11 +479,13 @@ func runStageAirflowRetrainAndMLflow(root string) CapstoneStage {
 	}
 }
 
+// runStageDriftIntegrationAndDay70Python verifies Stage P5-CAP-05 across Evidently, Day 69 Loop, & Day 70 Python JSON.
 func runStageDriftIntegrationAndDay70Python(root string) CapstoneStage {
 	t0 := time.Now()
 	drift := mlops.InspectDriftMonitorStatus(root)
 	integ := mlops.InspectIntegrationStatus(root)
 
+	// Read canonical Day 70 Python Capstone receipt emitted by `cli_phase5_capstone`:
 	day70Report := filepath.Join(root, "services", "mlops", "reports", "day70_phase5_capstone_report.json")
 	raw, err := os.ReadFile(day70Report)
 	day70Verified := false
@@ -474,6 +503,7 @@ func runStageDriftIntegrationAndDay70Python(root string) CapstoneStage {
 		}
 	}
 
+	// Confirm Evidently HTML/JSON + Day 69 zero-downtime live hot-reload + Day 70 6/6 Python status:
 	ok := drift.DagFilePresent && drift.ReportPresent && drift.HTMLReportExists && drift.Status == "DRIFT_MONITOR_VERIFIED" &&
 		integ.DagFilePresent && integ.ReportPresent && integ.Status == "MLOPS_INTEGRATION_VERIFIED" &&
 		integ.NewModelReachedScoringService && integ.ZeroDowntimeVerified && day70Verified
@@ -488,6 +518,7 @@ func runStageDriftIntegrationAndDay70Python(root string) CapstoneStage {
 	}
 }
 
+// runStageADR0020AndPhase6Plan verifies Stage P5-CAP-06: Weeks 11–12 blueprint & ADR-0020 on disk.
 func runStageADR0020AndPhase6Plan(root string) CapstoneStage {
 	t0 := time.Now()
 	required := []string{
@@ -518,6 +549,7 @@ func runStageADR0020AndPhase6Plan(root string) CapstoneStage {
 	}
 }
 
+// printTerminalReport renders a clear ANSI color summary of all 6 Day 70 capstone gates.
 func printTerminalReport(r Phase5AuditReport) {
 	fmt.Println(ansiBold + ansiCyan + "================================================================================" + ansiReset)
 	fmt.Println(ansiBold + ansiCyan + " NOVARIS DAY 70 • PHASE 5 CAPSTONE SIGN-OFF (FRONTEND + MLOPS COMPLETE)" + ansiReset)

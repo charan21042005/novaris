@@ -85,6 +85,7 @@ class Phase5CapstonePillar:
     details: Dict[str, Any]
 
     def to_dict(self) -> Dict[str, Any]:
+        # Convert frozen dataclass cleanly into JSON-serializable Python dict:
         return asdict(self)
 
 
@@ -108,6 +109,7 @@ class Phase5CapstoneReport:
     curriculum_retro_notes: Dict[str, str]
 
     def to_dict(self) -> Dict[str, Any]:
+        # Flatten nested Pillar objects cleanly for disk receipt & CLI emission:
         return {
             "day": self.day,
             "milestone": self.milestone,
@@ -133,12 +135,17 @@ class Phase5CapstoneReport:
 
 def _verify_gate_1_live_onnx_shap_feast(cfg: Settings) -> Phase5CapstonePillar:
     """Verify live FastAPI serving readiness, TreeSHAP additivity, & Feast parity."""
+    # Start nanosecond wall-clock timer to track verification latency:
     t0 = time.perf_counter_ns()
+
+    # Ensure Feast offline Parquet + online SQLite store are initialized and warm:
     runtime = ensure_feast_runtime_ready(cfg, auto_bootstrap=True)
     try:
+        # Prove zero training-serving skew across canonical 37D + 12D feature vectors:
         skew = verify_feast_offline_online_consistency(runtime, audit_limit=30)
     except KeyError:
-        # Refresh Parquet & SQLite timestamps cleanly when Feast feature TTL has elapsed across calendar days:
+        # Refresh Parquet & SQLite timestamps cleanly when Feast feature TTL has
+        # elapsed across calendar days (`e.g. 2026-12-23 -> 2027-01-02`):
         sync_and_materialize_feast_repo(
             repo_path=resolve_feast_repo_path(cfg.feast_repo_path),
             sample_rows=max(50, int(cfg.feast_materialize_rows)),
@@ -161,12 +168,14 @@ def _verify_gate_1_live_onnx_shap_feast(cfg: Settings) -> Phase5CapstonePillar:
         "ip_longitude": -0.1276,
     }
     with TestClient(app) as client:
+        # Probe health readiness, active model SHA provenance, live /score & /explain:
         ready_r = client.get("/ready")
         active_r = client.get("/v1/models/active")
         score_r = client.post("/v1/score", json=probe_payload)
         explain_r = client.post("/v1/explain", json={"payload": probe_payload, "top_k": 5})
 
     elapsed_ms = round((time.perf_counter_ns() - t0) / 1_000_000.0, 2)
+    # Fail fast cleanly if any core Fraud-ML endpoint did not respond HTTP 200 OK:
     if (
         ready_r.status_code != 200
         or active_r.status_code != 200
@@ -191,14 +200,18 @@ def _verify_gate_1_live_onnx_shap_feast(cfg: Settings) -> Phase5CapstonePillar:
     active_body = active_r.json()
     factors = score_body.get("explanation_factors", [])
     shap_base = float(score_body.get("shap_base_value", 0.0))
+
     # Verify ranked |phi_j| descending contract required by React Day 61 Triage ECharts:
     ordered = all(
         abs(float(factors[i]["shap_log_odds"])) >= abs(float(factors[i + 1]["shap_log_odds"])) - 1e-9
         for i in range(max(0, len(factors) - 1))
     )
     inf_ms = float(score_body.get("inference_ms", 999.0))
+    # Confirm Shapley Local Accuracy invariant (`phi_0 + sum(phi_j) == z`) within float tolerance:
     additivity_err = float(score_body.get("shap_additivity_error", 0.0))
+    # Confirm dedicated `/v1/explain` exposes all 37 canonical feature attributions:
     all_shap_count = len(exp_body.get("all_shap_values", {}))
+
     passed = (
         bool(skew.zero_skew_certified)
         and bool(skew.point_in_time_anti_leakage_passed)
@@ -237,6 +250,8 @@ def _verify_gate_2_airflow_dags_and_retrain(repo_root: Path) -> Phase5CapstonePi
     """Verify nightly Airflow DAG files on disk + execute Day 66 retraining hermetically."""
     t0 = time.perf_counter_ns()
     dags_dir = repo_root / "services" / "mlops" / "airflow" / "dags"
+
+    # All 5 production MLOps TaskFlow DAGs built progressively across Days 65–69:
     expected_dags = [
         ("day65_novaris_heartbeat_dag.py", "novaris_day65_pipeline_heartbeat"),
         ("day66_novaris_retraining_dag.py", "novaris_day66_nightly_retraining"),
@@ -246,14 +261,17 @@ def _verify_gate_2_airflow_dags_and_retrain(repo_root: Path) -> Phase5CapstonePi
     ]
     missing_or_invalid: List[str] = []
     cron_schedules_found: Dict[str, str] = {}
+
     for fname, dag_id in expected_dags:
         fpath = dags_dir / fname
         if not fpath.is_file():
             missing_or_invalid.append(fname)
             continue
         text = fpath.read_text(encoding="utf-8")
+        # Confirm exact Airflow `dag_id` declaration matches Go & WSL2 expectations:
         if dag_id not in text:
             missing_or_invalid.append(f"{fname} (missing {dag_id})")
+        # Parse scheduled cron string cleanly across env-override or literal assignments:
         m_env = re.search(r'DAG_SCHEDULE\s*=\s*os\.environ\.get\([^,]+,\s*[\'"]([^\'"]+)[\'"]\)', text)
         m_lit = re.search(r'DAG_SCHEDULE\s*=\s*[\'"]([^\'"]+)[\'"]', text)
         m_kw = re.search(r'schedule\s*=\s*[\'"]([^\'"]+)[\'"]', text)
@@ -261,6 +279,8 @@ def _verify_gate_2_airflow_dags_and_retrain(repo_root: Path) -> Phase5CapstonePi
         if m:
             cron_schedules_found[dag_id] = m.group(1)
 
+    # Execute genuine Day 66 retraining inside an isolated temp sandbox so host
+    # Day 66/67 artifacts are never overwritten during CI checks:
     with tempfile.TemporaryDirectory(prefix="novaris_d70_retrain_", ignore_cleanup_errors=True) as tmp:
         tmp_path = Path(tmp)
         retrain_rep = run_closed_loop_retraining(
@@ -275,6 +295,8 @@ def _verify_gate_2_airflow_dags_and_retrain(repo_root: Path) -> Phase5CapstonePi
     elapsed_ms = round((time.perf_counter_ns() - t0) / 1_000_000.0, 2)
     cand_pr_auc = float((retrain_rep.candidate_metrics or {}).get("pr_auc", 0.0))
     parity_ok = bool(retrain_rep.onnx_parity and retrain_rep.onnx_parity.parity_passed)
+
+    # Require ALL 5 scheduled DAGs + PR-AUC >= 0.80 + strict ORT parity (`<= 1e-5`):
     passed = (
         not missing_or_invalid
         and retrain_rep.status in {"RETRAINED_CANDIDATE_READY", "RETRAINING_VERIFIED"}
@@ -307,6 +329,8 @@ def _verify_gate_3_mlflow_registry_comparison(repo_root: Path) -> Phase5Capstone
     """Verify MLflow SQLite registry report (`v1` vs `v2` side-by-side comparison & alias gates)."""
     t0 = time.perf_counter_ns()
     reg_report = repo_root / "services" / "mlops" / "reports" / "day67_mlflow_registry_report.json"
+
+    # Fail honestly if MLflow registry sync has never executed cleanly on host:
     if not reg_report.is_file():
         return Phase5CapstonePillar(
             gate_id="P5-ML-03",
@@ -317,10 +341,13 @@ def _verify_gate_3_mlflow_registry_comparison(repo_root: Path) -> Phase5Capstone
             details={"report_path": str(reg_report)},
         )
 
+    # Parse persisted MLflow registry comparison (`v1 @production` vs `v2 @staging`):
     data = json.loads(reg_report.read_text(encoding="utf-8"))
     versions = data.get("versions", [])
     comp = data.get("comparison", {})
     status = str(data.get("status", ""))
+
+    # Confirm >= 2 tracked registered versions, passing promotion gate & bound @production alias:
     passed = (
         status == "MLFLOW_REGISTRY_VERIFIED"
         and len(versions) >= 2
@@ -351,6 +378,8 @@ def _verify_gate_3_mlflow_registry_comparison(repo_root: Path) -> Phase5Capstone
 def _verify_gate_4_evidently_drift_monitor(repo_root: Path) -> Phase5CapstonePillar:
     """Execute Evidently AI `DataDriftPreset` across baseline & shifted attack canary."""
     t0 = time.perf_counter_ns()
+
+    # Run real Evidently AI KS + Wasserstein + PSI statistical sweep into temp storage:
     with tempfile.TemporaryDirectory(prefix="novaris_d70_drift_", ignore_cleanup_errors=True) as tmp:
         tmp_path = Path(tmp)
         drift_rep = run_day68_drift_monitoring(
@@ -362,10 +391,13 @@ def _verify_gate_4_evidently_drift_monitor(repo_root: Path) -> Phase5CapstonePil
             baseline_html_path=tmp_path / "baseline.html",
             shifted_html_path=tmp_path / "shifted.html",
         )
+        # Assert both invariants: baseline MUST stay false-alarm-free (`False`),
+        # while shifted fraud attack wave MUST trigger `retraining_recommended=True`:
         baseline_ok = not bool(drift_rep.baseline_summary.dataset_drift_detected)
         shifted_triggered = bool(drift_rep.retraining_recommended) and int(
             drift_rep.shifted_summary.drifted_columns_count
         ) > 0
+        # Confirm non-empty visual HTML reports generated on disk:
         html_ok = (tmp_path / "baseline.html").stat().st_size > 1024 and (
             tmp_path / "shifted.html"
         ).stat().st_size > 1024
@@ -396,6 +428,9 @@ def _verify_gate_4_evidently_drift_monitor(repo_root: Path) -> Phase5CapstonePil
 def _verify_gate_5_e2e_loop_rerun(repo_root: Path) -> Phase5CapstonePillar:
     """Day 70 Curriculum `Do:` — Re-run the full retrain-to-deploy loop once more E2E."""
     t0 = time.perf_counter_ns()
+
+    # Execute all 5 closed-loop stages (`Drift -> Retrain -> MLflow -> Live /v1/models/reload -> Rollback`)
+    # inside an isolated temp sandbox so Day 67 host demo MLflow state stays untouched:
     with tempfile.TemporaryDirectory(prefix="novaris_d70_e2e_", ignore_cleanup_errors=True) as tmp:
         loop_rep = run_day69_full_mlops_loop(
             repo_root=repo_root,
@@ -407,6 +442,7 @@ def _verify_gate_5_e2e_loop_rerun(repo_root: Path) -> Phase5CapstonePillar:
         )
 
     elapsed_ms = round((time.perf_counter_ns() - t0) / 1_000_000.0, 2)
+    # Require candidate promotion to reach live FastAPI scoring with SHA switch + rollback verification:
     passed = (
         loop_rep.status == "MLOPS_INTEGRATION_VERIFIED"
         and loop_rep.new_model_reached_scoring_service
@@ -444,6 +480,8 @@ def _verify_gate_5_e2e_loop_rerun(repo_root: Path) -> Phase5CapstonePillar:
 def _verify_gate_6_frontend_gateway_and_phase6_plan(repo_root: Path) -> Phase5CapstonePillar:
     """Confirm React 19 UI sources, Go Gateway handlers, ADR-0020 & Phase 6 SRE plan exist."""
     t0 = time.perf_counter_ns()
+
+    # Cross-stack repository structural inventory spanning Frontend, Go, ADRs & Phase 6:
     required_paths = [
         "frontend/src/App.tsx",
         "frontend/src/hooks/useNovarisWebSocket.ts",
@@ -492,6 +530,7 @@ def run_phase5_capstone_audit(
     cfg = settings or Settings()
     resolved_root = (repo_root or default_repo_root()).resolve()
 
+    # Run all 6 certification gates sequentially to produce unified scorecard:
     gates = [
         _verify_gate_1_live_onnx_shap_feast(cfg),
         _verify_gate_2_airflow_dags_and_retrain(resolved_root),
@@ -503,6 +542,7 @@ def run_phase5_capstone_audit(
     passed_cnt = sum(1 for g in gates if g.passed)
     all_ok = passed_cnt == len(gates)
 
+    # Preserve exact curriculum Revision Card Q&A answers alongside live telemetry:
     retro_notes = {
         "from_memory_dag_and_schedule": (
             "A DAG (Directed Acyclic Graph) models workflow tasks and upstream dependencies without cycles, "
@@ -552,6 +592,7 @@ def render_phase5_capstone_markdown(report: Phase5CapstoneReport) -> str:
     g5 = next((g.details for g in report.gates if g.gate_id == "P5-ML-05"), {})
     g1 = next((g.details for g in report.gates if g.gate_id == "P5-ML-01"), {})
 
+    # Construct branded Markdown scorecard matching NOVARIS repository styling rules:
     lines = [
         '<div align="center">',
         "",
@@ -611,6 +652,8 @@ def write_phase5_capstone_artifacts(
     json_path.write_text(payload, encoding="utf-8")
     md_path.write_text(render_phase5_capstone_markdown(report), encoding="utf-8")
 
+    # Atomically replace canonical MLOps JSON via sibling `.tmp` so concurrent readers
+    # (such as Go `cmd/phase5audit`) never observe truncated JSON writes:
     if canonical_report_path is not None:
         canonical_report_path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = canonical_report_path.with_suffix(".json.tmp")
