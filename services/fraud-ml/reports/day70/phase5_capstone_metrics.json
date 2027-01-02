@@ -1,0 +1,132 @@
+{
+  "day": 70,
+  "milestone": "Phase 5 Capstone Review & Sign-Off (Weeks 9-10 Frontend + MLOps Complete)",
+  "milestone_target": "Real-time bi-directional push verified end-to-end.",
+  "generated_utc": "2027-01-02T07:02:27.164804+00:00",
+  "service_version": "0.3.0-day56",
+  "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
+  "sla_budget_ms": 12.0,
+  "total_gates": 6,
+  "passed_gates": 6,
+  "all_passed": true,
+  "outcome_certified": "Frontend + MLOps complete",
+  "status": "PHASE_5_CAPSTONE_VERIFIED",
+  "gates": [
+    {
+      "gate_id": "P5-ML-01",
+      "pillar_title": "Live ONNX Serving + TreeSHAP Additivity + Canonical Feast Parity",
+      "days_covered": "Days 59\u201364, 69",
+      "passed": true,
+      "summary": "Feast skew=0.0e+00, SHAP top=5 (37D err=4.44e-16), infer=0.13ms <= 12.0ms (6876.43ms)",
+      "details": {
+        "feast_max_skew": 0.0,
+        "active_model_version": "0.3.0-day56",
+        "active_sha256_prefix": "fde725299700db6f",
+        "shap_base_value": -7.85841,
+        "shap_factors_count": 5,
+        "explain_all_shap_count": 37,
+        "shap_additivity_error": 4.441e-16,
+        "inference_ms": 0.1269
+      }
+    },
+    {
+      "gate_id": "P5-ML-02",
+      "pillar_title": "Scheduled Airflow Nightly Retraining DAG & ONNX Candidate Export",
+      "days_covered": "Days 65\u201369",
+      "passed": true,
+      "summary": "5/5 Airflow DAGs scheduled (0 2 * * *), retrain PR-AUC=0.8398, labels=48 (5460.08ms)",
+      "details": {
+        "dag_schedules": {
+          "novaris_day65_pipeline_heartbeat": "* * * * *",
+          "novaris_day66_nightly_retraining": "0 2 * * *",
+          "novaris_day67_mlflow_registry_sync": "15 2 * * *",
+          "novaris_day68_evidently_drift_monitor": "30 */6 * * *",
+          "novaris_day69_e2e_mlops_loop": "30 3 * * *"
+        },
+        "missing_or_invalid": [],
+        "retrain_status": "RETRAINED_CANDIDATE_READY",
+        "verified_labels_used": 48,
+        "candidate_pr_auc": 0.8398,
+        "onnx_parity_passed": true
+      }
+    },
+    {
+      "gate_id": "P5-ML-03",
+      "pillar_title": "MLflow Experiment Tracking & Multi-Version Registry Comparison",
+      "days_covered": "Day 67",
+      "passed": true,
+      "summary": "3 tracked versions on `novaris-fraud-xgb-onnx`, @production=v1, delta_pr_auc=-0.0041 (0.45ms)",
+      "details": {
+        "status": "MLFLOW_REGISTRY_VERIFIED",
+        "registered_model_name": "novaris-fraud-xgb-onnx",
+        "version_count": 3,
+        "production_version": 1,
+        "comparison": {
+          "champion_version": 1,
+          "candidate_version": 2,
+          "champion_alias": "production",
+          "candidate_alias": "staging",
+          "delta_pr_auc": -0.0041,
+          "delta_roc_auc": -0.0012,
+          "delta_precision": -0.0083,
+          "delta_recall": -0.0071,
+          "delta_f1": -0.0076,
+          "delta_ece": null,
+          "promotion_gate_passed": true,
+          "gate_reason": "PROMOTION_GATE_PASSED(delta_pr_auc=-0.0041)",
+          "recommended_action": "READY_FOR_PRODUCTION_PROMOTION"
+        }
+      }
+    },
+    {
+      "gate_id": "P5-ML-04",
+      "pillar_title": "Evidently AI Automated Data & Prediction Drift Surveillance",
+      "days_covered": "Day 68",
+      "passed": true,
+      "summary": "Baseline drift=False, Shifted canary=11/13 drifted -> auto_trigger=True (9670.0ms)",
+      "details": {
+        "baseline_drifted_cols": 0,
+        "shifted_drifted_cols": 11,
+        "monitored_columns": 13,
+        "shifted_prediction_psi": 6.146677,
+        "retraining_recommended": true
+      }
+    },
+    {
+      "gate_id": "P5-ML-05",
+      "pillar_title": "Day 70 Full End-to-End Retrain -> Promote -> Deploy Loop Re-Run",
+      "days_covered": "Days 69\u201370",
+      "passed": true,
+      "summary": "v1->2 hot-reloaded in 48.20ms (total loop 39647.2ms), SHA fde72529->89637c48, rollback verified (39689.07ms)",
+      "details": {
+        "loop_status": "MLOPS_INTEGRATION_VERIFIED",
+        "total_loop_ms": 39647.24,
+        "live_swap_ms": 48.2,
+        "new_model_reached_scoring_service": true,
+        "zero_downtime_verified": true,
+        "rollback_restore_verified": true,
+        "baseline_sha256_prefix": "fde725299700db6f",
+        "promoted_sha256_prefix": "89637c484140916f",
+        "retrain_candidate_pr_auc": 0.8398,
+        "drift_max_psi": 6.146677,
+        "stages_passed": 5
+      }
+    },
+    {
+      "gate_id": "P5-ML-06",
+      "pillar_title": "React 19 Ops/SHAP/Checkout UI, Go Hub, ADR-0020 & Weeks 11\u201312 Plan",
+      "days_covered": "Days 57\u201364, 70",
+      "passed": true,
+      "summary": "Verified 14/14 Frontend/Gateway/ADR-0020/Phase-6 artifacts (3.64ms)",
+      "details": {
+        "checked_count": 14,
+        "missing": []
+      }
+    }
+  ],
+  "curriculum_retro_notes": {
+    "from_memory_dag_and_schedule": "A DAG (Directed Acyclic Graph) models workflow tasks and upstream dependencies without cycles, guaranteeing topological execution, atomic retries, and backfillable data windows. Retraining must run on a scheduled cadence (e.g. 0 2 * * * nightly cron) rather than ad hoc so every candidate model has auditable data-window lineage, consistent sample power, automated promotion guardrails, and zero compute contention against live daytime checkout traffic.",
+    "explain_mlflow_compare_versions": "MLflow compares registered versions side-by-side across identical canonical datasets using logged hyperparameters (n_estimators, max_depth, scale_pos_weight), evaluation metrics (pr_auc, roc_auc, f1, brier_score, expected_calibration_error), immutable tags (schema_sha256, onnx_sha256), and archived artifacts (.onnx, PR/calibration plots) before flipping the @production deployment alias.",
+    "do_e2e_loop_rerun": "Re-executed full closed-loop retrain -> MLflow promote -> Evidently drift -> FastAPI hot-reload end-to-end on Day 70: v1->2 hot-reloaded in 48.20ms (total loop 39647.2ms), SHA fde72529->89637c48, rollback verified (39689.07ms)."
+  }
+}
