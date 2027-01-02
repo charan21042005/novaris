@@ -2035,33 +2035,106 @@ git log -n 10 --oneline
 ## 14. Day 70 — Phase 5 Capstone Sign-Off (`Real-time bi-directional push verified end-to-end.`)
 
 ```powershell
-# 14.1 Fraud-ML Day 70 Python Capstone Suite (`P5-ML-01..06`, full retrain->deploy loop re-run + pytest):
+# 14.1 Fraud-ML Days 66–70 Regression & Capstone Pytest Suite (`Retrain + MLflow + Drift + E2E + Capstone` = 16/16 PASS):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m pytest -v `
+  tests/test_day66_retrain_pipeline.py `
+  tests/test_day67_mlflow_registry.py `
+  tests/test_day68_drift_monitor.py `
+  tests/test_day69_mlops_integration.py `
+  tests/test_day70_phase5_capstone.py
+
+# 14.2 Execute Live Day 70 6-Gate Phase 5 Capstone CLI (`P5-ML-01..06` + Full Closed-Loop E2E Re-Run):
 .\.venv\Scripts\python.exe -m app.cli_phase5_capstone
-.\.venv\Scripts\python.exe -m pytest -v tests/test_day70_phase5_capstone.py
 
-# 14.2 Execute & Inspect Day 70 Jupyter Capstone Notebook (22 cells, 30 PNGs / 90 charts, 0 errors):
+# 14.3 Inspect Atomic Day 70 Canonical JSON Receipt (`PHASE_5_CAPSTONE_VERIFIED` & 6/6 Gate Telemetry):
+Get-Content "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\mlops\reports\day70_phase5_capstone_report.json" | ConvertFrom-Json | Select-Object day, status, outcome_certified, milestone_target, passed_gates, total_gates, schema_sha256
+
+# 14.4 Inspect Styled Day 70 Python Capstone Markdown Scorecard & Standalone Metrics JSON:
+Get-Content "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\reports\day70\phase5_capstone_report.md" | Select-Object -First 30
+Get-Content "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml\reports\day70\phase5_capstone_metrics.json" | ConvertFrom-Json | Select-Object -ExpandProperty gates | Select-Object gate_id, passed, summary
+
+# 14.5 Execute & Verify Day 70 Jupyter Capstone Notebook (22 cells, 30 multi-panel PNGs / 90 visuals, 0 errors):
 & "C:\Users\Tokachichu SriCharan\AppData\Local\Programs\Python\Python310\Scripts\jupyter.exe" nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=360 .\notebooks\day70_phase5_capstone_signoff.ipynb
+.\.venv\Scripts\python.exe -c "import json; nb=json.load(open('notebooks/day70_phase5_capstone_signoff.ipynb', encoding='utf-8')); pngs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if 'image/png' in o.get('data',{})); errs=sum(1 for c in nb['cells'] for o in c.get('outputs',[]) if o.get('output_type')=='error'); print(f'D70_CELLS={len(nb[\"cells\"])} D70_PNGS={pngs} D70_ERRS={errs}')"
+(Get-ChildItem .\notebooks\assets\day70 -Filter "*.png").Count
 
-# 14.3 Run Complete WSL2 Apache Airflow 2.10.4 DagBag & Days 65-69 Live DAG Execution (`27/27 PASS`):
+# 14.6 Run Complete WSL2 Apache Airflow 2.10.4 DagBag & All Days 65–69 DAG Suites (`27/27 PASS`):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/"
 
-# 14.4 Run Go Gateway `cmd/phase5audit` (6/6 Bi-Directional WS Push, 60/60 Fan-Out, SHAP, MLOps & ADR-0020):
+# 14.7 Execute Live Day 70 Closed-Loop & Nightly Retrain `airflow dags test` Runs on Isolated Ext4 DB:
+@'
+set -euo pipefail
+export PATH="$HOME/.venvs/novaris-airflow/bin:$PATH"
+export AIRFLOW_HOME="/tmp/novaris_airflow_d70_home"
+export AIRFLOW__CORE__DAGS_FOLDER="/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES="False"
+export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="sqlite:////tmp/novaris_airflow_d70_home/airflow.db"
+mkdir -p "$AIRFLOW_HOME"
+airflow db migrate >/dev/null
+airflow dags list
+airflow dags test novaris_day66_nightly_retraining 2027-01-02 >/dev/null
+airflow dags test novaris_day69_e2e_mlops_loop 2027-01-02 >/dev/null
+echo "WSL2_AIRFLOW_DAGS_TEST_OK"
+'@ | & wsl -d Ubuntu -e bash -c "tr -d '\r' | bash -s"
+
+# 14.8 Run Go Gateway Static Safety (`go vet`), Week 9 Audit (`6/6`), & Phase 5 Capstone CLI (`6/6` Bi-Directional Push):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
 go vet ./...
+go run ./cmd/week9audit
 go run ./cmd/phase5audit
 go run ./cmd/phase5audit -json
+
+# 14.9 Execute Complete Go Gateway Phase 5 Package & Root Integration Tests (`internal/ws`, `triage`, `mlops`, `TestDay59..69|TestPhase5`):
 go test -v -count=1 ./internal/ws ./internal/triage ./internal/mlops
 go test -v -count=1 -run "TestDay(59|60|61|62|63|64|65|66|67|68|69)|TestPhase5" .
 
-# 14.5 Run React 19 Strict TypeScript, Complete Vitest (38/38 Specs) & Vite Bundle Lock (`191.57 kB`):
+# 14.10 Probe Live Gateway Operations, Triage & All 5 MLOps Console Endpoints (when `go run .` is running on `:8080`):
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/healthz" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/ops/metrics" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/triage/queue" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/checkout/presets" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/airflow/status" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/retraining/status" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/mlflow/registry" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/drift/status" -Method Get | ConvertTo-Json -Depth 3
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/mlops/integration/status" -Method Get | ConvertTo-Json -Depth 3
+
+# 14.11 Run React 19 Strict TypeScript Check, Complete Vitest Suite (`38/38`), & Vite Bundle Budget Check (`191.57 kB`):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
-npm run typecheck; npm run test; npm run build
+npm run typecheck
+npm run test
+npm run build
 Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
 
-# 14.6 Execute Complete Cross-OS Phase 5 Master Verifier (`PHASE_5_CAPSTONE_VERIFIED`):
+# 14.12 Execute Complete Cross-OS Master Capstone Verifier (`PHASE_5_CAPSTONE_VERIFIED :: Frontend + MLOps complete.`):
 Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
 powershell -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day70_phase5_capstone.ps1
+
+# 14.13 Verify Phase 6 Weeks 11–12 Prerequisite & Planned Roadmap Files (`ADR-0020` + `Phase_6_Cloud_and_SRE`):
+Get-Content .\docs\adr\0020-phase5-capstone-signoff-and-phase6-cloud-sre-blueprint.md | Select-Object -First 25
+Get-ChildItem .\bin\Daily_Actions\Phase_6_Cloud_and_SRE\ | Select-Object Name, Length
+
+# 14.14 Audit Day 70 Comment Density Across All Code Artifacts & Verify Clean Git History:
+$d70Files = @(
+  'services/fraud-ml/app/phase5_capstone.py',
+  'services/fraud-ml/app/cli_phase5_capstone.py',
+  'services/fraud-ml/tests/test_day70_phase5_capstone.py',
+  'services/gateway/cmd/phase5audit/main.go',
+  'services/gateway/phase5_capstone_test.go',
+  'frontend/src/config/environment.ts',
+  'frontend/tests/day70_capstone.test.tsx',
+  'scripts/mlops/verify_day70_phase5_capstone.ps1',
+  'scripts/mlops/verify_day70_phase5_capstone.sh'
+)
+foreach ($f in $d70Files) {
+  $ls = Get-Content $f
+  $c = ($ls | Where-Object { $_.Trim() -match '^(//|#|/\*\*|\*|/\*|""")' }).Count
+  "{0,-64} {1,3}/{2,3} comment lines" -f $f, $c, $ls.Count
+}
+git log -n 10 --oneline
+git status -s
 ```
 
 ---
