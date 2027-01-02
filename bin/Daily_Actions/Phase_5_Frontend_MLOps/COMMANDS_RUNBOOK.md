@@ -2032,9 +2032,37 @@ git log -n 10 --oneline
 
 ---
 
-## 14. Day 70 — Phase 5 Capstone Sign-Off (`Real-time bi-directional push verified E2E`) `[Pending]`
+## 14. Day 70 — Phase 5 Capstone Sign-Off (`Real-time bi-directional push verified end-to-end.`)
 
-*Full Weeks 9–10 regression + live bi-directional WebSocket & MLOps loop certification commands will be finalized here on Day 70.*
+```powershell
+# 14.1 Fraud-ML Day 70 Python Capstone Suite (`P5-ML-01..06`, full retrain->deploy loop re-run + pytest):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\fraud-ml"
+.\.venv\Scripts\python.exe -m app.cli_phase5_capstone
+.\.venv\Scripts\python.exe -m pytest -v tests/test_day70_phase5_capstone.py
+
+# 14.2 Execute & Inspect Day 70 Jupyter Capstone Notebook (22 cells, 30 PNGs / 90 charts, 0 errors):
+& "C:\Users\Tokachichu SriCharan\AppData\Local\Programs\Python\Python310\Scripts\jupyter.exe" nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=novaris-fraud-ml --ExecutePreprocessor.timeout=360 .\notebooks\day70_phase5_capstone_signoff.ipynb
+
+# 14.3 Run Complete WSL2 Apache Airflow 2.10.4 DagBag & Days 65-69 Live DAG Execution (`27/27 PASS`):
+wsl -d Ubuntu -- ~/.venvs/novaris-airflow/bin/pytest -v "/mnt/c/Users/Tokachichu SriCharan/OneDrive/Documents/GitHub/novaris/services/mlops/airflow/tests/"
+
+# 14.4 Run Go Gateway `cmd/phase5audit` (6/6 Bi-Directional WS Push, 60/60 Fan-Out, SHAP, MLOps & ADR-0020):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\services\gateway"
+go vet ./...
+go run ./cmd/phase5audit
+go run ./cmd/phase5audit -json
+go test -v -count=1 ./internal/ws ./internal/triage ./internal/mlops
+go test -v -count=1 -run "TestDay(59|60|61|62|63|64|65|66|67|68|69)|TestPhase5" .
+
+# 14.5 Run React 19 Strict TypeScript, Complete Vitest (38/38 Specs) & Vite Bundle Lock (`191.57 kB`):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris\frontend"
+npm run typecheck; npm run test; npm run build
+Get-ChildItem .\dist\assets\echarts-vendor-*.js | Select-Object Name, Length
+
+# 14.6 Execute Complete Cross-OS Phase 5 Master Verifier (`PHASE_5_CAPSTONE_VERIFIED`):
+Set-Location "C:\Users\Tokachichu SriCharan\OneDrive\Documents\GitHub\novaris"
+powershell -ExecutionPolicy Bypass -File .\scripts\mlops\verify_day70_phase5_capstone.ps1
+```
 
 ---
 

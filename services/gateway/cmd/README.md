@@ -141,6 +141,8 @@ services/gateway/cmd/
 * 🚀 **[cmd/verifystreamload](./verifystreamload/README.md):** Phase 2 Day 27 Full-Flow Integration & Load Certifier (`>5,000 msgs/sec` sustained).
 * 🏆 **[cmd/phase2audit](./phase2audit/README.md):** Phase 2 Day 28 Capstone Review & Automated 5-Criteria Streaming Core Certifier.
 * 🧠 **[cmd/verifycap](./verifycap/README.md):** Phase 3 Day 29 Distributed Systems Theory (CAP Theorem & Race Conditions) verifier.
+* 🌐 **[cmd/week9audit](./week9audit/README.md):** Phase 5 Day 62 Week 9 Frontend Core Review (`6/6` RFC 6455 + SHAP + Zero-Refresh) certifier.
+* 🏆 **[cmd/phase5audit](./phase5audit/README.md):** Phase 5 Day 70 Capstone Sign-Off (`6/6` Bi-Directional WS Push, `60/60` Fan-Out, ECharts, SHAP, Airflow, MLflow, Drift & `ADR-0020`) certifier.
 
 ---
 
@@ -671,6 +673,22 @@ Located at [`cmd/week9audit/main.go`](./week9audit/main.go) ([`week9audit/README
 
 ```bash
 go run ./cmd/week9audit -json
+```
+
+---
+
+## 20. `phase5audit` — Phase 5 Day 70 Capstone Master Certifier
+
+Located at [`cmd/phase5audit/main.go`](./phase5audit/main.go) ([`phase5audit/README.md`](./phase5audit/README.md)), this 6-stage automated CLI certifies **all 5 Phase 5 Deliverables + Milestone Target (`Real-time bi-directional push verified end-to-end.`)**:
+1. **`P5-CAP-01`:** React 19, TypeScript, ECharts, SHAP Triage, Checkout Simulator & MLOps UI module check.
+2. **`P5-CAP-02`:** Real RFC 6455 `/ws` handshake + bi-directional `client.ping -> server.pong`, `client.emit_probe -> tx.event`, & `60/60` zero-drop 3-tab fan-out.
+3. **`P5-CAP-03`:** Ops quantiles (`P50 <= P95 <= P99 <= 12.0ms`), `CLEARED` triage bypass, ranked `|phi_j|` TreeSHAP additivity, & sticky `CONFIRMED_FRAUD` verdict preservation.
+4. **`P5-CAP-04`:** Scheduled Airflow DAGs, Day 66 nightly retraining (`PR-AUC >= 0.80`), & MLflow Registry `@production` version tracking.
+5. **`P5-CAP-05`:** Evidently AI drift HTML/JSON reports, Day 69 zero-downtime hot-reload receipt, & Day 70 `6/6` Python capstone report.
+6. **`P5-CAP-06`:** [`ADR-0020`](../../../docs/adr/0020-phase5-capstone-signoff-and-phase6-cloud-sre-blueprint.md) & [`Phase_6_Cloud_and_SRE`](../../../bin/Daily_Actions/Phase_6_Cloud_and_SRE/README.md) Weeks 11–12 blueprint presence.
+
+```bash
+go run ./cmd/phase5audit -json
 ```
 
 ---
