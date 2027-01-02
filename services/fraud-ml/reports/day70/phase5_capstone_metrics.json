@@ -2,7 +2,7 @@
   "day": 70,
   "milestone": "Phase 5 Capstone Review & Sign-Off (Weeks 9-10 Frontend + MLOps Complete)",
   "milestone_target": "Real-time bi-directional push verified end-to-end.",
-  "generated_utc": "2027-01-02T07:02:27.164804+00:00",
+  "generated_utc": "2027-01-02T07:15:06.082641+00:00",
   "service_version": "0.3.0-day56",
   "schema_sha256": "e4daf4861c024f1d18d01f71cce5209ea3d4234a8e32b4677dccb9e3b3c7dd3c",
   "sla_budget_ms": 12.0,
@@ -17,7 +17,7 @@
       "pillar_title": "Live ONNX Serving + TreeSHAP Additivity + Canonical Feast Parity",
       "days_covered": "Days 59\u201364, 69",
       "passed": true,
-      "summary": "Feast skew=0.0e+00, SHAP top=5 (37D err=4.44e-16), infer=0.13ms <= 12.0ms (6876.43ms)",
+      "summary": "Feast skew=0.0e+00, SHAP top=5 (37D err=4.44e-16), infer=0.13ms <= 12.0ms (4580.89ms)",
       "details": {
         "feast_max_skew": 0.0,
         "active_model_version": "0.3.0-day56",
@@ -26,7 +26,7 @@
         "shap_factors_count": 5,
         "explain_all_shap_count": 37,
         "shap_additivity_error": 4.441e-16,
-        "inference_ms": 0.1269
+        "inference_ms": 0.1264
       }
     },
     {
@@ -34,7 +34,7 @@
       "pillar_title": "Scheduled Airflow Nightly Retraining DAG & ONNX Candidate Export",
       "days_covered": "Days 65\u201369",
       "passed": true,
-      "summary": "5/5 Airflow DAGs scheduled (0 2 * * *), retrain PR-AUC=0.8398, labels=48 (5460.08ms)",
+      "summary": "5/5 Airflow DAGs scheduled (0 2 * * *), retrain PR-AUC=0.8398, labels=48 (5599.23ms)",
       "details": {
         "dag_schedules": {
           "novaris_day65_pipeline_heartbeat": "* * * * *",
@@ -55,7 +55,7 @@
       "pillar_title": "MLflow Experiment Tracking & Multi-Version Registry Comparison",
       "days_covered": "Day 67",
       "passed": true,
-      "summary": "3 tracked versions on `novaris-fraud-xgb-onnx`, @production=v1, delta_pr_auc=-0.0041 (0.45ms)",
+      "summary": "3 tracked versions on `novaris-fraud-xgb-onnx`, @production=v1, delta_pr_auc=-0.0041 (0.48ms)",
       "details": {
         "status": "MLFLOW_REGISTRY_VERIFIED",
         "registered_model_name": "novaris-fraud-xgb-onnx",
@@ -83,7 +83,7 @@
       "pillar_title": "Evidently AI Automated Data & Prediction Drift Surveillance",
       "days_covered": "Day 68",
       "passed": true,
-      "summary": "Baseline drift=False, Shifted canary=11/13 drifted -> auto_trigger=True (9670.0ms)",
+      "summary": "Baseline drift=False, Shifted canary=11/13 drifted -> auto_trigger=True (9917.49ms)",
       "details": {
         "baseline_drifted_cols": 0,
         "shifted_drifted_cols": 11,
@@ -97,16 +97,16 @@
       "pillar_title": "Day 70 Full End-to-End Retrain -> Promote -> Deploy Loop Re-Run",
       "days_covered": "Days 69\u201370",
       "passed": true,
-      "summary": "v1->2 hot-reloaded in 48.20ms (total loop 39647.2ms), SHA fde72529->89637c48, rollback verified (39689.07ms)",
+      "summary": "v1->2 hot-reloaded in 45.68ms (total loop 41278.7ms), SHA fde72529->e599b510, rollback verified (41298.11ms)",
       "details": {
         "loop_status": "MLOPS_INTEGRATION_VERIFIED",
-        "total_loop_ms": 39647.24,
-        "live_swap_ms": 48.2,
+        "total_loop_ms": 41278.7,
+        "live_swap_ms": 45.684,
         "new_model_reached_scoring_service": true,
         "zero_downtime_verified": true,
         "rollback_restore_verified": true,
         "baseline_sha256_prefix": "fde725299700db6f",
-        "promoted_sha256_prefix": "89637c484140916f",
+        "promoted_sha256_prefix": "e599b510f10068f4",
         "retrain_candidate_pr_auc": 0.8398,
         "drift_max_psi": 6.146677,
         "stages_passed": 5
@@ -117,7 +117,7 @@
       "pillar_title": "React 19 Ops/SHAP/Checkout UI, Go Hub, ADR-0020 & Weeks 11\u201312 Plan",
       "days_covered": "Days 57\u201364, 70",
       "passed": true,
-      "summary": "Verified 14/14 Frontend/Gateway/ADR-0020/Phase-6 artifacts (3.64ms)",
+      "summary": "Verified 14/14 Frontend/Gateway/ADR-0020/Phase-6 artifacts (2.53ms)",
       "details": {
         "checked_count": 14,
         "missing": []
@@ -127,6 +127,6 @@
   "curriculum_retro_notes": {
     "from_memory_dag_and_schedule": "A DAG (Directed Acyclic Graph) models workflow tasks and upstream dependencies without cycles, guaranteeing topological execution, atomic retries, and backfillable data windows. Retraining must run on a scheduled cadence (e.g. 0 2 * * * nightly cron) rather than ad hoc so every candidate model has auditable data-window lineage, consistent sample power, automated promotion guardrails, and zero compute contention against live daytime checkout traffic.",
     "explain_mlflow_compare_versions": "MLflow compares registered versions side-by-side across identical canonical datasets using logged hyperparameters (n_estimators, max_depth, scale_pos_weight), evaluation metrics (pr_auc, roc_auc, f1, brier_score, expected_calibration_error), immutable tags (schema_sha256, onnx_sha256), and archived artifacts (.onnx, PR/calibration plots) before flipping the @production deployment alias.",
-    "do_e2e_loop_rerun": "Re-executed full closed-loop retrain -> MLflow promote -> Evidently drift -> FastAPI hot-reload end-to-end on Day 70: v1->2 hot-reloaded in 48.20ms (total loop 39647.2ms), SHA fde72529->89637c48, rollback verified (39689.07ms)."
+    "do_e2e_loop_rerun": "Re-executed full closed-loop retrain -> MLflow promote -> Evidently drift -> FastAPI hot-reload end-to-end on Day 70: v1->2 hot-reloaded in 45.68ms (total loop 41278.7ms), SHA fde72529->e599b510, rollback verified (41298.11ms)."
   }
 }

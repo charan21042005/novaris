@@ -1,10 +1,10 @@
 {
   "day": 69,
   "dag_id": "novaris_day69_e2e_mlops_loop",
-  "run_id": "manual__2027-01-01T00:00:00+00:00",
+  "run_id": "manual__2027-01-02T00:00:00+00:00",
   "status": "MLOPS_INTEGRATION_VERIFIED",
-  "generated_at_utc": "2027-01-01T04:59:09Z",
-  "total_loop_ms": 51283.79,
+  "generated_at_utc": "2027-01-02T07:16:36Z",
+  "total_loop_ms": 52576.4,
   "new_model_reached_scoring_service": true,
   "zero_downtime_verified": true,
   "rollback_restore_verified": true,
@@ -19,12 +19,12 @@
   "mlflow_promoted_version": 2,
   "mlflow_gate_reason": "PROMOTION_GATE_PASSED(delta_pr_auc=-0.0041)",
   "baseline_onnx_sha256": "fde725299700db6f60908c154bbe757765b1c85a18f55c185c68e0a1e80cbb6a",
-  "promoted_onnx_sha256": "94a26cf2bc2ee31d3776d47e96801e38829cf902e5bc5d776f98c0366052be7f",
+  "promoted_onnx_sha256": "5c9d5ceba6067550ac50d09b0864ddaf479b44e4f046b135ea2266e65f15c7e3",
   "live_before_version": "0.3.0-day56",
   "live_after_version": "v2",
-  "live_after_sha256_prefix": "94a26cf2bc2ee31d",
+  "live_after_sha256_prefix": "5c9d5ceba6067550",
   "live_reload_count": 3,
-  "live_swap_ms": 44.132,
+  "live_swap_ms": 52.546,
   "rollback_verified_version": "v1",
   "restored_final_version": "v2",
   "scoring_probes": [
@@ -35,12 +35,12 @@
       "before_sha256_prefix": "fde725299700db6f",
       "before_risk_score": 0.0025,
       "before_decision": "CLEARED",
-      "before_inference_ms": 0.1408,
+      "before_inference_ms": 0.2455,
       "after_version": "v2",
-      "after_sha256_prefix": "94a26cf2bc2ee31d",
+      "after_sha256_prefix": "5c9d5ceba6067550",
       "after_risk_score": 0.0059,
       "after_decision": "CLEARED",
-      "after_inference_ms": 0.0836,
+      "after_inference_ms": 0.1308,
       "sha256_switched": true,
       "within_sla_12ms": true
     },
@@ -51,12 +51,12 @@
       "before_sha256_prefix": "fde725299700db6f",
       "before_risk_score": 98.3624,
       "before_decision": "DECLINED",
-      "before_inference_ms": 0.1313,
+      "before_inference_ms": 0.1891,
       "after_version": "v2",
-      "after_sha256_prefix": "94a26cf2bc2ee31d",
+      "after_sha256_prefix": "5c9d5ceba6067550",
       "after_risk_score": 97.7331,
       "after_decision": "DECLINED",
-      "after_inference_ms": 0.0762,
+      "after_inference_ms": 0.085,
       "sha256_switched": true,
       "within_sla_12ms": true
     },
@@ -67,12 +67,12 @@
       "before_sha256_prefix": "fde725299700db6f",
       "before_risk_score": 92.3777,
       "before_decision": "DECLINED",
-      "before_inference_ms": 0.0942,
+      "before_inference_ms": 0.178,
       "after_version": "v2",
-      "after_sha256_prefix": "94a26cf2bc2ee31d",
+      "after_sha256_prefix": "5c9d5ceba6067550",
       "after_risk_score": 91.8375,
       "after_decision": "DECLINED",
-      "after_inference_ms": 0.081,
+      "after_inference_ms": 0.2009,
       "sha256_switched": true,
       "within_sla_12ms": true
     }
@@ -82,35 +82,35 @@
       "stage_id": "stage_1_drift",
       "stage_name": "Drift Surveillance (Day 68 Evidently AI)",
       "status": "PASSED",
-      "duration_ms": 10332.13,
+      "duration_ms": 10979.21,
       "summary": "drifted_features=11/13, max_psi=6.0257 -> retrain triggered"
     },
     {
       "stage_id": "stage_2_retrain",
       "stage_name": "Retraining & ONNX Parity Export (Day 66)",
       "status": "PASSED",
-      "duration_ms": 6126.55,
-      "summary": "labels=48, pr_auc=0.8411, sha256=94a26cf2bc2e..."
+      "duration_ms": 6992.26,
+      "summary": "labels=48, pr_auc=0.8411, sha256=5c9d5ceba606..."
     },
     {
       "stage_id": "stage_3_mlflow",
       "stage_name": "MLflow Registration & Promotion Gate (Day 67)",
       "status": "PASSED",
-      "duration_ms": 28889.41,
+      "duration_ms": 27013.08,
       "summary": "v1 -> v2 promoted to @production (PROMOTION_GATE_PASSED(delta_pr_auc=-0.0041))"
     },
     {
       "stage_id": "stage_4_live_deploy",
       "stage_name": "Zero-Downtime Hot-Reload & Live /v1/score Verification",
       "status": "PASSED",
-      "duration_ms": 5918.05,
-      "summary": "0.3.0-day56 -> v2 (94a26cf2bc2ee31d), probes=3/3 switched, swap=44.13ms"
+      "duration_ms": 7568.48,
+      "summary": "0.3.0-day56 -> v2 (5c9d5ceba6067550), probes=3/3 switched, swap=52.55ms"
     },
     {
       "stage_id": "stage_5_rollback",
       "stage_name": "Instant Rollback & Candidate Restore Verification",
       "status": "PASSED",
-      "duration_ms": 44.132,
+      "duration_ms": 52.546,
       "summary": "rolled_back=v1 -> restored=v2 (reloads=3)"
     }
   ],
@@ -163,5 +163,5 @@
       "emit_integration_loop_receipt"
     ]
   ],
-  "updated_at_utc": "2027-01-01T04:59:12.295839+00:00"
+  "updated_at_utc": "2027-01-02T07:16:39.112990+00:00"
 }
