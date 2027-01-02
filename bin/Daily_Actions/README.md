@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Phase_2_Capstone-COMPLETED_(Streaming_Core)-00E676?style=flat-square&logo=apachekafka&logoColor=white" alt="Phase 2 Capstone" />
   <img src="https://img.shields.io/badge/Phase_3_Capstone-COMPLETED_(10x_Zero_Race)-00E676?style=flat-square&logo=shield&logoColor=white" alt="Phase 3 Capstone" />
   <img src="https://img.shields.io/badge/Phase_4_Capstone-COMPLETED_(Fraud_AI_Engine_%7C_k6_9.54ms)-00C853?style=flat-square&logo=onnx&logoColor=white" alt="Phase 4 Capstone" />
-  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_65_VERIFIED_(Apache_Airflow_%2B_37%2F37_Vitest)-00E5FF?style=flat-square&logo=apacheairflow&logoColor=white" alt="Phase 5 Progress" />
+  <img src="https://img.shields.io/badge/Phase_5_Progress-Day_70_VERIFIED_(Phase_5_Capstone_COMPLETE)-00C853?style=flat-square&logo=react&logoColor=white" alt="Phase 5 Capstone Complete" />
   <img src="https://img.shields.io/badge/Progress-Day_1_to_84-00E5FF?style=flat-square&logo=gitbook&logoColor=white" alt="Progress" />
   <img src="https://img.shields.io/badge/Target-Zero_to_Production-00C853?style=flat-square&logo=target&logoColor=white" alt="Target" />
   <img src="https://img.shields.io/badge/Architecture-Modular_Phase_Vaults-7C4DFF?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Architecture" />
@@ -117,9 +117,9 @@ bin/Daily_Actions/
 │   ├── Day_54_Action_Log.md                    # Day 54: Model Tuning & Blueprint `0-30/30-70/70-100` Thresholds (`PR-AUC=0.8452`, `verifyday54` `5/5`)
 │   ├── Day_55_Action_Log.md                    # Day 55: Load & Latency Testing (`k6` HTTP P99 `9.24ms`, Go TCP `5.83ms`, `66/66` Pytest)
 │   └── Day_56_Action_Log.md                    # Day 56: Phase 4 Capstone Sign-Off (`Fraud AI engine complete.`, `k6 9.54ms`, `71/71`, `13/13` NBs)
-├── Phase_5_Frontend_MLOps/                     # 🎨🔄 Phase 5: Weeks 9-10 (Days 57–70) — [ACTIVE: DAYS 57–65 VERIFIED]
+├── Phase_5_Frontend_MLOps/                     # 🎨🔄 Phase 5: Weeks 9-10 (Days 57–70) — [CAPSTONE COMPLETE — FRONTEND + MLOPS CERTIFIED]
 │   ├── README.md                               # Phase 5 master index, React 19/WS/ECharts/SHAP/Checkout/TanStack + Airflow/MLflow/Evidently roadmap
-│   ├── COMMANDS_RUNBOOK.md                     # Living Phase 5 verification & operations runbook (Days 57–70)
+│   ├── COMMANDS_RUNBOOK.md                     # Complete Phase 5 verification & operations runbook (Days 57–70)
 │   ├── Day_57_Action_Log.md                    # Day 57: React 19 + TypeScript 7 + Vite 8 Operations Dashboard Setup
 │   ├── Day_58_Action_Log.md                    # Day 58: UI Foundation (TailwindCSS v4 + Shadcn UI + Dark/Light Polarity)
 │   ├── Day_59_Action_Log.md                    # Day 59: Full-Duplex WebSocket Stream (Go RFC 6455 Hub + React LiveOpsFeedPane)
@@ -128,8 +128,15 @@ bin/Daily_Actions/
 │   ├── Day_62_Action_Log.md                    # Day 62: Buffer & Review (Week 9 Certifier cmd/week9audit, ADR-0019 & Zero-Refresh Proof)
 │   ├── Day_63_Action_Log.md                    # Day 63: Checkout Simulator (React Events + Go BFF JWT/HMAC + E2E WS->Ops->Triage)
 │   ├── Day_64_Action_Log.md                    # Day 64: Full Wiring (TanStack Query, All 7 Live Endpoint Probes, 0 Mock Data)
-│   └── Day_65_Action_Log.md                    # Day 65: Airflow Setup (Apache Airflow 2.10.4 DAG, Scheduled Runs & MLOps UI)
-├── Phase_6_Capstone/                           # 🎓 Phase 6: Weeks 11-12 (Days 71–84) — [UPCOMING]
+│   ├── Day_65_Action_Log.md                    # Day 65: Airflow Setup (Apache Airflow 2.10.4 DAG, Scheduled Runs & MLOps UI)
+│   ├── Day_66_Action_Log.md                    # Day 66: Nightly Retraining DAG (`novaris_day66_fraud_retraining` + Champion Gate)
+│   ├── Day_67_Action_Log.md                    # Day 67: MLflow Model Registry (SQLite Tracking, Run Diff & Alias Promotion)
+│   ├── Day_68_Action_Log.md                    # Day 68: Evidently AI Drift Monitoring (KS/Wasserstein/PSI Automated Reports)
+│   ├── Day_69_Action_Log.md                    # Day 69: Full Loop Testing (`Retrain -> MLflow -> Drift -> ONNX Hot-Reload`)
+│   └── Day_70_Action_Log.md                    # Day 70: Phase 5 Capstone Sign-Off (`Frontend + MLOps complete` & Weeks 11-12 Plan)
+├── Phase_6_Cloud_and_SRE/                      # ☁️🛡️ Phase 6: Weeks 11-12 (Days 71–84) — [READY FOR DAY 71]
+│   ├── README.md                               # Phase 6 Weeks 11–12 Cloud, Kubernetes, Terraform, Prometheus, OTel & SRE roadmap
+│   └── COMMANDS_RUNBOOK.md                     # Living Phase 6 verification runbook (Days 71–84)
 ```
 
 ---
@@ -203,7 +210,12 @@ bin/Daily_Actions/
 | **Phase 5** | **Day 63** | **Checkout Simulator (React Events + Go BFF `POST /v1/checkout/simulate`, `35`-PNG NB, `30/30` Vitest)** | [Day_63_Action_Log.md](./Phase_5_Frontend_MLOps/Day_63_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 64** | **Full Wiring (`@tanstack/react-query`, Live 7-Endpoint Probes, Zero Mocks, `40`-PNG NB, `35/35` Vitest)** | [Day_64_Action_Log.md](./Phase_5_Frontend_MLOps/Day_64_Action_Log.md) | ✅ *COMPLETED* |
 | **Phase 5** | **Day 65** | **Airflow Setup (`Apache Airflow 2.10.4` TaskFlow DAG, Cron Scheduler Tick, Go `internal/mlops` & `37/37` Vitest)** | [Day_65_Action_Log.md](./Phase_5_Frontend_MLOps/Day_65_Action_Log.md) | ✅ *COMPLETED* |
-| **Phase 5** | **Days 66–70** | **MLOps Automation (`Nightly Retraining DAG`, `MLflow Registry`, `Evidently AI Drift`, `Bi-Directional Sign-Off`)** | [Phase 5 Vault](./Phase_5_Frontend_MLOps/README.md) • [Runbook](./Phase_5_Frontend_MLOps/COMMANDS_RUNBOOK.md) | 🔄 *IN PROGRESS (Day 66 Next)* |
+| **Phase 5** | **Day 66** | **Nightly Retraining DAG (`novaris_day66_fraud_retraining`, Stratified Re-Train + Promotion Gate)** | [Day_66_Action_Log.md](./Phase_5_Frontend_MLOps/Day_66_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 67** | **MLflow Registry (`MLflow 2.22.5` SQLite Backend, Champion Alias Promotion & Version Compare)** | [Day_67_Action_Log.md](./Phase_5_Frontend_MLOps/Day_67_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 68** | **Drift Monitoring (`Evidently AI 0.7.23`, KS/Wasserstein/PSI Auto-Reports & Live Telemetry)** | [Day_68_Action_Log.md](./Phase_5_Frontend_MLOps/Day_68_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 69** | **MLOps Integration (`Full Loop Test`, Zero-Downtime `POST /v1/models/reload` Atomic Swap)** | [Day_69_Action_Log.md](./Phase_5_Frontend_MLOps/Day_69_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 5** | **Day 70** | **Phase 5 Capstone Sign-Off (`Frontend + MLOps complete`, Bi-Directional Push & Weeks 11-12 Plan)** | [Day_70_Action_Log.md](./Phase_5_Frontend_MLOps/Day_70_Action_Log.md) | ✅ *COMPLETED* |
+| **Phase 6** | **Days 71–84** | **Cloud Infrastructure, Kubernetes, Terraform, Prometheus/OTel, HPA, Chaos & Final Capstone** | [Phase 6 Vault](./Phase_6_Cloud_and_SRE/README.md) • [Runbook](./Phase_6_Cloud_and_SRE/COMMANDS_RUNBOOK.md) | ⏳ *READY (Day 71 Next)* |
 
 ---
 

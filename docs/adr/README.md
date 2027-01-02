@@ -65,6 +65,7 @@ An **Architecture Decision Record (ADR)** is a lightweight, immutable document t
 | **[ADR-0017 (`Week 7 Review`)](./0017-week7-fraud-ai-review-and-onnx-serving-readiness.md)** | **Week 7 Fraud AI Review (`Day 49`), Class-Imbalance Proof, ONNX vs Python Rationale & Stability Gate** | 2026-12-08 | ✅ **Accepted** | Phase 4 Week 7 Sign-Off, `3.58e-7` ONNX Parity Re-Run, Zero-`xgboost` Serving & Day 50 Readiness |
 | **[ADR-0018 (`Phase 4 Capstone`)](./0018-phase4-capstone-signoff-and-phase5-observability-blueprint.md)** | **Phase 4 Capstone Sign-Off (`Day 56`) & Weeks 9–10 Observability & SRE Blueprint** | 2026-12-23 | ✅ **Accepted** | Phase 4 Capstone Sign-Off (`Fraud AI Engine Complete`), `Sub-12ms P99` Sealed, Phase 5 Prometheus/OTel Handoff |
 | **[ADR-0019 (`Week 9 Review`)](./0019-week9-frontend-core-architecture-and-review-signoff.md)** | **Week 9 Frontend Core Review (`Day 62`), React Fiber Diffs, Kafka->Analyst Flow & Zero-Refresh Sign-Off** | 2026-12-26 | ✅ **Accepted** | Phase 5 Week 9 Sign-Off (`Frontend core functional`), `useNovarisWebSocket`, `Apache ECharts`, `TreeSHAP` Triage & `cmd/week9audit` |
+| **[ADR-0020 (`Phase 5 Capstone`)](./0020-phase5-capstone-signoff-and-phase6-cloud-sre-blueprint.md)** | **Phase 5 Capstone Sign-Off (`Day 70`) & Weeks 11–12 Cloud, Kubernetes & SRE Blueprint** | 2027-01-02 | ✅ **Accepted** | Phase 5 Capstone Sign-Off (`Frontend + MLOps complete`), Bi-Directional WS Push, 5 Project Deliverables, & Phase 6 K8s/Terraform/OTel Handoff |
 
 ---
 
